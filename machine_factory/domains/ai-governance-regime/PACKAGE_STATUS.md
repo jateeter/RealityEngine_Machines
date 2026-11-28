@@ -15,7 +15,7 @@ same path. Directories appear when their step produces content
 | 1 | Intake: receive, preserve, index, review | `intake/`, `admission-source-manifest.json`, `REVIEW_QUEUE.md`, `tools/verify_package.py` | **done** 2026-11-20; three more files taken in 2026-11-28 (GOV-R22 addendum, GOV-R34) |
 | 2 | Scope: owner decisions on R02, R04, R06–R09 | `scope-decisions.json` entries | **decided** 2026-11-25 (GOV-SD-04/05, 09–17); amendments approved (GOV-SD-17, R14 closed); new baseline from v0.0.3 pending (GOV-R29) |
 | 3 | Sources: pin the baseline and each in-scope framework edition; extract controls | `source-requirements.json`, `source-reference-map.json`, milestone scope, simulated Sources | baseline V0.19 pinned, provisionally accepted (GOV-SD-18; V0.18 kept as the prior edition, GOV-SD-15); **simulated-Source definitions built 2026-11-27** (GOV-SD-16: 145 simulations in `governance-sources.json`); per-milestone framework scope and producer staging open (GOV-SD-14) |
-| 4 | Asset catalog: governance document types, fields, owners, dependencies | `document-asset-catalog.json`, `document-dependencies.json`, `templates/` | partly received (SHACL shapes, SoA template, draft evidence-pack examples); the authoritative evidence-pack schemas are written here (GOV-SD-27) |
+| 4 | Asset catalog: governance document types, fields, owners, dependencies | `document-asset-catalog.json`, `document-dependencies.json`, `templates/` | **catalog built** 2026-11-28: 20 asset types, 21 dependencies (`tools/build_asset_catalog.py`, `tools/verify_assets.py`); open: the authoritative schemas (GOV-SD-27), templates, the `re:` namespace move (GOV-SD-25), and GOV-R35–R37 |
 | 5 | Machine conversion: canonical candidate files | `machines/*.json` here, `machine-import-manifest.json`, `semantic-amendments.json` | **built** 2026-11-21; copied to `machines/domains/` at admission |
 | 6 | Families and runbooks: one accountable family per workflow | `families/`, `runbooks/` | open; seven workflows in `agentic-workflow-contract.json` |
 | 7 | Agent candidates and the workflow contract | `agent-candidates/`, `agentic-workflow-contract.json`, `governance-sources.json` | **built** 2026-11-21: 16 neutral behaviors, W1–W7, 38 Sources |
@@ -44,6 +44,51 @@ same path. Directories appear when their step produces content
   (`ORGANIZATIONAL-GOVERNANCE-PARITY-DEEP-DIVE.md`) and the wrapper
   document's second edition (`ORGANIZATIONAL-WRAPPER-MACHINE-V2.md`); the last
   two are reviewed in GOV-R22's addendum. `tools/verify_package.py` passes.
+
+## Step 4 record (asset catalog, 2026-11-28)
+
+- **Consumed:**
+  - the received SHACL shapes (`schemas/governance-asset-shapes.shacl.ttl`);
+  - the draft evidence-pack schemas, as input only (GOV-SD-27);
+  - the SoA template;
+  - CONNECTED_WORKFLOW.md §2 and the 16 agent behaviors;
+  - `governance-sources.json`;
+  - the lifecycle's document states (localAssetStorageStack
+    `lifecycle/src/frames.js`, `cb2c4bb`).
+- **Produced** by `tools/build_asset_catalog.py`:
+  - `document-asset-catalog.json`: 20 asset types across W1–W6. Each has its
+    producer (machine and agent, or the lifecycle, or the regression
+    harness), its approval, its storage, its required fields with where each
+    came from, its completion Source and its planned schema (path and
+    `$id`, GOV-SD-25). The three pieces of agent work that write no document
+    are listed under `notAssets`, and the lifecycle's frame under
+    `frameContracts`.
+  - `document-dependencies.json`: 21 edges, acyclic. A new upstream revision
+    makes its downstream STALE.
+- **Design choices** (open to review):
+  - The SHACL shapes and the draft each model one dossier. The catalog splits
+    it into four approved parts: task sufficiency, ISO/IEC 42005 impact
+    assessment, FRIA and bias audit. The dossier assembles them. The split
+    follows the Sources: each part closes its own document workflow
+    (`comp_iso42005_signed`, `comp_eu_fria_signed`, `comp_bias_audit_signed`).
+  - A primary type requires the union of what its SHACL shape and its draft
+    schema require (GOV-R37).
+  - The crosswalk refs are recorded as received and marked unpinned
+    (GOV-R07, GOV-R28).
+- **Verified:** `python3 tools/verify_assets.py` passes. The catalog is
+  reproducible, every agent maps to a type or to `notAssets`, every SHACL
+  target class and draft schema is covered, no contract field is dropped, the
+  graph is acyclic, pod assets use the lifecycle's states, Sources exist, and
+  the planned `$id` values are unique and unversioned. Five deliberate
+  mutations were each caught: a dropped field, a cycle, a versioned `$id`, a
+  hand-edited catalog and an unmapped agent.
+- **Not done:**
+  - the JSON Schemas themselves (GOV-SD-27);
+  - templates beyond the received SoA;
+  - moving the `re:` prefix in the SHACL shapes and SPECIFICATION.md off
+    `…/v0.18#`;
+  - GOV-R35–R37;
+  - no document instance is validated.
 
 ## Step 5 record (machine conversion)
 

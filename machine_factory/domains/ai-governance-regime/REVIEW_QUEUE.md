@@ -41,6 +41,9 @@ step in [PACKAGE_STATUS.md](PACKAGE_STATUS.md) is redone. Findings marked
 | GOV-R32 | Simulated continuous values sit 0.0001 inside a band edge (GOV-SA-01) | live run | **confirmed 2026-11-27**: 19 simulations drive such a value and all match on five engines (`acceptance/live-run-2026-11-27.json`); re-check when values change |
 | GOV-R29 | The V0.18 baseline lags the v0.0.3 implementation | every citation | **owner 2026-11-25**: a new baseline from v0.0.3 progress. **provisionally closed 2026-11-25**: V0.19 (heads of 25 November 2026) is provisionally accepted and pinned at `intake/BASELINE-V0.19-NIST.md` (GOV-SD-18); final acceptance pending One more update to V0.19 is expected (owner, 2026-11-27; GOV-SD-21); it will not directly affect this work. |
 | GOV-R34 | The evidence-pack schemas arrived with their links removed | step 4 asset catalog, GOV13 | **closed 2026-11-28**: the file holds drafts, not schemas; the authoritative schemas are written in step 4 (GOV-SD-27, superseding GOV-SD-24) |
+| GOV-R35 | Three agents produce governed documents but hold no `pod.write` | agent behaviors, step 4 storage | **owner**: grant `pod.write` to the quorum-bundle assembler, egress tagger and break-glass coordinator, or name another writer |
+| GOV-R36 | W3's agent documents have no frame to hold them | step 4 storage, W3 | **owner**: a W3 frame per breach and backlog episode, or another home for triage and classification records |
+| GOV-R37 | The SHACL shapes and the draft schemas require different fields for the same documents | step 4, the authoritative schemas | the catalog takes the union; confirm when the schemas are written (GOV-SD-27) |
 
 ## GOV-R01: neither corpus is in the canonical machine form
 
@@ -435,3 +438,45 @@ superseded. Step 4 writes the authoritative schemas in this package's
 `schemas/`, with `$id` values under `https://opencommons.org/schemas/reality-engine/`
 (the owner's domain; the ids need not resolve) and the version in a field
 (GOV-SD-25). The intake copy stays as received, as input only.
+
+## GOV-R35: three agents produce governed documents but hold no `pod.write`
+
+The asset catalog (step 4) gives every document a writer. Three of the
+producing agents cannot write a POD document under their behavior's
+capabilities:
+
+| Agent | Machine | Its document | Its write permission |
+|---|---|---|---|
+| `aigov-quorum-bundle-assembler` | GOV06 | QUORUM-LEDGER: "canonicalize and route the approval bundle" | `frame.read`, no `pod.write` |
+| `aigov-egress-provenance-tagger` | GOV10 | EGRESS-PROVENANCE-LOG | annotates the message; no `pod.write` |
+| `aigov-break-glass-coordinator` | GOV15 | EMERGENCY-EPOCH-RECORD | opens the epoch; no `pod.write` |
+
+The catalog records QUORUM-LEDGER and EGRESS-PROVENANCE-LOG with storage
+`open`. It records EMERGENCY-EPOCH-RECORD as a pod asset, because the SHACL
+shapes model it as a frame. The owner either grants `pod.write`, which is a
+change to the behaviors and their renders in localOpenClawStack, or names
+another writer for each document, for example the lifecycle for the egress
+log.
+
+## GOV-R36: W3's agent documents have no frame to hold them
+
+W3 (runtime assurance) runs without a frame: its fixtures watch the live
+engines. Its agents still write documents. The incident-triage agent writes a
+triage summary and the confirmed-harm finding, and the near-miss triage agent
+classifies K-lines. Without a frame these have no lifecycle-managed home, so
+the catalog records INCIDENT-TRIAGE-SUMMARY and NEAR-MISS-CLASSIFICATION
+with storage `open`. Options: open a frame per breach or backlog episode, or
+keep the records elsewhere (the K-line archive, or a W5 incident frame for
+confirmed harm).
+
+## GOV-R37: the two received contracts disagree on required fields
+
+Every document that both the SHACL shapes and the draft schemas describe has a
+different required set in each. For example, the dossier shape requires
+`targetDomainId`, `domainManifestSha256`, `declaredHazards` and
+`signOffChain`; the draft also requires `instanceUUID`,
+`regulatoryClassification`, `formalSufficiencyAnalysis` and
+`impactAssessments`. The catalog requires the union, and records each list
+beside the type (`fieldBasis`), so neither input is dropped silently. The
+authoritative schemas (GOV-SD-27) confirm or narrow the set; the shapes then
+follow the schemas.
