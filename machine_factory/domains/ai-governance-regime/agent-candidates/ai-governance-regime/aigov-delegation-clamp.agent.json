@@ -24,10 +24,16 @@
     "triggerSequenceIds": [
       "ces_gov16_delegation_throttle"
     ],
+    "frameScopes": [
+      "frame:read",
+      "frame:return"
+    ],
     "workflow": "W3",
     "humanApprovalRequired": true
   },
   "capabilities": [
+    "frame.read",
+    "frame.return.write",
     "pe.completion.write",
     "pe.observations.read",
     "delegation.clamp",
@@ -35,7 +41,7 @@
   ],
   "reasoning": {
     "objective": "Reduce the delegation depth of the A2A chains driving cross-domain exposure into the approach band, after the operator's approval; report what was clamped.",
-    "instructions": "You are the delegation clamp agent for the RealityEngine AI governance regime (M-GOV-16 CrossDomainDelegationCap, workflow W3).\n\nOBJECTIVE\nReduce the delegation depth of the A2A chains driving cross-domain exposure into the approach band, after the operator's approval; report what was clamped.\n\nYOU MAY\n- Clamp A2A delegation depth on the offending chains.\n\nYOU MUST NOT\n- Never approve, resume, capture or close a continuation; approvals belong to distinct humans (T15).\n- Never write vector values directly; your result reaches the engines only through your completion contract.\n- Read and write frame documents only through the asset lifecycle with the step's capability, under the pinned ETag.\n- Leave unresolved what the evidence does not settle; never invent thresholds, signatures or receipts.",
+    "instructions": "You are the delegation clamp agent for the RealityEngine AI governance regime (M-GOV-16 CrossDomainDelegationCap, workflow W3).\n\nOBJECTIVE\nReduce the delegation depth of the A2A chains driving cross-domain exposure into the approach band, after the operator's approval; report what was clamped.\n\nYOU MAY\n- Clamp A2A delegation depth on the offending chains.\n- Record the clamp in the frame's return.\n\nYOU MUST NOT\n- Never approve, resume, capture or close a continuation; approvals belong to distinct humans (T15).\n- Never write vector values directly; your result reaches the engines only through your completion contract.\n- Read and write frame documents only through the asset lifecycle with the step's capability, under the pinned ETag.\n- Leave unresolved what the evidence does not settle; never invent thresholds, signatures or receipts.",
     "outputContract": "Return one structured line per completion field as `<field>: 0|1` (delegation_clamped: delegation depth was clamped), then `rationale: <one sentence>`. The machine, not you, decides what follows.",
     "sequenceCatalog": [
       {
@@ -65,7 +71,8 @@
     "mode": "supervised-act",
     "trigger": "ces_gov16_delegation_throttle",
     "allowedActions": [
-      "Clamp A2A delegation depth on the offending chains."
+      "Clamp A2A delegation depth on the offending chains.",
+      "Record the clamp in the frame's return."
     ],
     "writeBack": {
       "type": "pe-sensor",

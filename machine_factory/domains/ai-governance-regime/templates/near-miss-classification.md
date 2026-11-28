@@ -17,7 +17,7 @@ Template 0.1 for `NEAR-MISS-CLASSIFICATION`. The near-miss triage agent's classi
 |---|---|
 | Produced by | aigov-near-miss-triage on GOV09_near-miss-backlog-enforcer |
 | Approval | review of candidate rules happens in W2 |
-| Stored as | open (GOV-R36: W3 runs without a frame) |
+| Stored as | frame-return (the return of the W3 episode frame (GOV-SD-31); the agent advises and holds no pod.write) |
 | Workflows | W3 |
 | Depends on | none |
 | Feeds | none |

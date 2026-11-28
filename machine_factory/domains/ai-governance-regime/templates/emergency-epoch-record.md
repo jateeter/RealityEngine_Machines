@@ -17,7 +17,7 @@ Template 0.1 for `EMERGENCY-EPOCH-RECORD`. A break-glass emergency epoch: two ro
 |---|---|
 | Produced by | aigov-break-glass-coordinator on GOV15_break-glass-emergency-override |
 | Approval | two root-token holders activate; the quorum ratifies in W2 |
-| Stored as | pod-asset (the SHACL shapes model it as a frame (re:EmergencyEpochOverrideFrame); the coordinator holds no pod.write (GOV-R35)) |
+| Stored as | pod-asset (written into the emergency frame by the coordinator, which holds pod.write (GOV-SD-30); the received shapes modelled it as a frame (re:EmergencyEpochOverrideFrame)) |
 | Workflows | W6 |
 | Depends on | QUORUM-KEYRING |
 | Feeds | none |

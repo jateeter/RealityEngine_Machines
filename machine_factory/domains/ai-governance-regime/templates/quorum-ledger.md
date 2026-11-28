@@ -17,7 +17,7 @@ Template 0.1 for `QUORUM-LEDGER`. The approval quorum's signatures over a candid
 |---|---|
 | Produced by | aigov-quorum-bundle-assembler on GOV06_quorum-consensus-monitor |
 | Approval | q-of-n signers by org unit (approval quorum, GOV-SD-13) |
-| Stored as | open (GOV-R35: the assembler holds no pod.write, so the bundle it canonicalizes has no writer) |
+| Stored as | pod-asset (written into the W2 frame by the assembler, which holds pod.write (GOV-SD-30)) |
 | Workflows | W2, W5 |
 | Depends on | AIBOM, CANDIDATE-RULE-SET, PARITY-CERTIFICATE, QUORUM-KEYRING, REPLAY-REPORT |
 | Feeds | AUDITOR-EVIDENCE-PACK |
