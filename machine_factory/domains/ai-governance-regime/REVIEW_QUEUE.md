@@ -40,7 +40,7 @@ step in [PACKAGE_STATUS.md](PACKAGE_STATUS.md) is redone. Findings marked
 | GOV-R33 | GOV-SA-04 split `or` guards on a reading of the one-pattern rule that was too strict | machines | **closed 2026-11-27, merged**: GOV05's split pairs are one CES each, with an initial event per request (GOV-SA-25, GOV-SD-23) |
 | GOV-R32 | Simulated continuous values sit 0.0001 inside a band edge (GOV-SA-01) | live run | **confirmed 2026-11-27**: 19 simulations drive such a value and all match on five engines (`acceptance/live-run-2026-11-27.json`); re-check when values change |
 | GOV-R29 | The V0.18 baseline lags the v0.0.3 implementation | every citation | **owner 2026-11-25**: a new baseline from v0.0.3 progress. **provisionally closed 2026-11-25**: V0.19 (heads of 25 November 2026) is provisionally accepted and pinned at `intake/BASELINE-V0.19-NIST.md` (GOV-SD-18); final acceptance pending One more update to V0.19 is expected (owner, 2026-11-27; GOV-SD-21); it will not directly affect this work. |
-| GOV-R34 | The evidence-pack schemas arrived with their links removed | step 4 asset catalog, GOV13 | **decided 2026-11-28** (GOV-SD-24–26): recover the seven `$id` values, unversioned; the pack `@id` is a POD URI template. Open until the owner supplies the seven values |
+| GOV-R34 | The evidence-pack schemas arrived with their links removed | step 4 asset catalog, GOV13 | **closed 2026-11-28**: the file holds drafts, not schemas; the authoritative schemas are written in step 4 (GOV-SD-27, superseding GOV-SD-24) |
 
 ## GOV-R01: neither corpus is in the canonical machine form
 
@@ -429,5 +429,9 @@ Two more things the transcription in step 4 has to handle:
 - GOV-SD-26: the pack's `@id` is the POD URI template
   `{podBase}/audit/audit-pack-{epochId}.jsonld`, filled in at sealing.
 
-Open until the owner supplies the seven values. The intake copy stays as
-received.
+**Closed 2026-11-28 (owner, GOV-SD-27):** the file holds draft examples, not
+schemas, so nothing in it is recovered or repaired, and GOV-SD-24 is
+superseded. Step 4 writes the authoritative schemas in this package's
+`schemas/`, with `$id` values under `https://opencommons.org/schemas/reality-engine/`
+(the owner's domain; the ids need not resolve) and the version in a field
+(GOV-SD-25). The intake copy stays as received, as input only.
