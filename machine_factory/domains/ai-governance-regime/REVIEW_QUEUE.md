@@ -40,6 +40,7 @@ step in [PACKAGE_STATUS.md](PACKAGE_STATUS.md) is redone. Findings marked
 | GOV-R33 | GOV-SA-04 split `or` guards on a reading of the one-pattern rule that was too strict | machines | **closed 2026-11-27, merged**: GOV05's split pairs are one CES each, with an initial event per request (GOV-SA-25, GOV-SD-23) |
 | GOV-R32 | Simulated continuous values sit 0.0001 inside a band edge (GOV-SA-01) | live run | **confirmed 2026-11-27**: 19 simulations drive such a value and all match on five engines (`acceptance/live-run-2026-11-27.json`); re-check when values change |
 | GOV-R29 | The V0.18 baseline lags the v0.0.3 implementation | every citation | **owner 2026-11-25**: a new baseline from v0.0.3 progress. **provisionally closed 2026-11-25**: V0.19 (heads of 25 November 2026) is provisionally accepted and pinned at `intake/BASELINE-V0.19-NIST.md` (GOV-SD-18); final acceptance pending One more update to V0.19 is expected (owner, 2026-11-27; GOV-SD-21); it will not directly affect this work. |
+| GOV-R34 | The evidence-pack schemas arrived with their `$id` links removed | step 4 asset catalog, GOV13 | **owner**: the eight `$id` URIs, or a decision that the catalog mints them; the intake copy stays as received |
 
 ## GOV-R01: neither corpus is in the canonical machine form
 
@@ -348,6 +349,33 @@ the "status" findings are to be confirmed against v0.0.3, not taken from V0.18.
   A.6. Roles are A.3.2 and use and oversight are A.9; A.6.2.8 is event logs
   (GOV-R28).
 
+### Addendum (2026-11-28): the 2026-11-27 deliveries
+
+- `intake/ORGANIZATIONAL-WRAPPER-MACHINE-V2.md` (received as
+  `organizational-wrapper-governance-machine-v2.md`) is the same document with
+  one change, on line 14: "Inter-System Reality Event (ISRE)" becomes "Input
+  Space Reality Event", the term the baseline uses. C1–C2 and the rest of this
+  review stand unchanged.
+- `intake/ORGANIZATIONAL-GOVERNANCE-PARITY-DEEP-DIVE.md` (received as
+  `organizational-governance-parity-deep-dive.md`) repeats C1–C2 (14 machines,
+  M-GOV-01–14, on `[16960:17087]`) and adds:
+  - **D1:** its §3.3 says a Rust divergence "does not halt" anything. Since
+    RealityEngine_CI#842 (owner, 2026-11-22) a follower that differs, is
+    unsupported or is unavailable blocks the release. It also names Rust as
+    the only follower; Go and Manager's TypeScript PE are followers too
+    (`docs/QUORUM_CONTRACT.md`).
+  - **D2:** its §3.4 makes 3-of-3 parity "the operational synchronization
+    protocol across distributed engine instances". The engineering contract
+    says the opposite: parity is proven in regression and never required in
+    deployment, where instances carry different corpora.
+  - **D3:** it gives the corpus as 1327 machines (1552 today) and the instance
+    registry as `http://localhost:5999/registry`. That port holds only with
+    fixed ports, and the path is `/re-registry.json`.
+
+  These are fixed when the documents are next revised, as with GOV-R10. Its
+  §1–§2 (Proposition 1, the three foundational questions) carry no package
+  facts to check and were not reviewed against the baseline here.
+
 ## GOV-R23: three Sources move to the peer domain threat-dynamics
 
 Under GOV-SD-10 and GOV-SD-11, threat classification and observation are a
@@ -364,3 +392,17 @@ separate domain, and this domain only consumes its results. Three Sources in
 This finding closes when threat-dynamics declares the same three lanes in its
 published-lane contract, and its machines produce them. Because this domain
 consumes them, threat-dynamics is admitted first.
+
+## GOV-R34: the evidence-pack schemas arrived with their links removed
+
+`intake/AUDITOR-EVIDENCE-PACK-SCHEMAS.md` (received 2026-11-27 as
+`AI Governance Pack.md`) gives JSON Schemas for GOV13's seven Auditor Evidence
+Pack artifacts and the pack manifest. Each schema's `$id`, eight in all,
+arrived as the text `[suspicious link removed]`: a tool between the author and
+this package stripped the URLs. The schemas are not usable as received: a
+draft 2020-12 `$id` must be a URI, and the manifest refers to its artifacts
+through them.
+
+The file is the input to step 4 (the asset catalog) for GOV13's documents. The
+owner either supplies the eight URIs or decides that the catalog mints them in
+the package's own namespace. The intake copy stays as received.
