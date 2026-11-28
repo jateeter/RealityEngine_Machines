@@ -8,10 +8,11 @@ Checks document-asset-catalog.json and document-dependencies.json:
   * ids       - asset type ids unique, every producer machine in machines/,
                 every producer agent in agent-candidates/;
   * agents    - every agent behavior maps to an asset type or to notAssets;
-  * contracts - every SHACL shape with a target class is an asset type's
-                rdfClass or a frame contract; every draft schema is some
-                type's primaryFor; a primary type requires every field its
-                contract requires;
+  * contracts - every received SHACL target class is an asset type's
+                rdfClass, a class it replaces, or a frame contract; every
+                draft schema is some type's primaryFor; a field a received
+                contract requires is required, or settled with what became
+                of it (GOV-SD-29);
   * graph     - dependencies name known types and are acyclic;
   * lifecycle - a pod asset uses exactly the lifecycle's document states;
                 any other storage carries none;
@@ -89,7 +90,8 @@ def main() -> int:
 
     # contracts
     shapes, drafts = b.shacl_shapes(), b.draft_schemas()
-    classes = {t.get("rdfClass") for t in types} | {f["rdfClass"] for f in catalog["frameContracts"]}
+    classes = ({t.get("rdfClass") for t in types} | {f["rdfClass"] for f in catalog["frameContracts"]}
+               | {c for t in types for c in t.get("receivedClasses", [])})
     for name, s in shapes.items():
         if s["targetClass"] and f"re:{s['targetClass']}" not in classes:
             fail(f"contracts: SHACL target class re:{s['targetClass']} is neither an asset type nor a frame contract")
@@ -104,9 +106,13 @@ def main() -> int:
             need |= set(shapes[p["shacl"]]["required"])
         if "draft" in p:
             need |= {b.bare(f) for f in drafts[p["draft"]] if f not in b.ENVELOPE}
-        missing = sorted(need - set(t["requiredFields"]))
+        settled = {st["field"].split(".")[0] for st in t.get("settled", [])}
+        missing = sorted(need - set(t["requiredFields"]) - settled)
         if missing:
-            fail(f"contracts: {t['assetTypeId']} drops fields its contract requires: {missing}")
+            fail(f"contracts: {t['assetTypeId']} drops received fields without settling them: {missing}")
+        for st in t.get("settled", []):
+            if not st.get("became"):
+                fail(f"contracts: {t['assetTypeId']} settles {st['field']} without saying what became of it")
 
     # graph
     nodes = set(deps["nodes"])
@@ -167,10 +173,18 @@ def main() -> int:
             fail(f"schemas: {t['assetTypeId']} $id outside {b.SCHEMA_ID_BASE}")
         if re.search(r"/v?\d+(\.\d+)*/", sid[len("https://"):]):
             fail(f"schemas: {t['assetTypeId']} $id carries a version segment (GOV-SD-25)")
-        if t["schema"]["versionIn"] != "field":
-            fail(f"schemas: {t['assetTypeId']} version not in a field (GOV-SD-25)")
-        if t["schema"]["status"] == "written" and not (PKG / t["schema"]["path"]).exists():
-            fail(f"schemas: {t['assetTypeId']} marked written but {t['schema']['path']} is missing")
+        if t["schema"]["status"] == "written":
+            path = PKG / t["schema"]["path"]
+            if not path.exists():
+                fail(f"schemas: {t['assetTypeId']} marked written but {t['schema']['path']} is missing")
+                continue
+            sch = json.loads(path.read_text())
+            if sch.get("$id") != sid:
+                fail(f"schemas: {t['assetTypeId']} schema file $id differs from the catalog's")
+            if sch["properties"].get("schemaVersion", {}).get("const") != t["schema"]["version"] or "schemaVersion" not in sch["required"]:
+                fail(f"schemas: {t['assetTypeId']} does not carry its version in a required schemaVersion field (GOV-SD-25)")
+            if sch["properties"].get("@type", {}).get("const") != t["rdfClass"].removeprefix("re:"):
+                fail(f"schemas: {t['assetTypeId']} @type differs from the catalog's rdfClass")
 
     # framework
     pinned = (PKG / "source-requirements.json").exists()
@@ -184,8 +198,9 @@ def main() -> int:
         if not rel.exists():
             fail(f"paths: {rel.relative_to(PKG)} missing")
     for t in types:
-        if "template" in t and not (PKG / t["template"]).exists():
-            fail(f"paths: {t['assetTypeId']} template {t['template']} missing")
+        for rel in (t.get("template", {}).get("path"), t.get("receivedTemplate")):
+            if rel and not (PKG / rel).exists():
+                fail(f"paths: {t['assetTypeId']} template {rel} missing")
 
     open_storage = sorted(t["assetTypeId"] for t in types if t["storage"] == "open")
     print(f"asset types: {len(types)}; edges: {len(deps['edges'])}; not assets: {len(catalog['notAssets'])}; "

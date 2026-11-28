@@ -31,7 +31,19 @@ AUTHORED = {
     "governance-sources.json", "agentic-workflow-contract.json",
     "document-asset-catalog.json", "document-dependencies.json",
     "tools/build_asset_catalog.py", "tools/verify_assets.py",
+    "tools/governance_contracts.py", "tools/build_contracts.py", "tools/verify_contracts.py",
+    "tools/validate_contracts.mjs", "tools/run_shapes.py",
 }
+
+
+def generated_contracts() -> set[str]:
+    """Files tools/build_contracts.py writes (schemas, release shapes, templates)."""
+    import importlib.util
+    spec = importlib.util.spec_from_file_location("build_contracts", PKG / "tools" / "build_contracts.py")
+    assert spec is not None and spec.loader is not None
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return {p.relative_to(PKG).as_posix() for p in mod.outputs()}
 
 
 def sha256(path: Path) -> str:
@@ -75,6 +87,7 @@ def main():
         MANIFEST.write_text(json.dumps(manifest, indent=2) + "\n")
 
     listed = {e["path"] for e in manifest["files"]}
+    generated = generated_contracts()
     for entry in manifest["files"]:
         p = PKG / entry["path"]
         if not p.is_file():
@@ -82,7 +95,7 @@ def main():
         elif sha256(p) != entry["sha256"]:
             errors.append(f"changed: {entry['path']} (received bytes must stay as received)")
     for rel in package_files():
-        if rel not in listed and rel not in AUTHORED and not rel.startswith(("machines/", "agent-candidates/", "acceptance/")):
+        if rel not in listed and rel not in AUTHORED and rel not in generated and not rel.startswith(("machines/", "agent-candidates/", "acceptance/")):
             errors.append(f"unlisted: {rel} (add it to admission-source-manifest.json)")
         if rel.endswith(".json"):
             try:

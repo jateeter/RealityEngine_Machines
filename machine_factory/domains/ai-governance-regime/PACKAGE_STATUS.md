@@ -15,7 +15,7 @@ same path. Directories appear when their step produces content
 | 1 | Intake: receive, preserve, index, review | `intake/`, `admission-source-manifest.json`, `REVIEW_QUEUE.md`, `tools/verify_package.py` | **done** 2026-11-20; three more files taken in 2026-11-28 (GOV-R22 addendum, GOV-R34) |
 | 2 | Scope: owner decisions on R02, R04, R06–R09 | `scope-decisions.json` entries | **decided** 2026-11-25 (GOV-SD-04/05, 09–17); amendments approved (GOV-SD-17, R14 closed); new baseline from v0.0.3 pending (GOV-R29) |
 | 3 | Sources: pin the baseline and each in-scope framework edition; extract controls | `source-requirements.json`, `source-reference-map.json`, milestone scope, simulated Sources | baseline V0.19 pinned, provisionally accepted (GOV-SD-18; V0.18 kept as the prior edition, GOV-SD-15); **simulated-Source definitions built 2026-11-27** (GOV-SD-16: 145 simulations in `governance-sources.json`); per-milestone framework scope and producer staging open (GOV-SD-14) |
-| 4 | Asset catalog: governance document types, fields, owners, dependencies | `document-asset-catalog.json`, `document-dependencies.json`, `templates/` | **catalog built** 2026-11-28: 20 asset types, 21 dependencies (`tools/build_asset_catalog.py`, `tools/verify_assets.py`); open: the authoritative schemas (GOV-SD-27), templates, the `re:` namespace move (GOV-SD-25), and GOV-R35–R37 |
+| 4 | Asset catalog: governance document types, fields, owners, dependencies | `document-asset-catalog.json`, `document-dependencies.json`, `templates/` | **built** 2026-11-28: 20 asset types and 21 dependencies; 20 schemas (contract 0.1.0, GOV-SD-29), 20 templates (0.1), release-v0.0.3 shapes (`releases/v0.0.3/`). Open: GOV-R35 (two writers), GOV-R36 |
 | 5 | Machine conversion: canonical candidate files | `machines/*.json` here, `machine-import-manifest.json`, `semantic-amendments.json` | **built** 2026-11-21; copied to `machines/domains/` at admission |
 | 6 | Families and runbooks: one accountable family per workflow | `families/`, `runbooks/` | open; seven workflows in `agentic-workflow-contract.json` |
 | 7 | Agent candidates and the workflow contract | `agent-candidates/`, `agentic-workflow-contract.json`, `governance-sources.json` | **built** 2026-11-21: 16 neutral behaviors, W1–W7, 38 Sources |
@@ -89,6 +89,63 @@ same path. Directories appear when their step produces content
     `…/v0.18#`;
   - GOV-R35–R37;
   - no document instance is validated.
+
+## Step 4 contracts, templates and release shapes (2026-11-28)
+
+- **Decided:** GOV-SD-28 (the lifecycle writes the egress log, off the
+  release path) and GOV-SD-29 (GOV-R37 settled: ten rules, and a `settled`
+  record for every received field the contracts do not require).
+- **Produced** by `tools/build_contracts.py` from `tools/governance_contracts.py`:
+  - `schemas/governance-common.schema.json` and 20 contract schemas
+    (`schemas/<slug>.schema.json`): draft 2020-12, `$id` under
+    `https://opencommons.org/schemas/reality-engine/`, `schemaVersion` 0.1.0.
+    The parts of the received drafts that hold were kept. The rest was
+    corrected against the workspace and V0.19:
+    - the lifecycle's receipt, hash and id forms;
+    - the instance clock's form;
+    - three voters, plus followers that must agree (CI#842);
+    - no pass-only constants, no fixed Art. 73 deadline, no cell numbers in
+      field names.
+  - `releases/v0.0.3/governance-asset-shapes.ttl`: the SHACL shapes
+    instantiated for release-v0.0.3, generated from the schemas. The
+    namespace is `https://opencommons.org/ns/reality-engine#`, and the
+    release constants are fields of the shapes graph. Five SPARQL rules cover
+    what JSON Schema cannot express. The keyring diversity rule is fixed: the
+    received rule flagged a keyring only when all three org units were
+    missing.
+  - `releases/v0.0.3/baseline-verification.json`: the 20 items of the
+    received V0.18 shapes. Each records what V0.19 says, with the 12
+    citations re-checked in both baselines, and what the release does with
+    it. Four constants had no baseline source: 86016 follows from the clone
+    space, `[0:17087]` was wrong (the corpus ends at 16944), the 4-hour TTL
+    comes from the hardening rules, and the 60 s floor had no source and was
+    dropped.
+  - 20 templates, `templates/<slug>.md`, version 0.1: front matter naming the
+    schema, who produces and approves the document, a field table, a skeleton
+    and a pre-review checklist. The received SoA template stays as received.
+  - `acceptance/contract-fixtures/`: 20 valid and 11 invalid synthetic
+    instances. Each invalid one is marked as rejected by the schema, the
+    shapes or both. Their signatures and hashes verify nothing.
+- **Verified:**
+  - `python3 tools/verify_contracts.py` passes:
+    - the files are reproducible;
+    - all 21 schemas compile under Ajv strict mode;
+    - all 20 valid fixtures pass, and all 11 invalid ones are rejected by the
+      layer they are marked for;
+    - the 12 citations are present in both baselines;
+    - the release fields are set, and every template is version 0.1.
+  - With `RE_SHACL_PYTHON` pointing at an interpreter that has `pyshacl`,
+    31 of 31 fixtures behave as expected under the release shapes. Without
+    one, the shapes run is reported as SKIPPED.
+  - Five deliberate mutations were each caught: the T15 rule dropped, the
+    TTL loosened, a schema hand-edited, a false baseline claim, and a
+    versioned namespace.
+- **Not done:**
+  - the lifecycle's egress append (GOV-SD-28);
+  - GOV-R35's two remaining writers and GOV-R36;
+  - no document produced by a live workflow is validated;
+  - SPECIFICATION.md still uses the `…/v0.18#` namespace, which is fixed
+    when the document is next revised.
 
 ## Step 5 record (machine conversion)
 
