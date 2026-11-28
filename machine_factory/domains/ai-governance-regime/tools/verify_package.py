@@ -29,6 +29,8 @@ AUTHORED = {
     "tools/verify_package.py", "tools/build_machines.py", "tools/verify_machines.py",
     "tools/validate_schema.mjs", "tools/live_probe.py", "semantic-amendments.json", "CONNECTED_WORKFLOW.md",
     "governance-sources.json", "agentic-workflow-contract.json",
+    "document-asset-catalog.json", "document-dependencies.json",
+    "tools/build_asset_catalog.py", "tools/verify_assets.py",
 }
 
 

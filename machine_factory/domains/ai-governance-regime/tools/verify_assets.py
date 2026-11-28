@@ -1,0 +1,200 @@
+#!/usr/bin/env python3
+"""Verify the ai-governance-regime document asset catalog, offline.
+
+    python3 tools/verify_assets.py
+
+Checks document-asset-catalog.json and document-dependencies.json:
+  * build     - both files are byte-identical to tools/build_asset_catalog.py;
+  * ids       - asset type ids unique, every producer machine in machines/,
+                every producer agent in agent-candidates/;
+  * agents    - every agent behavior maps to an asset type or to notAssets;
+  * contracts - every SHACL shape with a target class is an asset type's
+                rdfClass or a frame contract; every draft schema is some
+                type's primaryFor; a primary type requires every field its
+                contract requires;
+  * graph     - dependencies name known types and are acyclic;
+  * lifecycle - a pod asset uses exactly the lifecycle's document states;
+                any other storage carries none;
+  * storage   - storage is a known kind, and open storage names its finding;
+  * sources   - closesSignal and completionSensor exist in
+                governance-sources.json;
+  * schemas   - planned $id values unique, under opencommons.org, with no
+                version segment; the version goes in a field (GOV-SD-25);
+  * framework - crosswalk refs stay marked unpinned while step 3 has no
+                source-requirements.json;
+  * paths     - every referenced template and contract file exists.
+
+It does not validate any document instance, write a schema or call the
+lifecycle.
+"""
+from __future__ import annotations
+
+import importlib.util
+import json
+import re
+import sys
+from pathlib import Path
+
+PKG = Path(__file__).resolve().parent.parent
+
+
+def load_builder():
+    spec = importlib.util.spec_from_file_location("build_asset_catalog", PKG / "tools" / "build_asset_catalog.py")
+    assert spec is not None and spec.loader is not None
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
+
+
+def main() -> int:
+    errors: list[str] = []
+    fail = errors.append
+    b = load_builder()
+
+    catalog_text = (PKG / "document-asset-catalog.json").read_text()
+    deps_text = (PKG / "document-dependencies.json").read_text()
+    built_catalog, built_deps = b.build()
+    if catalog_text != b.render(built_catalog) or deps_text != b.render(built_deps):
+        fail("build: catalog files differ from tools/build_asset_catalog.py output (run it, review the diff)")
+    catalog, deps = json.loads(catalog_text), json.loads(deps_text)
+    types = catalog["assetTypes"]
+    by_id = {t["assetTypeId"]: t for t in types}
+
+    # ids
+    if len(by_id) != len(types):
+        fail("ids: duplicate assetTypeId")
+    machines = {p.stem for p in (PKG / "machines").glob("*.json")}
+    agents = {}
+    for p in sorted((PKG / "agent-candidates" / "ai-governance-regime").glob("*.agent.json")):
+        d = json.loads(p.read_text())
+        agents[d["behaviorId"]] = d
+    for t in types:
+        prod = t["producer"]
+        if "machine" in prod and prod["machine"] not in machines:
+            fail(f"ids: {t['assetTypeId']} producer machine {prod['machine']} not in machines/")
+        if "agent" in prod:
+            if prod["agent"] not in agents:
+                fail(f"ids: {t['assetTypeId']} producer agent {prod['agent']} not in agent-candidates/")
+            elif agents[prod["agent"]]["machine"]["id"] != prod["machine"]:
+                fail(f"ids: {t['assetTypeId']}: {prod['agent']} belongs to {agents[prod['agent']]['machine']['id']}, not {prod['machine']}")
+
+    # agents
+    producing = {t["producer"].get("agent") for t in types}
+    excused = {n["agent"] for n in catalog["notAssets"]}
+    for a in agents:
+        if a not in producing and a not in excused:
+            fail(f"agents: {a} produces no catalogued asset type and is not listed in notAssets")
+        if a in producing and a in excused:
+            fail(f"agents: {a} is both a producer and in notAssets")
+
+    # contracts
+    shapes, drafts = b.shacl_shapes(), b.draft_schemas()
+    classes = {t.get("rdfClass") for t in types} | {f["rdfClass"] for f in catalog["frameContracts"]}
+    for name, s in shapes.items():
+        if s["targetClass"] and f"re:{s['targetClass']}" not in classes:
+            fail(f"contracts: SHACL target class re:{s['targetClass']} is neither an asset type nor a frame contract")
+    primary_drafts = {t["primaryFor"]["draft"] for t in types if "draft" in t.get("primaryFor", {})}
+    for name in drafts:
+        if name not in primary_drafts:
+            fail(f"contracts: draft schema {name} is no asset type's primaryFor")
+    for t in types:
+        p = t.get("primaryFor", {})
+        need = set()
+        if "shacl" in p:
+            need |= set(shapes[p["shacl"]]["required"])
+        if "draft" in p:
+            need |= {b.bare(f) for f in drafts[p["draft"]] if f not in b.ENVELOPE}
+        missing = sorted(need - set(t["requiredFields"]))
+        if missing:
+            fail(f"contracts: {t['assetTypeId']} drops fields its contract requires: {missing}")
+
+    # graph
+    nodes = set(deps["nodes"])
+    if nodes != set(by_id):
+        fail("graph: dependency nodes differ from the asset types")
+    adj: dict[str, list[str]] = {n: [] for n in nodes}
+    for e in deps["edges"]:
+        if e["upstream"] not in nodes or e["downstream"] not in nodes:
+            fail(f"graph: edge names an unknown type: {e}")
+            continue
+        adj[e["upstream"]].append(e["downstream"])
+    state: dict[str, int] = {}
+
+    def visit(n: str) -> bool:
+        state[n] = 1
+        for m in adj[n]:
+            if state.get(m) == 1 or (m not in state and not visit(m)):
+                return False
+        state[n] = 2
+        return True
+
+    if not all(visit(n) for n in sorted(nodes) if n not in state):
+        fail("graph: dependencies are cyclic")
+
+    # lifecycle and storage
+    states = catalog["lifecycleStates"]["states"]
+    for t in types:
+        if t["storage"] not in b.STORAGE:
+            fail(f"storage: {t['assetTypeId']} has unknown storage {t['storage']}")
+        if t["storage"] == "pod-asset" and t["lifecycle"] != states:
+            fail(f"lifecycle: {t['assetTypeId']} is a pod asset without the lifecycle's states")
+        if t["storage"] != "pod-asset" and t["lifecycle"] is not None:
+            fail(f"lifecycle: {t['assetTypeId']} is not a pod asset but carries lifecycle states")
+        if t["storage"] == "open" and not re.search(r"GOV-R\d+", t.get("storageNote", "")):
+            fail(f"storage: {t['assetTypeId']} storage is open without naming its finding")
+
+    # sources
+    sources = json.loads((PKG / "governance-sources.json").read_text())
+    signals = {s["signal"] for s in sources["signals"]}
+    sensors = {c["sensorId"]: c for c in sources["completionSources"]}
+    for t in types:
+        if "closesSignal" in t and t["closesSignal"] not in signals:
+            fail(f"sources: {t['assetTypeId']} closesSignal {t['closesSignal']} not in governance-sources.json")
+        if "completionSensor" in t:
+            c = sensors.get(t["completionSensor"])
+            if not c:
+                fail(f"sources: {t['assetTypeId']} completionSensor {t['completionSensor']} not in governance-sources.json")
+            elif c["agent"] != t["producer"].get("agent"):
+                fail(f"sources: {t['assetTypeId']} completionSensor belongs to {c['agent']}")
+
+    # schemas
+    ids = [t["schema"]["$id"] for t in types]
+    if len(set(ids)) != len(ids):
+        fail("schemas: duplicate planned $id")
+    for t in types:
+        sid = t["schema"]["$id"]
+        if not sid.startswith(b.SCHEMA_ID_BASE):
+            fail(f"schemas: {t['assetTypeId']} $id outside {b.SCHEMA_ID_BASE}")
+        if re.search(r"/v?\d+(\.\d+)*/", sid[len("https://"):]):
+            fail(f"schemas: {t['assetTypeId']} $id carries a version segment (GOV-SD-25)")
+        if t["schema"]["versionIn"] != "field":
+            fail(f"schemas: {t['assetTypeId']} version not in a field (GOV-SD-25)")
+        if t["schema"]["status"] == "written" and not (PKG / t["schema"]["path"]).exists():
+            fail(f"schemas: {t['assetTypeId']} marked written but {t['schema']['path']} is missing")
+
+    # framework
+    pinned = (PKG / "source-requirements.json").exists()
+    for t in types:
+        refs = t["frameworkRefs"]
+        if refs and not pinned and "not pinned" not in refs["status"]:
+            fail(f"framework: {t['assetTypeId']} crosswalk presented as pinned before step 3")
+
+    # paths
+    for rel in (b.SHACL, b.DRAFTS):
+        if not rel.exists():
+            fail(f"paths: {rel.relative_to(PKG)} missing")
+    for t in types:
+        if "template" in t and not (PKG / t["template"]).exists():
+            fail(f"paths: {t['assetTypeId']} template {t['template']} missing")
+
+    open_storage = sorted(t["assetTypeId"] for t in types if t["storage"] == "open")
+    print(f"asset types: {len(types)}; edges: {len(deps['edges'])}; not assets: {len(catalog['notAssets'])}; "
+          f"frame contracts: {len(catalog['frameContracts'])}; open storage: {', '.join(open_storage) or 'none'}")
+    for e in errors:
+        print("FAIL: " + e)
+    print("PASS" if not errors else f"{len(errors)} failure(s)")
+    return 1 if errors else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
