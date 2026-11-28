@@ -256,6 +256,38 @@
         "The draft is input only, for which artifacts exist, their required fields and the ISO 42001 / EU AI Act crosswalk. It stays byte-for-byte under the intake rule and is not authoritative.",
         "Each authoritative schema compiles under Ajv draft 2020-12, and its $id is unique within the package. GOV-SD-26's pack @id template carries into the catalog."
       ]
+    },
+    {
+      "id": "GOV-SD-28",
+      "date": "2026-11-28",
+      "decision": "The asset lifecycle writes the egress provenance log (EGRESS-PROVENANCE-LOG), one signed record per outbound message, after GOV10 decides and off the release path.",
+      "constraints": [
+        "Owner: the lifecycle writes it unless latency is an issue. It is not, written this way: the record follows the decision, so the outbound message never waits on it.",
+        "It would be an issue as the durability point. TO-12 requires a decision durable before release; if the lifecycle's append were that point, every outbound message would wait on a TLS round trip and an fsync to the lifecycle (t_wal is still to set, nothing is measured). TO-12's durability belongs to the engine's own write-ahead record, which is Design (GOV-R26).",
+        "Consequence: a crash between release and the lifecycle's write can lose a record. Until the engine's write-ahead record exists, nothing recovers it.",
+        "The lifecycle side (an append endpoint for egress records, signed with its receipt key) is localAssetStorageStack work still to build.",
+        "Resolves GOV-R35 for the egress log; the quorum-bundle assembler and the break-glass coordinator remain."
+      ]
+    },
+    {
+      "id": "GOV-SD-29",
+      "date": "2026-11-28",
+      "decision": "GOV-R37 settled at the owner's direction: the authoritative contracts are tools/governance_contracts.py, generated into schemas/<slug>.schema.json (contract 0.1.0), and the release shapes follow them. Every received field is either required or listed under its type's `settled` with what became of it.",
+      "constraints": [
+        "1. Bare keys; JSON-LD through one inline context, {\"@vocab\": \"https://opencommons.org/ns/reality-engine#\"}.",
+        "2. Every document carries @context, @id, @type and schemaVersion.",
+        "3. Hashes are lowercase hex SHA-256 with no prefix, the lifecycle's form (and 13 of the repository's 15 hash patterns).",
+        "4. Signatures are the lifecycle's: Ed25519 over the RFC 8785 form, as kid + base64url signature (localAssetStorageStack lifecycle/src/integrity.js).",
+        "5. A document records outcomes: no verdict or gate field is fixed to its passing value (the drafts fixed several to PASS or true). Gates decide; documents record.",
+        "6. Framework taxonomies (EU AI Act risk tier, ISO/IEC 42005 impact level) stay strings until step 3 pins their sources (GOV-R07).",
+        "7. No ISRE cell number in a field name; machines by package id.",
+        "8. No statutory deadline fixed in a schema: the draft's 72-hour Art. 73 constant has no source; the deadline and its basis are fields.",
+        "9. Lifecycle ids in the lifecycle's forms: frame-<uuid>, rcpt-<uuid>, k<n>.",
+        "10. The contract version is the schemaVersion field (GOV-SD-25).",
+        "Followers on the parity certificate are Rust, Go and Manager's TypeScript PE, each AGREE, DIFFER, UNSUPPORTED or UNAVAILABLE (CI#842); the drafts named only Rust.",
+        "Rules JSON Schema cannot express (separation of duties, quorum bounds, distinct root holders, expiry order) are SPARQL constraints in the release shapes; the fixtures test each layer.",
+        "Closes GOV-R37."
+      ]
     }
   ],
   "independentReview": "Domain review and the admission workflow (scripts/approve-domain.sh) remain required."

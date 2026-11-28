@@ -1,0 +1,88 @@
+{
+  "schemaVersion": "1.0.0",
+  "purpose": "Synthetic contract test data. Signatures and hashes are placeholders and verify nothing.",
+  "valid": [
+    "task-sufficiency-analysis.valid.json",
+    "impact-assessment.valid.json",
+    "fundamental-rights-impact-assessment.valid.json",
+    "bias-audit.valid.json",
+    "task-sufficiency-dossier.valid.json",
+    "aibom-manifest.valid.json",
+    "candidate-rule-set.valid.json",
+    "replay-report.valid.json",
+    "kperf-parity-cert.valid.json",
+    "quorum-ledger.valid.json",
+    "incident-triage-summary.valid.json",
+    "near-miss-classification.valid.json",
+    "egress-log.valid.json",
+    "incident-archive.valid.json",
+    "serious-incident-notice.valid.json",
+    "continuation-receipt.valid.json",
+    "statement-of-applicability.valid.json",
+    "auditor-evidence-pack.valid.json",
+    "emergency-epoch-record.valid.json",
+    "quorum-keyring.valid.json"
+  ],
+  "invalid": [
+    {
+      "file": "task-sufficiency-dossier.self-approved.invalid.json",
+      "rejectedBy": "shacl",
+      "why": "approver = preparer (T15)"
+    },
+    {
+      "file": "quorum-ledger.quorum-too-small.invalid.json",
+      "rejectedBy": "shacl",
+      "why": "byzantine n=4 needs q >= 3"
+    },
+    {
+      "file": "quorum-keyring.no-legal-member.invalid.json",
+      "rejectedBy": "both",
+      "why": "no active Legal member"
+    },
+    {
+      "file": "emergency-epoch-record.one-holder.invalid.json",
+      "rejectedBy": "shacl",
+      "why": "both root signatures from one holder"
+    },
+    {
+      "file": "emergency-epoch-record.lease-too-long.invalid.json",
+      "rejectedBy": "both",
+      "why": "TTL over 4 hours"
+    },
+    {
+      "file": "emergency-epoch-record.expires-before-issued.invalid.json",
+      "rejectedBy": "shacl",
+      "why": "expiresAt before issuedAt"
+    },
+    {
+      "file": "aibom-manifest.prefixed-hash.invalid.json",
+      "rejectedBy": "both",
+      "why": "sha256: prefix (rule 3)"
+    },
+    {
+      "file": "aibom-manifest.tap-without-dictionary.invalid.json",
+      "rejectedBy": "schema",
+      "why": "tap enabled, no dictionary"
+    },
+    {
+      "file": "kperf-parity-cert.two-voters.invalid.json",
+      "rejectedBy": "both",
+      "why": "only two voters"
+    },
+    {
+      "file": "task-sufficiency-analysis.saturated-without-cells.invalid.json",
+      "rejectedBy": "schema",
+      "why": "FiberSaturated with no encoded cells"
+    },
+    {
+      "file": "quorum-ledger.envelope-ttl-60.invalid.json",
+      "rejectedBy": "both",
+      "why": "release envelope TTL over 30 s (TO-15)"
+    }
+  ],
+  "layers": {
+    "schema": "JSON Schema rejects it",
+    "shacl": "the release shapes reject it (JSON Schema cannot express the rule)",
+    "both": "both reject it"
+  }
+}

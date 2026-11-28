@@ -15,13 +15,16 @@ silently:
     (received; drafts, not authoritative, GOV-SD-27).
 
 Both are parsed here and their field lists recorded beside each type
-(fieldBasis), so a reader sees where every required field came from and where
-the two inputs disagree.
+(fieldBasis), so a reader sees where every field came from and where the two
+inputs disagree; `settled` says what became of a received field the
+contract does not require.
 
-The authoritative JSON Schemas are not written here. Each type names the
-schema it will get (GOV-SD-25, GOV-SD-27): a path in schemas/, an $id under
-https://opencommons.org/schemas/reality-engine/ with no version segment, and
-the version in a field.
+Each type's required fields, RDF class and settled fields come from the
+authoritative contracts in tools/governance_contracts.py (GOV-SD-29), which
+tools/build_contracts.py turns into the schemas, the release shapes and the
+templates. Each type names its schema (GOV-SD-25, GOV-SD-27): a path in
+schemas/, an $id under https://opencommons.org/schemas/reality-engine/ with
+no version segment, and the version in its schemaVersion field.
 """
 from __future__ import annotations
 
@@ -31,6 +34,18 @@ import sys
 from pathlib import Path
 
 PKG = Path(__file__).resolve().parent.parent
+
+
+def _contracts():
+    import importlib.util
+    spec = importlib.util.spec_from_file_location("governance_contracts", PKG / "tools" / "governance_contracts.py")
+    assert spec is not None and spec.loader is not None
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
+
+
+CONTRACTS = _contracts()
 CATALOG = PKG / "document-asset-catalog.json"
 DEPENDENCIES = PKG / "document-dependencies.json"
 SHACL = PKG / "schemas" / "governance-asset-shapes.shacl.ttl"
@@ -59,7 +74,6 @@ TYPES = [
         "producer": {"kind": "agent", "machine": "GOV02_task-sufficiency-gate", "agent": "aigov-hazard-sufficiency-analyst"},
         "approval": "distinct-human sign-off (T15)",
         "storage": "pod-asset",
-        "requiredFields": ["targetDomainId", "domainManifestSha256", "declaredHazards", "formalSufficiencyAnalysis"],
         "fieldBasis": [{"shacl": "DeclaredHazardEntry"}, {"draftPart": "TaskSufficiencyAndImpactDossier", "fields": ["re:formalSufficiencyAnalysis"]}],
         "completionSensor": "aigov.gov02.hazard-sufficiency-analyst.completion",
     },
@@ -71,7 +85,6 @@ TYPES = [
         "approval": "distinct-human approval (T15)",
         "storage": "pod-asset",
         "closesSignal": "comp_iso42005_signed",
-        "requiredFields": ["targetDomainId", "domainManifestSha256", "regulatoryClassification", "impactAssessment", "unresolvedSections"],
         "fieldBasis": [{"draftPart": "TaskSufficiencyAndImpactDossier", "fields": ["re:regulatoryClassification", "re:impactAssessments"]}, {"agent": "aigov-dossier-preparer: mark every unsettled section unresolved"}],
         "completionSensor": "aigov.gov01.dossier-preparer.completion",
     },
@@ -83,7 +96,6 @@ TYPES = [
         "approval": "distinct-human approval (T15)",
         "storage": "pod-asset",
         "closesSignal": "comp_eu_fria_signed",
-        "requiredFields": ["targetDomainId", "regulatoryClassification", "fundamentalRightsAssessment", "unresolvedSections"],
         "fieldBasis": [{"draftPart": "TaskSufficiencyAndImpactDossier", "fields": ["re:regulatoryClassification", "re:impactAssessments"]}, {"agent": "aigov-dossier-preparer: draft the FRIA; mark unsettled sections unresolved"}],
         "completionSensor": "aigov.gov01.dossier-preparer.completion",
     },
@@ -96,7 +108,6 @@ TYPES = [
         "storage": "pod-asset",
         "closesSignal": "comp_bias_audit_signed",
         "applicability": "high-risk domains only (GOV03 [req and high-risk], comp_high_risk_domain)",
-        "requiredFields": ["targetDomainId", "dataLineage", "biasFindings", "unresolvedSections"],
         "fieldBasis": [{"workflow": "CONNECTED_WORKFLOW.md W1: data lineage and bias audit draft"}],
         "completionSensor": "aigov.gov03.bias-audit-preparer.completion",
     },
@@ -107,9 +118,7 @@ TYPES = [
         "producer": {"kind": "agent", "machine": "GOV01_impact-dossier-lifecycle", "agent": "aigov-dossier-preparer"},
         "approval": "distinct-human approval (T15); recertification lease (W7)",
         "storage": "pod-asset",
-        "rdfClass": "re:TaskSufficiencyAndImpactDossier",
         "primaryFor": {"shacl": "TaskSufficiencyAndImpactDossier", "draft": "TaskSufficiencyAndImpactDossier"},
-        "requiredFields": ["instanceUUID", "targetDomainId", "domainManifestSha256", "regulatoryClassification", "formalSufficiencyAnalysis", "impactAssessments", "declaredHazards", "signOffChain"],
         "fieldBasis": [{"shacl": "TaskSufficiencyAndImpactDossier"}, {"shacl": "DossierSignOff"}, {"draft": "TaskSufficiencyAndImpactDossier"}],
         "schemaSlug": "task-sufficiency-dossier",
     },
@@ -120,9 +129,7 @@ TYPES = [
         "producer": {"kind": "agent", "machine": "GOV05_aibom-provenance-pin", "agent": "aigov-aibom-assembler"},
         "approval": "none: the AIBOM verifier decides (gate_aibom_pinned)",
         "storage": "pod-asset",
-        "rdfClass": "re:AIBOMManifest",
         "primaryFor": {"shacl": "AIBOMManifest", "draft": "AIBOMManifest"},
-        "requiredFields": ["instanceUUID", "ruleEpoch", "createdAt", "foundationModel", "topKSaeDictionary", "runtimeBinaries", "unpinnedItems", "proof"],
         "fieldBasis": [{"shacl": "AIBOMManifest"}, {"draft": "AIBOMManifest"}, {"agent": "aigov-aibom-assembler: report unpinned items"}],
         "completionSensor": "aigov.gov05.aibom-assembler.completion",
         "schemaSlug": "aibom-manifest",
@@ -135,7 +142,6 @@ TYPES = [
         "producer": {"kind": "agent-or-human", "machine": "GOV09_near-miss-backlog-enforcer", "agent": "aigov-near-miss-triage"},
         "approval": "the W2 approval quorum",
         "storage": "pod-asset",
-        "requiredFields": ["ruleEpoch", "rules", "origin", "bundleSha256"],
         "fieldBasis": [{"agent": "aigov-near-miss-triage: draft candidate rules for a W2 frame"}, {"draftPart": "GovernanceQuorumAndReleaseLedger", "fields": ["candidateBundleUri", "candidateBundleSha256"]}],
     },
     {
@@ -146,7 +152,6 @@ TYPES = [
         "approval": "none: the machine decides (replay-pass, replay-fail)",
         "storage": "frame-return",
         "storageNote": "the analyst writes the step's return, not a POD document (it holds no pod.write)",
-        "requiredFields": ["candidateBundleSha256", "klineRefs", "fires", "silences", "verdict"],
         "fieldBasis": [{"workflow": "CONNECTED_WORKFLOW.md W2: report fires and silences"}],
         "completionSensor": "aigov.gov04.replay-analyst.completion",
     },
@@ -159,7 +164,6 @@ TYPES = [
         "storage": "external",
         "storageNote": "the regression run report today; the certificate producer is a Source to build (GOV-R20)",
         "primaryFor": {"draft": "CrossRuntimeParityAndTimingCertificate"},
-        "requiredFields": ["certificateId", "issuedAt", "corpusGitCommit", "votingParityVerification", "conformanceFollowerStatus", "timingBenchmarksTO", "verdict"],
         "fieldBasis": [{"draft": "CrossRuntimeParityAndTimingCertificate"}],
         "schemaSlug": "kperf-parity-cert",
     },
@@ -172,7 +176,6 @@ TYPES = [
         "storage": "open",
         "storageNote": "GOV-R35: the assembler holds no pod.write, so the bundle it canonicalizes has no writer",
         "primaryFor": {"draft": "GovernanceQuorumAndReleaseLedger"},
-        "requiredFields": ["epochId", "candidateBundleUri", "candidateBundleSha256", "reClockCausalStamp", "quorumPolicy", "collectedSignatures", "releaseEnvelope", "quorumStatus"],
         "fieldBasis": [{"draft": "GovernanceQuorumAndReleaseLedger"}, {"shacl": "QuorumPolicy", "as": "quorumPolicy"}],
         "schemaSlug": "quorum-ledger",
     },
@@ -185,7 +188,6 @@ TYPES = [
         "approval": "operator decides containment",
         "storage": "open",
         "storageNote": "GOV-R36: W3 runs without a frame, so its agents' documents have no frame to hold them",
-        "requiredFields": ["breachSummary", "klineRefs", "proposedContainment", "confirmedHarm"],
         "fieldBasis": [{"agent": "aigov-incident-triage: write a triage summary and the confirmed_harm finding"}, {"workflow": "CONNECTED_WORKFLOW.md W3: summarize the breach from K-lines; propose containment"}],
         "completionSensor": "aigov.gov07.incident-triage.completion",
     },
@@ -197,7 +199,6 @@ TYPES = [
         "approval": "review of candidate rules happens in W2",
         "storage": "open",
         "storageNote": "GOV-R36: W3 runs without a frame",
-        "requiredFields": ["klineRefs", "classifications", "resolvedCount", "candidateRuleSetRefs"],
         "fieldBasis": [{"agent": "aigov-near-miss-triage: classify near-miss K-lines"}, {"workflow": "CONNECTED_WORKFLOW.md W3: resolved-count"}],
         "completionSensor": "aigov.gov09.near-miss-triage.completion",
     },
@@ -208,10 +209,9 @@ TYPES = [
         "workflows": ["W4", "W5"],
         "producer": {"kind": "agent", "machine": "GOV10_synthetic-transparency-gate", "agent": "aigov-egress-provenance-tagger"},
         "approval": "release of a held message by a human",
-        "storage": "open",
-        "storageNote": "GOV-R35: the tagger annotates messages and holds no pod.write; no writer for the log is named",
+        "storage": "lifecycle-log",
+        "writer": "localAssetStorageStack lifecycle, after GOV10 decides, off the release path (GOV-SD-28); the lifecycle side is still to build",
         "primaryFor": {"draft": "EgressProvenanceAndTransparencyLog"},
-        "requiredFields": ["logId", "timestamp", "egressMessageId", "outboundProtocol", "destinationEndpoint", "syntheticProvenance", "transparencyGateMGOV10", "assertionSignatures"],
         "fieldBasis": [{"draft": "EgressProvenanceAndTransparencyLog"}],
         "completionSensor": "aigov.gov10.egress-provenance-tagger.completion",
         "schemaSlug": "egress-log",
@@ -225,7 +225,6 @@ TYPES = [
         "approval": "a human closes the incident",
         "storage": "pod-asset",
         "primaryFor": {"draft": "KlineNearMissAndSeriousIncidentArchive"},
-        "requiredFields": ["archiveId", "instanceUUID", "incidentTriggerTimestamp", "incidentSeverity", "triggerCondition", "statutoryIncidentClock", "containmentAction", "klineEpisodeRecord", "dispositionReceipt"],
         "fieldBasis": [{"draft": "KlineNearMissAndSeriousIncidentArchive"}],
         "completionSensor": "aigov.gov12.incident-responder.completion",
         "schemaSlug": "incident-archive",
@@ -237,7 +236,6 @@ TYPES = [
         "producer": {"kind": "agent", "machine": "GOV12_serious-incident-responder", "agent": "aigov-incident-responder"},
         "approval": "a human files the notice",
         "storage": "pod-asset",
-        "requiredFields": ["incidentArchiveRef", "statutoryDeadline", "noticeText", "filedBy", "filedAt"],
         "fieldBasis": [{"agent": "aigov-incident-responder: draft the statutory notice"}, {"workflow": "CONNECTED_WORKFLOW.md W5: draft the Art. 73 notice, keep the clock; file the notice"}],
         "completionSensor": "aigov.gov12.incident-responder.completion",
     },
@@ -249,7 +247,6 @@ TYPES = [
         "approval": "none: an append-only record",
         "storage": "lifecycle-log",
         "primaryFor": {"draft": "ContinuationReceipt"},
-        "requiredFields": ["receiptId", "previousReceiptSha256", "timestamp", "frameId", "continuationId", "generation", "callerPrincipal", "separationOfDuties", "antiBiasValidation", "pinnedDocumentState", "transitionRecord", "ed25519Signature", "sequence"],
         "fieldBasis": [{"draft": "ContinuationReceipt"}, {"shacl": "ReceiptChainHead"}],
         "schemaSlug": "continuation-receipt",
     },
@@ -260,8 +257,7 @@ TYPES = [
         "producer": {"kind": "agent", "machine": "GOV13_control-crosswalk-assembler", "agent": "aigov-control-crosswalk-assembler"},
         "approval": "preparer, a distinct approver and the external lead auditor",
         "storage": "pod-asset",
-        "template": "templates/ISO42001-STATEMENT-OF-APPLICABILITY.md",
-        "requiredFields": ["systemScope", "controlMatrix", "auditorProcedure", "signOffRecord"],
+        "receivedTemplate": "templates/ISO42001-STATEMENT-OF-APPLICABILITY.md",
         "fieldBasis": [{"template": "templates/ISO42001-STATEMENT-OF-APPLICABILITY.md: header, sections 1-3"}],
     },
     {
@@ -271,11 +267,9 @@ TYPES = [
         "producer": {"kind": "agent", "machine": "GOV13_control-crosswalk-assembler", "agent": "aigov-control-crosswalk-assembler"},
         "approval": "an external auditor verifies; a distinct human seals",
         "storage": "pod-asset",
-        "rdfClass": "re:AuditorEvidencePack",
         "idTemplate": "{podBase}/audit/audit-pack-{epochId}.jsonld",
         "idTemplateDecision": "GOV-SD-26",
         "primaryFor": {"shacl": "AuditorEvidencePack"},
-        "requiredFields": ["instanceUUID", "ruleEpoch", "compiledAt", "dossierReceipt", "aibomReceipt", "walSegmentReceipt", "quorumSignatureBundle", "parityCertificate3of3", "egressArt50Log", "klineIncidentArchive", "proof"],
         "fieldBasis": [{"shacl": "AuditorEvidencePack"}, {"draftExample": "audit-pack-{epochId}.jsonld manifest: re:instanceUUID, re:ruleEpoch, re:compiledAt"}],
         "completionSensor": "aigov.gov13.control-crosswalk-assembler.completion",
         "schemaSlug": "auditor-evidence-pack",
@@ -289,9 +283,8 @@ TYPES = [
         "approval": "two root-token holders activate; the quorum ratifies in W2",
         "storage": "pod-asset",
         "storageNote": "the SHACL shapes model it as a frame (re:EmergencyEpochOverrideFrame); the coordinator holds no pod.write (GOV-R35)",
-        "rdfClass": "re:EmergencyEpochOverrideFrame",
         "primaryFor": {"shacl": "EmergencyEpochOverrideFrame"},
-        "requiredFields": ["overrideId", "targetMachine", "targetCorpusBundle", "rootHardwareTokenSignature", "ttlSeconds", "issuedAt", "expiresAt", "ratificationContinuationId"],
+        "receivedClasses": ["re:EmergencyEpochOverrideFrame"],
         "fieldBasis": [{"shacl": "EmergencyEpochOverrideFrame"}],
         "completionSensor": "aigov.gov15.break-glass-coordinator.completion",
     },
@@ -302,9 +295,7 @@ TYPES = [
         "producer": {"kind": "agent", "machine": "GOV17_quorum-key-revocation-lifecycle", "agent": "aigov-key-rotation-coordinator"},
         "approval": "the approval quorum approves the rotation",
         "storage": "pod-asset",
-        "rdfClass": "re:QuorumKeyring",
         "primaryFor": {"shacl": "QuorumKeyring"},
-        "requiredFields": ["keyringEpoch", "targetMachine", "crlDistributionPoint", "members", "invalidatedContinuations", "proof"],
         "fieldBasis": [{"shacl": "QuorumKeyring"}, {"shacl": "QuorumMemberKey", "as": "members"}, {"agent": "aigov-key-rotation-coordinator: invalidate continuations signed by the revoked principal"}],
         "completionSensor": "aigov.gov17.key-rotation-coordinator.completion",
     },
@@ -457,6 +448,10 @@ def build() -> tuple[dict, dict]:
     assets = []
     for t in TYPES:
         a = {k: v for k, v in t.items() if k not in ("fieldBasis", "schemaSlug")}
+        ct = CONTRACTS.TYPES[t["assetTypeId"]]
+        a["rdfClass"] = "re:" + ct["rdfClass"]
+        a["requiredFields"] = CONTRACTS.required(ct)
+        a["settled"] = ct.get("settled", [])
         basis = []
         for b in t["fieldBasis"]:
             b = dict(b)
@@ -469,7 +464,9 @@ def build() -> tuple[dict, dict]:
         a["lifecycle"] = LIFECYCLE_STATES if t["storage"] == "pod-asset" else None
         slug = t.get("schemaSlug") or t["assetTypeId"].lower()
         a["schema"] = {"path": f"schemas/{slug}.schema.json", "$id": SCHEMA_ID_BASE + f"{slug}.schema.json",
-                       "versionIn": "field", "status": "planned", "decisions": ["GOV-SD-25", "GOV-SD-27"]}
+                       "version": CONTRACTS.VERSION, "versionIn": "field (schemaVersion)", "status": "written",
+                       "decisions": ["GOV-SD-25", "GOV-SD-27", "GOV-SD-29"]}
+        a["template"] = {"path": f"templates/{slug}.md", "version": CONTRACTS.TEMPLATE_VERSION}
         refs = FRAMEWORK_REFS.get(t["assetTypeId"])
         a["frameworkRefs"] = dict(refs, status=FRAMEWORK_STATUS) if refs else None
         a["dependsOn"] = sorted(u for u, d, _ in EDGES if d == t["assetTypeId"])
@@ -484,7 +481,8 @@ def build() -> tuple[dict, dict]:
         "contracts": {
             "shacl": "schemas/governance-asset-shapes.shacl.ttl (received)",
             "drafts": "intake/AUDITOR-EVIDENCE-PACK-SCHEMAS.md (received drafts, not authoritative, GOV-SD-27)",
-            "requiredFieldsRule": "a type mapped as primaryFor a received contract requires every field that contract requires, envelope fields (@context, @id, @type) aside; re: prefixes are dropped",
+            "requiredFieldsRule": "required fields are the authoritative contract's (tools/governance_contracts.py, GOV-SD-29); a field a received contract requires is either required here or listed under the type's `settled` with what became of it",
+            "shapes": "releases/v0.0.3/governance-asset-shapes.ttl (generated from the schemas)",
         },
         "lifecycleStates": {"states": LIFECYCLE_STATES, "source": "localAssetStorageStack lifecycle/src/frames.js HEAD"},
         "creationPolicy": "Agents draft only from the frame's pinned inputs; a section the evidence does not settle stays explicitly unresolved. No agent approves, resumes, signs or closes (T15); approvals are distinct humans or the named quorum.",

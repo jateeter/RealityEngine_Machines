@@ -36,6 +36,9 @@ settled before conversion.
 | [semantic-amendments.json](semantic-amendments.json) | Where the machines resolve or refine the specification (GOV-SA-01–22) |
 | [PACKAGE_STATUS.md](PACKAGE_STATUS.md) | Lifecycle, the production steps done and still to do |
 | `schemas/governance-asset-shapes.shacl.ttl` + [`.md`](schemas/governance-asset-shapes.md) | SHACL shapes for the governance Solid-pod asset types, and their documentation |
+| `schemas/<slug>.schema.json` + `governance-common.schema.json` | The 20 document contracts, JSON Schema 2020-12, `schemaVersion` 0.1.0 |
+| `templates/<slug>.md` | Version 0.1 authoring templates, one per document type |
+| [`releases/v0.0.3/`](releases/v0.0.3/governance-asset-shapes.ttl) | The SHACL shapes instantiated for release-v0.0.3, and their V0.18 → V0.19 verification record |
 | [document-asset-catalog.json](document-asset-catalog.json) + [document-dependencies.json](document-dependencies.json) | The 20 governance document types (producer, approval, storage, required fields and their basis, planned schema) and their 21 dependencies (step 4) |
 | [templates/ISO42001-STATEMENT-OF-APPLICABILITY.md](templates/ISO42001-STATEMENT-OF-APPLICABILITY.md) | ISO/IEC 42001 Annex A Statement of Applicability template |
 | `amendments/region-allocation.patch.json` + [`.md`](amendments/region-allocation.md) | Proposed ISRE band `[16960:17087]`; does not apply as written (GOV-R04) |
@@ -48,6 +51,9 @@ settled before conversion.
 | `tools/verify_package.py` | Integrity of the received files |
 | `tools/build_asset_catalog.py` | Builds the asset catalog and its dependencies from the type definitions (`--check` for drift) |
 | `tools/verify_assets.py` | Checks the catalog against the agents, Sources, SHACL shapes, draft schemas and the lifecycle's states |
+| `tools/governance_contracts.py` | The authoritative document contracts (0.1.0, GOV-SD-29) |
+| `tools/build_contracts.py` | Generates the schemas, the release shapes, the templates and the contract fixtures (`--check` for drift) |
+| `tools/verify_contracts.py` | Schemas under Ajv strict mode, fixtures per layer, release shapes via pyshacl (`RE_SHACL_PYTHON`), V0.19 baseline checks |
 
 The received files were renamed and moved, not edited. The documents still
 refer to each other by their received names; `admission-source-manifest.json`
@@ -59,6 +65,7 @@ maps each received name to its path here.
 python3 tools/verify_machines.py   # the candidate machines
 python3 tools/verify_package.py    # the received files
 python3 tools/verify_assets.py     # the asset catalog
+python3 tools/verify_contracts.py  # the schemas, templates and release shapes (RE_SHACL_PYTHON for the shapes run)
 ```
 
 `verify_machines.py` runs the repository's own schema (Ajv), one-CES-one-pattern

@@ -1,0 +1,251 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://opencommons.org/schemas/reality-engine/governance-common.schema.json",
+  "title": "ai-governance-regime shared definitions",
+  "description": "Definitions every governance contract uses. Contract 0.1.0.",
+  "$defs": {
+    "sha256": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$",
+      "description": "SHA-256, lowercase hex, no prefix (GOV-SD-29 rule 3)."
+    },
+    "gitCommit": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{40}$",
+      "description": "A full git commit SHA."
+    },
+    "uuid": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+      "description": "A UUID, lowercase."
+    },
+    "dateTime": {
+      "type": "string",
+      "format": "date-time",
+      "description": "An RFC 3339 date-time."
+    },
+    "uri": {
+      "type": "string",
+      "format": "uri",
+      "description": "An absolute URI."
+    },
+    "webId": {
+      "type": "string",
+      "format": "uri",
+      "description": "A person's or service's WebID."
+    },
+    "frameId": {
+      "type": "string",
+      "pattern": "^frame-[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+      "description": "A lifecycle frame id."
+    },
+    "receiptId": {
+      "type": "string",
+      "pattern": "^rcpt-[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+      "description": "A lifecycle receipt id."
+    },
+    "continuationId": {
+      "type": "string",
+      "pattern": "^k[0-9]+$",
+      "description": "A lifecycle continuation id within its frame."
+    },
+    "machineId": {
+      "type": "string",
+      "enum": [
+        "GOV00_governance-verdict-aggregator",
+        "GOV01_impact-dossier-lifecycle",
+        "GOV02_task-sufficiency-gate",
+        "GOV03_socio-technical-bias-audit",
+        "GOV04_rule-epoch-promotion",
+        "GOV05_aibom-provenance-pin",
+        "GOV06_quorum-consensus-monitor",
+        "GOV07_exposure-budget-watchdog",
+        "GOV08_latency-gate-sentinel",
+        "GOV09_near-miss-backlog-enforcer",
+        "GOV10_synthetic-transparency-gate",
+        "GOV11_human-review-anti-bias-gate",
+        "GOV12_serious-incident-responder",
+        "GOV13_control-crosswalk-assembler",
+        "GOV14_periodic-recertification-timer",
+        "GOV15_break-glass-emergency-override",
+        "GOV16_cross-domain-delegation-cap",
+        "GOV17_quorum-key-revocation-lifecycle"
+      ],
+      "description": "An ai-governance-regime machine, by package id."
+    },
+    "base64url": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9_-]+$",
+      "description": "base64url, unpadded."
+    },
+    "proof": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Ed25519 over the RFC 8785 canonical form of the document without `proof`, as the lifecycle signs receipts (GOV-SD-29 rule 4).",
+      "required": [
+        "canonicalization",
+        "signatureAlgorithm",
+        "kid",
+        "signature"
+      ],
+      "properties": {
+        "canonicalization": {
+          "const": "RFC8785",
+          "description": "JSON Canonicalization Scheme."
+        },
+        "signatureAlgorithm": {
+          "const": "Ed25519",
+          "description": "EdDSA over Ed25519."
+        },
+        "kid": {
+          "type": "string",
+          "minLength": 1,
+          "description": "The signing key's id (its JWK thumbprint)."
+        },
+        "signature": {
+          "$ref": "#/$defs/base64url",
+          "description": "The signature."
+        },
+        "signerWebId": {
+          "$ref": "#/$defs/webId",
+          "description": "Who signed, when a person signs."
+        }
+      }
+    },
+    "pinnedRef": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "A pinned revision of another document: where, which ETag, which bytes.",
+      "required": [
+        "uri",
+        "etag",
+        "sha256"
+      ],
+      "properties": {
+        "uri": {
+          "$ref": "#/$defs/uri"
+        },
+        "etag": {
+          "type": "string",
+          "minLength": 1
+        },
+        "sha256": {
+          "$ref": "#/$defs/sha256"
+        }
+      }
+    },
+    "klineRef": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "A K-line bundle (JSON Lines) by location and the SHA-256 of its stored bytes.",
+      "required": [
+        "bundleUri",
+        "sha256"
+      ],
+      "properties": {
+        "bundleUri": {
+          "$ref": "#/$defs/uri"
+        },
+        "sha256": {
+          "$ref": "#/$defs/sha256"
+        }
+      }
+    },
+    "unresolvedSection": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "A section the evidence does not settle, left for the author.",
+      "required": [
+        "section",
+        "reason"
+      ],
+      "properties": {
+        "section": {
+          "type": "string",
+          "minLength": 1
+        },
+        "reason": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
+    "clockStamp": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "An instance's Lamport clock reading: lamport and commit never reset, step does.",
+      "required": [
+        "instance",
+        "lamport",
+        "commit",
+        "step"
+      ],
+      "properties": {
+        "instance": {
+          "$ref": "#/$defs/uuid"
+        },
+        "lamport": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "commit": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "step": {
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    },
+    "signOff": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Preparer and a distinct approver (T15), with the lifecycle receipt of the approval.",
+      "required": [
+        "preparerWebId",
+        "approverWebId",
+        "approvalTimestamp",
+        "approvalReceiptId"
+      ],
+      "properties": {
+        "preparerWebId": {
+          "$ref": "#/$defs/webId"
+        },
+        "approverWebId": {
+          "$ref": "#/$defs/webId"
+        },
+        "approvalTimestamp": {
+          "$ref": "#/$defs/dateTime"
+        },
+        "approvalReceiptId": {
+          "$ref": "#/$defs/receiptId"
+        }
+      }
+    },
+    "regulatoryClassification": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "The target domain's classification. Strings until step 3 pins the frameworks' editions (GOV-SD-29 rule 6).",
+      "required": [
+        "euAiActRiskTier",
+        "iso42005ImpactLevel",
+        "intendedPurpose"
+      ],
+      "properties": {
+        "euAiActRiskTier": {
+          "type": "string",
+          "minLength": 1
+        },
+        "iso42005ImpactLevel": {
+          "type": "string",
+          "minLength": 1
+        },
+        "intendedPurpose": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    }
+  }
+}
