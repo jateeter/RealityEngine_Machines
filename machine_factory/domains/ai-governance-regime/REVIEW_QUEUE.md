@@ -40,7 +40,7 @@ step in [PACKAGE_STATUS.md](PACKAGE_STATUS.md) is redone. Findings marked
 | GOV-R33 | GOV-SA-04 split `or` guards on a reading of the one-pattern rule that was too strict | machines | **closed 2026-11-27, merged**: GOV05's split pairs are one CES each, with an initial event per request (GOV-SA-25, GOV-SD-23) |
 | GOV-R32 | Simulated continuous values sit 0.0001 inside a band edge (GOV-SA-01) | live run | **confirmed 2026-11-27**: 19 simulations drive such a value and all match on five engines (`acceptance/live-run-2026-11-27.json`); re-check when values change |
 | GOV-R29 | The V0.18 baseline lags the v0.0.3 implementation | every citation | **owner 2026-11-25**: a new baseline from v0.0.3 progress. **provisionally closed 2026-11-25**: V0.19 (heads of 25 November 2026) is provisionally accepted and pinned at `intake/BASELINE-V0.19-NIST.md` (GOV-SD-18); final acceptance pending One more update to V0.19 is expected (owner, 2026-11-27; GOV-SD-21); it will not directly affect this work. |
-| GOV-R34 | The evidence-pack schemas arrived with their `$id` links removed | step 4 asset catalog, GOV13 | **owner**: the eight `$id` URIs, or a decision that the catalog mints them; the intake copy stays as received |
+| GOV-R34 | The evidence-pack schemas arrived with their links removed | step 4 asset catalog, GOV13 | **decided 2026-11-28** (GOV-SD-24–26): recover the seven `$id` values, unversioned; the pack `@id` is a POD URI template. Open until the owner supplies the seven values |
 
 ## GOV-R01: neither corpus is in the canonical machine form
 
@@ -397,12 +397,37 @@ consumes them, threat-dynamics is admitted first.
 
 `intake/AUDITOR-EVIDENCE-PACK-SCHEMAS.md` (received 2026-11-27 as
 `AI Governance Pack.md`) gives JSON Schemas for GOV13's seven Auditor Evidence
-Pack artifacts and the pack manifest. Each schema's `$id`, eight in all,
-arrived as the text `[suspicious link removed]`: a tool between the author and
-this package stripped the URLs. The schemas are not usable as received: a
-draft 2020-12 `$id` must be a URI, and the manifest refers to its artifacts
-through them.
+Pack artifacts and an example of the pack manifest. Eight URIs arrived as the
+text `[suspicious link removed]`: a tool between the author and this package
+stripped them.
 
-The file is the input to step 4 (the asset catalog) for GOV13's documents. The
-owner either supplies the eight URIs or decides that the catalog mints them in
-the package's own namespace. The intake copy stays as received.
+- **Seven are schema `$id` values**, one per artifact:
+  TaskSufficiencyAndImpactDossier, AIBOMManifest, ContinuationReceipt,
+  GovernanceQuorumAndReleaseLedger, CrossRuntimeParityAndTimingCertificate,
+  EgressProvenanceAndTransparencyLog and KlineNearMissAndSeriousIncidentArchive.
+  A draft 2020-12 `$id` must be a URI, so these schemas are not usable as
+  received.
+- **The eighth is the example manifest's `@id`**: one sealed pack's
+  identifier, not a schema. (This finding said "eight `$id` values" when it was
+  opened; corrected 2026-11-28.)
+
+Two more things the transcription in step 4 has to handle:
+- The JSON blocks are escaped as a Markdown export escapes them (`\$`, `\[`,
+  `\#`), so they do not parse as received.
+- The JSON-LD vocabulary is `https://opencommons.org/ns/reality-engine/v0.18#`,
+  the namespace `schemas/governance-asset-shapes.shacl.ttl` uses.
+  `intake/corpus-312.json` names its `$schema` under
+  `https://opencommons.org/schemas/reality-engine/v0.18/`, so the stripped
+  values were probably in that pattern. The repository's own schemas use
+  `https://realityengine.example.org/schemas/`.
+
+**Decided 2026-11-28 (owner):**
+- GOV-SD-24: the seven `$id` values are recovered from the source document,
+  not minted.
+- GOV-SD-25: no baseline version segment in the `$id` values or the `re:`
+  namespace; a version field carries it.
+- GOV-SD-26: the pack's `@id` is the POD URI template
+  `{podBase}/audit/audit-pack-{epochId}.jsonld`, filled in at sealing.
+
+Open until the owner supplies the seven values. The intake copy stays as
+received.
