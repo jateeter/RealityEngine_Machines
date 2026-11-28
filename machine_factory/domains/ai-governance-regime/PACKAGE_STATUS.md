@@ -12,7 +12,7 @@ same path. Directories appear when their step produces content
 
 | # | Step | Produces (ifrs-accounting equivalent) | State |
 |---|---|---|---|
-| 1 | Intake: receive, preserve, index, review | `intake/`, `admission-source-manifest.json`, `REVIEW_QUEUE.md`, `tools/verify_package.py` | **done** 2026-11-20 |
+| 1 | Intake: receive, preserve, index, review | `intake/`, `admission-source-manifest.json`, `REVIEW_QUEUE.md`, `tools/verify_package.py` | **done** 2026-11-20; three more files taken in 2026-11-28 (GOV-R22 addendum, GOV-R34) |
 | 2 | Scope: owner decisions on R02, R04, R06–R09 | `scope-decisions.json` entries | **decided** 2026-11-25 (GOV-SD-04/05, 09–17); amendments approved (GOV-SD-17, R14 closed); new baseline from v0.0.3 pending (GOV-R29) |
 | 3 | Sources: pin the baseline and each in-scope framework edition; extract controls | `source-requirements.json`, `source-reference-map.json`, milestone scope, simulated Sources | baseline V0.19 pinned, provisionally accepted (GOV-SD-18; V0.18 kept as the prior edition, GOV-SD-15); **simulated-Source definitions built 2026-11-27** (GOV-SD-16: 145 simulations in `governance-sources.json`); per-milestone framework scope and producer staging open (GOV-SD-14) |
 | 4 | Asset catalog: governance document types, fields, owners, dependencies | `document-asset-catalog.json`, `document-dependencies.json`, `templates/` | partly received (SHACL shapes, SoA template) |
@@ -37,6 +37,13 @@ same path. Directories appear when their step produces content
   315 unique ids, counts as stated, 315 ⊇ 312).
 - **Not done:** no schema validation, no engine run, no semantic review of the
   governance content beyond the queue.
+- **Added 2026-11-28:** three files the owner placed in `intake/` on
+  2026-11-27, kept byte-for-byte under canonical names and listed in the
+  source manifest: the evidence-pack schemas
+  (`AUDITOR-EVIDENCE-PACK-SCHEMAS.md`, GOV-R34), the parity deep dive
+  (`ORGANIZATIONAL-GOVERNANCE-PARITY-DEEP-DIVE.md`) and the wrapper
+  document's second edition (`ORGANIZATIONAL-WRAPPER-MACHINE-V2.md`); the last
+  two are reviewed in GOV-R22's addendum. `tools/verify_package.py` passes.
 
 ## Step 5 record (machine conversion)
 
