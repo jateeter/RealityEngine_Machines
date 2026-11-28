@@ -17,7 +17,7 @@ Template 0.1 for `INCIDENT-TRIAGE-SUMMARY`. The triage agent's summary of a brea
 |---|---|
 | Produced by | aigov-incident-triage on GOV07_exposure-budget-watchdog |
 | Approval | operator decides containment |
-| Stored as | open (GOV-R36: W3 runs without a frame, so its agents' documents have no frame to hold them) |
+| Stored as | frame-return (the return of the W3 episode frame (GOV-SD-31); the agent advises and holds no pod.write) |
 | Workflows | W3 |
 | Depends on | none |
 | Feeds | none |

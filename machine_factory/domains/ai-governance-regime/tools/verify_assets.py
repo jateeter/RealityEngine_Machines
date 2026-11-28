@@ -8,6 +8,11 @@ Checks document-asset-catalog.json and document-dependencies.json:
   * ids       - asset type ids unique, every producer machine in machines/,
                 every producer agent in agent-candidates/;
   * agents    - every agent behavior maps to an asset type or to notAssets;
+  * writers   - a POD document's producing agent holds pod.write and the
+                frame's pod:write scope, and no other agent holds pod.write;
+                a frame return's producer can write the return (GOV-SD-30);
+  * frames    - every workflow runs in a frame and every agent is dispatched
+                with its frame's scopes (GOV-SD-31);
   * contracts - every received SHACL target class is an asset type's
                 rdfClass, a class it replaces, or a frame contract; every
                 draft schema is some type's primaryFor; a field a received
@@ -87,6 +92,38 @@ def main() -> int:
             fail(f"agents: {a} produces no catalogued asset type and is not listed in notAssets")
         if a in producing and a in excused:
             fail(f"agents: {a} is both a producer and in notAssets")
+
+    pending: list[str] = []
+    # writers (GOV-SD-30): an agent that produces a POD document holds pod.write
+    # and the frame's pod:write scope, and only such an agent does; an agent
+    # that produces a frame return can write the return. A new writer is a new
+    # grant here and in tools/build_machines.py, never an exception.
+    for t in types:
+        a = agents.get(t["producer"].get("agent", ""))
+        if not a:
+            continue
+        caps, scopes = set(a["capabilities"]), set(a["dispatch"].get("frameScopes", []))
+        if t["storage"] == "pod-asset" and not ({"pod.write"} <= caps and {"pod:write"} <= scopes):
+            if t.get("pendingWriterGrant"):
+                pending.append(f"{a['behaviorId']} -> {t['assetTypeId']}")
+                continue
+            fail(f"writers: {a['behaviorId']} produces pod asset {t['assetTypeId']} without pod.write and the pod:write frame scope (GOV-SD-30)")
+        if t["storage"] == "frame-return" and not ({"frame.return.write"} <= caps and {"frame:return"} <= scopes):
+            fail(f"writers: {a['behaviorId']} produces frame return {t['assetTypeId']} without frame.return.write and the frame:return scope")
+    pod_producers = {t["producer"].get("agent") for t in types if t["storage"] == "pod-asset"}
+    for name, a in agents.items():
+        if "pod.write" in a["capabilities"] and name not in pod_producers:
+            fail(f"writers: {name} holds pod.write but produces no pod asset (GOV-SD-30: only then)")
+
+    # frames (GOV-SD-31): every workflow runs in a frame, every agent is
+    # dispatched with its frame's capability
+    contract = json.loads((PKG / "agentic-workflow-contract.json").read_text())
+    for w in contract["workflows"]:
+        if w["frame"].lower().startswith("no frame"):
+            fail(f"frames: {w['id']} runs without a frame (GOV-SD-31)")
+    for name, a in agents.items():
+        if not {"frame:read", "frame:return"} <= set(a["dispatch"].get("frameScopes", [])):
+            fail(f"frames: {name} is not dispatched with a frame (GOV-SD-31)")
 
     # contracts
     shapes, drafts = b.shacl_shapes(), b.draft_schemas()
@@ -202,6 +239,8 @@ def main() -> int:
             if rel and not (PKG / rel).exists():
                 fail(f"paths: {t['assetTypeId']} template {rel} missing")
 
+    if pending:
+        print("writers: pending grants (GOV-SD-30, awaiting the owner): " + "; ".join(pending))
     open_storage = sorted(t["assetTypeId"] for t in types if t["storage"] == "open")
     print(f"asset types: {len(types)}; edges: {len(deps['edges'])}; not assets: {len(catalog['notAssets'])}; "
           f"frame contracts: {len(catalog['frameContracts'])}; open storage: {', '.join(open_storage) or 'none'}")

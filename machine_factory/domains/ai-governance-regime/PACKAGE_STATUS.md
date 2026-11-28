@@ -15,7 +15,7 @@ same path. Directories appear when their step produces content
 | 1 | Intake: receive, preserve, index, review | `intake/`, `admission-source-manifest.json`, `REVIEW_QUEUE.md`, `tools/verify_package.py` | **done** 2026-11-20; three more files taken in 2026-11-28 (GOV-R22 addendum, GOV-R34) |
 | 2 | Scope: owner decisions on R02, R04, R06–R09 | `scope-decisions.json` entries | **decided** 2026-11-25 (GOV-SD-04/05, 09–17); amendments approved (GOV-SD-17, R14 closed); new baseline from v0.0.3 pending (GOV-R29) |
 | 3 | Sources: pin the baseline and each in-scope framework edition; extract controls | `source-requirements.json`, `source-reference-map.json`, milestone scope, simulated Sources | baseline V0.19 pinned, provisionally accepted (GOV-SD-18; V0.18 kept as the prior edition, GOV-SD-15); **simulated-Source definitions built 2026-11-27** (GOV-SD-16: 145 simulations in `governance-sources.json`); per-milestone framework scope and producer staging open (GOV-SD-14) |
-| 4 | Asset catalog: governance document types, fields, owners, dependencies | `document-asset-catalog.json`, `document-dependencies.json`, `templates/` | **built** 2026-11-28: 20 asset types and 21 dependencies; 20 schemas (contract 0.1.0, GOV-SD-29), 20 templates (0.1), release-v0.0.3 shapes (`releases/v0.0.3/`). Open: GOV-R35 (two writers), GOV-R36 |
+| 4 | Asset catalog: governance document types, fields, owners, dependencies | `document-asset-catalog.json`, `document-dependencies.json`, `templates/` | **built** 2026-11-28: 20 asset types and 21 dependencies; 20 schemas (contract 0.1.0, GOV-SD-29), 20 templates (0.1), release-v0.0.3 shapes (`releases/v0.0.3/`). GOV-R35 and GOV-R36 closed (GOV-SD-30, -31); one writer grant pending (near-miss triage → CANDIDATE-RULE-SET) |
 | 5 | Machine conversion: canonical candidate files | `machines/*.json` here, `machine-import-manifest.json`, `semantic-amendments.json` | **built** 2026-11-21; copied to `machines/domains/` at admission |
 | 6 | Families and runbooks: one accountable family per workflow | `families/`, `runbooks/` | open; seven workflows in `agentic-workflow-contract.json` |
 | 7 | Agent candidates and the workflow contract | `agent-candidates/`, `agentic-workflow-contract.json`, `governance-sources.json` | **built** 2026-11-21: 16 neutral behaviors, W1–W7, 38 Sources |
@@ -146,6 +146,34 @@ same path. Directories appear when their step produces content
   - no document produced by a live workflow is validated;
   - SPECIFICATION.md still uses the `…/v0.18#` namespace, which is fixed
     when the document is next revised.
+
+## Writers and frames (2026-11-28, GOV-SD-30, GOV-SD-31)
+
+- **Granted:** `pod.write`, with the frame's `pod:write` scope, to the
+  quorum-bundle assembler (QUORUM-LEDGER) and the break-glass coordinator
+  (EMERGENCY-EPOCH-RECORD). Both are in `tools/build_machines.py`; the
+  behaviors and machine action text are regenerated.
+- **Every workflow in a frame:**
+  - W3 opens one per breach or backlog episode, and W7 records in the W1
+    renewal frame it opens.
+  - The four W3/W7 agents gain `frame.read` and `frame.return.write`.
+  - The W3 documents are the frame's return.
+  - The workflow contract carries both rules.
+- **Enforced** by `tools/verify_assets.py`:
+  - writers both ways;
+  - every workflow framed, and every agent dispatched with its frame's
+    scopes.
+- **Pending:** one grant, near-miss triage → CANDIDATE-RULE-SET, reported by
+  name on every run.
+- **Verified:**
+  - all package gates pass;
+  - the agent behaviors validate against `schemas/agent-behavior.schema.json`;
+  - three mutations were each caught: a revoked grant, a stray grant, and an
+    unframed W3.
+- **Not done:**
+  - the lifecycle opening episode frames for fixtures;
+  - Manager's dispatcher carrying a frame capability to a CES-triggered agent;
+  - the pending grant.
 
 ## Step 5 record (machine conversion)
 

@@ -288,6 +288,30 @@
         "Rules JSON Schema cannot express (separation of duties, quorum bounds, distinct root holders, expiry order) are SPARQL constraints in the release shapes; the fixtures test each layer.",
         "Closes GOV-R37."
       ]
+    },
+    {
+      "id": "GOV-SD-30",
+      "date": "2026-11-28",
+      "decision": "An agent that produces a POD document holds pod.write and its frame's pod:write scope, and only such an agent does. Granted now: aigov-quorum-bundle-assembler (QUORUM-LEDGER, GOV06) and aigov-break-glass-coordinator (EMERGENCY-EPOCH-RECORD, GOV15).",
+      "constraints": [
+        "More grants are expected (owner): each new writer is a grant in tools/build_machines.py, recorded here, never an exception.",
+        "tools/verify_assets.py enforces both directions: a POD document's producer without pod.write fails, and so does an agent holding pod.write that produces no POD document.",
+        "A grant the rule finds but the owner has not made is recorded on the asset type as pendingWriterGrant and reported by name on every run. First found on 2026-11-28: aigov-near-miss-triage drafts CANDIDATE-RULE-SET into a W2 frame without pod.write.",
+        "Granting pod.write changes the agents' OpenClaw and ACP renders when localOpenClawStack renders them; it keeps no committed governance renders.",
+        "With GOV-SD-28 (the lifecycle writes the egress log), closes GOV-R35."
+      ]
+    },
+    {
+      "id": "GOV-SD-31",
+      "date": "2026-11-28",
+      "decision": "Every workflow runs in a frame, and every agent is dispatched with its frame's capability. W3 opens one frame per breach or backlog episode when a watchdog fixture dispatches; W7's frame is the W1 renewal frame it opens.",
+      "constraints": [
+        "The W3 and W7 agents (incident triage, near-miss triage, delegation clamp, renewal scheduler) gain frame.read and frame.return.write, with the scopes frame:read and frame:return. They write the frame's return, not a POD document, so they hold no pod.write.",
+        "INCIDENT-TRIAGE-SUMMARY and NEAR-MISS-CLASSIFICATION are the W3 frame's return.",
+        "Dispatching a fixture's CES-triggered agent with a frame capability is new for the dispatcher: the PE today hands a frame only to frame steps on clones. The lifecycle (opening the episode frame) and Manager's dispatcher (carrying its capability) are integration work for the owner to approve.",
+        "The watchdog fixtures are unchanged: they read no frame lanes.",
+        "Closes GOV-R36."
+      ]
     }
   ],
   "independentReview": "Domain review and the admission workflow (scripts/approve-domain.sh) remain required."

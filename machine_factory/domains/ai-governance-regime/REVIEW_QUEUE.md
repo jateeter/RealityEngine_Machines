@@ -41,8 +41,8 @@ step in [PACKAGE_STATUS.md](PACKAGE_STATUS.md) is redone. Findings marked
 | GOV-R32 | Simulated continuous values sit 0.0001 inside a band edge (GOV-SA-01) | live run | **confirmed 2026-11-27**: 19 simulations drive such a value and all match on five engines (`acceptance/live-run-2026-11-27.json`); re-check when values change |
 | GOV-R29 | The V0.18 baseline lags the v0.0.3 implementation | every citation | **owner 2026-11-25**: a new baseline from v0.0.3 progress. **provisionally closed 2026-11-25**: V0.19 (heads of 25 November 2026) is provisionally accepted and pinned at `intake/BASELINE-V0.19-NIST.md` (GOV-SD-18); final acceptance pending One more update to V0.19 is expected (owner, 2026-11-27; GOV-SD-21); it will not directly affect this work. |
 | GOV-R34 | The evidence-pack schemas arrived with their links removed | step 4 asset catalog, GOV13 | **closed 2026-11-28**: the file holds drafts, not schemas; the authoritative schemas are written in step 4 (GOV-SD-27, superseding GOV-SD-24) |
-| GOV-R35 | Three agents produce governed documents but hold no `pod.write` | agent behaviors, step 4 storage | **egress log decided 2026-11-28** (GOV-SD-28: the lifecycle writes it, off the release path). **owner**: the quorum-bundle assembler and the break-glass coordinator still need `pod.write` or another writer |
-| GOV-R36 | W3's agent documents have no frame to hold them | step 4 storage, W3 | **owner**: a W3 frame per breach and backlog episode, or another home for triage and classification records |
+| GOV-R35 | Three agents produce governed documents but hold no `pod.write` | agent behaviors, step 4 storage | **closed 2026-11-28**: the lifecycle writes the egress log (GOV-SD-28); the quorum-bundle assembler and break-glass coordinator hold `pod.write` (GOV-SD-30). More writers are expected; the writers rule reports each pending one (first: near-miss triage → CANDIDATE-RULE-SET) |
+| GOV-R36 | W3's agent documents have no frame to hold them | step 4 storage, W3 | **closed 2026-11-28** (GOV-SD-31): every workflow runs in a frame; W3's documents are its episode frame's return |
 | GOV-R37 | The SHACL shapes and the draft schemas require different fields for the same documents | step 4, the authoritative schemas | **closed 2026-11-28** (GOV-SD-29): the contracts in `tools/governance_contracts.py` are authoritative; each received field is required or settled |
 
 ## GOV-R01: neither corpus is in the canonical machine form
@@ -494,3 +494,23 @@ the templates and the catalog's required fields are generated from it. Each
 type's `settled` list records every received field it does not require and
 what became of it; `tools/verify_assets.py` fails on a received field that is
 neither required nor settled.
+
+**GOV-R35 closed (2026-11-28, GOV-SD-28, GOV-SD-30):**
+- The lifecycle writes the egress log.
+- The quorum-bundle assembler and the break-glass coordinator now hold
+  `pod.write` and the frame's `pod:write` scope.
+- The owner expects more writers. Each one is a grant, not an exception, and
+  `tools/verify_assets.py` checks both directions: a POD document's producer
+  without `pod.write`, and `pod.write` held by an agent that produces no POD
+  document.
+- A grant the rule finds but the owner has not yet made is carried as
+  `pendingWriterGrant` and named on every run. The first is near-miss triage,
+  which drafts CANDIDATE-RULE-SET.
+
+**GOV-R36 closed (2026-11-28, GOV-SD-31):**
+- Every workflow runs in a frame. W3 opens one per breach or backlog
+  episode, and W7 records in the W1 renewal frame it opens.
+- The W3 and W7 agents read their frame and write its return; INCIDENT-TRIAGE-SUMMARY
+  and NEAR-MISS-CLASSIFICATION are that return.
+- Integration work remains: dispatching a fixture's agent with a frame
+  capability is new for the lifecycle and Manager's dispatcher.

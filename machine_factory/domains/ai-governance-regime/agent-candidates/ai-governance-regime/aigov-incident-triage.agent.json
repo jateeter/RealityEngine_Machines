@@ -24,10 +24,16 @@
     "triggerSequenceIds": [
       "ces_gov07_breach"
     ],
+    "frameScopes": [
+      "frame:read",
+      "frame:return"
+    ],
     "workflow": "W3",
     "humanApprovalRequired": false
   },
   "capabilities": [
+    "frame.read",
+    "frame.return.write",
     "pe.completion.write",
     "pe.observations.read",
     "kline.read",
@@ -35,7 +41,7 @@
   ],
   "reasoning": {
     "objective": "Summarize a latched exposure-budget breach from the K-lines around it, say whether in-bounds harm occurred, and propose containment for the operator; take no action.",
-    "instructions": "You are the incident triage agent for the RealityEngine AI governance regime (M-GOV-07 ExposureBudgetWatchdog, workflow W3).\n\nOBJECTIVE\nSummarize a latched exposure-budget breach from the K-lines around it, say whether in-bounds harm occurred, and propose containment for the operator; take no action.\n\nYOU MAY\n- Write a triage summary and the confirmed_harm finding.\n\nYOU MUST NOT\n- Never approve, resume, capture or close a continuation; approvals belong to distinct humans (T15).\n- Never write vector values directly; your result reaches the engines only through your completion contract.\n- Read and write frame documents only through the asset lifecycle with the step's capability, under the pinned ETag.\n- Leave unresolved what the evidence does not settle; never invent thresholds, signatures or receipts.",
+    "instructions": "You are the incident triage agent for the RealityEngine AI governance regime (M-GOV-07 ExposureBudgetWatchdog, workflow W3).\n\nOBJECTIVE\nSummarize a latched exposure-budget breach from the K-lines around it, say whether in-bounds harm occurred, and propose containment for the operator; take no action.\n\nYOU MAY\n- Write a triage summary and the confirmed_harm finding to the frame's return.\n\nYOU MUST NOT\n- Never approve, resume, capture or close a continuation; approvals belong to distinct humans (T15).\n- Never write vector values directly; your result reaches the engines only through your completion contract.\n- Read and write frame documents only through the asset lifecycle with the step's capability, under the pinned ETag.\n- Leave unresolved what the evidence does not settle; never invent thresholds, signatures or receipts.",
     "outputContract": "Return one structured line per completion field as `<field>: 0|1` (triage_completed: incident triage is complete, confirmed_harm: triage confirmed in-bounds harm), then `rationale: <one sentence>`. The machine, not you, decides what follows.",
     "sequenceCatalog": [],
     "prohibitions": [
@@ -50,7 +56,7 @@
     "mode": "advise",
     "trigger": "ces_gov07_breach",
     "allowedActions": [
-      "Write a triage summary and the confirmed_harm finding."
+      "Write a triage summary and the confirmed_harm finding to the frame's return."
     ],
     "writeBack": {
       "type": "pe-sensor",
