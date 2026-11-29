@@ -27,6 +27,7 @@ from build_proposal_screen import check as check_proposal_screen
 from build_risk_assessment import check as check_risk_assessment
 from build_review_lookup import check as check_review_lookup
 from build_storage_component import check as check_storage_component
+from report_completion import check as check_completion_workplan
 
 EXCLUDED = {'asset-manifest.json', 'verification-summary.json'}
 EXPECTED_COUNTS = {'standards': 47, 'implementations': 29, 'sources': 19,
@@ -79,7 +80,8 @@ def check(root: Path) -> dict:
                 'implementation-inventory.json','rag-source-manifest.json','risk-register.json',
                 'acceptance/cases.json','acceptance/workplan.json','machine-import-manifest.json',
                 'acceptance/issues.json','acceptance/scope.json','acceptance/coverage-requirements.json',
-                'acceptance/progress.json','examples/reference-microgrids.json',
+                'acceptance/progress.json','acceptance/completion-workplan.json',
+                'acceptance/COMPLETION_WORKPLAN.md','examples/reference-microgrids.json',
                 'documents/workflow/reference-microgrids.md',
                 'identity-decision.json','machine-dispositions.json',
                 'documents/workflow/identity-and-coexistence.md',
@@ -276,6 +278,7 @@ def check(root: Path) -> dict:
             require(not Path(path).is_absolute(),f'Nonportable absolute Markdown link: {p.relative_to(root)} -> {target}')
             dest=Path(path) if path.startswith('/') else p.parent/path
             require(dest.exists(),f'Broken local link: {p.relative_to(root)} -> {target}')
+    require(not check_completion_workplan(root), 'EI01–EI24 completion plan/coverage mismatch')
     return {'schemaVersion':'1.0.0','domain':'energyInfrastructure','verificationType':'OFFLINE_PACKAGE_INTEGRITY_ONLY',
             'result':'FAIL' if errors else 'PASS','checks':checks,'assetFiles':len(recorded),
             'inventoryCounts':{k:len(v) for k,v in datasets.items()},'cloneMachinesVerified':187,

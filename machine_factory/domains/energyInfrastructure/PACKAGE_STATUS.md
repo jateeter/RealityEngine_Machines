@@ -157,3 +157,18 @@ A real nemotron-3-nano:4b-mlx completion produced SIMULATION_CANDIDATE_ONLY on
 provider-only test evidence, not identity attestation, RAG grounding, operating
 authorization, qualified carbon optimization or integrated acceptance. The
 existing reviewer remains offline. All 43 integrated cases remain NOT_RUN.
+
+### V0.0.3 EI01–EI24 completion baseline
+
+The [active completion workplan](acceptance/COMPLETION_WORKPLAN.md) and
+[machine-readable checklist](acceptance/completion-workplan.json) cover all 24
+issues without reducing the 47-standard or 43-case scope. EI01–EI03 were confirmed
+closed on GitHub on 2026-11-29; EI04–EI24 remain open. The official FSGIM archive
+still returns HTTP 403; the license hash was reverified. Diagnostics distinguish
+checklist integrity from genuine tested-head admission.
+
+[Durable local simulation storage](assets/durable-storage.md) now commits
+source-bound journals/readback atomically and checks crash/restart, response-loss
+replay and concurrent-writer behavior using actual SQLite and Node processes.
+This is an EI11 component increment, not authenticated external execution or
+integrated acceptance. All 43 cases remain NOT_RUN and control remains DENY.
