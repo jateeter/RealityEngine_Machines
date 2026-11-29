@@ -22,6 +22,16 @@ establish complete normative class coverage. All 47 standards still require
 completed coverage receipts, all 19 generic role templates lack complete simulator
 bindings, and all 43 integrated cases remain NOT_RUN.
 
+## Authoritative umbrella while sources are acquired
+
+The owner will attempt to obtain non-public standards. Meanwhile use ASHRAE
+FSGIM as the authoritative umbrella where applicable, under
+[the authority policy](../assets/fsgim-authority.md). Continue independent
+implementation with available sources and preserve explicit uncovered
+standards-specific requirements. This does not waive EI04 coverage or assert
+normative model equivalence. Confirm the DOE building standard before adopting
+it; ASHRAE 223 and BEDES/BuildingSync are candidates with different roles.
+
 ## Execution order and exit gates
 
 1. **EI04:** obtain lawful exact standards/model sources, finish the class-to-template

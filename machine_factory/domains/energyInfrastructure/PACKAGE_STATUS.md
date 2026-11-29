@@ -172,3 +172,12 @@ source-bound journals/readback atomically and checks crash/restart, response-los
 replay and concurrent-writer behavior using actual SQLite and Node processes.
 This is an EI11 component increment, not authenticated external execution or
 integrated acceptance. All 43 cases remain NOT_RUN and control remains DENY.
+
+### Owner-directed authoritative umbrella
+
+[FSGIM is now the authoritative umbrella where applicable](assets/fsgim-authority.md).
+The owner is attempting to obtain non-public standards; independent implementation
+continues with available sources. Missing standards-specific coverage stays
+explicit. ASHRAE 223 and BEDES/BuildingSync are researched DOE-related candidates,
+not adopted standards or verified blanket IEEE/IEC equivalents. Normative model
+collection, qualified crosswalks and admission remain pending.

@@ -39,3 +39,13 @@ node --test tools/test_asset_instances.mjs
 R19 in the [RAG source inventory](../rag-source-manifest.json) tracks the normative Standard 201 model/text/errata collection and mapping review; there are now 19 source families. Supplementary source receipts do not fulfill that family or authorize indexing. Acquire and verify the official UML archive, preserve source rights, review exact class/property/multiplicity/unit and conformance-block mappings, then author typed asset/function instances and protocol adapters. Actual software, crypto, solver and admission evidence remain genuine, while all required hardware remains simulated and generic assets remain permitted in every case.
 
 The current context is an owner-selected architecture with provisional project crosswalks. Normative equivalence remains false, control actions remain denied and all 43 behavioral acceptance cases remain NOT_RUN. EI04 stays open; EI05 must carry this context into profile/peer selections and EI18 into simulated asset bindings.
+
+## Authoritative umbrella decision
+
+The owner's 2026-11-29 direction is recorded in the
+[FSGIM authority policy](fsgim-authority.md): Standard 201 is the authoritative
+umbrella where applicable while the owner attempts non-public source acquisition.
+Native OPC UA DI semantics and uncovered standards-specific obligations remain
+explicit. This changes the selected authority role, not the provisional mapping
+or normative-equivalence evidence. DOE building-model candidates are being
+identified separately before adoption.
