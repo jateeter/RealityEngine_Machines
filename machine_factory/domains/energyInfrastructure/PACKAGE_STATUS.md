@@ -8,7 +8,7 @@ As of 24 November 2026: **DESIGN_PACKAGE_NOT_ADMITTED**, version 0.2.0.
 
 Implemented package assets are the unchanged 187-definition clone, NIST PDF receipt, research-backed standards/public-implementation/RAG inventories, proposed lifecycle/security/agent/carbon contracts, documentary templates, 20 risk scenarios, 43 unexecuted acceptance cases and a ten-phase workplan. Actual offline integrity results are in [verification-summary.json](verification-summary.json). Its PASS applies only to package consistency and provenance.
 
-Not performed: machine adaptation/new identity or allocation, source/service bootstrap, protocol/model/agent installation or integration, approved RAG extraction/indexing, current wire probes, native regression/reasoning, integrated software/simulated-hardware acceptance tests, accredited conformance, site commissioning, production risk acceptance, domain admission, deployment, domain-specific release or deployment. The baseline source package and GitHub issue backlog are published; EI03 reference-scope additions proceed through their own PR.
+Not performed: machine adaptation/new identity or allocation, source/service bootstrap, operational protocol/model/agent installation or integration, approved RAG extraction/indexing, production wire probes, native regression/reasoning, integrated software/simulated-hardware acceptance tests, accredited conformance, site commissioning, production risk acceptance, domain admission, deployment, domain-specific release or deployment. The baseline source package and GitHub issue backlog are published; EI03 reference-scope additions proceed through their own PR.
 
 ## Blocking design decisions and evidence
 
@@ -146,3 +146,14 @@ EI10/EI11 partial execution guard: [simulated snapshot preconditions](assets/sta
 EI09/EI11 partial timing evidence: [logical observation-age evaluation](assets/observation-age.md) now expires stale observations during explicit evaluator-clock advances, without inventing plant energy or meter intervals. A matching snapshot cannot bypass age exclusion. This is not wall-clock monitoring, trusted synchronization, continuous plant dynamics or integrated acceptance.
 
 EI12/EI17 partial model boundary: [strict model-proposal simulation review](assets/model-proposal-review.md) accepts only bounded state-bound JSON data, rejects instruction/tool/completion envelopes and evaluates on a discarded journal clone. No real model call, production tool registration, original-history mutation or operating authority is introduced.
+
+### EI12/EI17 test-only real local-model round trip
+
+[The bounded secure probe](assets/secure-local-model-probe.md) now sends only a
+locally generated public synthetic fixture through the existing TLS 1.3/mTLS
+Ollama front and reviews returned text unchanged on a discarded simulation clone.
+A real nemotron-3-nano:4b-mlx completion produced SIMULATION_CANDIDATE_ONLY on
+2026-11-29; original input stayed unchanged and control remained DENY. This is
+provider-only test evidence, not identity attestation, RAG grounding, operating
+authorization, qualified carbon optimization or integrated acceptance. The
+existing reviewer remains offline. All 43 integrated cases remain NOT_RUN.

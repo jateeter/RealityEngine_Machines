@@ -65,7 +65,9 @@ holds, replay/conflicting IDs, source-history failure, caller-scope misuse and
 unchanged original histories. These are parser/composition tests, not actual
 Large Model prompt-injection resilience or end-to-end agent acceptance.
 
-No model is called and no production tool/agent endpoint is registered.
+The reviewer calls no model and registers no production tool/agent endpoint.
+The separate [test-only secure probe](secure-local-model-probe.md) can now supply
+text from a real local completion; it does not change this reviewer boundary.
 SYNTHETIC_UNTRUSTED_MODEL_TEXT and SIMULATION_REVIEW_ONLY are fixture scope
 labels, not an authentication or tenant/role authorization service. No actual
 provider identity, model provenance, rights-qualified RAG collection, retrieval
@@ -75,7 +77,7 @@ review packets remain reference-only and not ready for operational model use.
 Future model integration requires independently governed identity/scope,
 provider/model provenance, source rights, confidentiality, authorization and
 execution contracts; this review result cannot supply them. FSGIM/OPC DI asset
-context remains provisional. No actual engine, peer, physical device, provider,
-gateway, Large Model or vector/RAG service is exercised. Required hardware stays
+context remains provisional. This offline scenario exercises no actual engine, peer, physical device, provider,
+gateway, Large Model or vector/RAG service. Required hardware stays
 simulated and generic/template assets remain allowed. All 43 integrated cases
 remain NOT_RUN; agent/model acceptance and domain admission stay open.
