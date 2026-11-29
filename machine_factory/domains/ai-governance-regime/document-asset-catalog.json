@@ -497,7 +497,7 @@
     },
     {
       "assetTypeId": "CANDIDATE-RULE-SET",
-      "title": "Candidate rule bundle for a new rule epoch",
+      "title": "Provisional candidate rule bundle for a new rule epoch",
       "workflows": [
         "W2",
         "W3"
@@ -507,9 +507,9 @@
         "machine": "GOV09_near-miss-backlog-enforcer",
         "agent": "aigov-near-miss-triage"
       },
-      "pendingWriterGrant": "GOV-SD-30: aigov-near-miss-triage drafts it into a W2 frame but holds no pod.write; found by the writers rule on 2026-11-28, grant awaiting the owner",
-      "approval": "the W2 approval quorum",
-      "storage": "pod-asset",
+      "approval": "none: provisional until the replay passes and parity holds (GOV-SD-32)",
+      "storage": "frame-return",
+      "storageNote": "provisional sets are never memorialized in the POD (GOV-SD-32): the triage agent drafts them into its frame's return, and W2 replays and certifies them from there",
       "rdfClass": "re:CandidateRuleSet",
       "requiredFields": [
         "ruleEpoch",
@@ -521,23 +521,9 @@
       "fieldBasis": [
         {
           "agent": "aigov-near-miss-triage: draft candidate rules for a W2 frame"
-        },
-        {
-          "draftPart": "GovernanceQuorumAndReleaseLedger",
-          "fields": [
-            "candidateBundleUri",
-            "candidateBundleSha256"
-          ]
         }
       ],
-      "lifecycle": [
-        "DRAFT",
-        "IN_REVIEW",
-        "APPROVED",
-        "STALE",
-        "CLOSED",
-        "ABANDONED"
-      ],
+      "lifecycle": null,
       "schema": {
         "path": "schemas/candidate-rule-set.schema.json",
         "$id": "https://opencommons.org/schemas/reality-engine/candidate-rule-set.schema.json",
@@ -696,6 +682,74 @@
       ]
     },
     {
+      "assetTypeId": "PROVEN-RULE-SET",
+      "title": "Proven rule bundle: a candidate whose replay passed and whose parity holds",
+      "workflows": [
+        "W2"
+      ],
+      "producer": {
+        "kind": "agent-or-human",
+        "machine": "GOV09_near-miss-backlog-enforcer",
+        "agent": "aigov-near-miss-triage"
+      },
+      "approval": "the W2 approval quorum signs it (QUORUM-LEDGER)",
+      "storage": "pod-asset",
+      "storageNote": "written into the W2 frame by the near-miss triage agent, which holds pod.write for proven sets only (GOV-SD-32)",
+      "rdfClass": "re:ProvenRuleSet",
+      "requiredFields": [
+        "ruleEpoch",
+        "rules",
+        "origin",
+        "bundleSha256",
+        "provisionalCandidate",
+        "replay",
+        "parityCertificate"
+      ],
+      "settled": [],
+      "fieldBasis": [
+        {
+          "agent": "aigov-near-miss-triage: write a proven rule set to the POD"
+        },
+        {
+          "draftPart": "GovernanceQuorumAndReleaseLedger",
+          "fields": [
+            "candidateBundleUri",
+            "candidateBundleSha256"
+          ]
+        }
+      ],
+      "lifecycle": [
+        "DRAFT",
+        "IN_REVIEW",
+        "APPROVED",
+        "STALE",
+        "CLOSED",
+        "ABANDONED"
+      ],
+      "schema": {
+        "path": "schemas/proven-rule-set.schema.json",
+        "$id": "https://opencommons.org/schemas/reality-engine/proven-rule-set.schema.json",
+        "version": "0.1.0",
+        "versionIn": "field (schemaVersion)",
+        "status": "written",
+        "decisions": [
+          "GOV-SD-25",
+          "GOV-SD-27",
+          "GOV-SD-29"
+        ]
+      },
+      "template": {
+        "path": "templates/proven-rule-set.md",
+        "version": "0.1"
+      },
+      "frameworkRefs": null,
+      "dependsOn": [
+        "CANDIDATE-RULE-SET",
+        "PARITY-CERTIFICATE",
+        "REPLAY-REPORT"
+      ]
+    },
+    {
       "assetTypeId": "QUORUM-LEDGER",
       "title": "Governance approval quorum and release-envelope ledger",
       "workflows": [
@@ -795,8 +849,8 @@
       },
       "dependsOn": [
         "AIBOM",
-        "CANDIDATE-RULE-SET",
         "PARITY-CERTIFICATE",
+        "PROVEN-RULE-SET",
         "QUORUM-KEYRING",
         "REPLAY-REPORT"
       ]

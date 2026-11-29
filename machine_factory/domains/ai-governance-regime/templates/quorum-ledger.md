@@ -19,7 +19,7 @@ Template 0.1 for `QUORUM-LEDGER`. The approval quorum's signatures over a candid
 | Approval | q-of-n signers by org unit (approval quorum, GOV-SD-13) |
 | Stored as | pod-asset (written into the W2 frame by the assembler, which holds pod.write (GOV-SD-30)) |
 | Workflows | W2, W5 |
-| Depends on | AIBOM, CANDIDATE-RULE-SET, PARITY-CERTIFICATE, QUORUM-KEYRING, REPLAY-REPORT |
+| Depends on | AIBOM, PARITY-CERTIFICATE, PROVEN-RULE-SET, QUORUM-KEYRING, REPLAY-REPORT |
 | Feeds | AUDITOR-EVIDENCE-PACK |
 | Contract | [`quorum-ledger.schema.json`](../schemas/quorum-ledger.schema.json), shapes in [`releases/v0.0.3/`](../releases/v0.0.3/governance-asset-shapes.ttl) |
 
@@ -33,7 +33,7 @@ Template 0.1 for `QUORUM-LEDGER`. The approval quorum's signatures over a candid
 | `schemaVersion` | `"0.1.0"` | yes | The contract version (GOV-SD-25). |
 | `epochId` | integer | yes | The epoch the action is for. |
 | `authorizedAction` | `promote_rule_epoch` \| `ratify_emergency_epoch` \| `rotate_quorum_keyring` | yes | What the quorum approves. |
-| `candidateBundleUri` | string (uri) | yes | An absolute URI. |
+| `candidateBundleUri` | string (uri) | yes | What the quorum signs; for promote_rule_epoch, the PROVEN-RULE-SET in the POD (GOV-SD-32). |
 | `candidateBundleSha256` | string `^[0-9a-f]{64}$` | yes | SHA-256, lowercase hex, no prefix (GOV-SD-29 rule 3). |
 | `reClockCausalStamp` | object | yes | The governing instance's clock when the ledger opened. |
 | `quorumPolicy` | object | yes | The approval quorum (GOV-SD-13), not the engine quorum. |
@@ -70,7 +70,7 @@ Replace every `<...>`. Leave a value you cannot settle out of the document and r
   "schemaVersion": "0.1.0",
   "epochId": "<integer>",
   "authorizedAction": "<promote_rule_epoch | ratify_emergency_epoch | rotate_quorum_keyring>",
-  "candidateBundleUri": "<An absolute URI>",
+  "candidateBundleUri": "<What the quorum signs; for promote_rule_epoch, the PROVEN-RULE-SET in the POD (GOV-SD-32)>",
   "candidateBundleSha256": "<SHA-256, lowercase hex, no prefix (GOV-SD-29 rule 3)>",
   "reClockCausalStamp": {
     "instance": "<A UUID, lowercase>",

@@ -15,7 +15,7 @@ same path. Directories appear when their step produces content
 | 1 | Intake: receive, preserve, index, review | `intake/`, `admission-source-manifest.json`, `REVIEW_QUEUE.md`, `tools/verify_package.py` | **done** 2026-11-20; three more files taken in 2026-11-28 (GOV-R22 addendum, GOV-R34) |
 | 2 | Scope: owner decisions on R02, R04, R06–R09 | `scope-decisions.json` entries | **decided** 2026-11-25 (GOV-SD-04/05, 09–17); amendments approved (GOV-SD-17, R14 closed); new baseline from v0.0.3 pending (GOV-R29) |
 | 3 | Sources: pin the baseline and each in-scope framework edition; extract controls | `source-requirements.json`, `source-reference-map.json`, milestone scope, simulated Sources | baseline V0.19 pinned, provisionally accepted (GOV-SD-18; V0.18 kept as the prior edition, GOV-SD-15); **simulated-Source definitions built 2026-11-27** (GOV-SD-16: 145 simulations in `governance-sources.json`); per-milestone framework scope and producer staging open (GOV-SD-14) |
-| 4 | Asset catalog: governance document types, fields, owners, dependencies | `document-asset-catalog.json`, `document-dependencies.json`, `templates/` | **built** 2026-11-28: 20 asset types and 21 dependencies; 20 schemas (contract 0.1.0, GOV-SD-29), 20 templates (0.1), release-v0.0.3 shapes (`releases/v0.0.3/`). GOV-R35 and GOV-R36 closed (GOV-SD-30, -31); one writer grant pending (near-miss triage → CANDIDATE-RULE-SET) |
+| 4 | Asset catalog: governance document types, fields, owners, dependencies | `document-asset-catalog.json`, `document-dependencies.json`, `templates/` | **built** 2026-11-28: 21 asset types and 24 dependencies; 21 schemas (contract 0.1.0, GOV-SD-29), 21 templates (0.1), release-v0.0.3 shapes (`releases/v0.0.3/`). GOV-R35 and GOV-R36 closed (GOV-SD-30, -31); near-miss triage writes proven rule sets only (GOV-SD-32); no grant pending |
 | 5 | Machine conversion: canonical candidate files | `machines/*.json` here, `machine-import-manifest.json`, `semantic-amendments.json` | **built** 2026-11-21; copied to `machines/domains/` at admission |
 | 6 | Families and runbooks: one accountable family per workflow | `families/`, `runbooks/` | open; seven workflows in `agentic-workflow-contract.json` |
 | 7 | Agent candidates and the workflow contract | `agent-candidates/`, `agentic-workflow-contract.json`, `governance-sources.json` | **built** 2026-11-21: 16 neutral behaviors, W1–W7, 38 Sources |
@@ -56,14 +56,14 @@ same path. Directories appear when their step produces content
   - the lifecycle's document states (localAssetStorageStack
     `lifecycle/src/frames.js`, `cb2c4bb`).
 - **Produced** by `tools/build_asset_catalog.py`:
-  - `document-asset-catalog.json`: 20 asset types across W1–W6. Each has its
+  - `document-asset-catalog.json`: 20 asset types across W1–W6 (21 since GOV-SD-32). Each has its
     producer (machine and agent, or the lifecycle, or the regression
     harness), its approval, its storage, its required fields with where each
     came from, its completion Source and its planned schema (path and
     `$id`, GOV-SD-25). The three pieces of agent work that write no document
     are listed under `notAssets`, and the lifecycle's frame under
     `frameContracts`.
-  - `document-dependencies.json`: 21 edges, acyclic. A new upstream revision
+  - `document-dependencies.json`: 21 edges, acyclic (24 since GOV-SD-32). A new upstream revision
     makes its downstream STALE.
 - **Design choices** (open to review):
   - The SHACL shapes and the draft each model one dossier. The catalog splits
@@ -164,7 +164,8 @@ same path. Directories appear when their step produces content
   - every workflow framed, and every agent dispatched with its frame's
     scopes.
 - **Pending:** one grant, near-miss triage → CANDIDATE-RULE-SET, reported by
-  name on every run.
+  name on every run. Made the same day, scoped to proven sets (GOV-SD-32,
+  below).
 - **Verified:**
   - all package gates pass;
   - the agent behaviors validate against `schemas/agent-behavior.schema.json`;
@@ -173,7 +174,31 @@ same path. Directories appear when their step produces content
 - **Not done:**
   - the lifecycle opening episode frames for fixtures;
   - Manager's dispatcher carrying a frame capability to a CES-triggered agent;
-  - the pending grant.
+  - the pending grant (made: GOV-SD-32).
+
+## Proven rule sets (2026-11-28, GOV-SD-32)
+
+- **Owner:** near-miss triage gets `pod.write` for proven rule sets;
+  provisional sets are not memorialized in the PODs.
+- **Two types:**
+  - CANDIDATE-RULE-SET is the provisional set, now a frame return. W2's
+    replay and parity run on it from the frame.
+  - PROVEN-RULE-SET is new: the POD document, written by the triage agent
+    once the replay is REPLAY_PASS and the parity certificate holds. It
+    carries their references and the provisional set's frame return. The
+    `proven-same-bytes` shape fails a proven set whose bytes are not the
+    ones the replay proved.
+- **The quorum signs the proven set:** QUORUM-LEDGER's `candidateBundleUri`
+  points at it.
+- **Granted:** `pod.write` and `pod:write` to `aigov-near-miss-triage`; no
+  grant is pending.
+- **Counts:** 21 asset types, 24 edges, 21 schemas and templates, 21 valid
+  and 12 invalid fixtures, 33 of 33 under the release shapes.
+- **Enforced** by `tools/verify_assets.py` (rule `proven`). Three mutations
+  were each caught: the provisional set stored in the POD, the quorum signing
+  the provisional set, and the grant revoked.
+- **Not done:** dispatching the triage agent into the W2 frame after parity,
+  to write the proven set (dispatcher work, as for GOV-SD-31).
 
 ## Step 5 record (machine conversion)
 

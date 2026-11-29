@@ -312,6 +312,20 @@
         "The watchdog fixtures are unchanged: they read no frame lanes.",
         "Closes GOV-R36."
       ]
+    },
+    {
+      "id": "GOV-SD-32",
+      "date": "2026-11-28",
+      "decision": "aigov-near-miss-triage holds pod.write for proven rule sets only. Provisional rule sets are not memorialized in the PODs (owner: \"near miss triage gets pod.write for proven rule sets, provisional sets are not memorialized in the pods\").",
+      "constraints": [
+        "CANDIDATE-RULE-SET is the provisional set: a frame return, never a POD document. W2's replay and parity run on it from the frame.",
+        "PROVEN-RULE-SET (new, schema 0.1.0) is the POD document. A set is proven once its REPLAY-REPORT is REPLAY_PASS and its PARITY-CERTIFICATE holds; it carries their references and the provisional set's frame return, and its bytes are the candidate's (the proven-same-bytes shape).",
+        "The quorum signs the proven set: QUORUM-LEDGER's candidateBundleUri is the PROVEN-RULE-SET in the POD for promote_rule_epoch.",
+        "An author-drafted candidate follows the same rule.",
+        "tools/verify_assets.py fails a provisional set stored in the POD, a proven set that does not follow the candidate, the replay and the parity certificate, and a quorum that signs the provisional set.",
+        "Dispatching the triage agent into the W2 frame after parity, to write the proven set, is dispatcher work, like GOV-SD-31's.",
+        "Amends GOV-SD-30: the pending grant it found is made, scoped to proven sets; no grant is pending."
+      ]
     }
   ],
   "independentReview": "Domain review and the admission workflow (scripts/approve-domain.sh) remain required."

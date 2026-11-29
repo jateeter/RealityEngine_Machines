@@ -20,7 +20,7 @@ Template 0.1 for `PARITY-CERTIFICATE`. The regression record of 3-of-3 voter par
 | Stored as | external (the regression run report today; the certificate producer is a Source to build (GOV-R20)) |
 | Workflows | W2, W5 |
 | Depends on | CANDIDATE-RULE-SET |
-| Feeds | AUDITOR-EVIDENCE-PACK, QUORUM-LEDGER |
+| Feeds | AUDITOR-EVIDENCE-PACK, PROVEN-RULE-SET, QUORUM-LEDGER |
 | Contract | [`kperf-parity-cert.schema.json`](../schemas/kperf-parity-cert.schema.json), shapes in [`releases/v0.0.3/`](../releases/v0.0.3/governance-asset-shapes.ttl) |
 
 ## Fields

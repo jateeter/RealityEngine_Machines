@@ -37,7 +37,7 @@ Template 0.1 for `NEAR-MISS-CLASSIFICATION`. The near-miss triage agent's classi
 | `classifications[].class` | string | yes | Its class. |
 | `classifications[].resolved` | boolean | yes | Whether it is resolved. |
 | `resolvedCount` | integer | yes | How many are resolved (lowers mon_nearmiss_backlog). |
-| `candidateRuleSetRefs` | list of string (uri) | yes | Candidate rule sets drafted for W2. |
+| `candidateRuleSetRefs` | list of string (uri) | yes | Provisional candidate rule sets drafted for W2, in this frame's return (never the POD, GOV-SD-32). |
 
 ## Skeleton
 
