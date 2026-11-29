@@ -1,0 +1,72 @@
+# V0.0.3 Energy Infrastructure completion
+
+This is the active completion plan for **EI01–EI24**, not a suite-wide release
+plan. The target is authentic simulation-backed admission and immutable domain
+publication. Every required hardware role is simulated. Generic/template assets
+are permitted in every case. Required class coverage is defined by the applicable
+standards; independent human admission review and genuine software evidence remain
+mandatory. No required case or issue is silently deferred.
+
+## Current baseline
+
+GitHub readback on 2026-11-29 confirms EI01, EI02 and EI03 closed. EI04–EI24
+remain open. The umbrella and all 24 issues are assigned to `release-v0.0.3`.
+These are dated observations, not claims of admission. Original issue and phase
+files retain their historical planning content; the
+[completion workplan](completion-workplan.json) supplies current next actions and
+dependency order. GitHub remains the authority for subsequent issue state.
+
+The source-derived catalogs contain 112 SunSpec models, 58 OPC UA DI types,
+57 STIX schema types and 11 TAXII resources/supporting records. They do not
+establish complete normative class coverage. All 47 standards still require
+completed coverage receipts, all 19 generic role templates lack complete simulator
+bindings, and all 43 integrated cases remain NOT_RUN.
+
+## Execution order and exit gates
+
+1. **EI04:** obtain lawful exact standards/model sources, finish the class-to-template
+   matrix and review every applicability/taxonomy disposition.
+2. **EI05–EI07:** freeze selected profiles, numeric safety envelopes, independent
+   protection and deterministic security/risk behavior.
+3. **EI08–EI11 and EI14:** author the separate candidate, connect real adapters and
+   native Sources, enforce typed commands, persist readback/recovery and complete
+   independent energy/carbon oracles.
+4. **EI12–EI15:** connect scoped agents and qualified model/RAG interactions, enforce
+   confidentiality/provenance, and qualify crypto and software artifacts.
+5. **EI16–EI18:** run every integrated/adversarial case and verify every required
+   simulated-hardware counterpart and profile. Preliminary models must be available
+   before the suites; final EI18 closure uses their observed results.
+6. **EI19–EI24:** stage exact sources, execute the official runner/native regression,
+   obtain independent tested-head review, finalize admission, publish the immutable
+   domain package, and demonstrate recovery/requalification.
+
+Independent implementation can advance while source access is pending. It cannot
+be used to assert closure of a missing prerequisite or to turn component tests
+into integrated acceptance results. The fifteen-working-day target is provisional
+until source access, implementation effort and reviewer availability are resolved.
+
+## Source-access observation
+
+On 2026-11-29 the official ASHRAE repository's
+[Standard 201 listing](https://data.ashrae.org/standard201/) identifies the model
+archive and license. A verified TLS 1.3 request for
+`https://data.ashrae.org/standard201/fsgim2016model.zip` returned HTTP 403 and an
+HTML response, not a model ZIP. The license request returned HTTP 200; SHA256
+`1e4936eceaa731286cbe2b57a3bb2c396e40136b10fc19f32d649815e81e032e`
+matches the retained `intake/fsgim-context/ASHRAE-Model-License.txt`. No challenge
+response was retained as a model, and no archive/equivalence claim changed. The
+local 2012 review draft remains restricted, unindexed and unused for normative
+assertions. Exact licensed IEEE/IEC/ASHRAE sources or an authorized library
+connection remain a source-owner dependency for EI04.
+
+## Diagnostics
+
+```bash
+python3 machine_factory/domains/energyInfrastructure/tools/report_completion.py
+```
+
+The reporter verifies issue/dependency/case/standard/template coverage and lists
+remaining source gaps. Its `planIntegrity: PASS` means the checklist is internally
+consistent. It does not fetch live issue state, authenticate evidence, grant
+approval, or certify domain readiness. The official admission workflow remains
+the acceptance authority; closing a GitHub issue alone cannot substitute for it.

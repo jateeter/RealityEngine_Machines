@@ -2,6 +2,10 @@
 
 Version 0.2.0 · **PLAN_NOT_EXECUTED**
 
+The current V0.0.3 execution order, issue readback and completion gaps are in
+[the active EI01–EI24 completion workplan](acceptance/COMPLETION_WORKPLAN.md).
+This document retains the original detailed requirements and source-progress history.
+
 Owner-approved scope: every required hardware component is **simulated required hardware**. Template/generic assets may be used in **all 43 cases**. Required asset classes and their templates derive from the associated applicable standards. Physical procurement, customer-site/OEM records, CHIL/PHIL laboratories and physical commissioning are not corpus-admission prerequisites.
 
 The detailed [issue index](acceptance/issues.json), [scope decision](acceptance/scope.json), [phase inventory](acceptance/workplan.json), and [acceptance cases](acceptance/cases.json) are the executable-work backlog. All cases remain NOT_RUN. Actual software/model/adapter/engine execution and authentic independent review/admission evidence remain required. Simulation results are explicitly labeled and do not certify physical equipment.
