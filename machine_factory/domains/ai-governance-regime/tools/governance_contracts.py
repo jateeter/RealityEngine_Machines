@@ -323,7 +323,7 @@ TYPES: dict[str, dict] = {
     },
     "CANDIDATE-RULE-SET": {
         "rdfClass": "CandidateRuleSet",
-        "purpose": "The candidate rules for a new rule epoch, from near-miss triage or an author.",
+        "purpose": "Provisional candidate rules for a new rule epoch, from near-miss triage or an author: a frame return, never a POD document (GOV-SD-32).",
         "props": {
             "ruleEpoch": i("The epoch it would become.", minimum=1),
             "rules": arr("The machine files in the bundle.", obj("A rule file.", {
@@ -377,13 +377,34 @@ TYPES: dict[str, dict] = {
         "settled": [{"field": "mergeBatchLexicographicalSortMatch", "from": "draft:CrossRuntimeParityAndTimingCertificate", "became": "dropped: no regression stage measures it"},
                     {"field": "port", "from": "draft:CrossRuntimeParityAndTimingCertificate", "became": "instanceId: ports are free in a run"}],
     },
+    "PROVEN-RULE-SET": {
+        "rdfClass": "ProvenRuleSet",
+        "purpose": "A candidate rule set memorialized in the POD once its replay passed and its parity holds (GOV-SD-32). Its bytes are the candidate's.",
+        "props": {
+            "ruleEpoch": i("The epoch it would become.", minimum=1),
+            "rules": arr("The machine files in the bundle.", obj("A rule file.", {
+                "machineFile": s("The machine file.", minLength=1), "sha256": with_desc(ref("sha256"), "Its bytes.")}), 1),
+            "origin": obj("Where the candidate came from.", {
+                "kind": s("Who drafted it.", enum=["near-miss-triage", "author"]),
+                "klineRefs": arr("The near-miss K-lines it answers.", ref("klineRef"))}),
+            "bundleSha256": with_desc(ref("sha256"), "The RFC 8785 form of `rules`; the provisional candidate's and the replay's."),
+            "provisionalCandidate": obj("The frame return that held the provisional set.", {
+                "frameId": ref("frameId"), "receiptId": ref("receiptId")}),
+            "replay": obj("The REPLAY-REPORT that proved it: a frame return of the W2 frame.", {
+                "frameId": ref("frameId"), "receiptId": ref("receiptId"),
+                "candidateBundleSha256": with_desc(ref("sha256"), "The bundle the report replayed: equals bundleSha256.")}),
+            "parityCertificate": obj("The PARITY-CERTIFICATE it holds under.", {
+                "certificateId": ref("uri"), "corpusGitCommit": ref("gitCommit")}),
+        },
+        "sparql": ["proven-same-bytes"],
+    },
     "QUORUM-LEDGER": {
         "rdfClass": "GovernanceQuorumAndReleaseLedger",
         "purpose": "The approval quorum's signatures over a candidate, and the release envelope it issues.",
         "props": {
             "epochId": i("The epoch the action is for.", minimum=1),
             "authorizedAction": s("What the quorum approves.", enum=QUORUM_ACTIONS),
-            "candidateBundleUri": ref("uri"),
+            "candidateBundleUri": with_desc(ref("uri"), "What the quorum signs; for promote_rule_epoch, the PROVEN-RULE-SET in the POD (GOV-SD-32)."),
             "candidateBundleSha256": ref("sha256"),
             "reClockCausalStamp": with_desc(ref("clockStamp"), "The governing instance's clock when the ledger opened."),
             "quorumPolicy": obj("The approval quorum (GOV-SD-13), not the engine quorum.", {
@@ -422,7 +443,7 @@ TYPES: dict[str, dict] = {
                 "bundleSha256": with_desc(ref("sha256"), "The K-line bundle."), "class": s("Its class.", minLength=1),
                 "resolved": b("Whether it is resolved.")}), 1),
             "resolvedCount": i("How many are resolved (lowers mon_nearmiss_backlog)."),
-            "candidateRuleSetRefs": arr("Candidate rule sets drafted for W2.", ref("uri")),
+            "candidateRuleSetRefs": arr("Provisional candidate rule sets drafted for W2, in this frame's return (never the POD, GOV-SD-32).", ref("uri")),
         },
     },
     "EGRESS-PROVENANCE-LOG": {

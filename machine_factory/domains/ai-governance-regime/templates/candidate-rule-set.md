@@ -9,18 +9,18 @@ generatedBy: tools/build_contracts.py
 status: template, not an instance; the domain is not admitted
 ---
 
-# Candidate rule bundle for a new rule epoch
+# Provisional candidate rule bundle for a new rule epoch
 
-Template 0.1 for `CANDIDATE-RULE-SET`. The candidate rules for a new rule epoch, from near-miss triage or an author.
+Template 0.1 for `CANDIDATE-RULE-SET`. Provisional candidate rules for a new rule epoch, from near-miss triage or an author: a frame return, never a POD document (GOV-SD-32).
 
 | | |
 |---|---|
 | Produced by | aigov-near-miss-triage on GOV09_near-miss-backlog-enforcer |
-| Approval | the W2 approval quorum |
-| Stored as | pod-asset |
+| Approval | none: provisional until the replay passes and parity holds (GOV-SD-32) |
+| Stored as | frame-return (provisional sets are never memorialized in the POD (GOV-SD-32): the triage agent drafts them into its frame's return, and W2 replays and certifies them from there) |
 | Workflows | W2, W3 |
 | Depends on | none |
-| Feeds | PARITY-CERTIFICATE, QUORUM-LEDGER, REPLAY-REPORT |
+| Feeds | PARITY-CERTIFICATE, PROVEN-RULE-SET, REPLAY-REPORT |
 | Contract | [`candidate-rule-set.schema.json`](../schemas/candidate-rule-set.schema.json), shapes in [`releases/v0.0.3/`](../releases/v0.0.3/governance-asset-shapes.ttl) |
 
 ## Fields

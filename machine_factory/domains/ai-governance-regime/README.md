@@ -39,7 +39,7 @@ settled before conversion.
 | `schemas/<slug>.schema.json` + `governance-common.schema.json` | The 20 document contracts, JSON Schema 2020-12, `schemaVersion` 0.1.0 |
 | `templates/<slug>.md` | Version 0.1 authoring templates, one per document type |
 | [`releases/v0.0.3/`](releases/v0.0.3/governance-asset-shapes.ttl) | The SHACL shapes instantiated for release-v0.0.3, and their V0.18 → V0.19 verification record |
-| [document-asset-catalog.json](document-asset-catalog.json) + [document-dependencies.json](document-dependencies.json) | The 20 governance document types (producer, approval, storage, required fields and their basis, planned schema) and their 21 dependencies (step 4) |
+| [document-asset-catalog.json](document-asset-catalog.json) + [document-dependencies.json](document-dependencies.json) | The 21 governance document types (producer, approval, storage, required fields and their basis, planned schema) and their 24 dependencies (step 4) |
 | [templates/ISO42001-STATEMENT-OF-APPLICABILITY.md](templates/ISO42001-STATEMENT-OF-APPLICABILITY.md) | ISO/IEC 42001 Annex A Statement of Applicability template |
 | `amendments/region-allocation.patch.json` + [`.md`](amendments/region-allocation.md) | Proposed ISRE band `[16960:17087]`; does not apply as written (GOV-R04) |
 | `intake/` | Received inputs kept as received: both corpora (312 and 315 machines), both original READMEs, and the SoA release note |

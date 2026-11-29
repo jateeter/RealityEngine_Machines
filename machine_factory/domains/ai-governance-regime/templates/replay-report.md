@@ -20,7 +20,7 @@ Template 0.1 for `REPLAY-REPORT`. What the candidate rules fire on, and what the
 | Stored as | frame-return (the analyst writes the step's return, not a POD document (it holds no pod.write)) |
 | Workflows | W2 |
 | Depends on | CANDIDATE-RULE-SET |
-| Feeds | QUORUM-LEDGER |
+| Feeds | PROVEN-RULE-SET, QUORUM-LEDGER |
 | Contract | [`replay-report.schema.json`](../schemas/replay-report.schema.json), shapes in [`releases/v0.0.3/`](../releases/v0.0.3/governance-asset-shapes.ttl) |
 
 ## Fields

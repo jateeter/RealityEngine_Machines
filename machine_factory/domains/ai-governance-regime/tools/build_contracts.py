@@ -231,6 +231,9 @@ SPARQL = {
         "The two root-token signatures come from two distinct holders.",
         "SELECT $this WHERE {\n    $this re:rootHardwareTokenSignatures ?a, ?b .\n    FILTER (?a != ?b)\n"
         "    ?a re:holderWebId ?h .\n    ?b re:holderWebId ?h .\n}"),
+    "proven-same-bytes": _sparql(
+        "A proven rule set is the bundle its replay proved (GOV-SD-32).",
+        "SELECT $this WHERE {\n    $this re:bundleSha256 ?b ; re:replay ?r .\n    ?r re:candidateBundleSha256 ?c .\n    FILTER (?b != ?c)\n}"),
     "org-unit-diversity": _sparql(
         "Every org unit (Risk, Engineering, Legal) has an active member. (The received V0.18 constraint flagged a keyring only when all three were missing.)",
         "SELECT $this WHERE {\n    FILTER (\n"
@@ -476,6 +479,8 @@ def fixups(key: str, doc: dict) -> dict:
         doc["runtimeBinaries"]["votingEngines"] = [dict(doc["runtimeBinaries"]["votingEngines"][0], runtime=r) for r in C.VOTERS]
     if key == "PARITY-CERTIFICATE":
         doc["votingParityVerification"]["engines"] = [dict(doc["votingParityVerification"]["engines"][0], runtime=r) for r in C.VOTERS]
+    if key == "PROVEN-RULE-SET":
+        doc["replay"]["candidateBundleSha256"] = doc["bundleSha256"]
     if key == "QUORUM-LEDGER":
         doc["quorumPolicy"].update({"n": 3, "q": 2})
     if key == "EMERGENCY-EPOCH-RECORD":
@@ -523,6 +528,8 @@ def invalid_fixtures() -> list[tuple[str, str, dict, str]]:
                       d.update(topKSaeDictionary=None)), "schema")
     mutate("PARITY-CERTIFICATE", "two-voters", "only two voters",
            lambda d: d["votingParityVerification"]["engines"].pop(), "both")
+    mutate("PROVEN-RULE-SET", "other-bytes", "the replay proved a different bundle",
+           lambda d: d["replay"].update(candidateBundleSha256="cd" * 32), "shacl")
     mutate("TASK-SUFFICIENCY-ANALYSIS", "saturated-without-cells", "FiberSaturated with no encoded cells",
            lambda d: d["declaredHazards"][0].update(encodedIsreCells=[]), "schema")
     mutate("QUORUM-LEDGER", "envelope-ttl-60", "release envelope TTL over 30 s (TO-15)",

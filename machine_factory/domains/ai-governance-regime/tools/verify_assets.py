@@ -11,6 +11,9 @@ Checks document-asset-catalog.json and document-dependencies.json:
   * writers   - a POD document's producing agent holds pod.write and the
                 frame's pod:write scope, and no other agent holds pod.write;
                 a frame return's producer can write the return (GOV-SD-30);
+  * proven    - a provisional candidate rule set is a frame return, never a
+                POD document; the POD holds only the proven set, which
+                follows a passing replay and parity (GOV-SD-32);
   * frames    - every workflow runs in a frame and every agent is dispatched
                 with its frame's scopes (GOV-SD-31);
   * contracts - every received SHACL target class is an asset type's
@@ -114,6 +117,21 @@ def main() -> int:
     for name, a in agents.items():
         if "pod.write" in a["capabilities"] and name not in pod_producers:
             fail(f"writers: {name} holds pod.write but produces no pod asset (GOV-SD-30: only then)")
+
+    # proven (GOV-SD-32): provisional rule sets are not memorialized in the POD
+    cand, proven = by_id.get("CANDIDATE-RULE-SET"), by_id.get("PROVEN-RULE-SET")
+    if not cand or cand["storage"] != "frame-return":
+        fail("proven: CANDIDATE-RULE-SET (provisional) must be a frame return, never a POD document (GOV-SD-32)")
+    if not proven or proven["storage"] != "pod-asset":
+        fail("proven: PROVEN-RULE-SET must be the POD document (GOV-SD-32)")
+    else:
+        ups = {e["upstream"] for e in deps["edges"] if e["downstream"] == "PROVEN-RULE-SET"}
+        for need in ("CANDIDATE-RULE-SET", "REPLAY-REPORT", "PARITY-CERTIFICATE"):
+            if need not in ups:
+                fail(f"proven: PROVEN-RULE-SET does not follow {need} (GOV-SD-32)")
+        signed = {e["upstream"] for e in deps["edges"] if e["downstream"] == "QUORUM-LEDGER"}
+        if "CANDIDATE-RULE-SET" in signed or "PROVEN-RULE-SET" not in signed:
+            fail("proven: the quorum signs the proven set, never the provisional one (GOV-SD-32)")
 
     # frames (GOV-SD-31): every workflow runs in a frame, every agent is
     # dispatched with its frame's capability
