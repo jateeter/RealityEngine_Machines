@@ -179,7 +179,9 @@ same path. Directories appear when their step produces content
 ## Proven rule sets (2026-11-28, GOV-SD-32)
 
 - **Owner:** near-miss triage gets `pod.write` for proven rule sets;
-  provisional sets are not memorialized in the PODs.
+  provisional sets are not memorialized in the PODs. The meaning of proven
+  below (replay passed, parity holds, before the quorum signs) was confirmed
+  by the owner on 2026-11-29.
 - **Two types:**
   - CANDIDATE-RULE-SET is the provisional set, now a frame return. W2's
     replay and parity run on it from the frame.
