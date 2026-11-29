@@ -14,6 +14,8 @@ def report(root=ROOT):
         return json.loads((root / rel).read_text())
     issues = read('acceptance/issues.json')['issues']
     plan = read('acceptance/completion-workplan.json')
+    if plan.get('integrationAuthorityPolicy') != 'assets/fsgim-authority-policy.json':
+        raise ValueError('Completion workplan lost the owner-selected FSGIM authority policy')
     specs = {i['id']: i for i in issues}
     expected_issues = {f'EI{n:02}' for n in range(1, 25)}
     expected_cases = {f'AC{n:02}' for n in range(1, 44)}

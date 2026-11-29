@@ -28,6 +28,7 @@ from build_risk_assessment import check as check_risk_assessment
 from build_review_lookup import check as check_review_lookup
 from build_storage_component import check as check_storage_component
 from report_completion import check as check_completion_workplan
+from verify_fsgim_authority import check as check_fsgim_authority
 
 EXCLUDED = {'asset-manifest.json', 'verification-summary.json'}
 EXPECTED_COUNTS = {'standards': 47, 'implementations': 29, 'sources': 19,
@@ -278,6 +279,7 @@ def check(root: Path) -> dict:
             require(not Path(path).is_absolute(),f'Nonportable absolute Markdown link: {p.relative_to(root)} -> {target}')
             dest=Path(path) if path.startswith('/') else p.parent/path
             require(dest.exists(),f'Broken local link: {p.relative_to(root)} -> {target}')
+    require(not check_fsgim_authority(root), 'FSGIM umbrella authority policy mismatch')
     require(not check_completion_workplan(root), 'EI01–EI24 completion plan/coverage mismatch')
     return {'schemaVersion':'1.0.0','domain':'energyInfrastructure','verificationType':'OFFLINE_PACKAGE_INTEGRITY_ONLY',
             'result':'FAIL' if errors else 'PASS','checks':checks,'assetFiles':len(recorded),
