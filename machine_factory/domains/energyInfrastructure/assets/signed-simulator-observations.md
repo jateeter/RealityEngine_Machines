@@ -83,3 +83,9 @@ helpers. No production evidence or acceptance receipt is generated. This advance
 EI09/EI11/EI15 preparation. All 43 integrated cases remain NOT_RUN; domain
 admission remains unperformed. Native Source bindings and integrated false-but-
 authenticated observation scenarios remain required work.
+
+The [independent steady-state screen](independent-observation-oracle.md) now
+holds signed values outside separately pinned fixture ranges. A valid signature
+alone cannot override those ranges. In-range false data, other operating
+scenarios, DER/SOC plausibility and physical/model-state consistency remain
+unqualified; this screen does not complete the independent-oracle requirement.

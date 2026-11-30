@@ -277,3 +277,14 @@ The actual mTLS test refused tampered and replayed evidence after reopen. This
 is out-of-band project evidence, not a Modbus metadata extension or physical
 truth qualification. Native Sources and operating authority remain disabled;
 all 43 integrated cases remain NOT_RUN.
+
+## Independent steady-state observation screen
+
+The [independent scenario oracle](assets/independent-observation-oracle.md) now
+screens signed simulator observations against separately pinned exact-decimal
+fixture ranges. A live mTLS readback of a correctly signed 1,000 V line-neutral
+value was held with its raw value and GOOD signer assertion retained; its
+usable value became null. Range decisions are separate from signature validity
+and are retained with signed evidence. These are narrow test expectations, not
+protection limits or complete physical truth checks. Native Sources remain
+disabled and all 43 integrated cases remain NOT_RUN.
