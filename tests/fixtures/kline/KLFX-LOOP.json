@@ -1,0 +1,90 @@
+{
+  "version": "1.0.0",
+  "machine": {
+    "name": "KLFX Loop",
+    "description": "a -> (b | c); b dwells and returns to the initial a; c is final. Drive [1,1] [1,0] [1,0] [1,1] [0,1] reads a b b a c, one K-line.",
+    "metadata": {
+      "category": "kline-fixture",
+      "purpose": "A dwell and a return to an initial event stay inside one K-line, and the completed path is a word of its CES.",
+      "note": "A K-line stage fixture (RealityEngine_CI regression-kline-boundaries.py), never part of the corpus: the stage POSTs it, drives it with explicit vectors and deletes it."
+    },
+    "arbiterRule": "PASSTHROUGH",
+    "perceptualMapping": {
+      "input": {
+        "offset": 17810,
+        "length": 2
+      },
+      "output": {
+        "offset": 17812,
+        "length": 1
+      },
+      "bitsPerElement": 1
+    },
+    "sequences": [
+      {
+        "id": "loop-seq",
+        "events": [
+          {
+            "id": "loop-a",
+            "elements": [
+              {
+                "value": 1,
+                "threshold": 0.5
+              },
+              {
+                "value": 1,
+                "threshold": 0.5
+              }
+            ],
+            "isInitial": true,
+            "nextEventIds": [
+              "loop-b",
+              "loop-c"
+            ]
+          },
+          {
+            "id": "loop-b",
+            "elements": [
+              {
+                "value": 1,
+                "threshold": 0.5
+              },
+              {
+                "value": 0,
+                "threshold": 0.5
+              }
+            ],
+            "isInitial": false,
+            "nextEventIds": [
+              "loop-b",
+              "loop-a"
+            ]
+          },
+          {
+            "id": "loop-c",
+            "elements": [
+              {
+                "value": 0,
+                "threshold": 0.5
+              },
+              {
+                "value": 1,
+                "threshold": 0.5
+              }
+            ],
+            "isInitial": false,
+            "outputEvents": [
+              {
+                "id": "loop-c-out",
+                "vector": [
+                  1
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "matchAlgorithm": "gte"
+  }
+}

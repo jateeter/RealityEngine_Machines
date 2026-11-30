@@ -1,0 +1,97 @@
+{
+  "version": "1.0.0",
+  "machine": {
+    "name": "KLFX Self-feed",
+    "description": "A milestone whose output cell 17821 is inside its own input: held, it feeds itself every step.",
+    "metadata": {
+      "category": "kline-fixture",
+      "purpose": "Self-feed stays one member, closes nothing fed-back, and records its repetition as one run.",
+      "note": "A K-line stage fixture (RealityEngine_CI regression-kline-boundaries.py), never part of the corpus: the stage POSTs it, drives it with explicit vectors and deletes it."
+    },
+    "arbiterRule": "PASSTHROUGH",
+    "perceptualMapping": {
+      "input": {
+        "offset": 17820,
+        "length": 2
+      },
+      "output": {
+        "offset": 17821,
+        "length": 1
+      },
+      "bitsPerElement": 1
+    },
+    "sequences": [
+      {
+        "id": "self-seq",
+        "events": [
+          {
+            "id": "self-a",
+            "elements": [
+              {
+                "value": 1,
+                "threshold": 0.5
+              },
+              {
+                "value": 0,
+                "threshold": 0.5
+              }
+            ],
+            "isInitial": true,
+            "nextEventIds": [
+              "self-b"
+            ]
+          },
+          {
+            "id": "self-b",
+            "elements": [
+              {
+                "value": 1,
+                "threshold": 0.5
+              },
+              {
+                "value": 1,
+                "threshold": 0.5
+              }
+            ],
+            "isInitial": false,
+            "nextEventIds": [
+              "self-b",
+              "self-c"
+            ],
+            "outputEvents": [
+              {
+                "id": "self-b-out",
+                "vector": [
+                  1
+                ]
+              }
+            ]
+          },
+          {
+            "id": "self-c",
+            "elements": [
+              {
+                "value": 0,
+                "threshold": 0.5
+              },
+              {
+                "value": 0,
+                "threshold": 0.5
+              }
+            ],
+            "isInitial": false,
+            "outputEvents": [
+              {
+                "id": "self-c-out",
+                "vector": [
+                  0
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "matchAlgorithm": "gte"
+  }
+}

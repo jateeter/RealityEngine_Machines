@@ -122,6 +122,19 @@ python3 "$SCRIPT_DIR/check-command-refs.py" --check
 # (RealityEngine_Machines#165). There is no baseline; any violation fails.
 python3 "$SCRIPT_DIR/check-one-ces-one-pattern.py" --check
 
+# A machine's CESs are disjoint (owner, 2026-11-29; RealityEngine_CI#911): each
+# role (sequence, event id) is one CES's, and no next-active list leaves its
+# CES. The engines refuse such a machine; the corpus refuses it first.
+python3 "$SCRIPT_DIR/check-ces-disjoint.py" --check
+# The gate refuses its non-disjoint fixture and passes the K-line fixtures.
+python3 "$SCRIPT_DIR/check-ces-disjoint.py" --check --root "$SCRIPT_DIR/../tests/fixtures/kline" --root "$SCRIPT_DIR/../tests/fixtures/kline/invalid" >/dev/null 2>&1 \
+  && { echo "ces-disjoint: FAIL: the gate passed tests/fixtures/kline/invalid/KLFX-NOT-DISJOINT.json" >&2; exit 1; }
+for f in "$SCRIPT_DIR"/../tests/fixtures/kline/*.json; do
+  d="$(mktemp -d)"; cp "$f" "$d/"
+  python3 "$SCRIPT_DIR/check-ces-disjoint.py" --check --root "$d" >/dev/null || { echo "ces-disjoint: FAIL: $f" >&2; rm -rf "$d"; exit 1; }
+  rm -rf "$d"
+done
+
 # JSON-Schema enforcement (machines + registries + trigger files vs schemas/).
 # Requires devDependencies (ajv); skip with a clear notice if not installed so
 # the Python audit still runs in minimal environments.

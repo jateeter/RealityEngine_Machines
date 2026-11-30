@@ -1,0 +1,97 @@
+{
+  "version": "1.0.0",
+  "machine": {
+    "name": "KLFX RS1",
+    "description": "Chain head: a dwelling milestone feeds RS2; RS2's answer returns on cell 17801.",
+    "metadata": {
+      "category": "kline-fixture",
+      "purpose": "RS1 -> RS2 forms one chain; RS2's output fed back into RS1 closes RS1's member fed-back and opens a feedback K-line.",
+      "note": "A K-line stage fixture (RealityEngine_CI regression-kline-boundaries.py), never part of the corpus: the stage POSTs it, drives it with explicit vectors and deletes it."
+    },
+    "arbiterRule": "PASSTHROUGH",
+    "perceptualMapping": {
+      "input": {
+        "offset": 17800,
+        "length": 2
+      },
+      "output": {
+        "offset": 17802,
+        "length": 1
+      },
+      "bitsPerElement": 1
+    },
+    "sequences": [
+      {
+        "id": "rs1-seq",
+        "events": [
+          {
+            "id": "rs1-a",
+            "elements": [
+              {
+                "value": 1,
+                "threshold": 0.5
+              },
+              {
+                "value": 0,
+                "threshold": 0.5
+              }
+            ],
+            "isInitial": true,
+            "nextEventIds": [
+              "rs1-b"
+            ]
+          },
+          {
+            "id": "rs1-b",
+            "elements": [
+              {
+                "value": 1,
+                "threshold": 0.5
+              },
+              {
+                "value": 0,
+                "threshold": 0.5
+              }
+            ],
+            "isInitial": false,
+            "nextEventIds": [
+              "rs1-b",
+              "rs1-c"
+            ],
+            "outputEvents": [
+              {
+                "id": "rs1-b-out",
+                "vector": [
+                  1
+                ]
+              }
+            ]
+          },
+          {
+            "id": "rs1-c",
+            "elements": [
+              {
+                "value": 0,
+                "threshold": 0.5
+              },
+              {
+                "value": 1,
+                "threshold": 0.5
+              }
+            ],
+            "isInitial": false,
+            "outputEvents": [
+              {
+                "id": "rs1-c-out",
+                "vector": [
+                  0
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "matchAlgorithm": "gte"
+  }
+}
