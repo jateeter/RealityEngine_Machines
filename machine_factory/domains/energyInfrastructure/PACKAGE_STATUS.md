@@ -222,3 +222,14 @@ Unusable intervals retain nulls and reasons; no emissions factor, carbon
 intensity, authenticated peer, native Source write or operating authority is
 implied. This advances EI04/EI09 preparation; all 43 integrated cases remain
 NOT_RUN and domain admission remains unperformed.
+
+## BEDES emissions-factor composition
+
+The [carbon adapter](assets/bedes-carbon-binding.md) composes BEDES electricity
+intervals and explicitly scoped synthetic CO2e factors. It converts g to kg
+exactly for the BEDES kg/unit composite and preserves the existing ledger's
+exact energy-weighted imported-electricity ratio in gCO2e/kWh. Missing or
+unusable rows hold all aggregates; zero imported energy leaves intensity
+undefined. Provider qualification, native Source writes, operating authority
+and normative equivalence remain unasserted. This advances EI04/EI09/EI14
+preparation; all 43 integrated cases remain NOT_RUN.

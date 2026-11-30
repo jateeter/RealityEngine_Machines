@@ -1,0 +1,867 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:realityengine:energy:bedes-carbon-ledger:1.0.0",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schemaVersion",
+    "kind",
+    "bindingProfileSHA256",
+    "inputSHA256",
+    "evaluationAt",
+    "basis",
+    "rows",
+    "dataEligible",
+    "importedKWh",
+    "exportedKWhSeparate",
+    "allocatedEmissionsGCO2e",
+    "intensityGCO2ePerKWh",
+    "intensityStatus",
+    "accountingUse",
+    "metricSemantics",
+    "exportCreditApplied",
+    "providerQualified",
+    "nativeSourceWritten",
+    "normativePropertyEquivalence",
+    "simulationOnly",
+    "controlAction",
+    "behavioralCasesRun"
+  ],
+  "properties": {
+    "schemaVersion": {
+      "const": "1.0.0"
+    },
+    "kind": {
+      "const": "SYNTHETIC_BEDES_IMPORT_CARBON_LEDGER"
+    },
+    "bindingProfileSHA256": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "inputSHA256": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "evaluationAt": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "basis": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "gasBasis",
+        "gwpBasis",
+        "emissionsScope",
+        "energyBoundary",
+        "signalType",
+        "reportingBasis",
+        "geography",
+        "factorUnit",
+        "dataRole"
+      ],
+      "properties": {
+        "gasBasis": {
+          "const": "CO2e"
+        },
+        "gwpBasis": {
+          "const": "SYNTHETIC_GWP_BASIS"
+        },
+        "emissionsScope": {
+          "const": "DIRECT"
+        },
+        "energyBoundary": {
+          "const": "IMPORTED_ELECTRICITY_AT_PCC"
+        },
+        "signalType": {
+          "const": "ATTRIBUTIONAL_AVERAGE"
+        },
+        "reportingBasis": {
+          "const": "LOCATION_BASED"
+        },
+        "geography": {
+          "const": "SYNTHETIC_ZONE"
+        },
+        "factorUnit": {
+          "const": "gCO2e/kWh"
+        },
+        "dataRole": {
+          "const": "SYNTHETIC_OBSERVATION"
+        }
+      }
+    },
+    "rows": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 100,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "energy",
+          "factor",
+          "dataEligible",
+          "reasons"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 256
+          },
+          "energy": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "schemaVersion",
+              "kind",
+              "sourceProjection",
+              "sourceProjectionSHA256",
+              "bedesAuditSHA256",
+              "bindingProfileSHA256",
+              "meterAssetId",
+              "functionProjectionId",
+              "boundaryId",
+              "sourceIdentity",
+              "counterEpochId",
+              "intervalStart",
+              "intervalEnd",
+              "evaluationAt",
+              "durationMs",
+              "bedesIdentifiers",
+              "resource",
+              "unit",
+              "directionConvention",
+              "importedWh",
+              "exportedWh",
+              "dataEligible",
+              "reasons",
+              "opcuaDIFacet",
+              "sourceEvidence",
+              "carbonIntensity",
+              "carbonStatus",
+              "sourceAuthenticated",
+              "nativeSourceWritten",
+              "normativePropertyEquivalence",
+              "simulationOnly",
+              "controlAction",
+              "behavioralCasesRun"
+            ],
+            "properties": {
+              "schemaVersion": {
+                "const": "1.0.0"
+              },
+              "kind": {
+                "const": "SYNTHETIC_BEDES_ELECTRICITY_INTERVAL"
+              },
+              "sourceProjection": {
+                "enum": [
+                  "assets/function-bindings/generic.json",
+                  "assets/function-bindings/ref01_connected.json"
+                ]
+              },
+              "sourceProjectionSHA256": {
+                "type": "string",
+                "pattern": "^[0-9a-f]{64}$"
+              },
+              "bedesAuditSHA256": {
+                "type": "string",
+                "pattern": "^[0-9a-f]{64}$"
+              },
+              "bindingProfileSHA256": {
+                "type": "string",
+                "pattern": "^[0-9a-f]{64}$"
+              },
+              "meterAssetId": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 256
+              },
+              "functionProjectionId": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 256
+              },
+              "boundaryId": {
+                "const": "FACILITY_PCC"
+              },
+              "sourceIdentity": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "sourceSystemId",
+                  "namespaceUri",
+                  "identifier"
+                ],
+                "properties": {
+                  "sourceSystemId": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 256
+                  },
+                  "namespaceUri": {
+                    "type": "string",
+                    "format": "uri",
+                    "maxLength": 256
+                  },
+                  "identifier": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 256
+                  }
+                }
+              },
+              "counterEpochId": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 256
+              },
+              "intervalStart": {
+                "type": "string",
+                "format": "date-time",
+                "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d{3})?Z$"
+              },
+              "intervalEnd": {
+                "type": "string",
+                "format": "date-time",
+                "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d{3})?Z$"
+              },
+              "evaluationAt": {
+                "type": "string",
+                "format": "date-time",
+                "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d{3})?Z$"
+              },
+              "durationMs": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 86400000
+              },
+              "bedesIdentifiers": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "resourceTerm",
+                  "resourceOption",
+                  "valueTerm",
+                  "unitTerm",
+                  "unitOption",
+                  "startTerm",
+                  "endTerm"
+                ],
+                "properties": {
+                  "resourceTerm": {
+                    "const": "ecaea4e4-495f-40c0-985a-de04a668c3bd"
+                  },
+                  "resourceOption": {
+                    "const": "4ff6a8b1-b171-4711-b104-70019401d11d"
+                  },
+                  "valueTerm": {
+                    "const": "8abec35e-27f4-4141-9106-90c31f9b661e"
+                  },
+                  "unitTerm": {
+                    "const": "10645e3b-270a-4251-8153-36017540d539"
+                  },
+                  "unitOption": {
+                    "const": "f3c85e4a-6464-455d-85b9-cbe2ea72c536"
+                  },
+                  "startTerm": {
+                    "const": "df59ad05-ee78-42af-857b-b3361737d582"
+                  },
+                  "endTerm": {
+                    "const": "5a6b21fb-a7ed-4d12-bfbb-db62e93b41f8"
+                  }
+                }
+              },
+              "resource": {
+                "const": "Electricity"
+              },
+              "unit": {
+                "const": "Wh"
+              },
+              "directionConvention": {
+                "const": "PROJECT_PCC_IMPORT_EXPORT_NOT_BEDES_FORWARD_REVERSE"
+              },
+              "importedWh": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "pattern": "^(0|[1-9]\\d*)(\\.\\d+)?$"
+              },
+              "exportedWh": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "pattern": "^(0|[1-9]\\d*)(\\.\\d+)?$"
+              },
+              "dataEligible": {
+                "type": "boolean"
+              },
+              "reasons": {
+                "type": "array",
+                "maxItems": 16,
+                "uniqueItems": true,
+                "items": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 256
+                }
+              },
+              "opcuaDIFacet": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "sourceClassId",
+                  "sourceIsAbstract",
+                  "runtimeNodeInstantiation"
+                ],
+                "properties": {
+                  "sourceClassId": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 256
+                  },
+                  "sourceIsAbstract": {
+                    "const": true
+                  },
+                  "runtimeNodeInstantiation": {
+                    "const": false
+                  }
+                }
+              },
+              "sourceEvidence": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "kind",
+                  "modelId",
+                  "modelSourceSHA256",
+                  "startBlockSHA256",
+                  "endBlockSHA256"
+                ],
+                "properties": {
+                  "kind": {
+                    "const": "OFFLINE_SUNSPEC_COUNTER_DIFFERENCE"
+                  },
+                  "modelId": {
+                    "const": 203
+                  },
+                  "modelSourceSHA256": {
+                    "type": "string",
+                    "pattern": "^[0-9a-f]{64}$"
+                  },
+                  "startBlockSHA256": {
+                    "type": "string",
+                    "pattern": "^[0-9a-f]{64}$"
+                  },
+                  "endBlockSHA256": {
+                    "type": "string",
+                    "pattern": "^[0-9a-f]{64}$"
+                  }
+                }
+              },
+              "carbonIntensity": {
+                "const": null
+              },
+              "carbonStatus": {
+                "const": "NOT_COMPUTED_NO_EMISSIONS_FACTOR"
+              },
+              "sourceAuthenticated": {
+                "const": false
+              },
+              "nativeSourceWritten": {
+                "const": false
+              },
+              "normativePropertyEquivalence": {
+                "const": false
+              },
+              "simulationOnly": {
+                "const": true
+              },
+              "controlAction": {
+                "const": "DENY"
+              },
+              "behavioralCasesRun": {
+                "const": 0
+              }
+            },
+            "allOf": [
+              {
+                "if": {
+                  "properties": {
+                    "dataEligible": {
+                      "const": true
+                    }
+                  },
+                  "required": [
+                    "dataEligible"
+                  ]
+                },
+                "then": {
+                  "properties": {
+                    "importedWh": {
+                      "type": "string"
+                    },
+                    "exportedWh": {
+                      "type": "string"
+                    },
+                    "reasons": {
+                      "type": "array",
+                      "maxItems": 0
+                    }
+                  }
+                },
+                "else": {
+                  "properties": {
+                    "importedWh": {
+                      "const": null
+                    },
+                    "exportedWh": {
+                      "const": null
+                    },
+                    "reasons": {
+                      "type": "array",
+                      "minItems": 1
+                    }
+                  }
+                }
+              }
+            ]
+          },
+          "factor": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "bedesIdentifiers",
+              "gas",
+              "unit",
+              "value",
+              "sourceValueGCO2ePerKWh",
+              "providerId",
+              "revision",
+              "rights",
+              "issuedAt",
+              "validUntil",
+              "intervalStart",
+              "intervalEnd",
+              "sourceQuality",
+              "sourceFactorSHA256",
+              "providerQualified",
+              "sourceAuthenticated"
+            ],
+            "properties": {
+              "bedesIdentifiers": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "factorTerm",
+                  "gasTerm",
+                  "gasOption",
+                  "denominatorUnitTerm",
+                  "denominatorUnitOption"
+                ],
+                "properties": {
+                  "factorTerm": {
+                    "const": "23408f8b-3d5c-45f6-9cbd-e58a12fc05a5"
+                  },
+                  "gasTerm": {
+                    "const": "bc5f9900-f196-4abe-bed5-4f9da54fd7f5"
+                  },
+                  "gasOption": {
+                    "const": "06e2a7ff-3b4e-4b15-bd10-34ae01fd347d"
+                  },
+                  "denominatorUnitTerm": {
+                    "const": "10645e3b-270a-4251-8153-36017540d539"
+                  },
+                  "denominatorUnitOption": {
+                    "const": "382b3184-95b7-4e5e-a657-41a32c18ca75"
+                  }
+                }
+              },
+              "gas": {
+                "const": "CO2e"
+              },
+              "unit": {
+                "const": "kgCO2e/kWh"
+              },
+              "value": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "maxLength": 68,
+                "pattern": "^(0|[1-9]\\d*)(\\.\\d+)?$"
+              },
+              "sourceValueGCO2ePerKWh": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "maxLength": 68,
+                "pattern": "^(0|[1-9]\\d*)(\\.\\d+)?$"
+              },
+              "providerId": {
+                "const": "SYNTHETIC_PROVIDER"
+              },
+              "revision": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 256
+              },
+              "rights": {
+                "const": "SYNTHETIC_FIXTURE_ONLY"
+              },
+              "issuedAt": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "validUntil": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "intervalStart": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "intervalEnd": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "sourceQuality": {
+                "enum": [
+                  "GOOD",
+                  "BAD",
+                  "UNKNOWN"
+                ]
+              },
+              "sourceFactorSHA256": {
+                "type": "string",
+                "pattern": "^[0-9a-f]{64}$"
+              },
+              "providerQualified": {
+                "const": false
+              },
+              "sourceAuthenticated": {
+                "const": false
+              }
+            }
+          },
+          "dataEligible": {
+            "type": "boolean"
+          },
+          "reasons": {
+            "type": "array",
+            "maxItems": 32,
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 256
+            }
+          }
+        },
+        "allOf": [
+          {
+            "if": {
+              "properties": {
+                "dataEligible": {
+                  "const": true
+                }
+              },
+              "required": [
+                "dataEligible"
+              ]
+            },
+            "then": {
+              "properties": {
+                "energy": {
+                  "type": "object",
+                  "properties": {
+                    "dataEligible": {
+                      "const": true
+                    }
+                  }
+                },
+                "factor": {
+                  "type": "object",
+                  "properties": {
+                    "value": {
+                      "type": "string"
+                    },
+                    "sourceValueGCO2ePerKWh": {
+                      "type": "string"
+                    },
+                    "sourceQuality": {
+                      "const": "GOOD"
+                    }
+                  }
+                },
+                "reasons": {
+                  "type": "array",
+                  "maxItems": 0
+                }
+              }
+            },
+            "else": {
+              "properties": {
+                "factor": {
+                  "type": "object",
+                  "properties": {
+                    "value": {
+                      "const": null
+                    }
+                  }
+                },
+                "reasons": {
+                  "type": "array",
+                  "minItems": 1
+                }
+              }
+            }
+          }
+        ]
+      }
+    },
+    "dataEligible": {
+      "type": "boolean"
+    },
+    "importedKWh": {
+      "anyOf": [
+        {
+          "const": null
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "numerator",
+            "denominator"
+          ],
+          "properties": {
+            "numerator": {
+              "type": "string",
+              "pattern": "^(0|[1-9]\\d*)$"
+            },
+            "denominator": {
+              "type": "string",
+              "pattern": "^[1-9]\\d*$"
+            }
+          }
+        }
+      ]
+    },
+    "exportedKWhSeparate": {
+      "anyOf": [
+        {
+          "const": null
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "numerator",
+            "denominator"
+          ],
+          "properties": {
+            "numerator": {
+              "type": "string",
+              "pattern": "^(0|[1-9]\\d*)$"
+            },
+            "denominator": {
+              "type": "string",
+              "pattern": "^[1-9]\\d*$"
+            }
+          }
+        }
+      ]
+    },
+    "allocatedEmissionsGCO2e": {
+      "anyOf": [
+        {
+          "const": null
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "numerator",
+            "denominator"
+          ],
+          "properties": {
+            "numerator": {
+              "type": "string",
+              "pattern": "^(0|[1-9]\\d*)$"
+            },
+            "denominator": {
+              "type": "string",
+              "pattern": "^[1-9]\\d*$"
+            }
+          }
+        }
+      ]
+    },
+    "intensityGCO2ePerKWh": {
+      "anyOf": [
+        {
+          "const": null
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "numerator",
+            "denominator"
+          ],
+          "properties": {
+            "numerator": {
+              "type": "string",
+              "pattern": "^(0|[1-9]\\d*)$"
+            },
+            "denominator": {
+              "type": "string",
+              "pattern": "^[1-9]\\d*$"
+            }
+          }
+        }
+      ]
+    },
+    "intensityStatus": {
+      "enum": [
+        "UNKNOWN_INPUT",
+        "UNDEFINED_ZERO_IMPORTED_ENERGY",
+        "EXACT_SYNTHETIC_RATIO"
+      ]
+    },
+    "accountingUse": {
+      "const": "RETROSPECTIVE_ONLY"
+    },
+    "metricSemantics": {
+      "const": "PROJECT_IMPORTED_ELECTRICITY_RATIO_NOT_BEDES_PREMISES_INTENSITY"
+    },
+    "exportCreditApplied": {
+      "const": false
+    },
+    "providerQualified": {
+      "const": false
+    },
+    "nativeSourceWritten": {
+      "const": false
+    },
+    "normativePropertyEquivalence": {
+      "const": false
+    },
+    "simulationOnly": {
+      "const": true
+    },
+    "controlAction": {
+      "const": "DENY"
+    },
+    "behavioralCasesRun": {
+      "const": 0
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "dataEligible": {
+            "const": true
+          }
+        },
+        "required": [
+          "dataEligible"
+        ]
+      },
+      "then": {
+        "properties": {
+          "rows": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "dataEligible": {
+                  "const": true
+                }
+              }
+            }
+          },
+          "intensityStatus": {
+            "enum": [
+              "UNDEFINED_ZERO_IMPORTED_ENERGY",
+              "EXACT_SYNTHETIC_RATIO"
+            ]
+          },
+          "importedKWh": {
+            "type": "object"
+          },
+          "exportedKWhSeparate": {
+            "type": "object"
+          },
+          "allocatedEmissionsGCO2e": {
+            "type": "object"
+          }
+        }
+      },
+      "else": {
+        "properties": {
+          "rows": {
+            "type": "array",
+            "contains": {
+              "type": "object",
+              "required": [
+                "dataEligible"
+              ],
+              "properties": {
+                "dataEligible": {
+                  "const": false
+                }
+              }
+            }
+          },
+          "intensityStatus": {
+            "const": "UNKNOWN_INPUT"
+          },
+          "importedKWh": {
+            "const": null
+          },
+          "exportedKWhSeparate": {
+            "const": null
+          },
+          "allocatedEmissionsGCO2e": {
+            "const": null
+          },
+          "intensityGCO2ePerKWh": {
+            "const": null
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "intensityStatus": {
+            "const": "EXACT_SYNTHETIC_RATIO"
+          }
+        },
+        "required": [
+          "intensityStatus"
+        ]
+      },
+      "then": {
+        "properties": {
+          "intensityGCO2ePerKWh": {
+            "type": "object"
+          }
+        }
+      },
+      "else": {
+        "properties": {
+          "intensityGCO2ePerKWh": {
+            "const": null
+          }
+        }
+      }
+    }
+  ]
+}
