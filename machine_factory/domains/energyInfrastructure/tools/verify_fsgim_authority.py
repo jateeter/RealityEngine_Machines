@@ -33,10 +33,13 @@ def check(root):
         require(s['independentImplementationMayContinue'] is True and s['requiredForTheirOwnCoverageClosure'] is True, 'Acquisition cannot block all work or waive remaining coverage')
         require(s['uncoveredRequirementDisposition'] == 'PRESERVE_EXPLICIT_SOURCE_AND_VERIFICATION_GAP', 'Uncovered requirements must stay explicit')
         d = p['doeBuildingStandard']
-        require(d['selectionState'] == 'OWNER_CONFIRMATION_PENDING' and d['adopted'] is False, 'Unconfirmed DOE standard cannot be adopted')
+        require(d['selectionState'] == 'OWNER_CONFIRMED_SELECTED_REFERENCE' and d['selectedId'] == 'BEDES_BUILDINGSYNC' and d['selectedForIntegration'] is True, 'Owner-selected DOE reference must be BEDES/BuildingSync')
+        require(d['adopted'] is False and d['qualificationState'] == 'VERSION_RIGHTS_AND_CROSSWALK_VERIFICATION_PENDING', 'Unqualified DOE profile cannot claim completed adoption')
         require(d['blanketIeeeIecEquivalenceVerified'] is False, 'Unsupported DOE IEEE/IEC alignment claim')
         require(len(d['candidates']) == 2 and {x['id'] for x in d['candidates']} == {'ASHRAE_223', 'BEDES_BUILDINGSYNC'}, 'DOE candidate inventory drift')
         for candidate in d['candidates']:
+            expected = 'OWNER_SELECTED' if candidate['id'] == d['selectedId'] else 'RESEARCHED_NOT_SELECTED'
+            require(candidate.get('selectionDisposition') == expected, 'DOE candidate disposition contradicts owner selection')
             require(bool(candidate.get('primarySources')) and all(u.startswith('https://') for u in candidate['primarySources']), 'DOE candidate needs secure primary-source locators')
         require(p['behavioralCasesRun'] == 0 and p['controlAction'] == 'DENY' and p['domainAdmission'] == 'NOT_PERFORMED', 'Policy selection cannot establish execution or admission')
         return errors
