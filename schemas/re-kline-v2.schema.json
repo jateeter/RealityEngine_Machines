@@ -160,6 +160,11 @@
             "minimum": 0,
             "maximum": 65535,
             "description": "Further identical steps this entry stands for (a run): the entry covers step..step+repeat."
+          },
+          "sequence": {
+            "type": "string",
+            "minLength": 1,
+            "description": "A flow K-line's entry names its sequence (SURFACE_SPEC 'Readings for flow windows', 18); an episode's entries are its focal sequence's and omit it."
           }
         }
       },
@@ -661,6 +666,39 @@
                 "enum": [
                   "departure",
                   "continuation"
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "kind": {
+            "const": "flow"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "path": {
+            "items": {
+              "required": [
+                "sequence"
+              ]
+            }
+          }
+        }
+      },
+      "else": {
+        "properties": {
+          "path": {
+            "items": {
+              "not": {
+                "required": [
+                  "sequence"
                 ]
               }
             }
