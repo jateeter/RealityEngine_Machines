@@ -1,0 +1,71 @@
+{
+  "version": "1.0.0",
+  "machine": {
+    "name": "KLFX Flow",
+    "description": "f1 [1,1] -> f2 [1,0], final. One cell moving alone matches nothing: a flow window with no episode.",
+    "metadata": {
+      "category": "kline-fixture",
+      "purpose": "Flow windows (phase 2): an input that moves without matching an initial event opens a flow K-line with no episode, and quiet steps close it quiescent; a path through f1 and f2 lies inside one flow K-line, which lists the episode.",
+      "note": "A K-line stage fixture (RealityEngine_CI regression-kline-boundaries.py), never part of the corpus: the stage POSTs it, drives it with explicit vectors and deletes it."
+    },
+    "arbiterRule": "PASSTHROUGH",
+    "perceptualMapping": {
+      "input": {
+        "offset": 17838,
+        "length": 2
+      },
+      "output": {
+        "offset": 17840,
+        "length": 1
+      },
+      "bitsPerElement": 1
+    },
+    "sequences": [
+      {
+        "id": "flow-seq",
+        "events": [
+          {
+            "id": "f1",
+            "elements": [
+              {
+                "value": 1,
+                "threshold": 0.5
+              },
+              {
+                "value": 1,
+                "threshold": 0.5
+              }
+            ],
+            "isInitial": true,
+            "nextEventIds": [
+              "f2"
+            ]
+          },
+          {
+            "id": "f2",
+            "elements": [
+              {
+                "value": 1,
+                "threshold": 0.5
+              },
+              {
+                "value": 0,
+                "threshold": 0.5
+              }
+            ],
+            "isInitial": false,
+            "outputEvents": [
+              {
+                "id": "f2-out",
+                "vector": [
+                  1
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "matchAlgorithm": "gte"
+  }
+}
