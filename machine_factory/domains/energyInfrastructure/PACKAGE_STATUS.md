@@ -298,3 +298,15 @@ aggregate and signature predicates; reserved cells remain zero/unwritten. The
 actual mTLS positive/false-data probe round-tripped 34 inactive bodies through
 Manager's Source-create normalizer. No runtime registration, activation, vector
 write or active reservation is claimed. All 43 integrated cases remain NOT_RUN.
+
+## First authored factory candidate machine
+
+[ENI_EXT_ObservationQualification](assets/observation-candidate-machine.md) is
+now authored in candidate-machines with 97 exact, disjoint single-event CESs.
+Canonical schema/one-CES-one-pattern validation and an independent exhaustive
+17-cell binary oracle pass. The live mTLS/signature/Source-normalizer chain maps
+to its expected offline eligible/HOLD outputs. Identity and Source bindings now
+truthfully report one authored factory candidate; the 187 original clones and
+legacy adaptation dispositions remain unchanged. No native engine execution,
+active allocation, deployment, cloning or operating authority is asserted.
+All 43 integrated cases remain NOT_RUN.

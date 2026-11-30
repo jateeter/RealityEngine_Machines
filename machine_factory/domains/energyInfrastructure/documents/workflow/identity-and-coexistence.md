@@ -19,11 +19,11 @@ All 187 source definitions retain their original bytes and import hashes. The in
 
 Each row includes source/hash/name, rationale, target ID/stem/file/code/name, a unique block and input/output/routing windows, source dimensions, and rewiring obligations. `machine.id` must equal the future filename stem. Human names are scoped with `Energy Infrastructure /`; no original file, trigger, agent or callback is renamed or silently rebound. Target names and codes are checked case-insensitively against one another and prospective external collisions.
 
-EI08 still must implement reviewed behavior, remove placeholder governance, replace semantic identities, and create a separate JSON-only `candidate-machines/` payload. Original documentation stays with the clone. Admission count is not fixed to 187: later additions/splits/exclusions need explicit reviewed changes and coverage.
+The separate JSON-only `candidate-machines/` payload now contains one factory observation-qualification extension. EI08 still must implement/review the remaining behavior, replace placeholder legacy governance and semantic identities, and verify runtime integration. Original documentation stays with the clone. Admission count is not fixed to 187: later additions/splits/exclusions need explicit reviewed changes and coverage.
 
 ## Planned native allocation
 
-The nonactive factory plan is **[86016, 102400)**: 256 static blocks of 64 cells. The 187 seed rows occupy distinct blocks; 69 blocks remain for new capabilities. Every block reserves 32 input, 16 output and 16 routing cells. These are regular static candidate windows, not the engine's runtime clone nest or a claim that clones have a 32-cell input quarter.
+The nonactive factory plan is **[86016, 102400)**: 256 static blocks of 64 cells. The 187 seed rows occupy distinct blocks; 69 blocks provide extension capacity; the first now has one factory-only classifier, leaving 68 unassigned extension blocks. Every block reserves 32 input, 16 output and 16 routing cells. These are regular static candidate windows, not the engine's runtime clone nest or a claim that clones have a 32-cell input quarter.
 
 The base 86016 follows the current reserved engine clone band [20480, 86016). The checker compares the whole proposed band against current canonical machine windows, reserved/provider/service ranges, and other factory candidate machine windows. Identity/prefix checks cover the manifest and other candidate machines. Adjacent half-open ranges do not overlap.
 
