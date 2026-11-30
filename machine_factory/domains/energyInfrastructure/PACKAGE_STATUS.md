@@ -253,3 +253,15 @@ revocation and downgrade/plaintext/write refusal using disposable install-tool
 CA material. This is a selected TEST_ONLY software subset, not full protocol
 conformance, authenticated asset truth or native Source integration. All 43
 integrated cases remain NOT_RUN and control remains DENY.
+
+## Durable observation acquisition and consumption
+
+The [observation inbox](assets/durable-observation-inbox.md) binds actual
+authenticated polls to a persistent inbox identity, selected peer certificate,
+PCC Meter/source context and source/configuration fingerprint. Locally sequenced
+receipts are consumed once in order across reopen; failed validation rolls back.
+The live test performed two mTLS polls and refused out-of-order/replayed
+consumption. Collector time remains locally unqualified and sensor quality
+UNKNOWN, so no healthy predicates or native Source writes result. This does not
+prove device anti-replay, physical truth or domain acceptance. All 43 integrated
+cases remain NOT_RUN.

@@ -1,0 +1,130 @@
+"""Durable TEST_ONLY collector receipts; never device-truth or native Source authority.
+
+Only poll() inserts readings, from an authenticated read_block() call. Consumers
+name stored sequence IDs rather than submitting their own transport claims.
+SQLite protects local commit/restart boundaries, not owner rollback or tampering.
+"""
+from contextlib import closing
+from datetime import datetime,timezone
+import hashlib
+import json
+import os
+from pathlib import Path
+import re
+import sqlite3
+import stat
+import subprocess
+import uuid
+from sunspec_tls_peer import read_block,SUITES
+ROOT=Path(__file__).resolve().parents[1]
+PINS=['assets/bedes-electrical-binding.json','assets/electrical-meter-reading.schema.json','assets/bedes-electrical-observations.schema.json','assets/function-bindings/generic.json','assets/bedes-attribute-map.json','assets/source-receipt.json','intake/public-models/sunspec/model_203.json','tools/project_bedes_electrical.mjs','tools/observation_inbox.py','tools/sunspec_tls_peer.py']
+
+def encode(value):return json.dumps(value,sort_keys=True,separators=(',',':'),ensure_ascii=True)
+def digest(value):return hashlib.sha256(encode(value).encode()).hexdigest()
+def now():return datetime.now(timezone.utc).isoformat(timespec='milliseconds').replace('+00:00','Z')
+def milliseconds(value):
+    if not isinstance(value,str) or not re.fullmatch(r'\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z',value):raise ValueError('Expected collector UTC milliseconds')
+    d=datetime.strptime(value,'%Y-%m-%dT%H:%M:%S.%fZ').replace(tzinfo=timezone.utc);return int(d.timestamp()*1000)
+def path_for(directory,create=False):
+    directory=Path(directory)
+    if directory.is_symlink():raise ValueError('Inbox directory cannot be a symlink')
+    if create:directory.mkdir(mode=0o700,parents=False,exist_ok=True)
+    directory=directory.resolve(strict=True);s=directory.stat()
+    if directory.is_relative_to(ROOT) or not stat.S_ISDIR(s.st_mode) or s.st_uid!=os.getuid() or s.st_mode&0o077:raise ValueError('Inbox requires private external user-owned directory')
+    path=directory/'observations.sqlite3'
+    if path.exists() or path.is_symlink():
+        s=path.lstat()
+        if not stat.S_ISREG(s.st_mode) or s.st_nlink!=1 or s.st_uid!=os.getuid() or s.st_mode&0o077:raise ValueError('Inbox requires private regular database')
+    return path
+
+def configuration(server_pin,max_age_ms=2000):
+    if not isinstance(server_pin,str) or not re.fullmatch('[0-9a-f]{64}',server_pin) or type(max_age_ms) is not int or not 1<=max_age_ms<=3600000:raise ValueError('Invalid inbox peer pin/freshness policy')
+    template=json.loads((ROOT/'assets/electrical-meter-reading.json').read_text())
+    keys=['sourceProjection','sourceProjectionSHA256','meterAssetId','boundaryId','modelId','sourceIdentity']
+    return {'schemaVersion':'1.0.0','kind':'TEST_ONLY_COLLECTOR_CONFIGURATION','serverCertificateSHA256':server_pin,'maxAgeMs':max_age_ms,'readingContext':{k:template[k] for k in keys},
+        'sourcePins':{p:hashlib.sha256((ROOT/p).read_bytes()).hexdigest() for p in PINS},'timeBasis':'COLLECTOR_RECEIPT_NOT_DEVICE_OBSERVATION','clockConfidence':'LOCAL_UNQUALIFIED','simulationOnly':True,'controlAction':'DENY'}
+
+def validate_config(config):
+    if not isinstance(config,dict) or len(encode(config))>16384:raise ValueError('Invalid inbox configuration')
+    if config!=configuration(config.get('serverCertificateSHA256'),config.get('maxAgeMs')):raise ValueError('Inbox configuration/source drift')
+
+def project(reading):
+    code="import {projectBedesElectrical} from './project_bedes_electrical.mjs';let s='';for await(const c of process.stdin)s+=c;console.log(JSON.stringify(projectBedesElectrical(JSON.parse(s))));"
+    child=subprocess.run(['node','--input-type=module','-e',code],cwd=ROOT/'tools',input=encode(reading),text=True,capture_output=True,timeout=30)
+    if child.returncode or len(child.stdout)>65536:raise ValueError('Stored readback rejected by BEDES adapter')
+    return json.loads(child.stdout)
+
+class ObservationInbox:
+    LIMIT=100
+    def __init__(self,directory,config):
+        validate_config(config);self.path=path_for(directory);self.config=json.loads(encode(config));self.config_digest=digest(config)
+        if not self.path.is_file():raise ValueError('Inbox missing; explicit create required')
+        self.inspect()
+    @classmethod
+    def create(cls,directory,config):
+        validate_config(config);path=path_for(directory,True);fd=os.open(path,os.O_CREAT|os.O_EXCL|os.O_WRONLY|os.O_NOFOLLOW,0o600);os.close(fd)
+        with closing(sqlite3.connect(path,isolation_level=None,timeout=0)) as c:
+            cls.configure(c);c.execute('BEGIN IMMEDIATE')
+            c.execute('CREATE TABLE metadata (id INTEGER PRIMARY KEY CHECK(id=1), config TEXT NOT NULL, consumed INTEGER NOT NULL, evaluation TEXT, inbox TEXT NOT NULL)')
+            c.execute('CREATE TABLE receipts (sequence INTEGER PRIMARY KEY, body TEXT NOT NULL, digest TEXT NOT NULL)')
+            c.execute('INSERT INTO metadata VALUES(1,?,0,NULL,?)',(encode(config),str(uuid.uuid4())));c.commit()
+        return cls(directory,config)
+    @staticmethod
+    def configure(c):
+        c.execute('PRAGMA trusted_schema=OFF');c.execute('PRAGMA journal_mode=DELETE');c.execute('PRAGMA synchronous=FULL')
+    def connect(self):
+        # Recheck private files and source/configuration before every use.
+        validate_config(self.config);path_for(self.path.parent)
+        if not self.path.is_file():raise ValueError('Inbox database missing')
+        c=sqlite3.connect(self.path,isolation_level=None,timeout=0)
+        try:self.configure(c)
+        except BaseException:
+            c.close();raise
+        return c
+    def state(self,c):
+        meta=c.execute('SELECT config,consumed,evaluation,inbox FROM metadata WHERE id=1').fetchone()
+        if not meta or meta[0]!=encode(self.config):raise ValueError('Stored inbox configuration mismatch')
+        if not isinstance(meta[3],str) or str(uuid.UUID(meta[3]))!=meta[3]:raise ValueError('Invalid inbox identity')
+        rows=c.execute('SELECT sequence,body,digest FROM receipts ORDER BY sequence').fetchall()
+        if len(rows)>self.LIMIT or not 0<=meta[1]<=len(rows):raise ValueError('Invalid inbox watermark/count')
+        previous=None
+        for expected,(sequence,body,sha) in enumerate(rows,1):
+            if sequence!=expected:raise ValueError('Inbox sequence discontinuity')
+            value=json.loads(body)
+            if encode(value)!=body or digest(value)!=sha or type(value['sequence']) is not int or value['sequence']!=sequence or value['configurationSHA256']!=self.config_digest or value['inboxId']!=meta[3]:raise ValueError('Inbox receipt consistency mismatch')
+            if previous is not None and milliseconds(value['acquiredAt'])<previous:raise ValueError('Inbox acquisition clock regressed')
+            r=value['readback'];t=r['transport']
+            if set(value)!={'sequence','inboxId','configurationSHA256','acquiredAt','readback'} or set(r)!={'blockHex','transport','transactionId','unitId','startAddress','registerCount','simulationOnly','controlAction'} or set(t)!={'tlsVersion','cipher','group','peerCertificateSHA256'}:raise ValueError('Unexpected stored receipt fields')
+            if t['peerCertificateSHA256']!=self.config['serverCertificateSHA256'] or t['tlsVersion']!='TLSv1.3' or t['cipher'] not in SUITES or t['group'] not in {'X25519MLKEM768','X25519','secp384r1'} or r['transactionId']!=sequence or r['unitId']!=1 or r['startAddress']!=0 or r['registerCount']!=107 or r['simulationOnly'] is not True or r['controlAction']!='DENY':raise ValueError('Stored peer/configuration binding mismatch')
+            if not isinstance(r['blockHex'],str) or not re.fullmatch('[0-9a-fA-F]{428}',r['blockHex']) or bytes.fromhex(r['blockHex'])[:4]!=bytes.fromhex('00cb0069'):raise ValueError('Stored SunSpec readback malformed')
+            previous=milliseconds(value['acquiredAt'])
+        if meta[2] is not None:milliseconds(meta[2])
+        return rows,meta[1],meta[2],meta[3]
+    def inspect(self):
+        with closing(self.connect()) as c:
+            c.execute('BEGIN');rows,consumed,evaluation,inbox_id=self.state(c)
+            return {'inboxId':inbox_id,'acquired':len(rows),'consumed':consumed,'configurationSHA256':self.config_digest,'lastEvaluationAt':evaluation}
+    def poll(self,port,context):
+        with closing(self.connect()) as c:
+            c.execute('BEGIN IMMEDIATE');rows,consumed,evaluation,inbox_id=self.state(c)
+            if len(rows)>=self.LIMIT:raise ValueError('Inbox full; no network call')
+            result=read_block(port,context,self.config['serverCertificateSHA256'],transaction=len(rows)+1)
+            acquired=now();milliseconds(acquired)
+            if rows and milliseconds(acquired)<milliseconds(json.loads(rows[-1][1])['acquiredAt']):raise ValueError('Collector acquisition clock regressed')
+            body={'sequence':len(rows)+1,'inboxId':inbox_id,'configurationSHA256':self.config_digest,'acquiredAt':acquired,'readback':result}
+            c.execute('INSERT INTO receipts VALUES(?,?,?)',(body['sequence'],encode(body),digest(body)));self.state(c);c.commit()
+            return {'sequence':body['sequence'],'inboxId':inbox_id,'receiptSHA256':digest(body),'configurationSHA256':self.config_digest,'controlAction':'DENY'}
+    def consume(self,sequence):
+        if type(sequence) is not int or sequence<1:raise ValueError('Invalid inbox sequence')
+        with closing(self.connect()) as c:
+            c.execute('BEGIN IMMEDIATE');rows,consumed,previous_eval,inbox_id=self.state(c)
+            if sequence!=consumed+1 or sequence>len(rows):raise ValueError('Replayed, out-of-order or missing collector receipt')
+            body=json.loads(rows[sequence-1][1]);evaluation=now();milliseconds(evaluation)
+            if milliseconds(evaluation)<milliseconds(body['acquiredAt']) or (previous_eval and milliseconds(evaluation)<milliseconds(previous_eval)):raise ValueError('Collector evaluation clock regressed')
+            reading={**self.config['readingContext'],'schemaVersion':'1.0.0','kind':'SYNTHETIC_ELECTRICAL_METER_READING','observedAt':body['acquiredAt'],'receivedAt':body['acquiredAt'],'evaluationAt':evaluation,
+                'maxAgeMs':self.config['maxAgeMs'],'quality':'UNKNOWN','blockHex':body['readback']['blockHex'],'simulationOnly':True,'controlAction':'DENY','behavioralCasesRun':0}
+            # A valid authenticated transport cannot promote unqualified sensor quality to GOOD.
+            observations=project(reading)
+            c.execute('UPDATE metadata SET consumed=?,evaluation=? WHERE id=1',(sequence,evaluation));c.commit()
+            return {'sequence':sequence,'inboxId':inbox_id,'receiptSHA256':rows[sequence-1][2],'configurationSHA256':self.config_digest,'collectorAcquisitionBound':True,'assetTruthQualified':False,
+                'timeBasis':self.config['timeBasis'],'clockConfidence':self.config['clockConfidence'],'observations':observations,'nativeSourceWritten':False,'controlAction':'DENY','behavioralCasesRun':0}
