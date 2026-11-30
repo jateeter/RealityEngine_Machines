@@ -182,3 +182,7 @@ EI03 now has [generic reference microgrids and authority](documents/workflow/ref
 ## EI13 public implementation review packets
 
 [The bounded review-only source lookup](assets/public-model-review.md) now prepares exact-source excerpts from selected pinned SunSpec/OPC UA DI material with locators, parent hashes, dependency context and retained license notices. Normative/live/private/operating requests abstain before source text reads. No source is admitted for model use, no index/model answer is created, and authenticated RAG/LLM integration and all 43 behavioral cases remain pending.
+
+## V0.0.3 transactive addition
+
+The [consolidated release plan](TRANSACTIVE_RELEASE.md) adopts the OASIS EI/CTS and NIST TN 2384/2387 findings. Local participant projection checks are implemented; complete wire semantics, NIST reference build, actual PE expiry and integrated acceptance remain pending. No operating authority or admission is granted.

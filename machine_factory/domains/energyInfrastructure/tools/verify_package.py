@@ -28,6 +28,7 @@ from build_risk_assessment import check as check_risk_assessment
 from build_review_lookup import check as check_review_lookup
 from build_storage_component import check as check_storage_component
 from report_completion import check as check_completion_workplan
+from verify_transactive_release import check as check_transactive_release
 from verify_fsgim_authority import check as check_fsgim_authority
 from audit_bedes_mappings import check as check_bedes_mappings
 from build_bedes_power_binding import check as check_bedes_power_binding
@@ -60,6 +61,7 @@ def check(root: Path) -> dict:
             errors.append(message)
     def read(rel: str):
         return json.loads((root / rel).read_text())
+    require(not check_transactive_release(root), 'Transactive release baseline mismatch')
     require(not check_asset_templates(root), 'Public-model template/source coverage mismatch')
     require(not check_reference_instances(root), 'Reference topology fixture/source mismatch')
     require(not check_threat_templates(root), 'Threat class catalog/source mismatch')
