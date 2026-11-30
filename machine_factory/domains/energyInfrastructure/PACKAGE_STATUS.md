@@ -201,3 +201,13 @@ be relabelled as PCC voltage or gCO2e/kWh. The unmodified BuildingSync schema an
 license are retained; raw website XML/CSVs stay outside source, with hashes.
 EI04 proceeds through these available mappings before seeking additional texts
 for uncovered requirements. No source is indexed and all 43 cases remain NOT_RUN.
+
+### Executable BEDES active-power binding
+
+[The typed observation adapter](assets/bedes-power-observations.md) now connects
+BEDES Power/W identifiers to existing FSGIM/DI accounting views and exact power
+normalization. Its SunSpec composition decodes selected model 103/203 byte
+vectors and records actual block/model digests. Wrong units, asset/boundary/time
+bindings and profile drift reject; stale or unknown values stay null. No new
+native Source, peer, runtime DI node or operating authority is introduced. This
+advances EI04/EI09 preparation; all 43 integrated cases remain NOT_RUN.

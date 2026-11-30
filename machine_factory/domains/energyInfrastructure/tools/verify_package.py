@@ -30,6 +30,7 @@ from build_storage_component import check as check_storage_component
 from report_completion import check as check_completion_workplan
 from verify_fsgim_authority import check as check_fsgim_authority
 from audit_bedes_mappings import check as check_bedes_mappings
+from build_bedes_power_binding import check as check_bedes_power_binding
 
 EXCLUDED = {'asset-manifest.json', 'verification-summary.json'}
 EXPECTED_COUNTS = {'standards': 47, 'implementations': 29, 'sources': 19,
@@ -280,6 +281,7 @@ def check(root: Path) -> dict:
             require(not Path(path).is_absolute(),f'Nonportable absolute Markdown link: {p.relative_to(root)} -> {target}')
             dest=Path(path) if path.startswith('/') else p.parent/path
             require(dest.exists(),f'Broken local link: {p.relative_to(root)} -> {target}')
+    require(not check_bedes_power_binding(root), 'BEDES active-power binding/schema drift')
     require(not check_bedes_mappings(root), 'BEDES attribute/metric source mapping mismatch')
     require(not check_fsgim_authority(root), 'FSGIM umbrella authority policy mismatch')
     require(not check_completion_workplan(root), 'EI01–EI24 completion plan/coverage mismatch')

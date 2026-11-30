@@ -1,0 +1,416 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:realityengine:energy:bedes-active-power-observations:1.0.0",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schemaVersion",
+    "kind",
+    "sourceProjection",
+    "sourceProjectionSHA256",
+    "bedesAuditSHA256",
+    "bindingProfileSHA256",
+    "evaluationAt",
+    "errors",
+    "observations",
+    "allDataEligible",
+    "sourceAuthenticated",
+    "nativeSourceWritten",
+    "normativePropertyEquivalence",
+    "resourceViewsAddedToFacilityNet",
+    "simulationOnly",
+    "controlAction",
+    "behavioralCasesRun"
+  ],
+  "properties": {
+    "schemaVersion": {
+      "const": "1.0.0"
+    },
+    "kind": {
+      "const": "SYNTHETIC_BEDES_ACTIVE_POWER_OBSERVATIONS"
+    },
+    "sourceProjection": {
+      "enum": [
+        "assets/function-bindings/generic.json",
+        "assets/function-bindings/ref01_connected.json",
+        "assets/function-bindings/ref02_island_restore.json",
+        "assets/function-bindings/ref03_flex_ev.json"
+      ]
+    },
+    "sourceProjectionSHA256": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "bedesAuditSHA256": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "bindingProfileSHA256": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "evaluationAt": {
+      "type": "string",
+      "format": "date-time",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d{3})?Z$"
+    },
+    "errors": {
+      "const": []
+    },
+    "observations": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 32,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "sampleId",
+          "assetId",
+          "functionProjectionId",
+          "functionConcept",
+          "boundaryId",
+          "sourceIdentity",
+          "observedAt",
+          "receivedAt",
+          "sourceQuality",
+          "dataEligible",
+          "reasons",
+          "quantity",
+          "opcuaDIFacet",
+          "sourceEvidence"
+        ],
+        "properties": {
+          "sampleId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 256
+          },
+          "assetId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 256
+          },
+          "functionProjectionId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 256
+          },
+          "functionConcept": {
+            "enum": [
+              "Meter",
+              "Load",
+              "Generator"
+            ]
+          },
+          "boundaryId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 256
+          },
+          "sourceIdentity": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "sourceSystemId": {
+                "type": "string",
+                "minLength": 1
+              },
+              "namespaceUri": {
+                "type": "string",
+                "format": "uri"
+              },
+              "identifier": {
+                "type": "string",
+                "minLength": 1
+              }
+            },
+            "required": [
+              "sourceSystemId",
+              "namespaceUri",
+              "identifier"
+            ]
+          },
+          "observedAt": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d{3})?Z$"
+          },
+          "receivedAt": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d{3})?Z$"
+          },
+          "sourceQuality": {
+            "enum": [
+              "GOOD",
+              "BAD",
+              "UNKNOWN"
+            ]
+          },
+          "dataEligible": {
+            "type": "boolean"
+          },
+          "reasons": {
+            "type": "array",
+            "maxItems": 16,
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 256
+            }
+          },
+          "quantity": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "metricTerm",
+              "metricOption",
+              "valueTerm",
+              "unitTerm",
+              "unitOption",
+              "metric",
+              "unit",
+              "value",
+              "positiveDirection"
+            ],
+            "properties": {
+              "metricTerm": {
+                "const": "a822fb91-96bd-42b5-bc5d-e8f1548dab22"
+              },
+              "metricOption": {
+                "const": "9ee77602-520f-4069-9170-6b01cd495bb9"
+              },
+              "valueTerm": {
+                "const": "5d82db1b-f138-4a97-9387-e507a1d5f557"
+              },
+              "unitTerm": {
+                "const": "10645e3b-270a-4251-8153-36017540d539"
+              },
+              "unitOption": {
+                "const": "cb6ed949-6415-454d-ae9a-4a2d5defb23b"
+              },
+              "metric": {
+                "const": "Power"
+              },
+              "unit": {
+                "const": "W"
+              },
+              "value": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "pattern": "^-?(0|[1-9]\\d*)(\\.\\d+)?$"
+              },
+              "positiveDirection": {
+                "const": "IMPORT"
+              }
+            }
+          },
+          "opcuaDIFacet": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "sourceClassId",
+              "sourceIsAbstract",
+              "runtimeNodeInstantiation"
+            ],
+            "properties": {
+              "sourceClassId": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 256
+              },
+              "sourceIsAbstract": {
+                "const": true
+              },
+              "runtimeNodeInstantiation": {
+                "const": false
+              }
+            }
+          },
+          "sourceEvidence": {
+            "anyOf": [
+              {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "kind",
+                  "modelId",
+                  "modelSourceSHA256",
+                  "registerBlockSHA256"
+                ],
+                "properties": {
+                  "kind": {
+                    "const": "PROJECT_SNAPSHOT"
+                  },
+                  "modelId": {
+                    "const": null
+                  },
+                  "modelSourceSHA256": {
+                    "const": null
+                  },
+                  "registerBlockSHA256": {
+                    "const": null
+                  }
+                }
+              },
+              {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "kind",
+                  "modelId",
+                  "modelSourceSHA256",
+                  "registerBlockSHA256"
+                ],
+                "properties": {
+                  "kind": {
+                    "const": "OFFLINE_SUNSPEC_REGISTER_SUBSET"
+                  },
+                  "modelId": {
+                    "enum": [
+                      103,
+                      203
+                    ]
+                  },
+                  "modelSourceSHA256": {
+                    "type": "string",
+                    "pattern": "^[0-9a-f]{64}$"
+                  },
+                  "registerBlockSHA256": {
+                    "type": "string",
+                    "pattern": "^[0-9a-f]{64}$"
+                  }
+                }
+              }
+            ]
+          }
+        },
+        "allOf": [
+          {
+            "if": {
+              "type": "object",
+              "properties": {
+                "dataEligible": {
+                  "const": true
+                }
+              },
+              "required": [
+                "dataEligible"
+              ]
+            },
+            "then": {
+              "properties": {
+                "sourceQuality": {
+                  "const": "GOOD"
+                },
+                "quantity": {
+                  "type": "object",
+                  "properties": {
+                    "value": {
+                      "type": "string"
+                    }
+                  }
+                },
+                "reasons": {
+                  "type": "array",
+                  "maxItems": 0
+                }
+              }
+            },
+            "else": {
+              "properties": {
+                "quantity": {
+                  "type": "object",
+                  "properties": {
+                    "value": {
+                      "const": null
+                    }
+                  }
+                },
+                "reasons": {
+                  "type": "array",
+                  "minItems": 1
+                }
+              }
+            }
+          }
+        ]
+      }
+    },
+    "allDataEligible": {
+      "type": "boolean"
+    },
+    "sourceAuthenticated": {
+      "const": false
+    },
+    "nativeSourceWritten": {
+      "const": false
+    },
+    "normativePropertyEquivalence": {
+      "const": false
+    },
+    "resourceViewsAddedToFacilityNet": {
+      "const": false
+    },
+    "simulationOnly": {
+      "const": true
+    },
+    "controlAction": {
+      "const": "DENY"
+    },
+    "behavioralCasesRun": {
+      "const": 0
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "type": "object",
+        "properties": {
+          "allDataEligible": {
+            "const": true
+          }
+        },
+        "required": [
+          "allDataEligible"
+        ]
+      },
+      "then": {
+        "properties": {
+          "observations": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "dataEligible": {
+                  "const": true
+                }
+              }
+            }
+          }
+        }
+      },
+      "else": {
+        "properties": {
+          "observations": {
+            "type": "array",
+            "contains": {
+              "type": "object",
+              "required": [
+                "dataEligible"
+              ],
+              "properties": {
+                "dataEligible": {
+                  "const": false
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  ]
+}
