@@ -29,8 +29,10 @@ FSGIM as the authoritative umbrella where applicable, under
 [the authority policy](../assets/fsgim-authority.md). Continue independent
 implementation with available sources and preserve explicit uncovered
 standards-specific requirements. This does not waive EI04 coverage or assert
-normative model equivalence. Confirm the DOE building standard before adopting
-it; ASHRAE 223 and BEDES/BuildingSync are candidates with different roles.
+normative model equivalence. The owner has confirmed BEDES/BuildingSync as the DOE reference. Pin its
+dictionary/schema versions and rights and verify the FSGIM/DI crosswalks before
+qualified adoption. ASHRAE 223 remains a researched alternative, not the selected
+reference.
 
 ## Execution order and exit gates
 

@@ -29,9 +29,11 @@ continues against available sources. Record unsupported/unverified requirements
 explicitly and resolve them when the missing sources arrive. Acquisition is an
 owner workstream, not a reason to suspend all implementation.
 
-## Identify the DOE building standard before adoption
+## Owner-selected DOE reference: BEDES / BuildingSync
 
-Two public candidates fit different aspects of the owner's description:
+The owner has confirmed **BEDES / BuildingSync** as the intended DOE reference.
+It is selected for complementary integration beneath the FSGIM umbrella.
+The researched alternatives and their different roles are retained for traceability:
 
 - **ASHRAE 223:** building-system semantics for equipment, spaces and
   measurement/control relationships. ASHRAE publishes supporting model material;
@@ -45,8 +47,12 @@ Two public candidates fit different aspects of the owner's description:
   [DOE Building Energy Data](https://www.energy.gov/cmei/buildings/building-energy-data),
   [LBNL BEDES](https://bies.lbl.gov/cbs/bedes).
 
-These are researched candidates, not an assertion of which standard the owner
-intended. Neither is recorded as adopted or fully IEEE/IEC equivalent. Confirm
-identity, pin its exact version and rights, and review concrete crosswalks before
-adding it to the normative inventory, class coverage or RAG collection. No new
-source was collected/indexed and no case was executed by this policy change.
+BEDES/BuildingSync is selected; ASHRAE 223 is not selected by this decision.
+BEDES supplies building-energy terminology; BuildingSync supplies the exchange
+schema. FSGIM remains the energy-function umbrella and OPC UA DI retains native
+device semantics. Pin the dictionary/schema versions and rights, then verify
+concrete crosswalks before qualified profile adoption, class-coverage completion
+or RAG ingestion. The policy's `adopted: false` records that qualification is
+incomplete, not uncertainty about the owner's choice. No blanket IEEE/IEC
+equivalence is asserted. No source was collected/indexed and no case was executed
+by this selection change.

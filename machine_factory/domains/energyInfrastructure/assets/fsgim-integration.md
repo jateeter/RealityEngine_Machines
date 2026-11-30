@@ -47,5 +47,6 @@ The owner's 2026-11-29 direction is recorded in the
 umbrella where applicable while the owner attempts non-public source acquisition.
 Native OPC UA DI semantics and uncovered standards-specific obligations remain
 explicit. This changes the selected authority role, not the provisional mapping
-or normative-equivalence evidence. DOE building-model candidates are being
-identified separately before adoption.
+or normative-equivalence evidence. The owner has confirmed BEDES/BuildingSync
+as the complementary DOE reference; version/rights pinning and crosswalk
+qualification precede adoption.

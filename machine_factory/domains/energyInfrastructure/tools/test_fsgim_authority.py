@@ -26,9 +26,14 @@ class FsgimAuthorityTests(unittest.TestCase):
             with self.subTest(key=key):
                 self.assertTrue(check(self.fixture(lambda d: d['boundaries'].update({key: True}))))
 
-    def test_unconfirmed_doe_adoption_rejected(self):
+    def test_unqualified_doe_adoption_rejected(self):
         self.assertTrue(check(self.fixture(lambda d: d['doeBuildingStandard'].update(adopted=True))))
         self.assertTrue(check(self.fixture(lambda d: d['doeBuildingStandard'].update(blanketIeeeIecEquivalenceVerified=True))))
+
+    def test_wrong_doe_selection_or_lost_confirmation_rejected(self):
+        self.assertTrue(check(self.fixture(lambda d: d['doeBuildingStandard'].update(selectedId='ASHRAE_223'))))
+        self.assertTrue(check(self.fixture(lambda d: d['doeBuildingStandard'].update(selectionState='OWNER_CONFIRMATION_PENDING'))))
+        self.assertTrue(check(self.fixture(lambda d: d['doeBuildingStandard']['candidates'][0].update(selectionDisposition='OWNER_SELECTED'))))
 
     def test_native_semantics_and_concept_scope_preserved(self):
         self.assertTrue(check(self.fixture(lambda d: d['nativeDeviceFacet'].update(nativeIdentifiersAndSemanticsPreserved=False))))

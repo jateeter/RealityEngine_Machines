@@ -178,6 +178,14 @@ integrated acceptance. All 43 cases remain NOT_RUN and control remains DENY.
 [FSGIM is now the authoritative umbrella where applicable](assets/fsgim-authority.md).
 The owner is attempting to obtain non-public standards; independent implementation
 continues with available sources. Missing standards-specific coverage stays
-explicit. ASHRAE 223 and BEDES/BuildingSync are researched DOE-related candidates,
-not adopted standards or verified blanket IEEE/IEC equivalents. Normative model
-collection, qualified crosswalks and admission remain pending.
+explicit. BEDES/BuildingSync is the owner-selected DOE reference; ASHRAE 223
+remains a researched alternative. Qualified adoption and IEEE/IEC mappings,
+normative model collection and admission remain pending.
+
+### Confirmed DOE building-data reference
+
+The owner confirmed **BEDES / BuildingSync**. The authority policy and completion
+workplan now select that reference for complementary building-energy terminology
+and exchange-schema integration under FSGIM. ASHRAE 223 is not selected by this
+decision. Version/license pinning, source receipts and validated crosswalks remain
+pending; selection alone does not establish IEEE/IEC equivalence or admission.
