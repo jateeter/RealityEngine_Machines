@@ -288,3 +288,13 @@ usable value became null. Range decisions are separate from signature validity
 and are retained with signed evidence. These are narrow test expectations, not
 protection limits or complete physical truth checks. Native Sources remain
 disabled and all 43 integrated cases remain NOT_RUN.
+
+## Inactive candidate native Source bindings
+
+The [Source draft producer](assets/observation-source-bindings.md) now maps
+verified/screened observation states to the first planned extension block's
+32-cell input region. It emits 17 inactive simulated Source bodies for point,
+aggregate and signature predicates; reserved cells remain zero/unwritten. The
+actual mTLS positive/false-data probe round-tripped 34 inactive bodies through
+Manager's Source-create normalizer. No runtime registration, activation, vector
+write or active reservation is claimed. All 43 integrated cases remain NOT_RUN.

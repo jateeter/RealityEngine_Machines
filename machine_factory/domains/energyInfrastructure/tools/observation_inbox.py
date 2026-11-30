@@ -17,7 +17,7 @@ import subprocess
 import uuid
 from sunspec_tls_peer import read_block,SUITES
 ROOT=Path(__file__).resolve().parents[1]
-PINS=['assets/bedes-electrical-binding.json','assets/electrical-meter-reading.schema.json','assets/bedes-electrical-observations.schema.json','assets/function-bindings/generic.json','assets/bedes-attribute-map.json','assets/source-receipt.json','intake/public-models/sunspec/model_203.json','tools/project_bedes_electrical.mjs','tools/observation_inbox.py','tools/sunspec_tls_peer.py','tools/simulator_evidence.py','tools/screen_observation_oracle.py','tools/build_observation_oracle.py','assets/independent-observation-oracle.json']
+PINS=['assets/bedes-electrical-binding.json','assets/electrical-meter-reading.schema.json','assets/bedes-electrical-observations.schema.json','assets/function-bindings/generic.json','assets/bedes-attribute-map.json','assets/source-receipt.json','intake/public-models/sunspec/model_203.json','tools/project_bedes_electrical.mjs','tools/observation_inbox.py','tools/sunspec_tls_peer.py','tools/simulator_evidence.py','tools/screen_observation_oracle.py','tools/build_observation_oracle.py','assets/independent-observation-oracle.json','tools/build_observation_sources.py','tools/draft_observation_sources.py','assets/observation-source-bindings.json','identity-decision.json']
 
 def encode(value):return json.dumps(value,sort_keys=True,separators=(',',':'),ensure_ascii=True)
 def digest(value):return hashlib.sha256(encode(value).encode()).hexdigest()
@@ -149,8 +149,10 @@ class ObservationInbox:
             observations=project(reading)
             from screen_observation_oracle import screen
             observations,plausibility=screen(observations)
+            from draft_observation_sources import draft
+            native_draft=draft(observations,statement is not None,plausibility)
             if statement is not None:
-                proof={'evidence':evidence,'certificate':certificate,'plausibility':plausibility};c.execute('INSERT INTO simulator_evidence VALUES(?,?,?)',(sequence,encode(proof),digest(proof)))
+                proof={'evidence':evidence,'certificate':certificate,'plausibility':plausibility,'nativeSourceDraft':native_draft};c.execute('INSERT INTO simulator_evidence VALUES(?,?,?)',(sequence,encode(proof),digest(proof)))
             c.execute('UPDATE metadata SET consumed=?,evaluation=? WHERE id=1',(sequence,evaluation));c.commit()
             return {'sequence':sequence,'inboxId':inbox_id,'receiptSHA256':rows[sequence-1][2],'configurationSHA256':self.config_digest,'collectorAcquisitionBound':True,'assetTruthQualified':False,
-                'timeBasis':'SIGNED_SIMULATOR_OBSERVATION' if statement else self.config['timeBasis'],'clockConfidence':'SIMULATED_CLOCK_BOUND' if statement else self.config['clockConfidence'],'simulatorEvidenceVerified':statement is not None,'observations':observations,'plausibility':plausibility,'nativeSourceWritten':False,'controlAction':'DENY','behavioralCasesRun':0}
+                'timeBasis':'SIGNED_SIMULATOR_OBSERVATION' if statement else self.config['timeBasis'],'clockConfidence':'SIMULATED_CLOCK_BOUND' if statement else self.config['clockConfidence'],'simulatorEvidenceVerified':statement is not None,'observations':observations,'plausibility':plausibility,'nativeSourceDraft':native_draft,'nativeSourceWritten':False,'controlAction':'DENY','behavioralCasesRun':0}

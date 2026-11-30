@@ -26,7 +26,7 @@ def run(ci_root,localai_root):
         if not good['observations']['allDataEligible'] or not bad['simulatorEvidenceVerified'] or bad['observations']['allDataEligible'] or bad['observations']['observations'][1]['value'] is not None or bad['plausibility']['disposition']!='HOLD':raise ValueError('Signed false observation bypassed independent oracle')
         reopened=ObservationInbox(directory,config)
         return {'schemaVersion':'1.0.0','kind':'TEST_ONLY_SIGNED_FALSE_OBSERVATION_PROBE','at':datetime.now(timezone.utc).isoformat(),'result':'PASS','transport':served['transport'],
-            'normalDataEligible':True,'falseDataSignatureVerified':True,'falseDataEligible':False,'signedSourceQuality':bad['observations']['sourceQuality'],'falseVoltageRaw':bad['observations']['observations'][1]['rawValue'],'falseVoltageUsableValue':None,
+            'normalSourceDraft':good['nativeSourceDraft'],'heldSourceDraft':bad['nativeSourceDraft'],'normalDataEligible':True,'falseDataSignatureVerified':True,'falseDataEligible':False,'signedSourceQuality':bad['observations']['sourceQuality'],'falseVoltageRaw':bad['observations']['observations'][1]['rawValue'],'falseVoltageUsableValue':None,
             'plausibility':bad['plausibility'],'stateAfterReopen':reopened.inspect(),'physicalTruthVerified':False,'nativeSourceWritten':False,'simulationOnly':True,'controlAction':'DENY','behavioralCasesRun':0}
 if __name__=='__main__':
     p=argparse.ArgumentParser(description=__doc__);p.add_argument('--test-only',action='store_true',required=True);p.add_argument('--ci-root',type=Path,required=True);p.add_argument('--localai-root',type=Path,required=True);a=p.parse_args()
