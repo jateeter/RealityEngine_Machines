@@ -265,3 +265,15 @@ consumption. Collector time remains locally unqualified and sensor quality
 UNKNOWN, so no healthy predicates or native Source writes result. This does not
 prove device anti-replay, physical truth or domain acceptance. All 43 integrated
 cases remain NOT_RUN.
+
+## Signed simulator observation evidence
+
+The [signed simulator evidence path](assets/signed-simulator-observations.md)
+verifies detached statements under the configured peer-certificate key. Epoch,
+sequence, source time/uncertainty, quality, calibration label, block digest and
+configuration digest are checked before atomic receipt consumption. Valid GOOD
+statements enable simulation-scoped numeric BEDES data; BAD/UNKNOWN stays held.
+The actual mTLS test refused tampered and replayed evidence after reopen. This
+is out-of-band project evidence, not a Modbus metadata extension or physical
+truth qualification. Native Sources and operating authority remain disabled;
+all 43 integrated cases remain NOT_RUN.

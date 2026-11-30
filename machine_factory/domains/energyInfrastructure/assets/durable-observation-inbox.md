@@ -56,7 +56,7 @@ replay. Identical register values from successive polls remain distinct collecto
 acquisitions, rather than being treated as a device sequence.
 
 Authenticated TLS and a matching configured asset do not establish measurement
-truth. The inbox assigns quality UNKNOWN, preserving raw decoded points but
+truth. The default unattested inbox assigns quality UNKNOWN, preserving raw decoded points but
 holding numeric usable values. BEDES sourceAuthenticated remains false. The
 outer collectorAcquisitionBound field reports only the trusted collector path
 and local configuration match, not physical truth or cryptographic storage
@@ -90,3 +90,9 @@ through the authoritative CI PKI and localAI lane TLS helpers. It reuses the
 existing test-only SunSpec transport link; no new network route, installed trust
 or running service is changed. This advances EI09/EI11/EI15 preparation. All 43
 integrated cases remain NOT_RUN and domain admission remains unperformed.
+
+The explicit [signed simulator mode](signed-simulator-observations.md) now adds
+detached simulation-authority statements and a retained source sequence. It
+requires a separately configured epoch and verifies signatures before consuming
+receipts. The default unattested path retains UNKNOWN quality. Existing stores
+are not automatically migrated when these source/configuration pins change.

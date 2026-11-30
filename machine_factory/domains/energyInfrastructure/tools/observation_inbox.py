@@ -17,7 +17,7 @@ import subprocess
 import uuid
 from sunspec_tls_peer import read_block,SUITES
 ROOT=Path(__file__).resolve().parents[1]
-PINS=['assets/bedes-electrical-binding.json','assets/electrical-meter-reading.schema.json','assets/bedes-electrical-observations.schema.json','assets/function-bindings/generic.json','assets/bedes-attribute-map.json','assets/source-receipt.json','intake/public-models/sunspec/model_203.json','tools/project_bedes_electrical.mjs','tools/observation_inbox.py','tools/sunspec_tls_peer.py']
+PINS=['assets/bedes-electrical-binding.json','assets/electrical-meter-reading.schema.json','assets/bedes-electrical-observations.schema.json','assets/function-bindings/generic.json','assets/bedes-attribute-map.json','assets/source-receipt.json','intake/public-models/sunspec/model_203.json','tools/project_bedes_electrical.mjs','tools/observation_inbox.py','tools/sunspec_tls_peer.py','tools/simulator_evidence.py']
 
 def encode(value):return json.dumps(value,sort_keys=True,separators=(',',':'),ensure_ascii=True)
 def digest(value):return hashlib.sha256(encode(value).encode()).hexdigest()
@@ -37,16 +37,17 @@ def path_for(directory,create=False):
         if not stat.S_ISREG(s.st_mode) or s.st_nlink!=1 or s.st_uid!=os.getuid() or s.st_mode&0o077:raise ValueError('Inbox requires private regular database')
     return path
 
-def configuration(server_pin,max_age_ms=2000):
+def configuration(server_pin,max_age_ms=2000,*,simulator_epoch=None):
     if not isinstance(server_pin,str) or not re.fullmatch('[0-9a-f]{64}',server_pin) or type(max_age_ms) is not int or not 1<=max_age_ms<=3600000:raise ValueError('Invalid inbox peer pin/freshness policy')
+    if simulator_epoch is not None and (not isinstance(simulator_epoch,str) or not re.fullmatch(r'[a-zA-Z0-9_.-]{1,80}',simulator_epoch)):raise ValueError('Invalid configured simulator epoch')
     template=json.loads((ROOT/'assets/electrical-meter-reading.json').read_text())
     keys=['sourceProjection','sourceProjectionSHA256','meterAssetId','boundaryId','modelId','sourceIdentity']
-    return {'schemaVersion':'1.0.0','kind':'TEST_ONLY_COLLECTOR_CONFIGURATION','serverCertificateSHA256':server_pin,'maxAgeMs':max_age_ms,'readingContext':{k:template[k] for k in keys},
+    return {'schemaVersion':'1.0.0','kind':'TEST_ONLY_COLLECTOR_CONFIGURATION','serverCertificateSHA256':server_pin,'maxAgeMs':max_age_ms,'readingContext':{k:template[k] for k in keys},'simulatorEpoch':simulator_epoch,
         'sourcePins':{p:hashlib.sha256((ROOT/p).read_bytes()).hexdigest() for p in PINS},'timeBasis':'COLLECTOR_RECEIPT_NOT_DEVICE_OBSERVATION','clockConfidence':'LOCAL_UNQUALIFIED','simulationOnly':True,'controlAction':'DENY'}
 
 def validate_config(config):
     if not isinstance(config,dict) or len(encode(config))>16384:raise ValueError('Invalid inbox configuration')
-    if config!=configuration(config.get('serverCertificateSHA256'),config.get('maxAgeMs')):raise ValueError('Inbox configuration/source drift')
+    if config!=configuration(config.get('serverCertificateSHA256'),config.get('maxAgeMs'),simulator_epoch=config.get('simulatorEpoch')):raise ValueError('Inbox configuration/source drift')
 
 def project(reading):
     code="import {projectBedesElectrical} from './project_bedes_electrical.mjs';let s='';for await(const c of process.stdin)s+=c;console.log(JSON.stringify(projectBedesElectrical(JSON.parse(s))));"
@@ -67,6 +68,7 @@ class ObservationInbox:
             cls.configure(c);c.execute('BEGIN IMMEDIATE')
             c.execute('CREATE TABLE metadata (id INTEGER PRIMARY KEY CHECK(id=1), config TEXT NOT NULL, consumed INTEGER NOT NULL, evaluation TEXT, inbox TEXT NOT NULL)')
             c.execute('CREATE TABLE receipts (sequence INTEGER PRIMARY KEY, body TEXT NOT NULL, digest TEXT NOT NULL)')
+            c.execute('CREATE TABLE simulator_evidence (local_sequence INTEGER PRIMARY KEY, body TEXT NOT NULL, digest TEXT NOT NULL)')
             c.execute('INSERT INTO metadata VALUES(1,?,0,NULL,?)',(encode(config),str(uuid.uuid4())));c.commit()
         return cls(directory,config)
     @staticmethod
@@ -99,6 +101,13 @@ class ObservationInbox:
             if not isinstance(r['blockHex'],str) or not re.fullmatch('[0-9a-fA-F]{428}',r['blockHex']) or bytes.fromhex(r['blockHex'])[:4]!=bytes.fromhex('00cb0069'):raise ValueError('Stored SunSpec readback malformed')
             previous=milliseconds(value['acquiredAt'])
         if meta[2] is not None:milliseconds(meta[2])
+        proofs=c.execute('SELECT local_sequence,body,digest FROM simulator_evidence ORDER BY local_sequence').fetchall()
+        if self.config['simulatorEpoch'] is None and proofs:raise ValueError('Simulator evidence in disabled inbox')
+        if self.config['simulatorEpoch'] is not None:
+            if len(proofs)!=meta[1]:raise ValueError('Simulator evidence/watermark mismatch')
+            for expected,(local_sequence,body,sha) in enumerate(proofs,1):
+                value=json.loads(body);statement=value['evidence']['statement']
+                if local_sequence!=expected or encode(value)!=body or digest(value)!=sha or statement['sequence']!=expected or statement['epoch']!=self.config['simulatorEpoch'] or statement['configurationSHA256']!=self.config_digest:raise ValueError('Stored simulator evidence discontinuity')
         return rows,meta[1],meta[2],meta[3]
     def inspect(self):
         with closing(self.connect()) as c:
@@ -115,6 +124,12 @@ class ObservationInbox:
             c.execute('INSERT INTO receipts VALUES(?,?,?)',(body['sequence'],encode(body),digest(body)));self.state(c);c.commit()
             return {'sequence':body['sequence'],'inboxId':inbox_id,'receiptSHA256':digest(body),'configurationSHA256':self.config_digest,'controlAction':'DENY'}
     def consume(self,sequence):
+        if self.config['simulatorEpoch'] is not None:raise ValueError('Configured simulator requires signed evidence')
+        return self._consume(sequence)
+    def consume_simulated(self,sequence,evidence,certificate):
+        if self.config['simulatorEpoch'] is None:raise ValueError('Signed simulator mode is not configured')
+        return self._consume(sequence,evidence,certificate)
+    def _consume(self,sequence,evidence=None,certificate=None):
         if type(sequence) is not int or sequence<1:raise ValueError('Invalid inbox sequence')
         with closing(self.connect()) as c:
             c.execute('BEGIN IMMEDIATE');rows,consumed,previous_eval,inbox_id=self.state(c)
@@ -123,8 +138,17 @@ class ObservationInbox:
             if milliseconds(evaluation)<milliseconds(body['acquiredAt']) or (previous_eval and milliseconds(evaluation)<milliseconds(previous_eval)):raise ValueError('Collector evaluation clock regressed')
             reading={**self.config['readingContext'],'schemaVersion':'1.0.0','kind':'SYNTHETIC_ELECTRICAL_METER_READING','observedAt':body['acquiredAt'],'receivedAt':body['acquiredAt'],'evaluationAt':evaluation,
                 'maxAgeMs':self.config['maxAgeMs'],'quality':'UNKNOWN','blockHex':body['readback']['blockHex'],'simulationOnly':True,'controlAction':'DENY','behavioralCasesRun':0}
+            statement=None
+            if self.config['simulatorEpoch'] is not None:
+                from simulator_evidence import verify
+                previous=c.execute('SELECT body FROM simulator_evidence ORDER BY local_sequence DESC LIMIT 1').fetchone()
+                last=json.loads(previous[0])['evidence']['statement'] if previous else None
+                statement=verify(evidence,certificate,self.config,self.config_digest,body['readback']['blockHex'],body['acquiredAt'],evaluation,last['sequence'] if last else 0,last['observedAt'] if last else None)
+                reading['observedAt']=statement['observedAt'];reading['quality']=statement['quality']
             # A valid authenticated transport cannot promote unqualified sensor quality to GOOD.
             observations=project(reading)
+            if statement is not None:
+                proof={'evidence':evidence,'certificate':certificate};c.execute('INSERT INTO simulator_evidence VALUES(?,?,?)',(sequence,encode(proof),digest(proof)))
             c.execute('UPDATE metadata SET consumed=?,evaluation=? WHERE id=1',(sequence,evaluation));c.commit()
             return {'sequence':sequence,'inboxId':inbox_id,'receiptSHA256':rows[sequence-1][2],'configurationSHA256':self.config_digest,'collectorAcquisitionBound':True,'assetTruthQualified':False,
-                'timeBasis':self.config['timeBasis'],'clockConfidence':self.config['clockConfidence'],'observations':observations,'nativeSourceWritten':False,'controlAction':'DENY','behavioralCasesRun':0}
+                'timeBasis':'SIGNED_SIMULATOR_OBSERVATION' if statement else self.config['timeBasis'],'clockConfidence':'SIMULATED_CLOCK_BOUND' if statement else self.config['clockConfidence'],'simulatorEvidenceVerified':statement is not None,'observations':observations,'nativeSourceWritten':False,'controlAction':'DENY','behavioralCasesRun':0}
