@@ -189,3 +189,15 @@ workplan now select that reference for complementary building-energy terminology
 and exchange-schema integration under FSGIM. ASHRAE 223 is not selected by this
 decision. Version/license pinning, source receipts and validated crosswalks remain
 pending; selection alone does not establish IEEE/IEC equivalence or admission.
+
+### BEDES attribute and metric source audit
+
+[The pinned BEDES mapping audit](assets/bedes-attribute-mappings.md) now inspects
+659 terms, 5,558 list options, 7,336 attribute mapping rows and 8,000 enumeration
+mapping rows for the BEDES 2.5 / BuildingSync 2.7.0 cohort. Nineteen selected terms,
+source UUIDs/units, upstream paths and draft electrical/carbon compositions are
+recorded. Lighting-only voltage and area/plant-flow emissions intensity cannot
+be relabelled as PCC voltage or gCO2e/kWh. The unmodified BuildingSync schema and
+license are retained; raw website XML/CSVs stay outside source, with hashes.
+EI04 proceeds through these available mappings before seeking additional texts
+for uncovered requirements. No source is indexed and all 43 cases remain NOT_RUN.

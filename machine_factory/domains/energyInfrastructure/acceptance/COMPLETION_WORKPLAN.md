@@ -36,8 +36,10 @@ reference.
 
 ## Execution order and exit gates
 
-1. **EI04:** obtain lawful exact standards/model sources, finish the class-to-template
-   matrix and review every applicability/taxonomy disposition.
+1. **EI04:** use the [BEDES attribute/metric mapping audit](../assets/bedes-attribute-mappings.md)
+   first to complete the field-level crosswalk; bind the results to FSGIM/DI
+   templates and record genuinely uncovered source requirements. Complete the
+   class-to-template matrix and every applicability/taxonomy disposition.
 2. **EI05–EI07:** freeze selected profiles, numeric safety envelopes, independent
    protection and deterministic security/risk behavior.
 3. **EI08–EI11 and EI14:** author the separate candidate, connect real adapters and
