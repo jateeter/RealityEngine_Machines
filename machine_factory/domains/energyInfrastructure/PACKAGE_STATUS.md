@@ -211,3 +211,14 @@ vectors and records actual block/model digests. Wrong units, asset/boundary/time
 bindings and profile drift reject; stale or unknown values stay null. No new
 native Source, peer, runtime DI node or operating authority is introduced. This
 advances EI04/EI09 preparation; all 43 integrated cases remain NOT_RUN.
+
+## BEDES electricity interval binding
+
+The [electricity interval adapter](assets/bedes-energy-interval.md) binds actual
+offline SunSpec 203 counter differences to audited BEDES Electricity / Resource
+Value / Wh identifiers, preserving the selected PCC Meter, FSGIM function and
+OPC UA DI facet. Import and export remain separate exact decimal values.
+Unusable intervals retain nulls and reasons; no emissions factor, carbon
+intensity, authenticated peer, native Source write or operating authority is
+implied. This advances EI04/EI09 preparation; all 43 integrated cases remain
+NOT_RUN and domain admission remains unperformed.
