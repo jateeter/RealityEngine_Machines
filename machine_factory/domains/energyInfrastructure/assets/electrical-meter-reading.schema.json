@@ -1,0 +1,119 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:realityengine:energy:electrical-meter-reading:1.0.0",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schemaVersion",
+    "sourceProjection",
+    "sourceProjectionSHA256",
+    "meterAssetId",
+    "boundaryId",
+    "modelId",
+    "sourceIdentity",
+    "observedAt",
+    "receivedAt",
+    "evaluationAt",
+    "maxAgeMs",
+    "simulationOnly",
+    "controlAction",
+    "behavioralCasesRun",
+    "kind",
+    "quality",
+    "blockHex"
+  ],
+  "properties": {
+    "schemaVersion": {
+      "const": "1.0.0"
+    },
+    "sourceProjection": {
+      "enum": [
+        "assets/function-bindings/generic.json",
+        "assets/function-bindings/ref01_connected.json"
+      ]
+    },
+    "sourceProjectionSHA256": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "meterAssetId": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 256
+    },
+    "boundaryId": {
+      "const": "FACILITY_PCC"
+    },
+    "modelId": {
+      "const": 203
+    },
+    "sourceIdentity": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "sourceSystemId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "namespaceUri": {
+          "type": "string",
+          "format": "uri"
+        },
+        "identifier": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "required": [
+        "sourceSystemId",
+        "namespaceUri",
+        "identifier"
+      ]
+    },
+    "observedAt": {
+      "type": "string",
+      "format": "date-time",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d{3})?Z$"
+    },
+    "receivedAt": {
+      "type": "string",
+      "format": "date-time",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d{3})?Z$"
+    },
+    "evaluationAt": {
+      "type": "string",
+      "format": "date-time",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d{3})?Z$"
+    },
+    "maxAgeMs": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 3600000
+    },
+    "simulationOnly": {
+      "const": true
+    },
+    "controlAction": {
+      "const": "DENY"
+    },
+    "behavioralCasesRun": {
+      "const": 0
+    },
+    "kind": {
+      "const": "SYNTHETIC_ELECTRICAL_METER_READING"
+    },
+    "quality": {
+      "enum": [
+        "GOOD",
+        "BAD",
+        "UNKNOWN"
+      ]
+    },
+    "blockHex": {
+      "type": "string",
+      "pattern": "^([0-9a-fA-F]{4})+$",
+      "minLength": 428,
+      "maxLength": 428
+    }
+  }
+}
