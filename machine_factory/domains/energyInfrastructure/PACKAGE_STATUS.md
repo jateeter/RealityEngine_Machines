@@ -310,3 +310,14 @@ truthfully report one authored factory candidate; the 187 original clones and
 legacy adaptation dispositions remain unchanged. No native engine execution,
 active allocation, deployment, cloning or operating authority is asserted.
 All 43 integrated cases remain NOT_RUN.
+
+## Native C++ core candidate rehearsal
+
+The [fresh C++ rehearsal](assets/cpp-native-candidate-rehearsal.md) loaded the
+exact candidate and passed all 97 fixtures at the planned input/output offsets.
+Repeated eligible frames and explicit HOLD/UNKNOWN/recovery transitions passed.
+It confirmed a blocker: unmatched all-zero input emits no new result and retains
+a prior ELIGIBLE output when that value is carried in the seed. No native PE
+Source or server was started. Activation stays blocked pending independently
+enforced expiry/invalidation, PE ingress and cross-runtime verification.
+All 43 integrated cases remain NOT_RUN.

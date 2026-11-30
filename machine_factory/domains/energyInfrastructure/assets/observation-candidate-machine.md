@@ -56,9 +56,9 @@ not native engine execution or a proof of native CES timing/arbitration.
 
 No candidate file is copied into machines/domains, no active domain manifest/range
 is added, and no Source is registered/activated. The Source bodies remain constant
-snapshots without TTL or atomic live updates. Native loading/capacity, source
+snapshots without TTL or atomic live updates. Cross-runtime/service loading and capacity, source
 writer ownership/contention, output timing, expiry/invalidation, quorum behavior,
-output retention after unmatched input and recovery remain unverified. Inputs
+PE-level output retention, expiry and recovery remain unverified. Inputs
 outside the 97 patterns have no declared match; the local oracle's refusal does
 not prove that a native engine clears a previous output. A runtime lane must test
 that behavior explicitly before downstream use.
@@ -83,3 +83,9 @@ python3 machine_factory/domains/energyInfrastructure/tools/run_observation_candi
 
 The probe reuses the existing isolated test-only mTLS link and disposable PKI.
 No installed trust, running service or network route changes.
+
+A separate [fresh C++ core rehearsal](cpp-native-candidate-rehearsal.md) now
+passes all 97 fixtures and explicit status transitions using the native loader
+and runtime. It confirms that unmatched input with a carried prior output seed
+retains ELIGIBLE classification. This is a recorded activation blocker, not
+proof of safe expiry or quorum behavior.
