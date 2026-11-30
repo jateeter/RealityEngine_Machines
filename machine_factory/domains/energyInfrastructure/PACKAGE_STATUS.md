@@ -321,3 +321,7 @@ a prior ELIGIBLE output when that value is carried in the seed. No native PE
 Source or server was started. Activation stays blocked pending independently
 enforced expiry/invalidation, PE ingress and cross-runtime verification.
 All 43 integrated cases remain NOT_RUN.
+
+## V0.0.3 transactive addition
+
+The [consolidated release plan](TRANSACTIVE_RELEASE.md) adopts the OASIS EI/CTS and NIST TN 2384/2387 findings. Local participant projection checks are implemented; complete wire semantics, NIST reference build, actual PE expiry and integrated acceptance remain pending. No operating authority or admission is granted.

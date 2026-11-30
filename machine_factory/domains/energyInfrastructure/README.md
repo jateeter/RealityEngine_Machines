@@ -153,3 +153,7 @@ EI10/EI11 partial execution guard: [simulated snapshot preconditions](assets/sta
 EI09/EI11 partial timing evidence: [logical observation-age evaluation](assets/observation-age.md) now expires stale observations during explicit evaluator-clock advances, without inventing plant energy or meter intervals. A matching snapshot cannot bypass age exclusion. This is not wall-clock monitoring, trusted synchronization, continuous plant dynamics or integrated acceptance.
 
 EI12/EI17 partial model boundary: [strict model-proposal simulation review](assets/model-proposal-review.md) accepts only bounded state-bound JSON data, rejects instruction/tool/completion envelopes and evaluates on a discarded journal clone. No real model call, production tool registration, original-history mutation or operating authority is introduced.
+
+## V0.0.3 transactive addition
+
+The [consolidated release plan](TRANSACTIVE_RELEASE.md) adopts the OASIS EI/CTS and NIST TN 2384/2387 findings. Local participant projection checks are implemented; complete wire semantics, NIST reference build, actual PE expiry and integrated acceptance remain pending. No operating authority or admission is granted.
