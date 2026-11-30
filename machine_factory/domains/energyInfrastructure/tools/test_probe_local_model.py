@@ -5,7 +5,8 @@ import probe_local_model as p
 
 class ProbeBoundaryTests(unittest.TestCase):
     def test_refuses_remote_plaintext_credentials_and_paths(self):
-        for value in ['http://127.0.0.1:9', 'https://example.org:443', 'https://localhost:9',
+        for value in ['http://refused.invalid:9',  # insecure-transport: negative-test
+                      'https://example.org:443', 'https://localhost:9',
                       'https://u:p@127.0.0.1:9', 'https://127.0.0.1:9/api',
                       'https://127.0.0.1:9?x=1', 'https://127.0.0.1:9#x']:
             with self.subTest(value=value), self.assertRaises(ValueError):
