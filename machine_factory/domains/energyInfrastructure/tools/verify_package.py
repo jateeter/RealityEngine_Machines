@@ -35,6 +35,7 @@ from build_bedes_energy_binding import check as check_bedes_energy_binding
 from build_bedes_carbon_binding import check as check_bedes_carbon_binding
 from build_bedes_electrical_binding import check as check_bedes_electrical_binding
 from build_observation_oracle import check as check_observation_oracle
+from build_observation_sources import check as check_observation_sources
 
 EXCLUDED = {'asset-manifest.json', 'verification-summary.json'}
 EXPECTED_COUNTS = {'standards': 47, 'implementations': 29, 'sources': 19,
@@ -285,6 +286,7 @@ def check(root: Path) -> dict:
             require(not Path(path).is_absolute(),f'Nonportable absolute Markdown link: {p.relative_to(root)} -> {target}')
             dest=Path(path) if path.startswith('/') else p.parent/path
             require(dest.exists(),f'Broken local link: {p.relative_to(root)} -> {target}')
+    require(not check_observation_sources(root), 'Observation Source binding/allocation drift')
     require(not check_observation_oracle(root), 'Independent observation oracle drift')
     require(not check_bedes_electrical_binding(root), 'BEDES electrical point binding/schema drift')
     require(not check_bedes_carbon_binding(root), 'BEDES carbon factor binding/schema drift')
