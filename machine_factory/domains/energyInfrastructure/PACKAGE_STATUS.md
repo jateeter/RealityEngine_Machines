@@ -243,3 +243,13 @@ voltage references, selected PCC Meter/FSGIM context and abstract DI facets.
 Missing/stale/bad data stays null with reasons, without zero fallback or
 protection approval. This is offline serialized synthetic readback only;
 EI04/EI09 remain open and all 43 integrated cases remain NOT_RUN.
+
+## Authenticated software-peer readback
+
+The [isolated SunSpec TLS peer](assets/authenticated-sunspec-peer.md) now performs
+real read-only MBAP/TLS exchange and passes received bytes to the BEDES
+electrical adapter. The local probe verified TLS 1.3/mTLS, bilateral pins,
+revocation and downgrade/plaintext/write refusal using disposable install-tool
+CA material. This is a selected TEST_ONLY software subset, not full protocol
+conformance, authenticated asset truth or native Source integration. All 43
+integrated cases remain NOT_RUN and control remains DENY.
