@@ -1,0 +1,36 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {readFileSync,mkdtempSync,mkdirSync,copyFileSync,writeFileSync,rmSync} from 'node:fs';
+import {tmpdir} from 'node:os';
+import {join} from 'node:path';
+import {createHash} from 'node:crypto';
+import Ajv2020 from 'ajv/dist/2020.js';
+import addFormats from 'ajv-formats';
+import {projectBedesElectrical} from './project_bedes_electrical.mjs';
+const fixture=JSON.parse(readFileSync(new URL('../assets/electrical-meter-reading.json',import.meta.url)));
+const fresh=()=>structuredClone(fixture);
+const register=(d,offset,value)=>{const b=Buffer.from(d.blockHex,'hex');b.writeUInt16BE(value&65535,offset*2);d.blockHex=b.toString('hex');};
+test('independent electrical vector retains point distinctions and source evidence without mutation',()=>{
+ const d=fresh(),before=structuredClone(d),r=projectBedesElectrical(d);assert.deepEqual(d,before);
+ assert.deepEqual(r.observations.map(o=>[o.pointName,o.value,o.unit]),[['A','12.5','A'],['PhV','230','V'],['PPV','400','V'],['Hz','60','Hz']]);
+ assert.equal(r.observations[1].aspect,'AVERAGE_ACTIVE_PHASE_LINE_NEUTRAL');assert.equal(r.observations[2].aspect,'AVERAGE_ACTIVE_PHASE_LINE_LINE');assert.notEqual(r.observations[1].bedesIdentifiers.valueTerm,'fa17de14-c03c-48a5-ac3b-a94ef10c4499');
+ assert.equal(r.registerBlockSHA256,createHash('sha256').update(Buffer.from(d.blockHex,'hex')).digest('hex'));assert.equal(r.meterAssetId,d.meterAssetId);assert.equal(r.functionProjectionId,'projection.fixture.meter.Meter');assert.equal(r.opcuaDIFacet.runtimeNodeInstantiation,false);
+ assert.equal(r.allDataEligible,true);assert.equal(r.sourceAuthenticated,false);assert.equal(r.nativeSourceWritten,false);assert.equal(r.controlAction,'DENY');assert.equal(r.behavioralCasesRun,0);
+});
+for(const [sf,expected] of [[-10,'0.000000125'],[0,'1250'],[10,'12500000000000']])test('exact scale edge '+sf,()=>{const d=fresh();register(d,6,sf);assert.equal(projectBedesElectrical(d).observations[0].value,expected);});
+test('signed native current is retained without import/export inference',()=>{const d=fresh();register(d,2,-1250);const r=projectBedesElectrical(d);assert.equal(r.observations[0].value,'-12.5');assert.equal(r.observations[0].dataEligible,true);});
+test('zero frequency is data, not permission to operate',()=>{const d=fresh();register(d,16,0);const r=projectBedesElectrical(d);assert.equal(r.observations[3].value,'0');assert.equal(r.controlAction,'DENY');});
+for(const [name,offset,value,held] of [['missing current',2,0x8000,[0]],['missing voltage scale',15,0x8000,[1,2]],['missing frequency',16,0x8000,[3]],['negative voltage',7,-1,[1]],['negative frequency',16,-1,[3]]])test('holds '+name+' without discarding eligible peers',()=>{const d=fresh();register(d,offset,value);const r=projectBedesElectrical(d);assert.equal(r.allDataEligible,false);r.observations.forEach((o,i)=>{assert.equal(o.dataEligible,!held.includes(i));if(held.includes(i)){assert.equal(o.value,null);assert.ok(o.reasons.length>0);}});});
+for(const quality of ['BAD','UNKNOWN'])test('source '+quality+' holds all points',()=>{const d=fresh();d.quality=quality;const r=projectBedesElectrical(d);for(const o of r.observations){assert.equal(o.dataEligible,false);assert.equal(o.value,null);assert.ok(o.reasons.includes('SOURCE_QUALITY_NOT_GOOD'));}});
+test('freshness limit is inclusive and expiry holds all points',()=>{const d=fresh();d.maxAgeMs=1000;assert.equal(projectBedesElectrical(d).allDataEligible,true);d.maxAgeMs=999;const r=projectBedesElectrical(d);assert.equal(r.allDataEligible,false);for(const o of r.observations)assert.ok(o.reasons.includes('STALE_READING'));});
+for(const [name,mutate] of [
+ ['model ID',d=>register(d,0,103)],['model length',d=>register(d,1,106)],['scale range',d=>register(d,6,11)],['truncated bytes',d=>d.blockHex=d.blockHex.slice(0,-4)],['extra bytes',d=>d.blockHex+='0000'],['nonhex bytes',d=>d.blockHex='zzzz'+d.blockHex.slice(4)],
+ ['wrong Meter',d=>d.meterAssetId='fixture.solar-inverter'],['wrong boundary',d=>d.boundaryId='PV_AC'],['wrong model',d=>d.modelId=103],['projection path',d=>d.sourceProjection='../secrets'],['projection pin',d=>d.sourceProjectionSHA256='0'.repeat(64)],
+ ['reversed time',d=>d.receivedAt='2026-01-01T00:14:59Z'],['future receipt',d=>d.receivedAt='2027-01-01T00:00:00Z'],['invalid date',d=>d.observedAt='2026-02-30T00:00:00Z'],['invalid quality',d=>d.quality='TRUSTED'],['invalid namespace',d=>d.sourceIdentity.namespaceUri='not-a-uri'],
+ ['identity bound',d=>d.sourceIdentity.identifier='x'.repeat(257)],['input bound',d=>d.extra='x'.repeat(65536)],['unit injection',d=>d.unit='kV'],['lighting rating injection',d=>d.inputVoltage=230],['control claim',d=>d.controlAction='ALLOW'],['completion claim',d=>d.behavioralCasesRun=1]
+])test('rejects '+name,()=>{const d=fresh();mutate(d);assert.throws(()=>projectBedesElectrical(d));});
+function profileRoot(t){const root=mkdtempSync(join(tmpdir(),'bedes-electrical-'));t.after(()=>rmSync(root,{recursive:true,force:true}));mkdirSync(join(root,'assets'));mkdirSync(join(root,'intake/public-models/sunspec'),{recursive:true});for(const p of ['assets/bedes-electrical-binding.json','assets/source-receipt.json','assets/electrical-meter-reading.schema.json','assets/bedes-electrical-observations.schema.json','assets/bedes-attribute-map.json','intake/public-models/sunspec/model_203.json'])copyFileSync(new URL('../'+p,import.meta.url),join(root,p));return root;}
+for(const [name,mutate] of [['offset',p=>p.points[0].point.offset=3],['voltage reference',p=>p.points[1].aspect=p.points[2].aspect],['metric UUID',p=>p.points[0].ids.metricOption=p.points[1].ids.metricOption],['authority',p=>p.sourceAuthenticated=true],['extra field',p=>p.approved=true]])test('rejects binding '+name,t=>{const root=profileRoot(t),path=join(root,'assets/bedes-electrical-binding.json'),p=JSON.parse(readFileSync(path));mutate(p);writeFileSync(path,JSON.stringify(p));assert.throws(()=>projectBedesElectrical(fresh(),root),/drift/);});
+for(const path of ['assets/electrical-meter-reading.schema.json','assets/bedes-electrical-observations.schema.json','intake/public-models/sunspec/model_203.json'])test('rejects changed source '+path,t=>{const root=profileRoot(t);writeFileSync(join(root,path),readFileSync(join(root,path))+'\n');assert.throws(()=>projectBedesElectrical(fresh(),root),/drift/);});
+const ajv=new Ajv2020({strict:true});addFormats(ajv);const valid=ajv.compile(JSON.parse(readFileSync(new URL('../assets/bedes-electrical-observations.schema.json',import.meta.url))));
+for(const [name,mutate] of [['wrong voltage reference',r=>r.observations[1].aspect=r.observations[2].aspect],['wrong unit',r=>r.observations[0].unit='V'],['held numeric',r=>{r.observations[0].dataEligible=false;r.observations[0].reasons=['BAD'];}],['eligible null',r=>r.observations[0].value=null],['incorrect batch',r=>r.allDataEligible=false],['missing point',r=>r.observations.pop()],['authority',r=>r.sourceAuthenticated=true],['bad quality with eligible peers',r=>r.sourceQuality='BAD']])test('output rejects '+name,()=>{const r=projectBedesElectrical(fresh());assert.equal(valid(r),true);mutate(r);assert.equal(valid(r),false);});

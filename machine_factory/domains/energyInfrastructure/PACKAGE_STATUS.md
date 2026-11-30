@@ -233,3 +233,13 @@ unusable rows hold all aggregates; zero imported energy leaves intensity
 undefined. Provider qualification, native Source writes, operating authority
 and normative equivalence remain unasserted. This advances EI04/EI09/EI14
 preparation; all 43 integrated cases remain NOT_RUN.
+
+## BEDES current, voltage and frequency observations
+
+The [electrical point adapter](assets/bedes-electrical-binding.md) decodes
+selected SunSpec 203 current, line-neutral voltage, line-line voltage and
+frequency into typed BEDES composites. It preserves native point definitions,
+voltage references, selected PCC Meter/FSGIM context and abstract DI facets.
+Missing/stale/bad data stays null with reasons, without zero fallback or
+protection approval. This is offline serialized synthetic readback only;
+EI04/EI09 remain open and all 43 integrated cases remain NOT_RUN.
