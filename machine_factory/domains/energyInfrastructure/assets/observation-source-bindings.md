@@ -5,7 +5,7 @@ verified and independently screened simulation observations into concrete native
 Source-create bodies. The [reproducible binding profile](observation-source-bindings.json)
 uses the first extension block after the 187 seed-disposition blocks:
 
-- proposed candidate machine: ENI_EXT_ObservationQualification, not authored;
+- proposed candidate machine: ENI_EXT_ObservationQualification, authored only in the factory;
 - proposed block: [97984, 98048), within the existing EI02 factory plan;
 - input region: [97984, 98016), length 32;
 - 17 declared predicate cells, with 15 reserved zero cells having no Source writer.
@@ -14,7 +14,7 @@ This is a factory plan, not an active reservation or domain admission. The
 [builder](../tools/build_observation_sources.py) rechecks declared corpus/service
 and other factory-candidate windows, code-prefix/identity collisions, plan bounds,
 and current domain declarations before producing a draft. An already-declared
-domain or authored runtime candidate requires a reviewed contract transition.
+domain or an unrecognized/modified candidate requires a reviewed contract transition.
 It does not inspect live runtime Source IDs, active writers or vector capacity.
 
 ## Predicate layout
@@ -48,7 +48,7 @@ The reviewed taxonomy digest is included in the profile.
 The Source-body snapshots have **no TTL** and do not implement an atomic live
 multi-cell update. Activating them would freeze their values; this producer has
 no registration, activation, PATCH, sensor-ingress or vector-write function.
-They must remain inactive until allocation, candidate machine, writer ownership,
+They must remain inactive until allocation, candidate runtime behavior, writer ownership,
 expiry/freshness behavior and atomic ingress are accepted and tested. They cannot
 stand in for continuous telemetry. The output explicitly sets activationAllowed,
 reservationActive and nativeSourceWritten false, with snapshotOnlyNoTTL true.
@@ -86,5 +86,9 @@ python3 machine_factory/domains/energyInfrastructure/tools/run_observation_sourc
 
 The existing isolated test-only peer link is reused; no new network route,
 installed trust or running service changes. This advances EI08/EI09 preparation
-without authoring a candidate machine or admitting a domain. All 43 integrated
+with one authored factory candidate and without runtime admission. All 43 integrated
 cases remain NOT_RUN and control remains DENY.
+
+The [factory candidate](observation-candidate-machine.md) is now authored with
+97 exact disjoint patterns and is hash-bound by this profile. Its native engine
+execution, reservation and registration remain unverified/inactive.

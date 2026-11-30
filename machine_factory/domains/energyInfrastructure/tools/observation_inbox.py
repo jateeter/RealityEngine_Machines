@@ -17,7 +17,7 @@ import subprocess
 import uuid
 from sunspec_tls_peer import read_block,SUITES
 ROOT=Path(__file__).resolve().parents[1]
-PINS=['assets/bedes-electrical-binding.json','assets/electrical-meter-reading.schema.json','assets/bedes-electrical-observations.schema.json','assets/function-bindings/generic.json','assets/bedes-attribute-map.json','assets/source-receipt.json','intake/public-models/sunspec/model_203.json','tools/project_bedes_electrical.mjs','tools/observation_inbox.py','tools/sunspec_tls_peer.py','tools/simulator_evidence.py','tools/screen_observation_oracle.py','tools/build_observation_oracle.py','assets/independent-observation-oracle.json','tools/build_observation_sources.py','tools/draft_observation_sources.py','assets/observation-source-bindings.json','identity-decision.json']
+PINS=['assets/bedes-electrical-binding.json','assets/electrical-meter-reading.schema.json','assets/bedes-electrical-observations.schema.json','assets/function-bindings/generic.json','assets/bedes-attribute-map.json','assets/source-receipt.json','intake/public-models/sunspec/model_203.json','tools/project_bedes_electrical.mjs','tools/observation_inbox.py','tools/sunspec_tls_peer.py','tools/simulator_evidence.py','tools/screen_observation_oracle.py','tools/build_observation_oracle.py','assets/independent-observation-oracle.json','tools/build_observation_sources.py','tools/draft_observation_sources.py','assets/observation-source-bindings.json','identity-decision.json','tools/build_observation_candidate.py','candidate-machines/ENI_EXT_ObservationQualification.json']
 
 def encode(value):return json.dumps(value,sort_keys=True,separators=(',',':'),ensure_ascii=True)
 def digest(value):return hashlib.sha256(encode(value).encode()).hexdigest()

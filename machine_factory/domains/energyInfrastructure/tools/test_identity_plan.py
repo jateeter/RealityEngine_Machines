@@ -58,7 +58,7 @@ class IdentityPlanTests(unittest.TestCase):
         self.check_error('Source provenance mismatch')
 
     def test_false_admission(self):
-        self.decision['candidateMachinesAuthored'] = True
+        self.decision['status'] = 'ADMITTED'
         self.check_error('False identity/admission')
 
     def test_legacy_code_not_reused(self):

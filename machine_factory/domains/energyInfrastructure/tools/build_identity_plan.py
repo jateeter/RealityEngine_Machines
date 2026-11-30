@@ -69,7 +69,7 @@ def interval_objects(value):
         for child in value:
             yield from interval_objects(child)
 
-def validate(plan, decision, imports, *, existing_stems=(), existing_names=(), existing_prefixes=(), occupied=(), factory_aliases=None):
+def validate(plan, decision, imports, *, existing_stems=(), existing_names=(), existing_prefixes=(), occupied=(), factory_aliases=None, authored_candidates=None):
     errors = []
     def check(ok, message):
         if not ok:
@@ -79,7 +79,10 @@ def validate(plan, decision, imports, *, existing_stems=(), existing_names=(), e
     check(decision['factoryFolder'] == 'energyInfrastructure' and decision['migrationMode'] == 'COEXIST', 'Factory/coexistence decision changed')
     if factory_aliases is not None:
         check(factory_aliases.get(decision['canonicalDomain']) == decision['factoryFolder'], 'Factory mapping/identity decision mismatch')
-    check(decision['status'] == 'ARCHITECTURE_DECISION_NOT_DOMAIN_ADMISSION' and decision['behavioralCasesRun'] == 0 and not decision['candidateMachinesAuthored'], 'False identity/admission execution claim')
+    check(decision['status'] == 'ARCHITECTURE_DECISION_NOT_DOMAIN_ADMISSION' and decision['behavioralCasesRun'] == 0 and type(decision['candidateMachinesAuthored']) is bool, 'False identity/admission execution claim')
+    ids=decision.get('candidateMachineIds',[])
+    check(ids==['ENI_EXT_ObservationQualification'] and decision.get('candidateMachineCount')==1 and decision['candidateMachinesAuthored'] is True, 'False identity/admission candidate-authoring claim')
+    if authored_candidates is not None:check(sorted(authored_candidates)==ids,'Candidate artifact/identity decision mismatch')
     check(plan['status'] == 'IDENTITY_ALLOCATION_PLAN_NOT_RUNTIME_PAYLOAD' and plan['behavioralCasesRun'] == 0, 'False runtime payload claim')
     expected = {e['path']: e for e in imports['files'] if e['path'].endswith('.json')}
     check(len(rows) == len(expected) == 187 and {r['sourceFile'] for r in rows} == set(expected), 'Incomplete/duplicate187-machine disposition coverage')
@@ -153,7 +156,7 @@ def current_occupancy(repo, root, canonical):
         windows.extend(interval_objects(value))
     mapping = repo / 'domains/factory-domain-paths.json'
     return dict(existing_stems=stems, existing_names=names, existing_prefixes=prefixes, occupied=windows,
-                factory_aliases=read(mapping)['aliases'] if mapping.exists() else {})
+                factory_aliases=read(mapping)['aliases'] if mapping.exists() else {}, authored_candidates=tuple(sorted(p.stem for p in (root/'candidate-machines').glob('*.json'))))
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
@@ -172,7 +175,7 @@ def main():
         target.write_text(json.dumps(value, indent=2) + '\n')
     elif not target.exists() or read(target) != value:
         errors.append('Disposition plan differs; review before explicit --write')
-    print(json.dumps({'result': 'FAIL' if errors else 'PASS', 'verificationType': 'IDENTITY_ALLOCATION_PLAN_ONLY', 'canonicalDomain': decision['canonicalDomain'], 'factoryFolder': decision['factoryFolder'], 'dispositions': len(value['dispositions']), 'adapt': sum(r['disposition'] == 'ADAPT' for r in value['dispositions']), 'replace': sum(r['disposition'] == 'REPLACE' for r in value['dispositions']), 'nativePlan': [value['nativeAllocation']['offset'], value['nativeAllocation']['offset'] + value['nativeAllocation']['length']], 'activeDomainRangeRegistered': False, 'runtimeMachinesAuthored': False, 'errors': errors}, indent=2))
+    print(json.dumps({'result': 'FAIL' if errors else 'PASS', 'verificationType': 'IDENTITY_ALLOCATION_PLAN_ONLY', 'canonicalDomain': decision['canonicalDomain'], 'factoryFolder': decision['factoryFolder'], 'dispositions': len(value['dispositions']), 'adapt': sum(r['disposition'] == 'ADAPT' for r in value['dispositions']), 'replace': sum(r['disposition'] == 'REPLACE' for r in value['dispositions']), 'nativePlan': [value['nativeAllocation']['offset'], value['nativeAllocation']['offset'] + value['nativeAllocation']['length']], 'activeDomainRangeRegistered': False, 'runtimeMachinesAuthored': decision['candidateMachinesAuthored'], 'factoryCandidateMachineCount':decision.get('candidateMachineCount',0), 'runtimeMachinesDeployed':False, 'errors': errors}, indent=2))
     return bool(errors)
 
 if __name__ == '__main__':

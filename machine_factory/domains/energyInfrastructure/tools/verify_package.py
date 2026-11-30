@@ -36,6 +36,7 @@ from build_bedes_carbon_binding import check as check_bedes_carbon_binding
 from build_bedes_electrical_binding import check as check_bedes_electrical_binding
 from build_observation_oracle import check as check_observation_oracle
 from build_observation_sources import check as check_observation_sources
+from build_observation_candidate import check as check_observation_candidate
 
 EXCLUDED = {'asset-manifest.json', 'verification-summary.json'}
 EXPECTED_COUNTS = {'standards': 47, 'implementations': 29, 'sources': 19,
@@ -286,6 +287,7 @@ def check(root: Path) -> dict:
             require(not Path(path).is_absolute(),f'Nonportable absolute Markdown link: {p.relative_to(root)} -> {target}')
             dest=Path(path) if path.startswith('/') else p.parent/path
             require(dest.exists(),f'Broken local link: {p.relative_to(root)} -> {target}')
+    require(not check_observation_candidate(root), 'Observation candidate machine drift')
     require(not check_observation_sources(root), 'Observation Source binding/allocation drift')
     require(not check_observation_oracle(root), 'Independent observation oracle drift')
     require(not check_bedes_electrical_binding(root), 'BEDES electrical point binding/schema drift')
@@ -297,7 +299,7 @@ def check(root: Path) -> dict:
     require(not check_completion_workplan(root), 'EI01–EI24 completion plan/coverage mismatch')
     return {'schemaVersion':'1.0.0','domain':'energyInfrastructure','verificationType':'OFFLINE_PACKAGE_INTEGRITY_ONLY',
             'result':'FAIL' if errors else 'PASS','checks':checks,'assetFiles':len(recorded),
-            'inventoryCounts':{k:len(v) for k,v in datasets.items()},'cloneMachinesVerified':187,
+            'inventoryCounts':{k:len(v) for k,v in datasets.items()},'cloneMachinesVerified':187,'factoryCandidateMachinesAuthored':len(list((root/'candidate-machines').glob('*.json'))),'factoryCandidatePatterns':len(json.loads((root/'candidate-machines/ENI_EXT_ObservationQualification.json').read_text())['machine']['sequences']),'factoryCandidateRuntimeVerified':False,
             'collectedSources':1,'behavioralCasesRun':0,'runtimeTestsRun':0,'domainAdmission':'NOT_PERFORMED',
             'supplementalPublicModelSnapshots':5,'publicModelTemplates':112,
             'diTypeTemplates':58,'fsgimIntegrationContext':'OP23','fsgimRoleMappings':19,'fsgimSourceClassBindings':170,
