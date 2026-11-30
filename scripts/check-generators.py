@@ -84,6 +84,9 @@ EXCLUDED = {
     # A gate, not a generator: --check reads the corpus and writes nothing, so
     # there is no artifact to keep current (RealityEngine_Machines#165).
     "check-one-ces-one-pattern.py",
+    # A gate, not a generator: --check reads the corpus and writes nothing
+    # (CESs are disjoint, RealityEngine_CI#911).
+    "check-ces-disjoint.py",
     # A gate and an author's report, not a generator: --check verifies
     # domains/clone-space.json against its reserved range and writes nothing.
     # Engines decide cloneability at load time (localAssetStorageStack#8).
