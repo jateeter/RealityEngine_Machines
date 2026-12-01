@@ -383,3 +383,10 @@ certificate-pinned mTLS and bounded framing, with no stdin/plaintext fallback.
 Peer, downgrade, revocation, bounds and worker-loss probes plus the native bridge
 run qualify this isolated link only. Remaining process/deployment boundaries and
 all 43 integrated cases require separate acceptance evidence.
+
+Projection recovery refinement: `tools/run_projection_recovery_probe.py` now
+rehearses abrupt worker loss, unchanged durable watermarks, exact pending receipt
+recovery under the same identity, replay refusal, explicit certificate rotation,
+stale-scope/rebinding refusal, fresh acquisition and revoked-worker restart
+refusal. This is isolated TEST_ONLY software evidence; it does not run AC43 or
+qualify collector/host crash recovery. All 43 integrated cases remain NOT_RUN.

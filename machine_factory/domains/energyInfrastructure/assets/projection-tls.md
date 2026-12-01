@@ -43,3 +43,33 @@ or AC40 as a whole. Other diagnostics and deployed-service, administration,
 recovery and native-quorum contracts still require their own evidence. Raw
 transcripts/keys remain outside source. Operating control stays DENY and all 43
 integrated cases remain NOT_RUN.
+
+## Explicit recovery rehearsal
+
+[run_projection_recovery_probe.py](../tools/run_projection_recovery_probe.py)
+uses disposable CI-issued certificates, an actual mTLS SunSpec software peer,
+a private durable inbox and the Node projection worker. Run it explicitly:
+
+```bash
+python3 tools/run_projection_recovery_probe.py --test-only \
+  --ci-root /path/to/RealityEngine_CI --localai-root /path/to/localAIStack
+```
+
+The probe kills the worker after acquiring a second receipt. Failed consumption
+must preserve all watermarks. An explicit restart with the same certificate,
+profile and program pins must reopen the existing inbox, consume the exact
+pending receipt and refuse replay. Restart does not silently change scope.
+
+Rotation is a separate owner action: stop the worker, revoke its old certificate,
+then launch the replacement with fresh CRL state. The changed certificate scope
+must refuse the old handle, old configuration and any attempt to rebind the old
+inbox to the replacement configuration. A fresh inbox and fresh authenticated
+acquisition are required; its ID must differ. Archived inbox bytes must remain
+unchanged, and restarting with the revoked worker certificate must fail.
+Observations retain UNKNOWN source quality and no native/control authority.
+
+This is bounded recovery evidence for the selected isolated projection path.
+It does not qualify a collector/host crash, interrupted database commit,
+backup restoration, CA compromise, live revocation reload, expired certificates,
+native writer reauthorization, deployment rollback, or integrated AC43. It is
+not an automatic recovery service and does not migrate or delete old receipts.
