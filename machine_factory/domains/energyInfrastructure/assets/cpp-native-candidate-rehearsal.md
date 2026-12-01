@@ -118,7 +118,18 @@ or accepted Source lifecycle was tested. All 43 integrated cases remain NOT_RUN.
 The report now distinguishes `nativePeCoreSourceRegistrationPerformed` and
 `nativePeCoreSensorIngressPerformed` from
 `peServiceSourceRegistrationPerformed` and
-`acceptedDomainSourceActivationPerformed`. Seven boundary tests reject hidden or
+`acceptedDomainSourceActivationPerformed`. Boundary tests reject hidden or
 contradictory expiry/deactivation/removal observations and fabricated authority.
 The raw run and binary digests remain temporary evidence; source/candidate/harness
 provenance is recorded by the runner.
+
+## Independent local simulation gate
+
+The [observation-validity gate](observation-validity-gate.md) now denies local
+simulation consumption when the live native source or independent lease is
+invalid, even though the source-loss controls retain eligibility. Twenty-five
+native scenarios cover source loss, conflicting writers, revision/epoch mismatch,
+clock/lease boundaries and recovery. This does not change the observed core
+feedback behavior or implement an operating command gateway. The historical
+absence of a gate described above applies to the earlier rehearsal; service-level
+validity enforcement and authenticated writer ownership remain pending.

@@ -336,3 +336,13 @@ eligible result. Current-source validity must be checked independently at use
 time; new classification output alone is insufficient. No service Source or
 accepted-domain activation, command authorization or integrated acceptance is
 claimed. The deferred NIST reference stack is not required for this work.
+
+## Native observation-validity gate
+
+A [process-local simulation validity gate](assets/observation-validity-gate.md)
+now checks the actual native PE source, monotonic lease, writer epoch and revision
+at consumption. It re-evaluates current input and rechecks validity before the
+local simulation callback. Native tests cover 25 gate scenarios plus the original
+97 fixtures. The component assumes authenticated ingress and a synchronized core
+owner; secure service integration, operating authority and full EI09/EI10 closure
+remain pending. Denials invoke no simulation callback. All 43 cases remain NOT_RUN.
