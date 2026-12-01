@@ -1,3 +1,4 @@
+from projection_tls_fixture import fixture as projection_fixture
 import json
 from contextlib import closing
 from pathlib import Path
@@ -16,6 +17,7 @@ T1='2026-01-01T00:15:01.000Z'
 def readback(transaction=1):return {'blockHex':READING['blockHex'],'transport':{'tlsVersion':'TLSv1.3','cipher':'TLS_AES_256_GCM_SHA384','group':'X25519MLKEM768','peerCertificateSHA256':PIN},'transactionId':transaction,'unitId':1,'startAddress':0,'registerCount':107,'simulationOnly':True,'controlAction':'DENY'}
 class ObservationInboxTests(unittest.TestCase):
     def setUp(self):
+        self.projection=self.enterContext(projection_fixture())
         self.tmp=tempfile.TemporaryDirectory();self.addCleanup(self.tmp.cleanup);self.directory=Path(self.tmp.name)/'inbox';self.config=m.configuration(PIN);self.store=m.ObservationInbox.create(self.directory,self.config)
     def poll(self,time=T):
         sequence=self.store.inspect()['acquired']+1
@@ -111,3 +113,9 @@ class ObservationInboxTests(unittest.TestCase):
         other=m.ObservationInbox.create(Path(self.tmp.name)/'other',self.config)
         self.assertNotEqual(self.store.inspect()['inboxId'],other.inspect()['inboxId'])
         self.assertEqual(self.store.inspect()['inboxId'],m.ObservationInbox(self.directory,self.config).inspect()['inboxId'])
+
+    def test_projection_worker_loss_does_not_consume_or_fallback(self):
+        self.poll()
+        self.projection['process'].terminate();self.projection['process'].wait(timeout=5)
+        with self.assertRaises((OSError,ValueError)):self.consume(1)
+        self.assertEqual(self.store.inspect()['consumed'],0)

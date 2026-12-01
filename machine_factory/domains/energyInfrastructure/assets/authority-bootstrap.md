@@ -46,3 +46,10 @@ that separate-process boundary is not qualified as TLS-compliant by this work.
 It must be removed or protected and inventoried before AC40 transport acceptance.
 The in-process native C ABI adds no further process transport hop. No blanket
 end-to-end transport-compliance claim is made.
+
+## Projection transport follow-up
+
+The previously identified reading-to-Node stdin boundary has been replaced by the
+[explicit mTLS projection link](projection-tls.md). The inbox no longer has a pipe
+fallback. This resolves that selected boundary; it does not assert all-link or
+AC40 acceptance.

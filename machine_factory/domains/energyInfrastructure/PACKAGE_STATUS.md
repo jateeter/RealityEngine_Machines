@@ -375,3 +375,11 @@ or changed bootstrap state fails closed; ingress cannot enroll or revoke another
 writer. This is not remote administrator authentication, arbitrary-code isolation
 or privileged rollback protection. Operating commands and all 43 cases remain
 disabled/unrun pending the remaining service and admission work.
+
+## Projection transport refinement
+
+The [selected Node projection boundary](assets/projection-tls.md) now requires
+certificate-pinned mTLS and bounded framing, with no stdin/plaintext fallback.
+Peer, downgrade, revocation, bounds and worker-loss probes plus the native bridge
+run qualify this isolated link only. Remaining process/deployment boundaries and
+all 43 integrated cases require separate acceptance evidence.

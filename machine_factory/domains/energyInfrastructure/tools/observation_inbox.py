@@ -17,7 +17,7 @@ import subprocess
 import uuid
 from sunspec_tls_peer import read_block,SUITES
 ROOT=Path(__file__).resolve().parents[1]
-PINS=['assets/bedes-electrical-binding.json','assets/electrical-meter-reading.schema.json','assets/bedes-electrical-observations.schema.json','assets/function-bindings/generic.json','assets/bedes-attribute-map.json','assets/source-receipt.json','intake/public-models/sunspec/model_203.json','tools/project_bedes_electrical.mjs','tools/observation_inbox.py','tools/sunspec_tls_peer.py','tools/simulator_evidence.py','tools/screen_observation_oracle.py','tools/build_observation_oracle.py','assets/independent-observation-oracle.json','tools/build_observation_sources.py','tools/draft_observation_sources.py','assets/observation-source-bindings.json','identity-decision.json','tools/build_observation_candidate.py','candidate-machines/ENI_EXT_ObservationQualification.json']
+PINS=['assets/bedes-electrical-binding.json','assets/electrical-meter-reading.schema.json','assets/bedes-electrical-observations.schema.json','assets/function-bindings/generic.json','assets/bedes-attribute-map.json','assets/source-receipt.json','intake/public-models/sunspec/model_203.json','tools/project_bedes_electrical.mjs','tools/projection_tls.py','tools/projection_worker.mjs','tools/observation_inbox.py','tools/sunspec_tls_peer.py','tools/simulator_evidence.py','tools/screen_observation_oracle.py','tools/build_observation_oracle.py','assets/independent-observation-oracle.json','tools/build_observation_sources.py','tools/draft_observation_sources.py','assets/observation-source-bindings.json','identity-decision.json','tools/build_observation_candidate.py','candidate-machines/ENI_EXT_ObservationQualification.json']
 
 def encode(value):return json.dumps(value,sort_keys=True,separators=(',',':'),ensure_ascii=True)
 def digest(value):return hashlib.sha256(encode(value).encode()).hexdigest()
@@ -40,9 +40,11 @@ def path_for(directory,create=False):
 def configuration(server_pin,max_age_ms=2000,*,simulator_epoch=None):
     if not isinstance(server_pin,str) or not re.fullmatch('[0-9a-f]{64}',server_pin) or type(max_age_ms) is not int or not 1<=max_age_ms<=3600000:raise ValueError('Invalid inbox peer pin/freshness policy')
     if simulator_epoch is not None and (not isinstance(simulator_epoch,str) or not re.fullmatch(r'[a-zA-Z0-9_.-]{1,80}',simulator_epoch)):raise ValueError('Invalid configured simulator epoch')
+    from projection_tls import scope
+    projection_scope=scope()
     template=json.loads((ROOT/'assets/electrical-meter-reading.json').read_text())
     keys=['sourceProjection','sourceProjectionSHA256','meterAssetId','boundaryId','modelId','sourceIdentity']
-    return {'schemaVersion':'1.0.0','kind':'TEST_ONLY_COLLECTOR_CONFIGURATION','serverCertificateSHA256':server_pin,'maxAgeMs':max_age_ms,'readingContext':{k:template[k] for k in keys},'simulatorEpoch':simulator_epoch,
+    return {'schemaVersion':'1.0.0','kind':'TEST_ONLY_COLLECTOR_CONFIGURATION','serverCertificateSHA256':server_pin,'maxAgeMs':max_age_ms,'readingContext':{k:template[k] for k in keys},'simulatorEpoch':simulator_epoch,'projectionScope':projection_scope,
         'sourcePins':{p:hashlib.sha256((ROOT/p).read_bytes()).hexdigest() for p in PINS},'timeBasis':'COLLECTOR_RECEIPT_NOT_DEVICE_OBSERVATION','clockConfidence':'LOCAL_UNQUALIFIED','simulationOnly':True,'controlAction':'DENY'}
 
 def validate_config(config):
@@ -50,10 +52,8 @@ def validate_config(config):
     if config!=configuration(config.get('serverCertificateSHA256'),config.get('maxAgeMs'),simulator_epoch=config.get('simulatorEpoch')):raise ValueError('Inbox configuration/source drift')
 
 def project(reading):
-    code="import {projectBedesElectrical} from './project_bedes_electrical.mjs';let s='';for await(const c of process.stdin)s+=c;console.log(JSON.stringify(projectBedesElectrical(JSON.parse(s))));"
-    child=subprocess.run(['node','--input-type=module','-e',code],cwd=ROOT/'tools',input=encode(reading),text=True,capture_output=True,timeout=30)
-    if child.returncode or len(child.stdout)>65536:raise ValueError('Stored readback rejected by BEDES adapter')
-    return json.loads(child.stdout)
+    from projection_tls import project as secure_project
+    return secure_project(reading)
 
 class ObservationInbox:
     LIMIT=100
