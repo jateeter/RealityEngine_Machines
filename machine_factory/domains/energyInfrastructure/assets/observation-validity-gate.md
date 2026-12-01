@@ -32,7 +32,8 @@ usable merely because the source reappears or feedback emits a new classificatio
 Fresh trusted ingress is required. Revocation is terminal for that gate; a new
 writer/gate starts without a lease. Gate instances cannot be copied or restored.
 Configuration changes require revocation and reconstruction, not reuse of old
-leases. Fresh data eligibility does not restore incident approval or grant device
+leases. The owner must also revoke on source recreation: polling snapshots cannot
+prove an unobserved remove/recreate cycle that restores identical fields. Fresh data eligibility does not restore incident approval or grant device
 authority. Repeated valid simulation reads are permitted; command deduplication
 and exactly-once effects are not supplied by this component.
 
