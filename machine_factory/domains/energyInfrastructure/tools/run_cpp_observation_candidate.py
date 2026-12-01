@@ -19,7 +19,7 @@ def source_inventory(makefile):
     return sources
 
 def validate_report(report):
-    required={'result':'PASS','nativeFixturesPassed':97,'requiredDimension':98032,'inputOffset':97984,'outputOffset':98016,'nativeCoreExecuted':True,'httpServerStarted':False,'peSourceRegistrationPerformed':False,'runtimeSourceActivationPerformed':False,'activationAllowed':False,'controlAction':'DENY','behavioralCasesRun':0,'unmatchedEmittedNewOutput':False,'explicitHoldReplacedEligible':True,'explicitUnknownReplacedHold':True,'eligibleClassificationRestored':True,'repeatedEligibleEmittedNewOutput':True}
+    required={'result':'PASS','nativeFixturesPassed':97,'requiredDimension':98032,'inputOffset':97984,'outputOffset':98016,'nativeCoreExecuted':True,'httpServerStarted':False,'peServiceSourceRegistrationPerformed':False,'acceptedDomainSourceActivationPerformed':False,'nativePeCoreSourceRegistrationPerformed':True,'nativePeCoreSensorIngressPerformed':True,'nativePeSensorTTLms':250,'expiredSensorReportedInactive':True,'expiredInputZeroed':True,'expiredOutputRetainedEligible':True,'expiredEmittedNewOutput':False,'deactivatedInputRetainedEligible':True,'deactivatedEmittedNewOutput':True,'removedInputRetainedEligible':True,'removedEmittedNewOutput':True,'freshIngressRecoveredDataClassification':True,'independentLeaseEnforcementImplemented':False,'activationAllowed':False,'controlAction':'DENY','behavioralCasesRun':0,'unmatchedEmittedNewOutput':False,'explicitHoldReplacedEligible':True,'explicitUnknownReplacedHold':True,'eligibleClassificationRestored':True,'repeatedEligibleEmittedNewOutput':True}
     if any(type(report.get(k)) is not type(v) or report[k]!=v for k,v in required.items()):raise ValueError('Native rehearsal scope/result mismatch')
     if report.get('zeroSeedOnUnmatched')!=[0]*16 or type(report.get('priorEligibleOutputRetained')) is not bool:raise ValueError('Invalid native unmatched-input observation')
     if report.get('priorOutputSeedOnUnmatched')!=([0,0,1]+[0]*13 if report['priorEligibleOutputRetained'] else [0]*16):raise ValueError('Native retention finding contradicts observed output')
@@ -45,9 +45,9 @@ def run(cpp_root):
         child=subprocess.run([str(binary),str(candidate)],capture_output=True,text=True,check=True,timeout=60,env=env)
         report=json.loads(child.stdout);validate_report(report)
         if candidate_sha!=hashlib.sha256(candidate.read_bytes()).hexdigest() or harness_sha!=hashlib.sha256(harness.read_bytes()).hexdigest():raise ValueError('Candidate/harness changed during rehearsal')
-        report['activationBlockers']=['No expiring/atomic PE ingress or independently enforced invalidation writer is implemented']
+        report['activationBlockers']=['No independently enforced execution-validity lease is implemented','Expired sensor input is zero but previous eligible output persists','Deactivated or removed sensor input persists through native PE feedback and emits a new eligible classification']
         if report['priorEligibleOutputRetained']:report['activationBlockers'].append('Unmatched input with prior output seed retains ELIGIBLE classification')
-        return {**report,'kind':'TEST_ONLY_CPP_CORE_CANDIDATE_REHEARSAL','cppCommit':output(['git','-C',str(cpp_root),'rev-parse','HEAD']),
+        return {**report,'kind':'TEST_ONLY_CPP_RE_PE_CORE_CANDIDATE_REHEARSAL','cppCommit':output(['git','-C',str(cpp_root),'rev-parse','HEAD']),
             'cppWorktreeDirty':bool(output(['git','-C',str(cpp_root),'status','--porcelain'])),'cppSourceManifestSHA256':hashlib.sha256(json.dumps(before,sort_keys=True).encode()).hexdigest(),
             'candidateSHA256':hashlib.sha256(candidate.read_bytes()).hexdigest(),'harnessSHA256':hashlib.sha256(harness.read_bytes()).hexdigest(),'probeBinarySHA256':hashlib.sha256(binary.read_bytes()).hexdigest(),
             'compiler':output(['c++','--version']).splitlines()[0],'contractBinaryInputsChecked':contract['binaryInputsChecked'],'nativeQuorumVerified':False,'simulationOnly':True,'domainAdmissionPerformed':False}
