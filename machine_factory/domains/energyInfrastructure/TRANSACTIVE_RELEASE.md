@@ -17,11 +17,11 @@ Use FSGIM where applicable, preserve OPC UA DI native identity and BEDES/Buildin
 
 Participant boundaries are energy driver → private owner policy → Market User Agent. The Engine matches; the Operator has separate reliability authority; the execution gateway independently checks grants, feasibility, revisions and expiry. Discovery grants no operating authority. Price is neither protection nor carbon evidence.
 
-## Reference build and current blockers
+## Deferred reference build and current blockers
 
 [The pinned NIST reference](assets/nist-reference-build.json) was acquired into an isolated temporary checkout at commit `fcf736dcbdb93fe63fc61a0a97c198f48db9f76e`. No software was installed or federates launched. The read-only preflight reports Maven missing, Java represented only by the macOS launcher, and GridLAB-D missing. Portico/UCEF dependencies and dependency versions are unqualified. The reference README documents a GridLAB-D server-mode shutdown crash; this is not accepted as successful release behavior.
 
-NIST HLA/UCEF/GridLAB-D/FRC reproduction remains required. Dependency failure blocks the reference path; there is no automatic switch to HELICS. Execution validity is also blocked: the native C++ rehearsal retained prior ELIGIBLE output on unmatched input. Market expiry does not invalidate that state. Actual PE composition must independently enforce validity before activation.
+The owner has deferred NIST HLA/UCEF/GridLAB-D/FRC execution to a possible later Intel Mac. Running that reference stack is not required for current work or V0.0.3. Its dependency preflight is historical reference-reproduction evidence, not a release blocker. No reference software or VM provisioning is authorized or needed by this decision. The NIST publications and independently derived numerical/lifecycle oracles still guide the RealityEngine implementation. Actual versioned simulator/controller software and independently validated closed-loop meter/grid behavior remain required. Execution validity is also blocked: the native C++ rehearsal retained prior ELIGIBLE output on unmatched input. Market expiry does not invalidate that state. Actual PE composition must independently enforce validity before activation.
 
 ## Validation and release rules
 
@@ -31,10 +31,9 @@ Run from this package directory:
 node --test tools/test_transactive_participant.mjs
 python3 -m unittest discover -s tools -p 'test_transactive_release.py'
 python3 tools/verify_transactive_release.py
-python3 tools/probe_nist_reference.py --source /path/to/pinned/FlexibleResourceController
 ```
 
-The source preflight returns exit 2 for blocked prerequisites. Even a clean source/tool preflight cannot establish a successful build, transport qualification or interoperability. Stage R01 is not complete merely because its source hashes exist, and R02 is not complete merely because local driver/policy projection tests pass.
+The optional `tools/probe_nist_reference.py --source /path/to/pinned/FlexibleResourceController` remains available for later reference reproduction and returns exit 2 for missing prerequisites. Even a clean source/tool preflight cannot establish a successful build, transport qualification or interoperability. Stage R01 is not complete merely because its source hashes exist, and R02 is not complete merely because local driver/policy projection tests pass.
 
 All 43 integrated cases remain NOT_RUN. Authentic review, the milestone's RC5 prerequisite receipt, native voter/follower evidence, immutable deployment, rollback and requalification remain release gates. No live tariffs, money transfers, customer commissioning or physical equipment certification are included.
 

@@ -156,4 +156,4 @@ EI12/EI17 partial model boundary: [strict model-proposal simulation review](asse
 
 ## V0.0.3 transactive addition
 
-The [consolidated release plan](TRANSACTIVE_RELEASE.md) adopts the OASIS EI/CTS and NIST TN 2384/2387 findings. Local participant projection checks are implemented; complete wire semantics, NIST reference build, actual PE expiry and integrated acceptance remain pending. No operating authority or admission is granted.
+The [consolidated release plan](TRANSACTIVE_RELEASE.md) adopts the OASIS EI/CTS and NIST TN 2384/2387 findings. Local participant projection checks are implemented; complete wire semantics, actual PE expiry and integrated acceptance remain pending. The owner deferred running the NIST reference stack to a possible later Intel Mac; reference reproduction does not gate V0.0.3. No operating authority or admission is granted.
