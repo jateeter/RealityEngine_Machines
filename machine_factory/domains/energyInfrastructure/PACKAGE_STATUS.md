@@ -325,3 +325,14 @@ All 43 integrated cases remain NOT_RUN.
 ## V0.0.3 transactive addition
 
 The [consolidated release plan](TRANSACTIVE_RELEASE.md) adopts the OASIS EI/CTS and NIST TN 2384/2387 findings. Local participant projection checks are implemented; complete wire semantics, actual PE expiry and integrated acceptance remain pending. The owner deferred running the NIST reference stack to a possible later Intel Mac; reference reproduction does not gate V0.0.3. No operating authority or admission is granted.
+
+## Native PE source-loss refinement
+
+The [fresh native rehearsal](assets/cpp-native-candidate-rehearsal.md) now registers
+a TEST_ONLY sensor through the real PE core and composes it with the candidate.
+All 97 original fixtures pass. Expiry zeroes input but retains eligible output;
+deactivation/removal can preserve old input through feedback and emit a new
+eligible result. Current-source validity must be checked independently at use
+time; new classification output alone is insufficient. No service Source or
+accepted-domain activation, command authorization or integrated acceptance is
+claimed. The deferred NIST reference stack is not required for this work.

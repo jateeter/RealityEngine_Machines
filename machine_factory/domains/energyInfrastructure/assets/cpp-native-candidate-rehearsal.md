@@ -9,8 +9,9 @@ offline Python classifier lookup.
 
 The build and executable stay in an automatically cleaned private temporary
 directory. Existing CPP objects/binaries, services and regression worktrees are
-not rebuilt or modified. No HTTP listener, PE service or Source registration is
-started. INSTANCE_CLOCK_DIR is isolated for the child. The runner records the CPP
+not rebuilt or modified. No HTTP listener or PE service is started. The extended harness registers and
+feeds a TEST_ONLY sensor directly through the native PerceptionEngine API; no
+accepted-domain service Source is registered or activated. INSTANCE_CLOCK_DIR is isolated for the child. The runner records the CPP
 commit/dirty state, source manifest, candidate/harness/binary digests and compiler;
 it rejects source/header-inventory or candidate/harness changes during the run.
 The manifest covers the Makefile, selected CPP sources and owned .hpp headers;
@@ -31,7 +32,7 @@ was 8876ff42c84992449a1395da05cd6b03b02c561084cd5f97e995aba22308e5d5.
 
 The runner first applies canonical schema/one-CES-one-pattern and the independent
 131,072-input binary oracle. The harness then compares actual native outputs with
-the candidate's declared fixture outputs. Six pure boundary tests protect source
+the candidate's declared fixture outputs. Boundary tests protect source
 inventory parsing, result counts/scope and contradictory retention claims. Hosted
 checks run those cheap tests; the actual fresh native build is a separate local
 verification requiring installed native dependencies.
@@ -82,3 +83,42 @@ python3 machine_factory/domains/energyInfrastructure/tools/run_cpp_observation_c
 Missing dependencies or unexpected native behavior fail the run. No installation,
 source repair, cached-object fallback or automatic retry is performed. Binaries
 and raw local reports are not committed; this document records the bounded result.
+
+## Native PE composition and source-loss follow-up
+
+The extended harness now uses the actual PerceptionEngine source store, sensor
+ingress, TTL evaluation, vector assembler and feedback update in the same isolated
+process as the RE core. It first runs the original 97 candidate fixtures unchanged.
+A single TEST_ONLY sensor writes the 32-cell input region as one vector. A 250 ms
+TTL is exercised against the native clock; a bounded wait observes reported expiry.
+The TTL is a test parameter, not an approved operating validity window.
+
+Observed on clean C++ commit `5c96591930f7f1c42f2ab96689b44ef7cea8f347`:
+
+- A never-fed sensor reports inactive; real sensor ingress supplies eligible input.
+- After TTL expiry, the sensor reports inactive and its input region becomes zero.
+  The candidate emits no new classification, but prior ELIGIBLE output persists.
+- Fresh ingress restores data classification only.
+- Deactivating the sensor removes its current contribution, but PE feedback retains
+  the prior eligible input. The candidate emits a new ELIGIBLE result.
+- Removing the sensor likewise retains eligible input and emits a new result.
+
+Consequently, neither a retained eligible bit nor a newly emitted eligible result
+is evidence of current source validity. A downstream execution-validity lease must
+check source membership, activity, freshness, writer identity/epoch and revision
+bindings independently, at use time. Source disappearance must revoke usability
+without depending on another sensor message or on a classifier transition. A data
+refresh must not silently restore incident approval or operating authorization.
+
+This is observed native RE/PE core behavior, not a finding that global feedback
+semantics should change. There is no independently enforced lease or command
+gateway yet. No HTTP/transport boundary, competing writer, cross-engine agreement
+or accepted Source lifecycle was tested. All 43 integrated cases remain NOT_RUN.
+
+The report now distinguishes `nativePeCoreSourceRegistrationPerformed` and
+`nativePeCoreSensorIngressPerformed` from
+`peServiceSourceRegistrationPerformed` and
+`acceptedDomainSourceActivationPerformed`. Seven boundary tests reject hidden or
+contradictory expiry/deactivation/removal observations and fabricated authority.
+The raw run and binary digests remain temporary evidence; source/candidate/harness
+provenance is recorded by the runner.

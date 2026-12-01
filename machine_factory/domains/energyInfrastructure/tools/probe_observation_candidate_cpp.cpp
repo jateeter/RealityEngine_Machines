@@ -1,7 +1,9 @@
-// Isolated native C++ core rehearsal. No servers, PE writers or operating authority.
+// Isolated native RE/PE core rehearsal. No services or operating authority.
 #include "reality/json.hpp"
 #include "reality/reality.hpp"
 #include <algorithm>
+#include <chrono>
+#include <thread>
 #include <fstream>
 #include <iostream>
 #include <stdexcept>
@@ -51,13 +53,55 @@ int main(int argc,char** argv){
   require(slice(hold.perceptualSpace,map.output.offset,16)==Vector({0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0}),"Explicit HOLD failed to replace eligible output");
   require(slice(unknownStep.perceptualSpace,map.output.offset,16)==Vector({1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0}),"Explicit UNKNOWN failed to replace held output");
   require(slice(restored.perceptualSpace,map.output.offset,16)==Vector({0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0}),"Eligible classification recovery mismatch");
+  // Exercise the actual native PE source store/assembler and RE feedback loop.
+  PerceptionEngine pe(98032);PerceptualSpaceRuntime composed(98032);composed.add_machine(machine);
+  SourceConfig sensor;sensor.kind="sensor";sensor.id="test-only-energy-observation";
+  sensor.name="TEST_ONLY energy observation";sensor.sensorId="test-only-energy-writer";
+  sensor.region=map.input;sensor.ttlMs=250;
+  pe.add_source(sensor);
+  require(!to_json(*pe.get_source(sensor.id)).at("active").as_bool(),"Never-fed sensor advertised active");
+  require(pe.update_sensor_value(sensor.sensorId,eligible),"Native sensor ingress failed");
+  auto live=composed.process_immediate(pe.assemble_vector());pe.update_from_perceptual_space(live.perceptualSpace);
+  require(slice(live.perceptualSpace,map.output.offset,16)==Vector({0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0}),"PE ingress did not classify eligible");
+  const auto deadline=std::chrono::steady_clock::now()+std::chrono::seconds(5);
+  while(to_json(*pe.get_source(sensor.id)).at("active").as_bool()&&std::chrono::steady_clock::now()<deadline)
+    std::this_thread::sleep_for(std::chrono::milliseconds(10));
+  require(!to_json(*pe.get_source(sensor.id)).at("active").as_bool(),"Native sensor did not expire within bound");
+  const auto expiredInput=pe.assemble_vector();
+  require(slice(expiredInput,map.input.offset,32)==Vector(32,0.0),"Expired sensor did not zero its input region");
+  auto expired=composed.process_immediate(expiredInput);pe.update_from_perceptual_space(expired.perceptualSpace);
+  require(!expired.machineResults.at(machine.id).transitionResult.machineOutput.has_value(),"Expired zero frame unexpectedly matched");
+  const bool expiredRetained=slice(expired.perceptualSpace,map.output.offset,16)==slice(live.perceptualSpace,map.output.offset,16);
+  require(expiredRetained,"Native expiry retention behavior changed; reassess oracle");
+  // Fresh ingress recovers data classification, not authorization or incident recovery.
+  require(pe.update_sensor_value(sensor.sensorId,eligible),"Native recovery ingress failed");
+  auto recovered=composed.process_immediate(pe.assemble_vector());pe.update_from_perceptual_space(recovered.perceptualSpace);
+  require(recovered.machineResults.at(machine.id).transitionResult.machineOutput.has_value(),"Native data recovery did not emit");
+  require(pe.deactivate_source(sensor.id),"Native source deactivation failed");
+  const auto pausedInput=pe.assemble_vector();
+  const bool pausedInputRetained=slice(pausedInput,map.input.offset,32)==eligible;
+  auto paused=composed.process_immediate(pausedInput);pe.update_from_perceptual_space(paused.perceptualSpace);
+  const bool pausedEmitted=paused.machineResults.at(machine.id).transitionResult.machineOutput.has_value();
+  require(pausedInputRetained&&pausedEmitted&&slice(paused.perceptualSpace,map.output.offset,16)==slice(live.perceptualSpace,map.output.offset,16),"Native deactivation feedback behavior changed; reassess oracle");
+  require(pe.remove_source(sensor.id)&&!pe.get_source(sensor.id).has_value(),"Native source removal failed");
+  const auto removedInput=pe.assemble_vector();
+  auto removed=composed.process_immediate(removedInput);
+  const bool removedInputRetained=slice(removedInput,map.input.offset,32)==eligible;
+  const bool removedEmitted=removed.machineResults.at(machine.id).transitionResult.machineOutput.has_value();
+  require(removedInputRetained&&removedEmitted&&slice(removed.perceptualSpace,map.output.offset,16)==slice(live.perceptualSpace,map.output.offset,16),"Native removal feedback behavior changed; reassess oracle");
   Json result=Json::Object{{"result","PASS"},{"nativeFixturesPassed",passed},{"requiredDimension",timeline.required_dimension()},
    {"inputOffset",map.input.offset},{"outputOffset",map.output.offset},{"unmatchedEmittedNewOutput",false},
    {"priorOutputSeedOnUnmatched",json::numbers(retained)},{"zeroSeedOnUnmatched",json::numbers(slice(zero.perceptualSpace,map.output.offset,map.output.length))},
    {"priorEligibleOutputRetained",retained==slice(first.perceptualSpace,map.output.offset,map.output.length)},
    {"repeatedEligibleEmittedNewOutput",repeated.machineResults.at(machine.id).transitionResult.machineOutput.has_value()},
    {"explicitHoldReplacedEligible",true},{"explicitUnknownReplacedHold",true},{"eligibleClassificationRestored",true},
-   {"activationAllowed",false},{"nativeCoreExecuted",true},{"httpServerStarted",false},{"peSourceRegistrationPerformed",false},{"runtimeSourceActivationPerformed",false},{"controlAction","DENY"},{"behavioralCasesRun",0}};
+   {"activationAllowed",false},{"nativeCoreExecuted",true},{"httpServerStarted",false},{"peServiceSourceRegistrationPerformed",false},{"acceptedDomainSourceActivationPerformed",false},
+   {"nativePeCoreSourceRegistrationPerformed",true},{"nativePeCoreSensorIngressPerformed",true},
+   {"nativePeSensorTTLms",250},{"expiredSensorReportedInactive",true},{"expiredInputZeroed",true},
+   {"expiredOutputRetainedEligible",expiredRetained},{"expiredEmittedNewOutput",false},
+   {"deactivatedInputRetainedEligible",pausedInputRetained},{"deactivatedEmittedNewOutput",pausedEmitted},
+   {"removedInputRetainedEligible",removedInputRetained},{"removedEmittedNewOutput",removedEmitted},
+   {"freshIngressRecoveredDataClassification",true},{"independentLeaseEnforcementImplemented",false},{"controlAction","DENY"},{"behavioralCasesRun",0}};
   std::cout<<json::stringify(result)<<"\n";
  }catch(const std::exception& e){std::cerr<<e.what()<<"\n";return 1;}
 }
