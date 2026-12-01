@@ -11,6 +11,7 @@ import authenticated_observation_ingress as ingress_module
 from observation_inbox import ObservationInbox, configuration, now
 from simulator_evidence import sign
 from writer_authority import WriterAuthority
+from authority_bootstrap import AuthorityBootstrap
 from authenticated_observation_ingress import AuthenticatedObservationIngress, WriterGrant
 from native_observation_core import NativeObservationCore, build_native_library
 from run_sunspec_peer_probe import module, environment, context, pin, pair, ROOT
@@ -27,8 +28,12 @@ def run(cpp_root,ci_root,localai_root):
         cfg=configuration(sp,30000,simulator_epoch='native-ingress.boot.1')
         directory=Path(tmp)/'inbox';store=ObservationInbox.create(directory,cfg)
         authority=WriterAuthority.create_test_only(Path(tmp)/'writers')
-        authority.enroll_test_only(WriterGrant.scope_for(store))
-        grant=WriterGrant.issue_test_only(store,authority,lease_ms=1000)
+        bootstrap_path=Path(tmp)/'bootstrap.json'
+        bootstrap_pin=AuthorityBootstrap.provision_test_only(bootstrap_path,authority)
+        bootstrap=AuthorityBootstrap(bootstrap_path,bootstrap_pin,authority.path.parent)
+        bootstrap.admin().enroll_test_only(WriterGrant.scope_for(store))
+        scoped=bootstrap.scoped_ingress(WriterGrant.scope_for(store))
+        grant=WriterGrant.issue_test_only(store,scoped,lease_ms=1000)
         core=NativeObservationCore(lib,grant)
         try:
             ingress=AuthenticatedObservationIngress(store,grant,core)
@@ -51,7 +56,7 @@ def run(cpp_root,ci_root,localai_root):
             if owner_expired['simulationInvoked'] or owner_expired['simulationCallbacks']!=2 or owner_expired['reason']!='OWNER_INVALID_AT_USE':raise ValueError('Owner expiry was not enforced at native use')
             reopened=ObservationInbox(directory,cfg)
             restarted_authority=WriterAuthority(authority.path.parent,authority.authority_id)
-            restart_grant=WriterGrant.issue_test_only(reopened,restarted_authority,lease_ms=1000)
+            restart_grant=WriterGrant.issue_test_only(reopened,bootstrap.scoped_ingress(WriterGrant.scope_for(reopened)),lease_ms=1000)
             restart_core=NativeObservationCore(lib,restart_grant)
             try:
                 restarted=AuthenticatedObservationIngress(reopened,restart_grant,restart_core)
@@ -65,7 +70,7 @@ def run(cpp_root,ci_root,localai_root):
                 if not fresh['nativeResult']['simulationInvoked']:raise ValueError('Restart did not require/accept fresh authenticated ingress')
                 # A distinct authority handle commits revocation. The restarted session's
                 # in-memory state stays unchanged, so this exercises the durable fence.
-                authority.revoke(grant.enrollment_id)
+                bootstrap.admin().revoke(grant.enrollment_id)
                 denied=restart_core.attempt_simulation()
                 if denied['simulationInvoked'] or denied['simulationCallbacks']!=1 or denied['reason']!='OWNER_INVALID_AT_USE':raise ValueError('External durable revocation missed at native use')
                 reopened_authority=WriterAuthority(authority.path.parent,authority.authority_id)
@@ -96,7 +101,7 @@ def run(cpp_root,ci_root,localai_root):
             finally:latency_core.close()
             return {'result':'PASS','kind':'TEST_ONLY_AUTHENTICATED_NATIVE_INGRESS','transport':served['transport'],'provenance':provenance,
                     'nativeDispositions':[r['simulationInvoked'] for r in results],'simulationCallbacks':2,'totalAuthenticatedSimulationCallbacks':3,'expiredLease':'REFUSED','replay':'REFUSED','replayAfterReopen':'REFUSED','restartedNativeCallbacks':1,'durableRevocationAtUse':'REFUSED_AFTER_EXTERNAL_COMMIT','regrantAfterReopen':'REFUSED','reenrollRevokedEpoch':'REFUSED','slowAuthorityLeaseExpiry':'REFUSED_NAMED_LATENCY_FIXTURE',
-                    'writerAuthorityId':authority.authority_id,'enrollmentId':grant.enrollment_id,'ownerExpiryAtUse':'REFUSED_INJECTED_OWNER_CLOCK','writerGrantSourcePins':dict(grant.pins),'grantRevision':grant.revision(),'stateAfterReopen':reopened.inspect(),'physicalTruthVerified':False,'acceptedDomainSourceActivationPerformed':False,
+                    'bootstrapPinVerified':True,'scopedIngressUsed':True,'writerAuthorityId':authority.authority_id,'enrollmentId':grant.enrollment_id,'ownerExpiryAtUse':'REFUSED_INJECTED_OWNER_CLOCK','writerGrantSourcePins':dict(grant.pins),'grantRevision':grant.revision(),'stateAfterReopen':reopened.inspect(),'physicalTruthVerified':False,'acceptedDomainSourceActivationPerformed':False,
                     'operatingCommandGatewayImplemented':False,'controlAction':'DENY','behavioralCasesRun':0}
         finally:core.close()
 

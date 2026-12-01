@@ -12,9 +12,10 @@ import time
 import weakref
 from observation_inbox import ObservationInbox, ROOT, digest, encode, milliseconds, now
 from writer_authority import WriterAuthority
+from authority_bootstrap import ScopedIngressAuthority
 
 PINS = ['candidate-machines/ENI_EXT_ObservationQualification.json', 'tools/observation_validity_gate.hpp',
-        'tools/writer_authority.py', 'tools/native_observation_core.cpp', 'tools/native_observation_core.py', 'tools/authenticated_observation_ingress.py']
+        'tools/authority_bootstrap.py', 'tools/writer_authority.py', 'tools/native_observation_core.cpp', 'tools/native_observation_core.py', 'tools/authenticated_observation_ingress.py']
 
 def source_pins():
     return tuple((p, hashlib.sha256((ROOT / p).read_bytes()).hexdigest()) for p in PINS)
@@ -38,7 +39,7 @@ class WriterGrant:
 
     @classmethod
     def issue_test_only(cls, inbox, authority, lease_ms=250, lifetime_ms=60000):
-        if not isinstance(authority,WriterAuthority):raise ValueError('Durable writer authority required')
+        if not isinstance(authority,(WriterAuthority,ScopedIngressAuthority)):raise ValueError('Durable writer authority required')
         if not isinstance(inbox, ObservationInbox) or not inbox.config['simulatorEpoch']:
             raise ValueError('Signed-simulator inbox required')
         if type(lease_ms) is not int or not 1 <= lease_ms <= 1000 or lease_ms > inbox.config['maxAgeMs']:
