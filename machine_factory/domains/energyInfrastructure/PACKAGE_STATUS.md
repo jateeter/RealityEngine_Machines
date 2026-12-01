@@ -365,3 +365,13 @@ epoch and certificate-pin revocations survive reopen, and revoked epochs cannot
 be reactivated. The native lease is rechecked after authority I/O. This advances
 the earlier process-local bridge; protected production administration, rollback
 defenses, operating authorization and all 43 integrated cases remain pending.
+
+## Pinned bootstrap and scoped local authorization
+
+The [local bootstrap](assets/authority-bootstrap.md) now pins authority identity
+and OS owner through a separately supplied file hash. The native probe uses an
+admin handle for enrollment and a scope-bound ingress handle for delivery. Missing
+or changed bootstrap state fails closed; ingress cannot enroll or revoke another
+writer. This is not remote administrator authentication, arbitrary-code isolation
+or privileged rollback protection. Operating commands and all 43 cases remain
+disabled/unrun pending the remaining service and admission work.
