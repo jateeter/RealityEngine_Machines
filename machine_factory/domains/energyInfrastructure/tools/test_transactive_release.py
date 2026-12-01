@@ -47,9 +47,13 @@ class TransactiveReleaseTests(unittest.TestCase):
         for fn in [lambda d:d['stages'][0]['dependsOn'].append('R09'),lambda d:d['stages'].append(d['stages'][0])]:
             self.assertTrue(self.mutate('acceptance/transactive-release-workplan.json',fn))
 
-    def test_source_pin_and_platform_cannot_silently_change(self):
+    def test_source_pin_and_owner_deferral_cannot_silently_change(self):
         self.assertTrue(self.mutate('assets/nist-reference-build.json',lambda d:d['reference'].update(commit='0'*40)))
-        self.assertTrue(self.mutate('assets/cts-integration-profile.json',lambda d:d['middleware'].update(reference='HELICS')))
+        self.assertTrue(self.mutate('assets/cts-integration-profile.json',lambda d:d['middleware'].update(referenceExecutionRequiredForV003=True)))
+
+    def test_deferral_does_not_weaken_acceptance(self):
+        self.assertTrue(self.mutate('acceptance/transactive-release-workplan.json',lambda d:d['referenceExecutionPolicy'].update(requiredForV003=True)))
+        self.assertTrue(self.mutate('acceptance/transactive-release-workplan.json',lambda d:d['referenceExecutionPolicy']['retainedRequirements'].remove('all 43 integrated cases')))
 
     def test_parent_crosswalk_drift_rejected(self):
         self.assertTrue(self.mutate('acceptance/completion-workplan.json',lambda d:d['workstreams'][3].update(transactiveStageIds=[])))

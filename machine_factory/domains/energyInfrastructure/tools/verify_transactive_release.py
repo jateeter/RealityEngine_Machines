@@ -30,8 +30,10 @@ def check(root=ROOT):
         require({'Tender', 'Transaction', 'Position', 'Delivery'} <= set(profile['ctsFacets']), 'Required release facets missing')
         require(profile['transactionPolicy']['finalizedTransactionsImmutable'] is True and
                 profile['transactionPolicy']['corrections'] == 'LINKED_COMPENSATION', 'Transaction correction boundary changed')
-        require(profile['middleware']['reference'] == 'HLA_UCEF_GRIDLABD_FRC' and
-                profile['middleware']['fallback'] == 'NO_AUTOMATIC_SUBSTITUTION', 'NIST-first decision changed')
+        require(profile['middleware']['runtime'] == 'REALITYENGINE_WITH_VERSIONED_SIMULATED_PEERS' and
+                profile['middleware']['referenceExecutionRequiredForV003'] is False, 'Owner reference deferral changed')
+        require(plan['referenceExecutionPolicy']['requiredForV003'] is False, 'Deferred reference became a release gate')
+        require('all 43 integrated cases' in plan['referenceExecutionPolicy']['retainedRequirements'], 'Deferral weakened acceptance')
         require(parent.get('transactiveAdditionWorkplan') == 'acceptance/transactive-release-workplan.json', 'Parent workplan lost addition')
         require(plan['parent'] == 'acceptance/completion-workplan.json', 'Release plan lost original acceptance parent')
         stages = plan['stages']
@@ -58,7 +60,7 @@ def check(root=ROOT):
         require(sources['ctsVersionCrosswalk']['target'] == 'CS01', 'CTS target changed')
         build = read('assets/nist-reference-build.json')
         require(build['reference']['commit'] == 'fcf736dcbdb93fe63fc61a0a97c198f48db9f76e', 'Reference source pin changed without requalification')
-        require(build['fallback'] == 'BLOCK_NO_SILENT_SUBSTITUTION', 'Reference build fallback weakened')
+        require(build['requiredForV003'] is False and build['fallback'] == 'REFERENCE_OPTIONAL_NOT_RELEASE_GATE', 'Reference deferral receipt mismatch')
     except (OSError, ValueError, KeyError, TypeError) as exc:
         errors.append(str(exc))
     return errors
