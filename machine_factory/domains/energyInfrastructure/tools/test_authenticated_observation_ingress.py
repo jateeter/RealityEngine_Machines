@@ -7,6 +7,7 @@ from unittest.mock import patch
 import observation_inbox as inbox
 import authenticated_observation_ingress as ingress
 from simulator_evidence import command, sign
+from writer_authority import WriterAuthority
 from test_observation_inbox import readback
 
 OBSERVED='2026-01-01T00:15:00.000Z'
@@ -23,7 +24,7 @@ class FakeNativeCore:
     def deliver(self,vector,*clock):
         if not self.owner():raise ValueError('Owner invalid')
         self.calls.append(list(vector))
-        return {'ingested':True,'simulationInvoked':vector[14]==1,'controlAction':'DENY'}
+        return {'ingested':True,'simulationInvoked':vector[14]==1,'reason':'TEST_ONLY_SPY','controlAction':'DENY'}
 
 class AuthenticatedIngressTests(unittest.TestCase):
     @classmethod
@@ -40,7 +41,9 @@ class AuthenticatedIngressTests(unittest.TestCase):
         self.store=inbox.ObservationInbox.create(Path(self.tmp.name)/'inbox',self.config)
         received=readback();received['transport']['peerCertificateSHA256']=self.pin
         with patch.object(inbox,'read_block',return_value=received),patch.object(inbox,'now',return_value=ACQUIRED):self.store.poll(1,None)
-        self.grant=ingress.WriterGrant.issue_test_only(self.store)
+        self.authority=WriterAuthority.create_test_only(Path(self.tmp.name)/'writers')
+        self.authority.enroll_test_only(ingress.WriterGrant.scope_for(self.store))
+        self.grant=ingress.WriterGrant.issue_test_only(self.store,self.authority)
         self.core=FakeNativeCore(self.grant)
         self.bridge=ingress.AuthenticatedObservationIngress(self.store,self.grant,self.core)
     def evidence(self,**changes):
@@ -59,8 +62,10 @@ class AuthenticatedIngressTests(unittest.TestCase):
         with self.assertRaises(ValueError):self.deliver(e)
         self.assertEqual(self.core.calls,[]);self.assertEqual(self.core.revocations,1)
     def test_signed_wrong_epoch_or_configuration_refused(self):
-        for fields in [{'epoch':'other'},{'configurationSHA256':'0'*64}]:
-            grant=ingress.WriterGrant.issue_test_only(self.store);core=FakeNativeCore(grant)
+        for i,fields in enumerate([{'epoch':'other'},{'configurationSHA256':'0'*64}]):
+            authority=WriterAuthority.create_test_only(Path(self.tmp.name)/('new-authority-'+str(i)))
+            authority.enroll_test_only(ingress.WriterGrant.scope_for(self.store))
+            grant=ingress.WriterGrant.issue_test_only(self.store,authority);core=FakeNativeCore(grant)
             bridge=ingress.AuthenticatedObservationIngress(self.store,grant,core)
             with self.subTest(fields=fields),self.assertRaises(ValueError):self.deliver(self.evidence(**fields),bridge)
             self.assertEqual(core.calls,[])
@@ -68,14 +73,14 @@ class AuthenticatedIngressTests(unittest.TestCase):
         e=self.evidence();self.deliver(e)
         with self.assertRaises(ValueError):self.deliver(e)
         reopened=inbox.ObservationInbox(self.store.path.parent,self.config)
-        grant=ingress.WriterGrant.issue_test_only(reopened);core=FakeNativeCore(grant)
-        bridge=ingress.AuthenticatedObservationIngress(reopened,grant,core)
-        with self.assertRaises(ValueError):self.deliver(e,bridge)
-        self.assertEqual(core.calls,[]);self.assertEqual(reopened.inspect()['consumed'],1)
+        with self.assertRaises(ValueError):ingress.WriterGrant.issue_test_only(reopened,self.authority)
+        self.assertEqual(reopened.inspect()['consumed'],1)
     def test_grant_expiry_and_source_drift_deny(self):
         with patch.object(ingress.time,'monotonic',return_value=self.grant.expires_monotonic),self.assertRaises(ValueError):self.deliver()
         self.assertEqual(self.core.calls,[])
-        grant=ingress.WriterGrant.issue_test_only(self.store);core=FakeNativeCore(grant)
+        authority=WriterAuthority.create_test_only(Path(self.tmp.name)/'drift-authority')
+        authority.enroll_test_only(ingress.WriterGrant.scope_for(self.store))
+        grant=ingress.WriterGrant.issue_test_only(self.store,authority);core=FakeNativeCore(grant)
         fresh=ingress.AuthenticatedObservationIngress(self.store,grant,core)
         with patch.object(ingress,'source_pins',return_value=()),self.assertRaises(ValueError):self.deliver(bridge=fresh)
         self.assertEqual(core.calls,[])
@@ -94,9 +99,9 @@ class AuthenticatedIngressTests(unittest.TestCase):
         self.assertEqual(self.core.calls,[])
     def test_grant_limits_and_unsigned_inbox(self):
         for kwargs in [{'lease_ms':True},{'lease_ms':0},{'lease_ms':1001},{'lifetime_ms':60001}]:
-            with self.subTest(kwargs=kwargs),self.assertRaises(ValueError):ingress.WriterGrant.issue_test_only(self.store,**kwargs)
+            with self.subTest(kwargs=kwargs),self.assertRaises(ValueError):ingress.WriterGrant.issue_test_only(self.store,self.authority,**kwargs)
         unsigned=inbox.ObservationInbox.create(Path(self.tmp.name)/'unsigned',inbox.configuration(self.pin))
-        with self.assertRaises(ValueError):ingress.WriterGrant.issue_test_only(unsigned)
+        with self.assertRaises(ValueError):ingress.WriterGrant.issue_test_only(unsigned,self.authority)
 
     def test_revoked_grant_cannot_be_rebound(self):
         e=self.evidence();e['signature']='AAAA'
@@ -109,3 +114,20 @@ class AuthenticatedIngressTests(unittest.TestCase):
         self.assertFalse(self.core.owner())
         self.assertTrue(self.grant._state.revoked)
         self.assertEqual(self.core.revocations,1)
+    def test_revocation_storage_failure_still_revokes_local_core(self):
+        import sqlite3
+        from contextlib import closing
+        with closing(sqlite3.connect(self.authority.path,isolation_level=None)) as c:
+            c.execute('BEGIN EXCLUSIVE')
+            with self.assertRaises(sqlite3.Error):self.bridge.revoke()
+            self.assertEqual(self.core.revocations,1)
+            self.assertFalse(self.core.owner())
+            c.rollback()
+        # The failed commit is not reported as durable revocation; owner retries explicitly.
+        self.bridge.revoke()
+        self.assertFalse(self.authority.is_active(self.grant.enrollment_id,self.grant.scope()))
+
+    def test_grant_expiring_during_authority_lookup_is_denied(self):
+        end=self.grant.expires_monotonic
+        with patch.object(ingress.time,'monotonic',side_effect=[end-1,end]):
+            self.assertFalse(self.core.owner())

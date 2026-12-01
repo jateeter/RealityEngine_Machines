@@ -11,7 +11,7 @@ command gateway or physical-source qualification.
 1. The existing read-only SunSpec client polls an ephemeral simulated peer using
    the project TLS profile, mutual certificates and bilateral certificate pins.
    Only the authenticated poll inserts bytes into the private inbox.
-2. A bounded process-local writer grant binds the inbox identity, complete inbox
+2. A short-lived process-local grant now requires explicit [durable writer enrollment](writer-authority.md) and binds the inbox identity, complete inbox
    configuration digest, TLS/signing certificate pin, simulator epoch, candidate,
    gate/bridge source pins and local lease duration. Only trusted owner code issues
    this TEST_ONLY capability; payloads cannot claim a grant or authenticated state.
@@ -38,7 +38,7 @@ Durable inbox consumption commits before native delivery. A crash/failure in tha
 gap can lose a simulation step; it cannot automatically replay the consumed
 receipt. This is at-most-once local consumption, not exactly-once execution or a
 distributed transaction. SQLite is not protection against privileged owner rollback.
-Grant revocation is process-local, not a persistent certificate-revocation ledger.
+Grant state is now fenced by the durable writer authority; committed enrollment and certificate-pin revocations survive ordinary reopen. Process-local flags alone are insufficient.
 
 ## Scope and remaining integration
 
@@ -57,7 +57,7 @@ parameters are not electrical operating limits or physical certification.
 The trusted owner is Python code in this process. This does not sandbox arbitrary
 code with access to its native handle, protect against a compromised host, provide
 production writer enrollment, watch every filesystem/configuration change, or
-expose a secure deployed PE API. Production grants, durable revocation, incident
+expose a secure deployed PE API. Production administrative grants, protected bootstrap/rollback defenses, incident
 recovery, distributed service contracts, complete build/supply-chain qualification,
 cross-engine agreement and actual command authorization remain pending. No physical
 actuator or payment adapter is invoked. All 43 integrated cases remain NOT_RUN.
@@ -81,7 +81,7 @@ Raw runtime output stays outside source. Unit tests separately use a named nativ
 spy with real signature verification to check that denied ingress never calls the
 native writer; they do not stand in for the explicit native probe.
 
-## Observed local result
+## Initial local result before durable authority
 
 The fresh local run on clean CPP commit
 `5c96591930f7f1c42f2ab96689b44ef7cea8f347` passed. The existing peer negotiated

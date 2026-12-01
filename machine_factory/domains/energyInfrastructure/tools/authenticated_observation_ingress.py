@@ -11,9 +11,10 @@ import threading
 import time
 import weakref
 from observation_inbox import ObservationInbox, ROOT, digest, encode, milliseconds, now
+from writer_authority import WriterAuthority
 
 PINS = ['candidate-machines/ENI_EXT_ObservationQualification.json', 'tools/observation_validity_gate.hpp',
-        'tools/native_observation_core.cpp', 'tools/native_observation_core.py', 'tools/authenticated_observation_ingress.py']
+        'tools/writer_authority.py', 'tools/native_observation_core.cpp', 'tools/native_observation_core.py', 'tools/authenticated_observation_ingress.py']
 
 def source_pins():
     return tuple((p, hashlib.sha256((ROOT / p).read_bytes()).hexdigest()) for p in PINS)
@@ -31,10 +32,13 @@ class WriterGrant:
     pins: tuple
     lease_ms: int
     expires_monotonic: float
+    authority: WriterAuthority
+    enrollment_id: str
     _state: _GrantState = field(default_factory=_GrantState, compare=False, repr=False)
 
     @classmethod
-    def issue_test_only(cls, inbox, lease_ms=250, lifetime_ms=60000):
+    def issue_test_only(cls, inbox, authority, lease_ms=250, lifetime_ms=60000):
+        if not isinstance(authority,WriterAuthority):raise ValueError('Durable writer authority required')
         if not isinstance(inbox, ObservationInbox) or not inbox.config['simulatorEpoch']:
             raise ValueError('Signed-simulator inbox required')
         if type(lease_ms) is not int or not 1 <= lease_ms <= 1000 or lease_ms > inbox.config['maxAgeMs']:
@@ -42,14 +46,29 @@ class WriterGrant:
         if type(lifetime_ms) is not int or not 1 <= lifetime_ms <= 60000:
             raise ValueError('Invalid local grant lifetime')
         state = inbox.inspect()
+        scope=cls.scope_for(inbox)
+        enrollment=authority.authorize_scope(scope)
         return cls(state['inboxId'], inbox.config_digest, inbox.config['serverCertificateSHA256'],
-                   inbox.config['simulatorEpoch'], source_pins(), lease_ms, time.monotonic()+lifetime_ms/1000)
+                   inbox.config['simulatorEpoch'], source_pins(), lease_ms, time.monotonic()+lifetime_ms/1000, authority, enrollment)
+
+    @staticmethod
+    def scope_for(inbox):
+        return {'inboxId':inbox.inspect()['inboxId'],'configurationSHA256':inbox.config_digest,
+                'certificateSHA256':inbox.config['serverCertificateSHA256'],'epoch':inbox.config['simulatorEpoch'],
+                'sourcePins':dict(source_pins())}
+
+    def scope(self):
+        return {'inboxId':self.inbox_id,'configurationSHA256':self.configuration_sha256,
+                'certificateSHA256':self.certificate_sha256,'epoch':self.epoch,'sourcePins':dict(self.pins)}
+
+    def durable_active(self):
+        return self.authority.is_active(self.enrollment_id,self.scope())
 
     def revision(self):
         # Stable scope hash; expiry stays process-local and cannot become a restored lease.
         return digest({'inbox': self.inbox_id, 'configuration': self.configuration_sha256,
                        'certificate': self.certificate_sha256, 'epoch': self.epoch,
-                       'pins': self.pins, 'leaseMs': self.lease_ms})
+                       'pins': self.pins, 'leaseMs': self.lease_ms, 'authority':self.authority.authority_id,'enrollment':self.enrollment_id})
 
 class AuthenticatedObservationIngress:
     def __init__(self, inbox, grant, core):
@@ -63,21 +82,24 @@ class AuthenticatedObservationIngress:
         core.bind_owner(lambda: owner() is not None and owner()._valid_at_use())
 
     def _valid_at_use(self):
-        return not self._revoked and not self._grant._state.revoked and time.monotonic() < self._grant.expires_monotonic
+        def local_valid():
+            return not self._revoked and not self._grant._state.revoked and time.monotonic() < self._grant.expires_monotonic
+        return local_valid() and self._grant.durable_active() and local_valid()
 
     def _validate(self):
         g, s = self._grant, self._inbox.inspect()
-        if (self._revoked or g._state.revoked or time.monotonic() >= g.expires_monotonic or source_pins() != g.pins or
+        if (self._revoked or g._state.revoked or not g.durable_active() or time.monotonic() >= g.expires_monotonic or source_pins() != g.pins or
             s['inboxId'] != g.inbox_id or s['configurationSHA256'] != g.configuration_sha256 or
             self._inbox.config['serverCertificateSHA256'] != g.certificate_sha256 or
             self._inbox.config['simulatorEpoch'] != g.epoch):
             raise ValueError('Writer grant expired, revoked or scope changed')
 
-    def revoke(self):
+    def revoke(self,reason="OWNER_REVOKED"):
         with self._lock:
             self._revoked = True
             self._grant._state.revoked = True
-            self._core.revoke()
+            try:self._grant.authority.revoke(self._grant.enrollment_id,reason)
+            finally:self._core.revoke()
 
     def deliver(self, sequence, evidence, certificate):
         with self._lock:
@@ -101,12 +123,12 @@ class AuthenticatedObservationIngress:
                     raise ValueError('Verified sample has insufficient remaining freshness')
                 result = self._core.deliver(vector, milliseconds(statement['observedAt']),
                                             statement['clockUncertaintyMs'], self._inbox.config['maxAgeMs'])
-                if not result['ingested']:
+                if not result['ingested'] or result['reason'] in {'OWNER_OR_SAMPLE_INVALID_AT_USE','NATIVE_EXCEPTION_DENIED'}:
                     raise ValueError('Native core refused verified ingress')
                 return {'sequence': sequence, 'receiptSHA256': accepted['receiptSHA256'],
                         'grantRevision': self._grant.revision(), 'signatureVerified': True,
                         'nativeResult': result, 'physicalTruthVerified': False,
                         'acceptedDomainSourceActivationPerformed': False, 'controlAction': 'DENY', 'behavioralCasesRun': 0}
             except BaseException:
-                self.revoke()
+                self.revoke("INGRESS_FAILURE")
                 raise
