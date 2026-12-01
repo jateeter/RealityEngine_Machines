@@ -356,3 +356,12 @@ source pins; caller frames/authentication flags are not accepted. The owner and
 native core serialize access and check local grant validity at use. This is not
 a deployed PE API or an operating grant; durable grant revocation, production
 enrollment, command authorization and all 43 integrated cases remain pending.
+
+## Durable writer authority
+
+[Explicit durable writer enrollment](assets/writer-authority.md) now gates local
+grant issuance and native use. Enrollment/authority IDs are pinned; committed
+epoch and certificate-pin revocations survive reopen, and revoked epochs cannot
+be reactivated. The native lease is rechecked after authority I/O. This advances
+the earlier process-local bridge; protected production administration, rollback
+defenses, operating authorization and all 43 integrated cases remain pending.

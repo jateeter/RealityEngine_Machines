@@ -81,6 +81,11 @@ public:
     return true;
   }
   void revoke() { revoked_ = true; issued_.reset(); }
+  bool validAfterOwnerCheck() {
+    long long now;
+    if (revoked_ || !clock(now) || !fresh(now)) { issued_.reset(); return false; }
+    return true;
+  }
 
   SimulationDecision consumeSimulation(const std::string& epoch, const std::string& revision,
       const std::function<void()>& simulate) {

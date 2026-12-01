@@ -54,7 +54,7 @@ const char* energy_core_deliver(void* handle,const double* frame,int length,long
     c.observed=observedMs;c.uncertainty=uncertaintyMs;c.maxAge=maxAgeMs;
     bool invoked=false;
     auto decision=c.gate->consumeSimulation(c.epoch,c.revision,[&]{
-      if(ownerValid()&&c.sampleFresh()){++c.callbacks;invoked=true;}
+      if(ownerValid()&&c.gate->validAfterOwnerCheck()&&c.sampleFresh()){++c.callbacks;invoked=true;}
     });
     if(decision.invoked&&!invoked){c.gate->revoke();return c.reply(true,false,"OWNER_OR_SAMPLE_INVALID_AT_USE");}
     return c.reply(true,invoked,decision.reason);
@@ -62,7 +62,7 @@ const char* energy_core_deliver(void* handle,const double* frame,int length,long
 }
 const char* energy_core_attempt(void* handle,int(*ownerValid)()){
   if(!handle)return nullptr;auto& c=*static_cast<Core*>(handle);std::lock_guard<std::mutex> lock(c.mutex);
-  try{bool invoked=false,ownerRefused=false;auto d=c.gate->consumeSimulation(c.epoch,c.revision,[&]{ownerRefused=!ownerValid||!ownerValid();if(!ownerRefused&&c.sampleFresh()){++c.callbacks;invoked=true;}});if(d.invoked&&!invoked)c.gate->revoke();return c.reply(false,invoked,ownerRefused?"OWNER_INVALID_AT_USE":d.reason);}
+  try{bool invoked=false,ownerRefused=false;auto d=c.gate->consumeSimulation(c.epoch,c.revision,[&]{ownerRefused=!ownerValid||!ownerValid();if(!ownerRefused&&c.gate->validAfterOwnerCheck()&&c.sampleFresh()){++c.callbacks;invoked=true;}});if(d.invoked&&!invoked)c.gate->revoke();return c.reply(false,invoked,ownerRefused?"OWNER_INVALID_AT_USE":(d.invoked&&!invoked?"LEASE_OR_SAMPLE_INVALID_AT_USE":d.reason));}
   catch(...){c.gate->revoke();return c.reply(false,false,"NATIVE_EXCEPTION_DENIED");}
 }
 void energy_core_revoke(void* handle){if(handle){auto& c=*static_cast<Core*>(handle);std::lock_guard<std::mutex> lock(c.mutex);c.gate->revoke();}}
