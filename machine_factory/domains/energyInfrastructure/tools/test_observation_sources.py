@@ -1,3 +1,4 @@
+from projection_tls_fixture import fixture as projection_fixture
 from copy import deepcopy
 import json
 from pathlib import Path
@@ -14,6 +15,7 @@ ROOT=builder.ROOT
 class SourceDraftTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
+        cls.enterClassContext(projection_fixture())
         reading=json.loads((ROOT/'assets/electrical-meter-reading.json').read_text());cls.observations,cls.report=screen(inbox.project(reading))
     def test_reproduction_layout_and_one_hot_vectors(self):
         self.assertEqual(builder.check(ROOT),[]);before=deepcopy(self.observations);r=draft(self.observations,True,self.report);self.assertEqual(before,self.observations)

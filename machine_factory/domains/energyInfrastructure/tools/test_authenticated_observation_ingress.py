@@ -1,3 +1,4 @@
+from projection_tls_fixture import fixture as projection_fixture
 import hashlib
 import ssl
 import tempfile
@@ -36,6 +37,7 @@ class AuthenticatedIngressTests(unittest.TestCase):
     @classmethod
     def tearDownClass(cls):cls.material.cleanup()
     def setUp(self):
+        self.enterContext(projection_fixture())
         self.tmp=tempfile.TemporaryDirectory();self.addCleanup(self.tmp.cleanup)
         self.config=inbox.configuration(self.pin,simulator_epoch='ingress.boot.1')
         self.store=inbox.ObservationInbox.create(Path(self.tmp.name)/'inbox',self.config)

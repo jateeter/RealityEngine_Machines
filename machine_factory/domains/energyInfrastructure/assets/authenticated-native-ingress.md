@@ -21,8 +21,8 @@ command gateway or physical-source qualification.
    Caller evidence is copied before verification; callers cannot supply the frame.
 4. The owner checks grant scope/source drift and remaining sample freshness, then
    calls the native library in the same process. The native boundary adds no new
-   process hop; the existing Node projection child remains a separately unqualified
-   transport boundary (see authority-bootstrap.md).
+   process hop; the separate Node projection worker now uses the explicitly pinned
+   mTLS boundary described in projection-tls.md.
 5. The native owner registers one private 32-cell sensor and serializes access to
    its actual RE/PE cores. Gate-owned ingress mints the monotonic lease. Candidate
    and merged classification must be eligible before a counter-only local simulation

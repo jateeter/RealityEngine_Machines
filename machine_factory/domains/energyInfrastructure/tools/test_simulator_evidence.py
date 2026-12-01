@@ -1,3 +1,4 @@
+from projection_tls_fixture import fixture as projection_fixture
 from contextlib import closing
 import hashlib
 import json
@@ -23,6 +24,7 @@ class SimulatorEvidenceTests(unittest.TestCase):
     @classmethod
     def tearDownClass(cls):cls.material.cleanup()
     def setUp(self):
+        self.enterContext(projection_fixture())
         self.tmp=tempfile.TemporaryDirectory();self.addCleanup(self.tmp.cleanup);self.directory=Path(self.tmp.name)/'inbox';self.config=inbox.configuration(self.pin,simulator_epoch='synthetic.boot.1');self.store=inbox.ObservationInbox.create(self.directory,self.config)
         self.block=readback()['blockHex']
     def statement(self,sequence=1,observed=OBSERVED,quality='GOOD'):

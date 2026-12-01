@@ -1,3 +1,4 @@
+from projection_tls_fixture import fixture as projection_fixture
 from copy import deepcopy
 import json
 from pathlib import Path
@@ -14,6 +15,7 @@ from simulator_evidence import sign
 class ObservationOracleTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
+        cls.enterClassContext(projection_fixture())
         template=json.loads((ROOT/'assets/electrical-meter-reading.json').read_text());cls.observations=inbox.project(template)
     def test_reproduction_and_independent_fixture_values(self):
         self.assertEqual(check(ROOT),[]);before=deepcopy(self.observations);result,report=screen(before)

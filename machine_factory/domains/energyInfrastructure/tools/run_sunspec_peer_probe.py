@@ -91,9 +91,12 @@ def run(ci_root,localai_root):
         if r is not None or not e:raise ValueError('Revoked client unexpectedly accepted')
         outcomes['revoked-client']='REFUSED'
         fixture['blockHex']=result['blockHex']
-        code="import {projectBedesElectrical} from './project_bedes_electrical.mjs';let s='';for await(const c of process.stdin)s+=c;console.log(JSON.stringify(projectBedesElectrical(JSON.parse(s))));"
-        projected=json.loads(subprocess.run(['node','--input-type=module','-e',code],cwd=ROOT/'tools',input=json.dumps(fixture),text=True,capture_output=True,check=True,timeout=30).stdout)
-        return {'schemaVersion':'1.0.0','kind':'TEST_ONLY_AUTHENTICATED_SUNSPEC_PEER_PROBE','at':datetime.now(timezone.utc).isoformat(),'result':'PASS','clientTransport':result['transport'],'serverTransport':served['transport'],'negativeProbes':outcomes,
+        from projection_tls import session as projection_session,project
+        pki.issue('projection-server','server',[],['127.0.0.1'],None);pki.issue('projection-client','client',[],[],None)
+        profile=json.loads((ci_root/'config/transport-profile.json').read_text())
+        with projection_session(pki.paths('projection-server'),pki.paths('projection-client'),profile) as projection:
+            projected=project(fixture);projection_transport=projection['transport']
+        return {'schemaVersion':'1.0.0','kind':'TEST_ONLY_AUTHENTICATED_SUNSPEC_PEER_PROBE','at':datetime.now(timezone.utc).isoformat(),'result':'PASS','projectionTransport':projection_transport,'clientTransport':result['transport'],'serverTransport':served['transport'],'negativeProbes':outcomes,
             'readbackSHA256':hashlib.sha256(block).hexdigest(),'observations':[{'point':o['pointName'],'value':o['value'],'unit':o['unit']} for o in projected['observations']],
             'fixtureClock':True,'peerCertificateAuthenticated':True,'assetTruthQualified':False,'nativeSourceWritten':False,'simulationOnly':True,'controlAction':'DENY','behavioralCasesRun':0}
 
