@@ -346,3 +346,13 @@ local simulation callback. Native tests cover 25 gate scenarios plus the origina
 97 fixtures. The component assumes authenticated ingress and a synchronized core
 owner; secure service integration, operating authority and full EI09/EI10 closure
 remain pending. Denials invoke no simulation callback. All 43 cases remain NOT_RUN.
+
+## Authenticated native ingress bridge
+
+The [TEST_ONLY authenticated bridge](assets/authenticated-native-ingress.md)
+connects the existing mTLS/signed durable inbox to the actual native RE/PE gate
+in the same process. Grants bind inbox/configuration, certificate, epoch and
+source pins; caller frames/authentication flags are not accepted. The owner and
+native core serialize access and check local grant validity at use. This is not
+a deployed PE API or an operating grant; durable grant revocation, production
+enrollment, command authorization and all 43 integrated cases remain pending.
