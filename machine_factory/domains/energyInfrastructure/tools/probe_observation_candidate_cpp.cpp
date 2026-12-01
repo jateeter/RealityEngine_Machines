@@ -1,11 +1,13 @@
 // Isolated native RE/PE core rehearsal. No services or operating authority.
 #include "reality/json.hpp"
 #include "reality/reality.hpp"
+#include "observation_validity_gate.hpp"
 #include <algorithm>
 #include <chrono>
 #include <thread>
 #include <fstream>
 #include <iostream>
+#include <limits>
 #include <stdexcept>
 using namespace reality;
 namespace {
@@ -89,6 +91,71 @@ int main(int argc,char** argv){
   const bool removedInputRetained=slice(removedInput,map.input.offset,32)==eligible;
   const bool removedEmitted=removed.machineResults.at(machine.id).transitionResult.machineOutput.has_value();
   require(removedInputRetained&&removedEmitted&&slice(removed.perceptualSpace,map.output.offset,16)==slice(live.perceptualSpace,map.output.offset,16),"Native removal feedback behavior changed; reassess oracle");
+  // The gate consults the real native source store at use time; callbacks are
+  // counter-only stand-ins for local simulator steps, never device commands.
+  PerceptionEngine gatedPe(98032);PerceptualSpaceRuntime gatedRe(98032);gatedRe.add_machine(machine);
+  SourceConfig gs=sensor;gs.id="test-only-gated-source";gs.sensorId="test-only-gated-writer";gs.ttlMs=60000;
+  gatedPe.add_source(gs);
+  long long gateNow=1000;int simulationCalls=0;int gateScenarios=0;
+  auto callback=[&]{++simulationCalls;};
+  energy::ObservationBinding binding{gs.id,gs.sensorId,"epoch-1","revision-1",machine.id,map.input,60000};
+  energy::ObservationValidityGate gate(gatedPe,gatedRe,binding,100,[&]{return gateNow;});
+  auto denied=[&](const std::string& epoch="epoch-1",const std::string& revision="revision-1"){
+    const auto before=simulationCalls;const auto d=gate.consumeSimulation(epoch,revision,callback);
+    require(!d.invoked&&simulationCalls==before,"Denied validity check invoked simulation callback");++gateScenarios;
+  };
+  denied();
+  require(gate.ingest("epoch-1","revision-1",eligible),"Gate rejected fresh native ingress");
+  require(gate.consumeSimulation("epoch-1","revision-1",callback).invoked&&simulationCalls==1,"Fresh gate did not invoke local simulation");++gateScenarios;
+  denied("old-epoch");denied("epoch-1","old-revision");
+  gateNow=1100;denied();
+  require(to_json(*gatedPe.get_source(gs.id)).at("active").as_bool(),"Independent lease test unexpectedly relied on native TTL expiry");
+  require(gate.ingest("epoch-1","revision-1",eligible),"Gate data refresh failed");
+  require(gatedPe.deactivate_source(gs.id),"Gate test deactivation failed");denied();
+  require(gate.ingest("epoch-1","revision-1",eligible),"Gate explicit ingress after deactivation failed");
+  require(gatedPe.remove_source(gs.id),"Gate test removal failed");denied();
+  gatedPe.add_source(gs);denied(); // Recreating the source cannot recreate a lease.
+  require(gate.ingest("epoch-1","revision-1",held),"Gate rejected structurally valid held frame");denied();
+  require(gate.ingest("epoch-1","revision-1",eligible),"Gate data refresh failed");
+  SourceConfig contender=gs;contender.id="test-only-contender";
+  gatedPe.add_source(contender);denied(); // Duplicate sensor identity, even before it is fed.
+  require(gatedPe.remove_source(contender.id),"Gate contender cleanup failed");
+  require(gate.ingest("epoch-1","revision-1",eligible),"Gate data refresh failed");
+  gateNow=1099;denied(); // A regressing monotonic clock invalidates the lease.
+  gateNow=1200;require(gate.ingest("epoch-1","revision-1",eligible),"Gate clock recovery requires fresh ingress");
+  energy::ObservationValidityGate restarted(gatedPe,gatedRe,binding,100,[&]{return gateNow;});
+  const auto beforeRestart=simulationCalls;
+  require(!restarted.consumeSimulation("epoch-1","revision-1",callback).invoked&&simulationCalls==beforeRestart,"Restart restored a prior lease");++gateScenarios;
+  for(const auto& invalid : std::vector<Vector>{Vector(31,0.0),Vector(32,std::numeric_limits<double>::quiet_NaN()),Vector(32,0.5)}) {
+    require(gate.ingest("epoch-1","revision-1",eligible),"Malformed ingress test setup failed");
+    require(!gate.ingest("epoch-1","revision-1",invalid),"Malformed ingress renewed lease");denied();
+  }
+  require(gate.ingest("epoch-1","revision-1",eligible),"Wrong writer test setup failed");
+  require(!gate.ingest("old-epoch","revision-1",eligible),"Wrong writer renewed lease");denied();
+  require(gate.ingest("epoch-1","revision-1",eligible),"Native bypass test setup failed");
+  require(gatedPe.update_sensor_value(gs.sensorId,held),"Native bypass test update failed");denied();
+  require(gate.ingest("epoch-1","revision-1",eligible),"Overlap test setup failed");
+  contender.sensorId="test-only-other-writer";gatedPe.add_source(contender);
+  require(gatedPe.update_sensor_value(contender.sensorId,eligible),"Overlap test ingress failed");denied();
+  require(gatedPe.remove_source(contender.id),"Overlap source cleanup failed");
+  require(gate.ingest("epoch-1","revision-1",eligible),"Region test setup failed");
+  auto moved=*gatedPe.get_source(gs.id);moved.region.offset+=1;gatedPe.add_source(moved);denied();
+  gatedPe.add_source(gs);
+  int clockReads=0;
+  energy::ObservationValidityGate midStep(gatedPe,gatedRe,binding,100,[&]{return ++clockReads<3?1200LL:1300LL;});
+  require(midStep.ingest("epoch-1","revision-1",eligible),"Mid-step expiry test ingress failed");
+  const auto beforeMidStep=simulationCalls;
+  const auto midResult=midStep.consumeSimulation("epoch-1","revision-1",callback);
+  require(!midResult.invoked&&midResult.reason=="VALIDITY_LOST_DURING_EVALUATION"&&simulationCalls==beforeMidStep,"Mid-step expiry invoked callback");++gateScenarios;
+  gate.revoke();denied();
+  require(!gate.ingest("epoch-1","revision-1",eligible),"Revoked writer renewed lease");++gateScenarios;
+  auto nextBinding=binding;nextBinding.writerEpoch="epoch-2";
+  energy::ObservationValidityGate defaultClockGate(gatedPe,gatedRe,nextBinding,100);
+  const auto beforeNewWriter=simulationCalls;
+  require(!defaultClockGate.consumeSimulation("epoch-2","revision-1",callback).invoked&&simulationCalls==beforeNewWriter,"New writer inherited old lease");++gateScenarios;
+  require(!defaultClockGate.ingest("epoch-1","revision-1",eligible),"New gate accepted old epoch");++gateScenarios;
+  require(defaultClockGate.ingest("epoch-2","revision-1",eligible)&&defaultClockGate.consumeSimulation("epoch-2","revision-1",callback).invoked&&simulationCalls==2,"Default monotonic clock or new writer refresh failed");++gateScenarios;
+  require(gateScenarios==25&&simulationCalls==2,"Gate scenario coverage mismatch");
   Json result=Json::Object{{"result","PASS"},{"nativeFixturesPassed",passed},{"requiredDimension",timeline.required_dimension()},
    {"inputOffset",map.input.offset},{"outputOffset",map.output.offset},{"unmatchedEmittedNewOutput",false},
    {"priorOutputSeedOnUnmatched",json::numbers(retained)},{"zeroSeedOnUnmatched",json::numbers(slice(zero.perceptualSpace,map.output.offset,map.output.length))},
@@ -101,7 +168,9 @@ int main(int argc,char** argv){
    {"expiredOutputRetainedEligible",expiredRetained},{"expiredEmittedNewOutput",false},
    {"deactivatedInputRetainedEligible",pausedInputRetained},{"deactivatedEmittedNewOutput",pausedEmitted},
    {"removedInputRetainedEligible",removedInputRetained},{"removedEmittedNewOutput",removedEmitted},
-   {"freshIngressRecoveredDataClassification",true},{"independentLeaseEnforcementImplemented",false},{"controlAction","DENY"},{"behavioralCasesRun",0}};
+   {"freshIngressRecoveredDataClassification",true},{"operationalLeaseEnforcementImplemented",false},{"nativeSimulationValidityGateImplemented",true},
+   {"nativeSimulationGateScenariosPassed",gateScenarios},{"simulationCallbacksInvoked",simulationCalls},
+   {"simulationCallbacksOnDenial",0},{"operatingCommandGatewayImplemented",false},{"controlAction","DENY"},{"behavioralCasesRun",0}};
   std::cout<<json::stringify(result)<<"\n";
  }catch(const std::exception& e){std::cerr<<e.what()<<"\n";return 1;}
 }
