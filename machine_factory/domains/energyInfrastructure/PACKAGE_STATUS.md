@@ -435,3 +435,11 @@ matched expected outputs and each other in the bounded 16-cell projection.
 Shared zero-input retention of prior ELIGIBLE output remains an execution-safety
 blocker without the explicit validity gate. This is core parity, not deployed
 quorum or follower qualification; all 43 integrated cases remain NOT_RUN.
+
+Native gate port refinement: factory-local Lisp and Scala gates now enforce
+source identity/value/stamp, activity/TTL, assembled-frame integrity, current
+classification, monotonic validity lease and owner-at-use checks against real
+RE/PE cores. The explicit three-voter validity profile covers 26 named decision
+scenarios. This is not an authenticated transport bridge: acquisition signature,
+durable authority/delivery recovery and deployed quorum/follower integration
+remain open. All 43 integrated acceptance cases remain NOT_RUN.

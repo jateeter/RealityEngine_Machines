@@ -12,7 +12,11 @@ from run_cpp_observation_candidate import source_inventory, output
 VOTERS=('cpp','lsp','scala')
 
 
-def cases():
+def cases(profile='classifier'):
+    if profile not in {'classifier','validity'}:raise ValueError('Unknown voter probe profile')
+    if profile=='validity':
+        from voter_gate_cases import cases as gate_cases
+        return gate_cases()
     fixtures=json.loads((ROOT/'candidate-machines/ENI_EXT_ObservationQualification.json').read_text())['machine']['inputSequences']
     records=[{'id':f['name'],'input':f['events'][0],'seedOutput':[0]*16,'expected':json.loads(f['metadata']['expectedOutputVector'])} for f in fixtures]
     if len(records)!=97:raise ValueError('Expected all 97 authored candidate fixtures')
@@ -54,16 +58,18 @@ def manifest(repo):
     return hashlib.sha256(encode({str(p.relative_to(repo)):hashlib.sha256(p.read_bytes()).hexdigest() for p in files}).encode()).hexdigest()
 
 
-def run(cpp_root,lsp_root,scala_root,scala_compiler,scala_library,scala_reflect,scala_dependencies,quicklisp,work):
+def run(cpp_root,lsp_root,scala_root,scala_compiler,scala_library,scala_reflect,scala_dependencies,quicklisp,work,*,profile='classifier',scala_pe_uuid=None):
+    if profile=='validity' and scala_pe_uuid is None:raise ValueError('Explicit cached Scala PE UUID dependency required')
     repos={'cpp':cpp_root,'lsp':lsp_root,'scala':scala_root}
     if any(work.is_relative_to(p) for p in [ROOT.parents[2],*repos.values()]):raise ValueError('Work directory must be outside source repositories')
     work.mkdir(mode=0o700,parents=False,exist_ok=False)
     before={v:manifest(p) for v,p in repos.items()}
     commits={v:output(['git','-C',str(p),'rev-parse','HEAD']) for v,p in repos.items()}
     if any(output(['git','-C',str(p),'status','--porcelain']) for p in repos.values()):raise ValueError('Clean voter source checkouts required')
-    fixture=cases();case_file=work/'cases.json';case_file.write_text(encode({'cases':[{k:v for k,v in c.items() if k!='expected'} for c in fixture]}));case_file.chmod(0o600)
-    candidate=ROOT/'candidate-machines/ENI_EXT_ObservationQualification.json';harness=ROOT/'tools/voter_core'
+    fixture=cases(profile);case_file=work/'cases.json';case_file.write_text(encode({'cases':[{k:v for k,v in c.items() if k!='expected'} for c in fixture]}));case_file.chmod(0o600)
+    candidate=ROOT/'candidate-machines/ENI_EXT_ObservationQualification.json';harness=ROOT/'tools'/('voter_gate' if profile=='validity' else 'voter_core')
     inputs=[Path(__file__).resolve(),ROOT/'tools/run_cpp_observation_candidate.py',ROOT/'tools/observation_inbox.py',candidate,*harness.iterdir(),scala_compiler,scala_library,scala_reflect,scala_dependencies]
+    if profile=='validity':inputs += [ROOT/'tools/voter_gate_cases.py',ROOT/'tools/observation_validity_gate.hpp',scala_pe_uuid]
     input_pins={str(p):hashlib.sha256(p.read_bytes()).hexdigest() for p in inputs}
     env=os.environ.copy();env.update({'INSTANCE_CLOCK_DIR':str(work/'clocks'),'INSTANCE_KLINE_DIR':str(work/'klines'),'ASDF_OUTPUT_TRANSLATIONS':f'(:output-translations (t ("{work}/fasl/" :implementation)) :ignore-inherited-configuration)'})
     def command(name,args,cwd=None,timeout=300):
@@ -72,14 +78,20 @@ def run(cpp_root,lsp_root,scala_root,scala_compiler,scala_library,scala_reflect,
         if done.returncode:raise ValueError(name+' failed; preserved log: '+str(work/(name+'.log')))
     sources=source_inventory((cpp_root/'Makefile').read_text());binary=work/'cpp-probe'
     boost=output(['brew','--prefix','boost']);ssl=output(['brew','--prefix','openssl@3']);sdk=output(['xcrun','--show-sdk-path'])
-    command('cpp-build',['c++','-std=c++20','-O0','-I'+str(cpp_root/'include'),'-I'+boost+'/include','-I'+ssl+'/include','-isysroot',sdk,'-isystem',sdk+'/usr/include/c++/v1',*[cpp_root/p for p in sources],harness/'probe.cpp','-pthread','-L'+ssl+'/lib','-lssl','-lcrypto','-o',binary])
+    command('cpp-build',['c++','-std=c++20','-O0','-I'+str(cpp_root/'include'),'-I'+str(ROOT/'tools'),'-I'+boost+'/include','-I'+ssl+'/include','-isysroot',sdk,'-isystem',sdk+'/usr/include/c++/v1',*[cpp_root/p for p in sources],harness/'probe.cpp','-pthread','-L'+ssl+'/lib','-lssl','-lcrypto','-o',binary])
     command('cpp-run',[binary,candidate,case_file,work/'cpp.json'])
     classes=work/'scala-classes';classes.mkdir()
     compiler_cp=os.pathsep.join(str(p) for p in [scala_compiler,scala_library,scala_reflect])
     args_file=work/'scalac.args'
-    args_file.write_text('\n'.join('"'+str(p)+'"' for p in [*sorted((scala_root/'src/main/scala').rglob('*.scala')),harness/'Probe.scala']))
-    command('scala-build',['java','-Xmx3g','-cp',compiler_cp,'scala.tools.nsc.Main','-classpath',scala_dependencies,'-d',classes,'@'+str(args_file)],timeout=420)
-    command('scala-run',['java','-Xmx2g','-cp',str(classes)+os.pathsep+str(scala_dependencies),'energyprobe.Probe',candidate,case_file,work/'scala.json',classes])
+    scala_sources=sorted((scala_root/'src/main/scala').rglob('*.scala'))
+    if profile=='validity':
+        pe=scala_root/'perception-engine/src/main/scala/com/realityengine/perception'
+        scala_sources += [pe/p for p in ['models/PerceptionTypes.scala','engine/PerceptionEngine.scala','engine/FoldArbitration.scala','engine/OsreFold.scala','isre/Isre.scala','api/CanonicalJson.scala']]
+    scala_sources += sorted(harness.glob('*.scala'))
+    args_file.write_text('\n'.join('"'+str(p)+'"' for p in scala_sources))
+    dependencies=str(scala_dependencies)+(os.pathsep+str(scala_pe_uuid) if profile=='validity' else '')
+    command('scala-build',['java','-Xmx3g','-cp',compiler_cp,'scala.tools.nsc.Main','-classpath',dependencies,'-d',classes,'@'+str(args_file)],timeout=420)
+    command('scala-run',['java','-Xmx2g','-cp',str(classes)+os.pathsep+dependencies,'energyprobe.Probe',candidate,case_file,work/'scala.json',classes])
     empty=work/'empty-corpus';empty.mkdir()
     asd=json.dumps(str(lsp_root/'reality-engine-lsp.asd'))
     command('lsp-run',['sbcl','--dynamic-space-size','2048','--noinform','--disable-debugger','--load',quicklisp,'--eval','(require :asdf)','--eval',f'(asdf:load-asd {asd})','--eval','(ql:quickload :reality-engine-lsp :force t :silent t)','--script',harness/'probe.lisp',candidate,case_file,work/'lsp.json',str(empty)+'/'],cwd=lsp_root)
@@ -87,13 +99,13 @@ def run(cpp_root,lsp_root,scala_root,scala_compiler,scala_library,scala_reflect,
     replies={v:json.loads((work/(v+'.json')).read_text()) for v in VOTERS}
     result=compare(replies,fixture)
     compiled={str(p.relative_to(classes)):hashlib.sha256(p.read_bytes()).hexdigest() for p in classes.rglob('*.class')}
-    result.update({'cppProbeBinarySHA256':hashlib.sha256(binary.read_bytes()).hexdigest(),'scalaCompiledClassesSHA256':hashlib.sha256(encode(compiled).encode()).hexdigest(),'kind':'TEST_ONLY_VOTER_CORE_CANDIDATE_PARITY','voterCommits':commits,'voterSourceManifestSHA256':before,'inputPins':input_pins,'projection':'ORDERED_BINARY_16_CELL_OUTPUT_REGION_ONLY','nativeClassifierCoreParity':result['threeOfThreeAgreement'],'deployedQuorumQualified':False,'followerParity':'NOT_RUN','controlAction':'DENY','behavioralCasesRun':0})
+    result.update({'profile':profile,'authenticatedIngressQualified':False,'cppProbeBinarySHA256':hashlib.sha256(binary.read_bytes()).hexdigest(),'scalaCompiledClassesSHA256':hashlib.sha256(encode(compiled).encode()).hexdigest(),'kind':'TEST_ONLY_VOTER_NATIVE_VALIDITY_GATE_PARITY' if profile=='validity' else 'TEST_ONLY_VOTER_CORE_CANDIDATE_PARITY','voterCommits':commits,'voterSourceManifestSHA256':before,'inputPins':input_pins,'projection':'ORDERED_INGEST_AND_CALLBACK_DECISIONS_ONLY' if profile=='validity' else 'ORDERED_BINARY_16_CELL_OUTPUT_REGION_ONLY','nativeClassifierCoreParity':profile=='classifier' and result['threeOfThreeAgreement'],'nativeValidityDecisionParity':profile=='validity' and result['threeOfThreeAgreement'],'deployedQuorumQualified':False,'followerParity':'NOT_RUN','controlAction':'DENY','behavioralCasesRun':0})
     (work/'report.json').write_text(json.dumps(result,indent=2)+'\n')
     return result
 
 if __name__=='__main__':
-    p=argparse.ArgumentParser(description=__doc__);p.add_argument('--test-only',action='store_true',required=True)
+    p=argparse.ArgumentParser(description=__doc__);p.add_argument('--test-only',action='store_true',required=True);p.add_argument('--profile',choices=['classifier','validity'],default='classifier');p.add_argument('--scala-pe-uuid',type=Path)
     for name in ['cpp-root','lsp-root','scala-root','scala-compiler','scala-library','scala-reflect','scala-dependencies','quicklisp','work-dir']:p.add_argument('--'+name,type=Path,required=True)
-    a=p.parse_args();result=run(a.cpp_root.resolve(),a.lsp_root.resolve(),a.scala_root.resolve(),a.scala_compiler.resolve(),a.scala_library.resolve(),a.scala_reflect.resolve(),a.scala_dependencies.resolve(),a.quicklisp.resolve(),a.work_dir.resolve())
+    a=p.parse_args();result=run(a.cpp_root.resolve(),a.lsp_root.resolve(),a.scala_root.resolve(),a.scala_compiler.resolve(),a.scala_library.resolve(),a.scala_reflect.resolve(),a.scala_dependencies.resolve(),a.quicklisp.resolve(),a.work_dir.resolve(),profile=a.profile,scala_pe_uuid=a.scala_pe_uuid.resolve() if a.scala_pe_uuid else None)
     print(json.dumps(result,indent=2))
     raise SystemExit(0 if result['result']=='PASS' else 1)
