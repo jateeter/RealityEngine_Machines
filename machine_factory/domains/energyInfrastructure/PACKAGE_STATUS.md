@@ -404,3 +404,12 @@ SIGKILL. Signed proof/watermark atomicity, exact evidence/certificate persistenc
 stale/tampered evidence refusal and replay refusal are verified in isolation.
 No native delivery, backup rollback or integrated AC43 qualification is claimed;
 all 43 integrated cases remain NOT_RUN.
+
+Backup recovery refinement: `tools/backup_recovery.py` supports explicit pinned
+quiescent archive export and quarantine-only recovery into fresh empty inbox,
+authority, bootstrap, epoch and certificate scope. No archived grants/receipts
+become active; owner reenrollment and fresh signed acquisition are required.
+`tools/run_backup_recovery_probe.py` verifies this path using disposable mTLS
+software peers. Whole-installation rollback or bypass by a privileged owner is
+not prevented; native delivery/deployment and integrated AC43 remain unqualified.
+All 43 integrated cases remain NOT_RUN.
