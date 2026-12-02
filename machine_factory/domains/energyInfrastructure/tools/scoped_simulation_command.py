@@ -10,6 +10,7 @@ import time
 from authenticated_observation_ingress import PINS, source_pins
 from native_observation_fanout import RequiredNativeFanout
 from command_intent_store import CommandIntentStore
+from fenced_storage_adapter import FencedStorageAdapter
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -39,7 +40,7 @@ class ScopedSimulationCommand:
     cannot be retried. An optional durable store fences reconstruction/replay;
     no restored capability, remote principal or physical access is provided.
     """
-    def __init__(self, core, grant, expected_state, lifetime_ms=1000, intent_store=None):
+    def __init__(self, core, grant, expected_state, lifetime_ms=1000, intent_store=None, persistent_adapter=None):
         if type(lifetime_ms) is not int or not 1 <= lifetime_ms <= 1000:
             raise ValueError('Invalid command lifetime')
         if (core.epoch, core.revision, core.lease_ms) != (grant.epoch, grant.revision(), grant.lease_ms):
@@ -48,6 +49,9 @@ class ScopedSimulationCommand:
             raise ValueError('Invalid state digest')
         if intent_store is not None and (not isinstance(intent_store, CommandIntentStore) or intent_store.scope != grant.revision()):
             raise ValueError('Command intent/native scope mismatch')
+        if persistent_adapter is not None and (not isinstance(persistent_adapter, FencedStorageAdapter) or intent_store is None):
+            raise ValueError('Durable simulator dispatch requires explicit intent and adapter')
+        self._persistent_adapter = persistent_adapter
         self._intent_store = intent_store
         self._core, self._grant = core, grant
         self._pins = pins()
@@ -68,6 +72,17 @@ class ScopedSimulationCommand:
                 and self._grant.durable_active() and pins() == self._pins
                 and time.monotonic() < self._deadline and time.monotonic() < self._grant.expires_monotonic)
 
+    def _intent_record(self):
+        if self._persistent_adapter is None:
+            return self._command
+        return {'plantBindingSHA256': self._persistent_adapter.identity(), 'command': self._command}
+
+    def _qualified(self):
+        if not self._active():
+            return False
+        result = RequiredNativeFanout.validate(self._core.attempt_simulation())
+        return result['simulationInvoked'] and self._active()
+
     def execute(self, capability):
         with self._lock:
             if self._used:
@@ -80,7 +95,7 @@ class ScopedSimulationCommand:
                     or capability['command'] != self._command):
                 raise ValueError('Command capability mismatch')
             if self._intent_store is not None:
-                self._intent_store.reserve(self._command)
+                self._intent_store.reserve(self._intent_record())
             if not self._active():
                 raise ValueError('Command owner expired, revoked or source changed')
             result = RequiredNativeFanout.validate(self._core.attempt_simulation())
@@ -88,7 +103,8 @@ class ScopedSimulationCommand:
                 raise ValueError('Native qualification denied command')
             # Only the exact internal command enters the fixed test adapter.
             self.adapter_calls += 1
-            response = adapter('STEP', dict(self._command))
+            response = (adapter('STEP', dict(self._command)) if self._persistent_adapter is None
+                        else self._persistent_adapter.execute(dict(self._command), self._qualified))
             receipt = response['receipt']
             if (receipt['controlAction'] != 'DENY' or receipt['simulationOnly'] is not True
                     or receipt['behavioralCasesRun'] != 0 or not receipt['applied']
@@ -96,7 +112,7 @@ class ScopedSimulationCommand:
                     or receipt['stateBinding']['matched'] is not True):
                 raise ValueError('Simulation completion unknown or refused; no retry')
             if self._intent_store is not None:
-                self._intent_store.acknowledge(self._command, response)
+                self._intent_store.acknowledge(self._intent_record(), response)
             return {'durableIntent': None if self._intent_store is None else self._intent_store.inspect(),
                     'kind': 'TEST_ONLY_SCOPED_SIMULATION_COMMAND', 'controlAction': 'DENY',
                     'behavioralCasesRun': 0, 'acceptanceStatus': 'NOT_RUN',

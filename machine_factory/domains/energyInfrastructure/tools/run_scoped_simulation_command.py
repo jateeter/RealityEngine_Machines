@@ -15,6 +15,8 @@ from projection_tls import session
 from run_sunspec_peer_probe import ROOT, module, environment, context, pin, pair
 from scoped_simulation_command import ScopedSimulationCommand, adapter
 from command_intent_store import CommandIntentStore
+from durable_storage import DurableStorageStore
+from fenced_storage_adapter import FencedStorageAdapter, reconcile
 from simulator_evidence import sign
 from writer_authority import WriterAuthority
 
@@ -23,9 +25,11 @@ def run(cpp, ci, localai):
     tls = module('command_probe_tls', localai/'services/api/core/lane_tls.py')
     normal = bytes.fromhex(json.loads((ROOT/'assets/electrical-meter-reading.json').read_text())['blockHex'])
     held = bytearray(normal); held[14:16] = (10000).to_bytes(2, 'big')
-    opening = adapter('OBSERVE')
     with tempfile.TemporaryDirectory(prefix='TEST_ONLY_energy_command_') as td:
         work = Path(td)
+        plant = DurableStorageStore.create(work/'plant', 'synthetic.scoped.dispatch.1')
+        plant_adapter = FencedStorageAdapter(plant)
+        opening = {'token': plant.state_token(), 'observation': plant.observe()}
         with environment({'RE_PKI_DIR': str(work/'pki'), 'INSTANCE_CLOCK_DIR': str(work/'clocks'), 'INSTANCE_KLINE_DIR': str(work/'klines')}), build_native_library(cpp) as (library, provenance):
             pki.init()
             for name, role in [('meter', 'server'), ('projection', 'server'), ('collector', 'client')]:
@@ -51,7 +55,7 @@ def run(cpp, ci, localai):
                     def command():
                         ledger = CommandIntentStore.create(work/('command-'+str(len(ledgers))), grant.revision())
                         ledgers.append(ledger)
-                        return ScopedSimulationCommand(core, grant, opening['token']['expectedStateSHA256'], intent_store=ledger)
+                        return ScopedSimulationCommand(core, grant, opening['token']['expectedStateSHA256'], intent_store=ledger, persistent_adapter=plant_adapter)
                     def deny(gateway, capability):
                         try: gateway.execute(capability)
                         except ValueError: pass
@@ -68,6 +72,7 @@ def run(cpp, ci, localai):
                     cold = command(); deny(cold, cold.capability())
                     acquire(normal)
                     changed = command(); cap = changed.capability(); cap['command']['storagePowerKw'] = '3'; deny(changed, cap)
+                    acquire(normal)  # New signed observation immediately before the bounded plant transaction.
                     gateway = command(); result = gateway.execute(gateway.capability())
                     readback = result['readback']; after = readback['after']
                     if (Decimal(after['storedEnergyKWh']) != Decimal('5') - Decimal('2')*Decimal('.25')/Decimal('.8')
@@ -81,19 +86,41 @@ def run(cpp, ci, localai):
                     successful_ledger = ledgers[-1]
                     reopened_ledger = CommandIntentStore(successful_ledger.path.parent, grant.revision())
                     if reopened_ledger.inspect()['state'] != 'ACKNOWLEDGED': raise ValueError('Command acknowledgement lost after reopen')
-                    reconstructed = ScopedSimulationCommand(core, grant, opening['token']['expectedStateSHA256'], intent_store=reopened_ledger)
+                    reconstructed = ScopedSimulationCommand(core, grant, opening['token']['expectedStateSHA256'], intent_store=reopened_ledger, persistent_adapter=plant_adapter)
                     deny(reconstructed, reconstructed.capability())
                     acquire(bytes(held)); blocked = command(); deny(blocked, blocked.capability())
                     acquire(normal); time.sleep(1.05)
                     expired = command(); deny(expired, expired.capability())
-                    acquire(normal); boot.admin().revoke(enrollment)
+                    late_plant = DurableStorageStore.create(work/'late-plant', 'synthetic.late.command.1')
+                    late_before = late_plant.export()
+                    late_intent = CommandIntentStore.create(work/'late-intent', grant.revision())
+                    class RevokingAdapter(FencedStorageAdapter):
+                        def execute(self, cmd, authorize):
+                            checks = [0]
+                            def revoke_before_commit():
+                                checks[0] += 1
+                                if checks[0] == 2: boot.admin().revoke(enrollment)
+                                return authorize()
+                            return super().execute(cmd, revoke_before_commit)
+                    late_adapter = RevokingAdapter(late_plant)
+                    late_state = late_plant.state_token()['expectedStateSHA256']
+                    acquire(normal)
+                    late_gate = ScopedSimulationCommand(core, grant, late_state, intent_store=late_intent, persistent_adapter=late_adapter)
+                    try: late_gate.execute(late_gate.capability())
+                    except ValueError: pass
+                    else: raise ValueError('Late owner revocation committed a plant change')
+                    if late_plant.export() != late_before or late_intent.inspect()['state'] != 'PENDING':
+                        raise ValueError('Late revocation lost rollback or uncertainty')
+                    recovery = reconcile(reopened_ledger, DurableStorageStore(plant.path.parent, plant.run_id))
+                    if recovery['result'] != 'MATCHING_SIMULATED_COMPLETION_FOUND': raise ValueError('Durable plant reconciliation failed')
                     revoked = command(); deny(revoked, revoked.capability())
                     return {'result': 'PASS', 'kind': 'TEST_ONLY_NATIVE_SCOPED_DISPATCH_PROBE', 'controlAction': 'DENY', 'acceptanceStatus': 'NOT_RUN', 'behavioralCasesRun': 0,
+                            'readOnlyReconciliation': recovery, 'lateOwnerRevocationBeforeCommit': 'ROLLED_BACK_WITH_PENDING_INTENT',
                             'durableIntentAfterReopen': reopened_ledger.inspect(), 'reconstructedGatewayReplay': 'REFUSED_WITH_ZERO_ADAPTER_CALLS',
                             'adapterCalls': 1, 'zeroAdapterCallDenials': ['cold-native', 'changed-setpoint', 'native-hold', 'native-lease-expired', 'durable-owner-revoked'],
                             'replay': 'REFUSED_WITH_NO_ADDITIONAL_CALL', 'commandResult': result, 'nativeBuild': provenance,
                             'observationTransports': transports,
-                            'limitations': ['Single C++ core, not deployed quorum/follower qualification', 'Qualification sample and held-interval plant are separate synthetic fixtures', 'Durable single-command fence; no plant reconciliation or privileged rollback defense', 'No physical control or engineering-approved protection']}
+                            'limitations': ['Single C++ core, not deployed quorum/follower qualification', 'Qualification sample and held-interval plant are separate synthetic fixtures', 'Read-only local journal reconciliation; no privileged rollback defense or atomic cross-database authority commit', 'No physical control or engineering-approved protection']}
                 finally:
                     core.close()
 

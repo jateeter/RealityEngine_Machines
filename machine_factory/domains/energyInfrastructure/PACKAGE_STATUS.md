@@ -478,3 +478,12 @@ entry, ACKNOWLEDGED only after checked readback, and no slot reuse after reopen.
 Abrupt-exit and reconstructed-gateway tests preserve uncertainty without retry.
 This does not reconcile independent plant state, prevent owner rollback or fence
 authority atomically inside the adapter. All 43 cases remain NOT_RUN.
+
+## Fenced durable plant and reconciliation
+
+The [scoped command probe](assets/scoped-simulation-command.md) now binds intent
+to a persistent simulated plant, checks native/owner authority under the plant
+writer transaction before evaluation and before commit, and rolls candidate state
+back on refusal. Read-only reconciliation reconstructs journal events without
+retry, acknowledgement or permission restoration. Cross-database revocation/commit
+atomicity and privileged rollback defense remain open. All 43 cases stay NOT_RUN.

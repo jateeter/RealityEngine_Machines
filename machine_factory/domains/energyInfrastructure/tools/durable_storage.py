@@ -131,7 +131,7 @@ class DurableStorageStore:
             raise ValueError('Unexpected SQLite journal mode')
         conn.execute('PRAGMA busy_timeout=0')
 
-    def _operation(self, operation, payload=None):
+    def _operation(self, operation, payload=None, authorize=None):
         # The owner-private directory is the trust boundary; do not claim protection
         # from its owner replacing the database or rolling back a complete prefix.
         path = private_path(self.path.parent)
@@ -149,10 +149,15 @@ class DurableStorageStore:
             if len(encoded.encode()) > MAX_BYTES or hashlib.sha256(encoded.encode()).hexdigest() != expected:
                 raise ValueError('Stored simulation journal inconsistent or oversized')
             journal = json.loads(encoded, object_pairs_hook=unique_object)
+            if authorize is not None and (operation != 'STEP' or authorize() is not True):
+                raise ValueError('Simulation authority refused before evaluation')
             evaluated = evaluate(self.run_id, operation, journal, payload)
             next_encoded = encode(evaluated['journal'])
             if len(next_encoded.encode()) > MAX_BYTES:
                 raise ValueError('Durable simulation journal bound exceeded')
+            # Recheck after solver work, while the plant writer transaction is held.
+            if authorize is not None and authorize() is not True:
+                raise ValueError('Simulation authority refused before commit')
             if next_encoded != encoded:
                 conn.execute('UPDATE journal SET payload=?,digest=? WHERE id=1',
                              (next_encoded, hashlib.sha256(next_encoded.encode()).hexdigest()))
@@ -175,6 +180,13 @@ class DurableStorageStore:
         if not isinstance(request, dict) or set(request) != {'id', 'storagePowerKw', 'expectedStateSHA256'}:
             raise ValueError('Durable steps require an explicit state-bound proposal')
         return self._operation('STEP', request)['result']
+
+    def step_fenced(self, request, authorize):
+        if not callable(authorize):
+            raise ValueError('Trusted live authorization callback required')
+        if not isinstance(request, dict) or set(request) != {'id', 'storagePowerKw', 'expectedStateSHA256'}:
+            raise ValueError('Fenced steps require an explicit state-bound proposal')
+        return self._operation('STEP', request, authorize)['result']
 
     def inject_fault(self, fault):
         return self._operation('FAULT', fault)['result']

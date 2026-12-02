@@ -81,9 +81,11 @@ class CommandIntentStore:
                 if len(text) > 65536:
                     raise ValueError('Command receipt too large')
                 db.execute("UPDATE intent SET state='ACKNOWLEDGED',receipt=?,receipt_sha=? WHERE id=1", (text, digest(receipt)))
-            elif operation != 'INSPECT':
+            elif operation not in ['INSPECT', 'COMMAND']:
                 raise ValueError('Unsupported command intent operation')
             db.commit()
+            if operation == 'COMMAND':
+                return None if not row else json.loads(row[1])
             return None if not row else {'commandSHA256': row[2], 'state': row[3], 'receiptSHA256': row[5]}
 
     def reserve(self, command):
@@ -94,3 +96,6 @@ class CommandIntentStore:
 
     def inspect(self):
         return self._operation('INSPECT')
+
+    def command(self):
+        return self._operation('COMMAND')
