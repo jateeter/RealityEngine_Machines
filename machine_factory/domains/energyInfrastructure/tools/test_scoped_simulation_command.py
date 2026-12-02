@@ -63,3 +63,37 @@ class CommandTests(unittest.TestCase):
         for lifetime in [True, 0, 1001]:
             with self.assertRaises(ValueError):
                 command.ScopedSimulationCommand(self.core, self.grant, 'a'*64, lifetime)
+
+    def durable_gate(self):
+        import tempfile
+        from pathlib import Path
+        from command_intent_store import CommandIntentStore
+        temp = tempfile.TemporaryDirectory()
+        self.addCleanup(temp.cleanup)
+        self.grant.revision = lambda: 'a'*64
+        self.core.revision = 'a'*64
+        self.store = CommandIntentStore.create(Path(temp.name)/'intent', self.grant.revision())
+        self.gate = command.ScopedSimulationCommand(self.core, self.grant, 'b'*64, intent_store=self.store)
+
+    def test_durable_reservation_precedes_adapter_and_blocks_reconstructed_retry(self):
+        self.durable_gate()
+        def failed_adapter(*args):
+            self.assertEqual(self.store.inspect()['state'], 'PENDING')
+            raise ValueError('Uncertain completion')
+        with patch.object(command, 'adapter', side_effect=failed_adapter) as adapter:
+            with self.assertRaises(ValueError):
+                self.gate.execute(self.gate.capability())
+            reconstructed = command.ScopedSimulationCommand(self.core, self.grant, 'b'*64, intent_store=self.store)
+            with self.assertRaises(ValueError):
+                reconstructed.execute(reconstructed.capability())
+            self.assertEqual(adapter.call_count, 1)
+            self.assertEqual(reconstructed.adapter_calls, 0)
+        self.assertEqual(self.store.inspect()['state'], 'PENDING')
+
+    def test_durable_store_failure_prevents_native_and_adapter(self):
+        self.durable_gate()
+        with patch.object(self.store, 'reserve', side_effect=OSError('Disk unavailable')):
+            with patch.object(command, 'adapter') as adapter, self.assertRaises(OSError):
+                self.gate.execute(self.gate.capability())
+            adapter.assert_not_called()
+        self.assertEqual(self.gate.adapter_calls, 0)

@@ -14,6 +14,7 @@ from observation_inbox import ObservationInbox, configuration, now
 from projection_tls import session
 from run_sunspec_peer_probe import ROOT, module, environment, context, pin, pair
 from scoped_simulation_command import ScopedSimulationCommand, adapter
+from command_intent_store import CommandIntentStore
 from simulator_evidence import sign
 from writer_authority import WriterAuthority
 
@@ -46,8 +47,11 @@ def run(cpp, ci, localai):
                 core = NativeObservationCore(library, grant)
                 try:
                     ingress = AuthenticatedObservationIngress(store, grant, core)
+                    ledgers = []
                     def command():
-                        return ScopedSimulationCommand(core, grant, opening['token']['expectedStateSHA256'])
+                        ledger = CommandIntentStore.create(work/('command-'+str(len(ledgers))), grant.revision())
+                        ledgers.append(ledger)
+                        return ScopedSimulationCommand(core, grant, opening['token']['expectedStateSHA256'], intent_store=ledger)
                     def deny(gateway, capability):
                         try: gateway.execute(capability)
                         except ValueError: pass
@@ -74,16 +78,22 @@ def run(cpp, ci, localai):
                     except ValueError: pass
                     else: raise ValueError('Capability replay accepted')
                     if gateway.adapter_calls != 1: raise ValueError('Replay caused another adapter call')
+                    successful_ledger = ledgers[-1]
+                    reopened_ledger = CommandIntentStore(successful_ledger.path.parent, grant.revision())
+                    if reopened_ledger.inspect()['state'] != 'ACKNOWLEDGED': raise ValueError('Command acknowledgement lost after reopen')
+                    reconstructed = ScopedSimulationCommand(core, grant, opening['token']['expectedStateSHA256'], intent_store=reopened_ledger)
+                    deny(reconstructed, reconstructed.capability())
                     acquire(bytes(held)); blocked = command(); deny(blocked, blocked.capability())
                     acquire(normal); time.sleep(1.05)
                     expired = command(); deny(expired, expired.capability())
                     acquire(normal); boot.admin().revoke(enrollment)
                     revoked = command(); deny(revoked, revoked.capability())
                     return {'result': 'PASS', 'kind': 'TEST_ONLY_NATIVE_SCOPED_DISPATCH_PROBE', 'controlAction': 'DENY', 'acceptanceStatus': 'NOT_RUN', 'behavioralCasesRun': 0,
+                            'durableIntentAfterReopen': reopened_ledger.inspect(), 'reconstructedGatewayReplay': 'REFUSED_WITH_ZERO_ADAPTER_CALLS',
                             'adapterCalls': 1, 'zeroAdapterCallDenials': ['cold-native', 'changed-setpoint', 'native-hold', 'native-lease-expired', 'durable-owner-revoked'],
                             'replay': 'REFUSED_WITH_NO_ADDITIONAL_CALL', 'commandResult': result, 'nativeBuild': provenance,
                             'observationTransports': transports,
-                            'limitations': ['Single C++ core, not deployed quorum/follower qualification', 'Qualification sample and held-interval plant are separate synthetic fixtures', 'In-memory one-use capability, no crash/rollback reconciliation', 'No physical control or engineering-approved protection']}
+                            'limitations': ['Single C++ core, not deployed quorum/follower qualification', 'Qualification sample and held-interval plant are separate synthetic fixtures', 'Durable single-command fence; no plant reconciliation or privileged rollback defense', 'No physical control or engineering-approved protection']}
                 finally:
                     core.close()
 

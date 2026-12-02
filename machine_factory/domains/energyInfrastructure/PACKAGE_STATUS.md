@@ -469,3 +469,12 @@ use and prevents STEP adapter entry on denial. Its live C++ probe exercises sign
 mTLS acquisition and durable owner revocation. This is a local test-only bridge;
 atomic in-adapter fencing, persistent intents/reconciliation, deployed command
 identity and integrated protection remain pending. All 43 cases remain NOT_RUN.
+
+## Durable simulation command intent
+
+The [scoped simulation gateway](assets/scoped-simulation-command.md) now supports
+a private durable command slot: commit PENDING before native evaluation/adapter
+entry, ACKNOWLEDGED only after checked readback, and no slot reuse after reopen.
+Abrupt-exit and reconstructed-gateway tests preserve uncertainty without retry.
+This does not reconcile independent plant state, prevent owner rollback or fence
+authority atomically inside the adapter. All 43 cases remain NOT_RUN.

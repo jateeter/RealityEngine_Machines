@@ -34,8 +34,32 @@ Limitations: observation qualification and the storage opening state are separat
 synthetic fixtures. Native callbacks still express simulation eligibility, not
 an operating-command permission. The adapter launch is not atomic with native
 lease/owner checks; clock/authority changes after the last check are not fenced
-inside the simulator. There is no crash-persistent command intent, distributed
+inside the simulator. There is no independent plant reconciliation, distributed
 lock, deployed identity, dynamic electrical protection, multi-engine command
 qualification or reviewed engineering envelope. These are required follow-up
 work before integrated AC01. No operating command API is implemented, and all
 43 integrated cases remain NOT_RUN with controlAction DENY.
+
+## Durable command intent fence
+
+The live probe now supplies an explicit private CommandIntentStore to each fresh
+test scenario. It commits the exact command hash and owner-scope hash as PENDING
+before native evaluation or STEP adapter entry. A checked simulator receipt is
+committed as ACKNOWLEDGED. Both states permanently consume the single-command
+slot. Reopening or reconstructing a gateway cannot clear or reuse it. Existing
+in-memory-only unit fixtures remain supported when no store is supplied.
+
+A pre-dispatch denial can therefore leave a conservative PENDING row even when no
+adapter was called. PENDING asserts uncertainty, never execution or nonexecution.
+No recovery method grants a new capability, resolves plant state or automatically
+retries. The live probe reopens the successful acknowledgement and proves that
+a reconstructed gateway makes zero additional adapter calls. Separate tests use
+an actual abruptly exiting process after reservation and verify its pending row.
+
+SQLite FULL synchronous transactions, exclusive creation, private owner-only
+files and fail-fast writer locking reuse the durable simulator's storage rules.
+Runtime files live outside source. Missing, corrupt, permissive or wrong-scope
+stores fail closed; they are not automatically reseeded. This is local process
+crash evidence, not an in-commit power-loss qualification, authenticated hardware
+receipt, malicious same-user defense or independent anti-rollback store.
+Atomic in-adapter authority/lease fencing remains open. All 43 cases stay NOT_RUN.

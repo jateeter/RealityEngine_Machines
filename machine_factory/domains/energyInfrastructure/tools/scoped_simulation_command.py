@@ -9,6 +9,7 @@ import threading
 import time
 from authenticated_observation_ingress import PINS, source_pins
 from native_observation_fanout import RequiredNativeFanout
+from command_intent_store import CommandIntentStore
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -35,15 +36,19 @@ class ScopedSimulationCommand:
 
     One instance authorizes at most one adapter call against a fresh, fixed plant.
     Consumption precedes native evaluation and adapter entry. An uncertain result
-    cannot be retried. No durable capability, remote principal or physical access.
+    cannot be retried. An optional durable store fences reconstruction/replay;
+    no restored capability, remote principal or physical access is provided.
     """
-    def __init__(self, core, grant, expected_state, lifetime_ms=1000):
+    def __init__(self, core, grant, expected_state, lifetime_ms=1000, intent_store=None):
         if type(lifetime_ms) is not int or not 1 <= lifetime_ms <= 1000:
             raise ValueError('Invalid command lifetime')
         if (core.epoch, core.revision, core.lease_ms) != (grant.epoch, grant.revision(), grant.lease_ms):
             raise ValueError('Command/native owner scope mismatch')
         if not isinstance(expected_state, str) or len(expected_state) != 64 or any(c not in '0123456789abcdef' for c in expected_state):
             raise ValueError('Invalid state digest')
+        if intent_store is not None and (not isinstance(intent_store, CommandIntentStore) or intent_store.scope != grant.revision()):
+            raise ValueError('Command intent/native scope mismatch')
+        self._intent_store = intent_store
         self._core, self._grant = core, grant
         self._pins = pins()
         self._deadline = time.monotonic() + lifetime_ms/1000
@@ -74,6 +79,8 @@ class ScopedSimulationCommand:
                     or capability['assetId'] != 'fixture.battery-inverter'
                     or capability['command'] != self._command):
                 raise ValueError('Command capability mismatch')
+            if self._intent_store is not None:
+                self._intent_store.reserve(self._command)
             if not self._active():
                 raise ValueError('Command owner expired, revoked or source changed')
             result = RequiredNativeFanout.validate(self._core.attempt_simulation())
@@ -88,7 +95,10 @@ class ScopedSimulationCommand:
                     or receipt['replayed'] or receipt['observation'] != response['after']
                     or receipt['stateBinding']['matched'] is not True):
                 raise ValueError('Simulation completion unknown or refused; no retry')
-            return {'kind': 'TEST_ONLY_SCOPED_SIMULATION_COMMAND', 'controlAction': 'DENY',
+            if self._intent_store is not None:
+                self._intent_store.acknowledge(self._command, response)
+            return {'durableIntent': None if self._intent_store is None else self._intent_store.inspect(),
+                    'kind': 'TEST_ONLY_SCOPED_SIMULATION_COMMAND', 'controlAction': 'DENY',
                     'behavioralCasesRun': 0, 'acceptanceStatus': 'NOT_RUN',
                     'adapterCalls': self.adapter_calls, 'nativeResult': result,
                     'commandSHA256': hashlib.sha256(json.dumps(self._command, sort_keys=True).encode()).hexdigest(),
