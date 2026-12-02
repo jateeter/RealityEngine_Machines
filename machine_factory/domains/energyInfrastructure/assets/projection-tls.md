@@ -73,3 +73,34 @@ It does not qualify a collector/host crash, interrupted database commit,
 backup restoration, CA compromise, live revocation reload, expired certificates,
 native writer reauthorization, deployment rollback, or integrated AC43. It is
 not an automatic recovery service and does not migrate or delete old receipts.
+
+## Collector process crash boundaries
+
+[run_collector_crash_probe.py](../tools/run_collector_crash_probe.py) extends the
+rehearsal to the collector itself:
+
+```bash
+python3 tools/run_collector_crash_probe.py --test-only \
+  --ci-root /path/to/RealityEngine_CI --localai-root /path/to/localAIStack
+```
+
+Four separate disposable collector processes run the ordinary inbox `poll` or
+`consume` operation. A subprocess-only SQLite connection subclass pauses directly
+before `commit()` or immediately after the real commit returns. A private atomic
+marker lets the parent send SIGKILL at the selected boundary. No runtime fault
+hook, automatic restart or production recovery endpoint is added. Polling uses
+actual mTLS SunSpec software-peer bytes; consumption uses the live pinned mTLS
+projection worker. Control remains DENY and source quality UNKNOWN.
+
+A fresh handle must observe `(acquired, consumed)` of `(0,0)` for a poll killed
+before commit, `(1,0)` after poll commit, `(1,0)` before consumption commit and
+`(1,1)` after consumption commit. SQLite integrity must be `ok` in every case.
+Uncommitted work can be performed explicitly after recovery; an existing pending
+receipt must retain its digest. Once consumption is committed, replay must be
+refused even when the collector died before returning an acknowledgement.
+
+This covers process death at commit boundaries for unsigned, held observations.
+It does not inject a crash inside SQLite's commit/fsync implementation, simulate
+power or disk failure, establish device-level exactly-once acquisition, replay a
+signed-evidence commit, or qualify delivery to a native engine. Backup rollback,
+CA compromise, stale admission approvals and integrated AC43 remain unqualified.

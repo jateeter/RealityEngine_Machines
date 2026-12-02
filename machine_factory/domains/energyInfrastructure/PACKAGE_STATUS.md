@@ -390,3 +390,10 @@ recovery under the same identity, replay refusal, explicit certificate rotation,
 stale-scope/rebinding refusal, fresh acquisition and revoked-worker restart
 refusal. This is isolated TEST_ONLY software evidence; it does not run AC43 or
 qualify collector/host crash recovery. All 43 integrated cases remain NOT_RUN.
+
+Collector crash refinement: `tools/run_collector_crash_probe.py` verifies four
+SIGKILL scenarios around poll/consume commit boundaries using disposable actual
+mTLS software peers. Recovery checks atomic receipt/watermark state, SQLite
+integrity and replay refusal. This is unsigned held-observation process-crash
+evidence, not in-commit power-loss, native delivery or integrated AC43 evidence.
+All 43 integrated cases remain NOT_RUN.
