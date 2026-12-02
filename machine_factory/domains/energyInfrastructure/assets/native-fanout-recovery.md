@@ -39,7 +39,7 @@ python3 tools/run_native_fanout_probe.py --test-only \
 ```
 
 This is local C++ fanout, not the authoritative voting quorum. The
-[CI quorum contract](../../../../../RealityEngine_CI/docs/QUORUM_CONTRACT.md)
+[CI quorum contract](https://github.com/jateeter/RealityEngine_CI/blob/main/docs/QUORUM_CONTRACT.md)
 requires C++, LSP and Scala voters and separate conformance-follower evidence.
 Three C++ contexts do not replace those voters or qualify follower parity.
 Cross-engine candidate adapters, deployed transport and identity, canonical
