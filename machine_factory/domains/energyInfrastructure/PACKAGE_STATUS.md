@@ -428,3 +428,10 @@ The actual probe uses three distinct C++ contexts and verifies healthy agreement
 a real closed-member failure and fresh-scope recovery. This is not C++/LSP/Scala
 voting quorum or conformance-follower qualification; deployed quorum/fanout and
 integrated AC43 remain open. All 43 integrated cases remain NOT_RUN.
+
+Three-voter core refinement: the isolated source-built C++/Lisp/Scala classifier
+comparison covers all 97 authored cases plus five seeded-output cases. All 102
+matched expected outputs and each other in the bounded 16-cell projection.
+Shared zero-input retention of prior ELIGIBLE output remains an execution-safety
+blocker without the explicit validity gate. This is core parity, not deployed
+quorum or follower qualification; all 43 integrated cases remain NOT_RUN.
