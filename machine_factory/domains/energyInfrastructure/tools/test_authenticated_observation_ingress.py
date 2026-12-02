@@ -155,3 +155,8 @@ class AuthenticatedIngressTests(unittest.TestCase):
         self.assertEqual(self.store.inspect()['consumed'],1)
         self.assertEqual(self.store.native_deliveries()[0]['status'],'PENDING')
         self.assertFalse(self.authority.is_active(self.grant.enrollment_id,self.grant.scope()))
+
+    def test_owner_callback_denies_source_drift_at_use(self):
+        with patch.object(ingress,'source_pins',return_value=()):
+            self.assertFalse(self.core.owner())
+        self.assertEqual(self.core.calls,[])
