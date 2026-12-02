@@ -31,3 +31,6 @@ class VoterCoreParityTests(unittest.TestCase):
             with self.assertRaises(ValueError):compare(r,self.fixtures)
     def test_no_empty_coverage_pass(self):
         with self.assertRaises(ValueError):compare({v:{'voter':v,'cases':[]} for v in VOTERS},[])
+    def test_unknown_profile_cannot_silently_use_classifier(self):
+        from run_voter_core_parity import cases
+        with self.assertRaises(ValueError):cases('unrecognized-qualification-profile')
