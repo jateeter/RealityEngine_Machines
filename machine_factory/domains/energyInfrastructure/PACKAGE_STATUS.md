@@ -498,3 +498,12 @@ entry. This closes the local policy-revocation/check-to-commit race by ordering.
 It is not a distributed or two-database atomic state update. Crash reconciliation
 keeps intent consumed; power-loss and privileged rollback remain unqualified.
 All 43 integrated acceptance cases remain NOT_RUN.
+
+## Owner accepted command transaction scope
+
+The [architecture decision and remote-peer requirements](assets/command-transaction-decision.md)
+retain the local serialized command path and durable intent/reconciliation for
+V0.0.3. RF01–RF08 define receiver fencing, lease, deduplication, readback and
+recovery requirements before simulated remote execution. Distributed transaction
+infrastructure is outside the current scope absent a new approved multi-store
+invariant. All 43 integrated cases and EI01–EI24 closure obligations remain required.

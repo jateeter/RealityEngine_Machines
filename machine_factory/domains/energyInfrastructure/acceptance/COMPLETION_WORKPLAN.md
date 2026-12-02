@@ -84,3 +84,13 @@ remaining source gaps. Its `planIntegrity: PASS` means the checklist is internal
 consistent. It does not fetch live issue state, authenticate evidence, grant
 approval, or certify domain readiness. The official admission workflow remains
 the acceptance authority; closing a GitHub issue alone cannot substitute for it.
+
+## Command transaction architecture decision
+
+The owner-approved [command transaction decision](../assets/command-transaction-decision.md)
+retains local authority serialization and durable intent/reconciliation for V0.0.3.
+Complete local integrated acceptance first and specify receiver-enforced remote
+fencing before extending execution to simulated remote peers. Distributed
+transaction infrastructure requires a new explicit multi-store invariant and
+owner-approved scope. This does not reduce any EI01–EI24 obligation or waive any
+of the 43 required cases.
