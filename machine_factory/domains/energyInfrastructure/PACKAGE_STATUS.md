@@ -413,3 +413,10 @@ become active; owner reenrollment and fresh signed acquisition are required.
 software peers. Whole-installation rollback or bypass by a privileged owner is
 not prevented; native delivery/deployment and integrated AC43 remain unqualified.
 All 43 integrated cases remain NOT_RUN.
+
+Native delivery recovery refinement: inboxes now journal native delivery intents
+and acknowledgements. Authenticated ingress fences unresolved intent on restart,
+revokes the old enrollment, and requires explicit fresh-scope requalification.
+The native crash probe checks four SIGKILL boundaries and fresh simulation after
+requalification; this is isolated candidate evidence, not exactly-once delivery,
+deployed native quorum or integrated AC43. All 43 integrated cases remain NOT_RUN.

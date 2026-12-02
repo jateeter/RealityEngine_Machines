@@ -79,6 +79,12 @@ class AuthenticatedObservationIngress:
         self._validate()
         if core.epoch != grant.epoch or core.revision != grant.revision() or core.lease_ms != grant.lease_ms:
             raise ValueError('Native owner/grant scope mismatch')
+        try:
+            if any(row['status']=='PENDING' for row in inbox.native_deliveries()):
+                raise ValueError('Unresolved native delivery requires fresh scope requalification')
+        except BaseException:
+            self.revoke('INGRESS_FAILURE')
+            raise
         owner = weakref.ref(self)
         core.bind_owner(lambda: owner() is not None and owner()._valid_at_use())
 
@@ -104,12 +110,15 @@ class AuthenticatedObservationIngress:
 
     def deliver(self, sequence, evidence, certificate):
         with self._lock:
+            reserved = False
             try:
                 self._validate()
                 body = encode(evidence)
                 if len(body) > 16384:raise ValueError('Evidence exceeds ingress bound')
                 evidence = json.loads(body)
                 # The stored receipt and signature, not caller flags, determine the frame.
+                self._inbox.begin_native_delivery(sequence,self._grant.revision())
+                reserved = True
                 accepted = self._inbox.consume_simulated(sequence, evidence, certificate)
                 self._validate()
                 statement = evidence['statement']
@@ -126,10 +135,13 @@ class AuthenticatedObservationIngress:
                                             statement['clockUncertaintyMs'], self._inbox.config['maxAgeMs'])
                 if not result['ingested'] or result['reason'] in {'OWNER_OR_SAMPLE_INVALID_AT_USE','NATIVE_EXCEPTION_DENIED'}:
                     raise ValueError('Native core refused verified ingress')
+                self._inbox.acknowledge_native_delivery(sequence,self._grant.revision())
                 return {'sequence': sequence, 'receiptSHA256': accepted['receiptSHA256'],
                         'grantRevision': self._grant.revision(), 'signatureVerified': True,
                         'nativeResult': result, 'physicalTruthVerified': False,
                         'acceptedDomainSourceActivationPerformed': False, 'controlAction': 'DENY', 'behavioralCasesRun': 0}
             except BaseException:
-                self.revoke("INGRESS_FAILURE")
+                try:
+                    if reserved:self._inbox.cancel_unconsumed_delivery(sequence,self._grant.revision())
+                finally:self.revoke("INGRESS_FAILURE")
                 raise
