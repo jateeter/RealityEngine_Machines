@@ -397,3 +397,10 @@ mTLS software peers. Recovery checks atomic receipt/watermark state, SQLite
 integrity and replay refusal. This is unsigned held-observation process-crash
 evidence, not in-commit power-loss, native delivery or integrated AC43 evidence.
 All 43 integrated cases remain NOT_RUN.
+
+Signed collector crash refinement: the crash probe now covers seven scenarios,
+including proof insertion before watermark update and signed pre/post-commit
+SIGKILL. Signed proof/watermark atomicity, exact evidence/certificate persistence,
+stale/tampered evidence refusal and replay refusal are verified in isolation.
+No native delivery, backup rollback or integrated AC43 qualification is claimed;
+all 43 integrated cases remain NOT_RUN.

@@ -101,6 +101,31 @@ refused even when the collector died before returning an acknowledgement.
 
 This covers process death at commit boundaries for unsigned, held observations.
 It does not inject a crash inside SQLite's commit/fsync implementation, simulate
-power or disk failure, establish device-level exactly-once acquisition, replay a
-signed-evidence commit, or qualify delivery to a native engine. Backup rollback,
+power or disk failure, establish device-level exactly-once acquisition, qualify delivery to a native engine. Backup rollback,
 CA compromise, stale admission approvals and integrated AC43 remain unqualified.
+
+## Signed-evidence transaction crash boundaries
+
+The collector crash probe also runs three signed-simulation consumption cases.
+A detached ECDSA/SHA-384 sample is bound to the acquired block, pinned meter
+certificate, configuration, simulator epoch, sequence and simulated observation
+time. A subprocess-only SQL checkpoint pauses immediately after inserting the
+proof but before updating the watermark; two further cases pause before and
+after transaction commit. The ordinary production inbox code is unchanged.
+
+Recovery must expose zero proofs and consumed watermark zero for the first two
+cases, or exactly one proof and watermark one for the committed case. Each
+retains its acquired receipt and passes SQLite integrity checking. Correctly
+signed stale samples and tampered signatures must be refused without changing
+recovery state. Valid pending evidence can then be consumed once; reopening must
+refuse replay in every case. The stored evidence envelope and certificate must
+match the supplied originals, and the stored proof digest must reproduce.
+
+The probe now has seven SIGKILL scenarios: four unsigned and three signed.
+Signed GOOD data is eligible only within the existing synthetic oracle rules;
+asset truth remains unqualified, native writes remain absent and control DENY.
+This adds signed-proof/watermark process-crash atomicity evidence. It does not
+simulate power/disk failure inside commit/fsync, protect against owner rollback
+of a whole database, establish native delivery guarantees, or run integrated
+AC43. Signed recovery coverage is limited to these three explicit
+process-crash checkpoints.
