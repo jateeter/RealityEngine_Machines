@@ -1,4 +1,5 @@
 """Local durable TEST_ONLY plant boundary and read-only intent reconciliation."""
+from contextlib import nullcontext
 from command_intent_store import CommandIntentStore, digest
 from durable_storage import DurableStorageStore
 
@@ -8,16 +9,21 @@ def plant_binding(plant):
 
 
 class FencedStorageAdapter:
-    def __init__(self, store):
+    def __init__(self, store, authority_fence=None):
         if not isinstance(store, DurableStorageStore):
             raise ValueError('Explicit durable simulator required')
+        if authority_fence is not None and not callable(authority_fence):
+            raise ValueError('Trusted authority fence factory required')
         self.store = store
+        self._authority_fence = authority_fence
 
     def identity(self):
         return plant_binding(self.store)
 
     def execute(self, command, authorize):
-        receipt = self.store.step_fenced(command, authorize)
+        # Lock order: authority reservation, then plant writer transaction.
+        with nullcontext() if self._authority_fence is None else self._authority_fence():
+            receipt = self.store.step_fenced(command, authorize)
         after = self.store.observe()
         return {'beforeStateSHA256': command['expectedStateSHA256'], 'receipt': receipt, 'after': after}
 

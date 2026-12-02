@@ -487,3 +487,14 @@ writer transaction before evaluation and before commit, and rolls candidate stat
 back on refusal. Read-only reconciliation reconstructs journal events without
 retry, acknowledgement or permission restoration. Cross-database revocation/commit
 atomicity and privileged rollback defense remain open. All 43 cases stay NOT_RUN.
+
+## Serialized authority and plant commit
+
+The [scoped simulation command](assets/scoped-simulation-command.md) now holds the
+exact authority writer reservation through durable simulated plant commit. Native
+checks reuse that transaction on the owner thread; competing revocation is an
+explicit noncommitted contention error, and prior committed revocation denies
+entry. This closes the local policy-revocation/check-to-commit race by ordering.
+It is not a distributed or two-database atomic state update. Crash reconciliation
+keeps intent consumed; power-loss and privileged rollback remain unqualified.
+All 43 integrated acceptance cases remain NOT_RUN.

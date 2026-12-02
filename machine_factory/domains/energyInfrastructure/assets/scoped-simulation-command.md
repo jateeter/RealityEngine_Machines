@@ -32,11 +32,10 @@ Raw output belongs outside source. No running universe is stopped.
 
 Limitations: observation qualification and the storage opening state are separate
 synthetic fixtures. Native callbacks still express simulation eligibility, not
-an operating-command permission. The adapter launch is not atomic with native
-lease/owner checks; clock/authority changes after the last check are not fenced
-across separate authority and plant databases. Local read-only journal
-reconciliation is available; independent physical readback, deployed identity,
-dynamic electrical protection, multi-engine command
+an operating-command permission. The local authority reservation now serializes
+policy revocation with the durable plant commit. Continuous clock expiry is still
+checked at callback boundaries, not by a transactional clock. Independent physical
+readback, deployed identity, dynamic electrical protection, multi-engine command
 qualification or reviewed engineering envelope. These are required follow-up
 work before integrated AC01. No operating command API is implemented, and all
 43 integrated cases remain NOT_RUN with controlAction DENY.
@@ -63,7 +62,8 @@ Runtime files live outside source. Missing, corrupt, permissive or wrong-scope
 stores fail closed; they are not automatically reseeded. This is local process
 crash evidence, not an in-commit power-loss qualification, authenticated hardware
 receipt, malicious same-user defense or independent anti-rollback store.
-Atomic authority/plant commit across databases remains open. All 43 cases stay NOT_RUN.
+Policy revocation/plant commit ordering is serialized by the authority fence below.
+Atomic multi-database state update is not claimed. All 43 cases stay NOT_RUN.
 
 ## Durable plant transaction and read-only reconciliation
 
@@ -82,13 +82,44 @@ intent acknowledgement, clears a slot or grants permission. Absence of a match
 is not proof that no external effect occurred. The private path binding is not a
 hardware identity and does not protect against a same-user replacement/rollback.
 
-These checks close the solver-duration authorization gap for the local simulated
-state transaction. They do not make authority revocation and plant commit atomic
-across separate databases: revocation can still race after the final callback.
-No physical actuation, electrical solver/protection or AC01 admission is implied.
+These checks fence the solver-duration authorization gap. The authority reservation
+below now also holds policy stable through plant commit. No physical actuation,
+electrical solver/protection or AC01 admission is implied.
 
 The durable adapter binds prestate through the command snapshot digest and reads
 poststate separately after commit. It avoids a redundant pre-dispatch journal
 reconstruction. The probe acquires a new signed observation immediately before
 the positive bounded transaction; it never extends or refreshes the native lease
 inside simulation. If evaluation outlasts that lease, commit must be refused.
+
+## Authority/plant commit ordering
+
+The live path acquires a SQLite BEGIN IMMEDIATE reservation on the exact writer
+authority before acquiring the plant writer transaction. It holds that reservation
+through plant commit. All normal enrollment/certificate revocation writers use the
+same authority database. A committed earlier revocation denies entry; revocation
+attempted during the held reservation returns SQLITE_BUSY/SQLITE_LOCKED and is
+not committed, queued or acknowledged. The caller must surface that failure and
+explicitly retry after release if revocation is still required. No hidden retry
+is added to gateway or authority methods.
+
+Native owner checks on the same thread reuse the reserved authority connection,
+including scope/lifetime/revocation checks and the pinned bootstrap. A separate
+thread cannot borrow that connection and fails closed on contention. The explicit
+lock order is authority then plant; nested authority fences are rejected. Older
+offline component APIs that omit the fence do not acquire this ordering guarantee.
+
+This closes the local policy check-to-commit race by serialization. It is not a
+two-database atomic update or distributed transaction: if the process dies after
+plant commit, the uncommitted authority clock transaction can roll back while the
+plant event survives. Durable intent remains PENDING and read-only reconciliation
+reports the matching simulated event without retry or permission restoration.
+Crash-before-commit rolls plant state back and releases both SQLite locks.
+Power-loss durability, a same-user file replacement/rollback, distributed authority
+and physically continuous deadline/protection guarantees remain unqualified.
+All 43 integrated acceptance cases remain NOT_RUN.
+
+Authority clock and terminal-expiry observations are committed on ordinary fence
+exit even when plant evaluation raises; observed enrollment expiry cannot be
+undone by an aborted plant operation. An abrupt process death may still roll that
+authority transaction back. No policy mutation is delegated to the simulator.

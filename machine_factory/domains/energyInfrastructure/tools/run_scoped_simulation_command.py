@@ -7,6 +7,7 @@ import json
 from pathlib import Path
 import tempfile
 import time
+import sqlite3
 from authenticated_observation_ingress import AuthenticatedObservationIngress, WriterGrant
 from authority_bootstrap import AuthorityBootstrap
 from native_observation_core import NativeObservationCore, build_native_library
@@ -51,6 +52,21 @@ def run(cpp, ci, localai):
                 core = NativeObservationCore(library, grant)
                 try:
                     ingress = AuthenticatedObservationIngress(store, grant, core)
+                    fence_contention = []
+                    class SerializingAdapter(FencedStorageAdapter):
+                        def execute(self, cmd, authorize):
+                            checks = [0]
+                            def checked():
+                                checks[0] += 1
+                                if checks[0] == 2:
+                                    try: boot.admin().revoke(enrollment)
+                                    except sqlite3.OperationalError as error:
+                                        if error.sqlite_errorcode not in (sqlite3.SQLITE_BUSY, sqlite3.SQLITE_LOCKED): raise
+                                        fence_contention.append('REVOCATION_NOT_COMMITTED_BUSY')
+                                    else: raise ValueError('Revocation crossed held authority fence')
+                                return authorize()
+                            return super().execute(cmd, checked)
+                    plant_adapter = SerializingAdapter(plant, lambda: grant.authority.execution_fence(grant.enrollment_id, grant.scope()))
                     ledgers = []
                     def command():
                         ledger = CommandIntentStore.create(work/('command-'+str(len(ledgers))), grant.revision())
@@ -113,14 +129,16 @@ def run(cpp, ci, localai):
                         raise ValueError('Late revocation lost rollback or uncertainty')
                     recovery = reconcile(reopened_ledger, DurableStorageStore(plant.path.parent, plant.run_id))
                     if recovery['result'] != 'MATCHING_SIMULATED_COMPLETION_FOUND': raise ValueError('Durable plant reconciliation failed')
+                    if fence_contention != ['REVOCATION_NOT_COMMITTED_BUSY']: raise ValueError('Authority/plant serialization was not observed')
                     revoked = command(); deny(revoked, revoked.capability())
                     return {'result': 'PASS', 'kind': 'TEST_ONLY_NATIVE_SCOPED_DISPATCH_PROBE', 'controlAction': 'DENY', 'acceptanceStatus': 'NOT_RUN', 'behavioralCasesRun': 0,
+                            'authorityPlantCommitOrdering': 'AUTHORITY_RESERVED_THROUGH_PLANT_COMMIT', 'revocationDuringCommit': fence_contention,
                             'readOnlyReconciliation': recovery, 'lateOwnerRevocationBeforeCommit': 'ROLLED_BACK_WITH_PENDING_INTENT',
                             'durableIntentAfterReopen': reopened_ledger.inspect(), 'reconstructedGatewayReplay': 'REFUSED_WITH_ZERO_ADAPTER_CALLS',
                             'adapterCalls': 1, 'zeroAdapterCallDenials': ['cold-native', 'changed-setpoint', 'native-hold', 'native-lease-expired', 'durable-owner-revoked'],
                             'replay': 'REFUSED_WITH_NO_ADDITIONAL_CALL', 'commandResult': result, 'nativeBuild': provenance,
                             'observationTransports': transports,
-                            'limitations': ['Single C++ core, not deployed quorum/follower qualification', 'Qualification sample and held-interval plant are separate synthetic fixtures', 'Read-only local journal reconciliation; no privileged rollback defense or atomic cross-database authority commit', 'No physical control or engineering-approved protection']}
+                            'limitations': ['Single C++ core, not deployed quorum/follower qualification', 'Qualification sample and held-interval plant are separate synthetic fixtures', 'Serialized local policy revocation/plant commit, not atomic multi-database update or privileged rollback defense', 'No physical control or engineering-approved protection']}
                 finally:
                     core.close()
 

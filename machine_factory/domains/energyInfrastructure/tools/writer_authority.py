@@ -3,7 +3,7 @@
 Only explicit owner calls enroll. Committed epoch/certificate revocations survive
 ordinary reopen; privileged database rollback/reset is outside this protection.
 """
-from contextlib import closing
+from contextlib import closing, contextmanager
 import json
 import os
 from pathlib import Path
@@ -11,6 +11,9 @@ import re
 import sqlite3
 import stat
 import uuid
+import threading
+
+_EXECUTION_FENCES = threading.local()
 from observation_inbox import ROOT, digest, encode, milliseconds, now
 
 REASONS={'OWNER_REVOKED','INGRESS_FAILURE','CERTIFICATE_COMPROMISED','ENROLLMENT_EXPIRED'}
@@ -87,6 +90,9 @@ class WriterAuthority:
             identity=str(uuid.uuid4());c.execute('INSERT INTO enrollments VALUES(?,?,?,?,?,?,?)',(identity,scope['certificateSHA256'],scope['epoch'],encode(scope),digest(scope),at,at+valid_for_ms));c.commit();return identity
     def authorize_scope(self,scope):
         validate_scope(scope)
+        held = getattr(_EXECUTION_FENCES, 'connections', {}).get((str(self.path), self.authority_id))
+        if held is not None:
+            return self._authorize_held(held, scope)
         with closing(self.connect()) as c:
             c.execute('BEGIN IMMEDIATE');at=self.tick(c)
             row=c.execute('SELECT id,scope,digest,issued_ms,expires_ms FROM enrollments WHERE certificate=? AND epoch=?',(scope['certificateSHA256'],scope['epoch'])).fetchone()
@@ -115,3 +121,59 @@ class WriterAuthority:
         with closing(self.connect()) as c:
             c.execute('BEGIN IMMEDIATE');at=self.tick(c,True)
             c.execute('INSERT OR IGNORE INTO blocked_certificates VALUES(?,?,?)',(certificate,reason,at));c.commit()
+
+    def _authorize_held(self, c, scope):
+        """Validate on the current thread's reserved authority transaction."""
+        validate_scope(scope)
+        at = self.tick(c)
+        row = c.execute('SELECT id,scope,digest,issued_ms,expires_ms FROM enrollments WHERE certificate=? AND epoch=?',
+                        (scope['certificateSHA256'], scope['epoch'])).fetchone()
+        if (not row or not isinstance(row[0], str) or str(uuid.UUID(row[0])) != row[0]
+                or type(row[3]) is not int or type(row[4]) is not int or row[3] < 0
+                or not 1 <= row[4]-row[3] <= 3600000
+                or row[1] != encode(scope) or row[2] != digest(scope)):
+            raise ValueError('Held writer enrollment malformed or scope changed')
+        if at >= row[4]:
+            c.execute('INSERT OR IGNORE INTO revocations VALUES(?,?,?)', (row[0], 'ENROLLMENT_EXPIRED', at))
+            raise ValueError('Held writer enrollment expired permanently')
+        if at < row[3]:
+            raise ValueError('Held writer enrollment clock invalid')
+        if (c.execute('SELECT 1 FROM revocations WHERE enrollment=?', (row[0],)).fetchone()
+                or c.execute('SELECT 1 FROM blocked_certificates WHERE certificate=?', (scope['certificateSHA256'],)).fetchone()):
+            raise ValueError('Held writer revoked')
+        after = milliseconds(now())
+        if after >= row[4]:
+            c.execute('INSERT OR IGNORE INTO revocations VALUES(?,?,?)', (row[0], 'ENROLLMENT_EXPIRED', after))
+            raise ValueError('Held writer expired during lookup')
+        if after < at:
+            raise ValueError('Held writer clock regressed')
+        return row[0]
+
+    @contextmanager
+    def execution_fence(self, enrollment_id, scope):
+        """Serialize a local plant commit against every normal authority writer.
+
+        No policy revocation is queued or acknowledged on SQLITE_BUSY. The caller
+        must surface that error. This is not a two-database atomic update: plant
+        commit may survive a later authority clock-transaction failure.
+        """
+        validate_scope(scope)
+        key = (str(self.path), self.authority_id)
+        connections = getattr(_EXECUTION_FENCES, 'connections', {})
+        if key in connections:
+            raise ValueError('Nested authority execution fence refused')
+        with closing(self.connect()) as c:
+            c.execute('BEGIN IMMEDIATE')
+            try:
+                if self._authorize_held(c, scope) != enrollment_id:
+                    raise ValueError('Execution fence enrollment mismatch')
+                connections[key] = c
+                _EXECUTION_FENCES.connections = connections
+                try:
+                    yield
+                finally:
+                    connections.pop(key, None)
+            finally:
+                # Commit only authority clock/terminal-expiry observations even
+                # when plant work fails. Plant state has its own transaction.
+                c.commit()

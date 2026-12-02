@@ -81,3 +81,8 @@ class ScopedIngressAuthority:
     def revoke(self,identity,reason='INGRESS_FAILURE'):
         if identity!=self._identity:raise ValueError('Cross-writer revocation denied')
         return self._authority().revoke(identity,reason)
+
+    def execution_fence(self, identity, scope):
+        if identity != self._identity or digest(scope) != self._scope_digest:
+            raise ValueError('Cross-writer execution fence denied')
+        return self._authority().execution_fence(identity, scope)
