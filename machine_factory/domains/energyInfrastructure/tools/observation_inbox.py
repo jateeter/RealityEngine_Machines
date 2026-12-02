@@ -68,6 +68,7 @@ class ObservationInbox:
             cls.configure(c);c.execute('BEGIN IMMEDIATE')
             c.execute('CREATE TABLE metadata (id INTEGER PRIMARY KEY CHECK(id=1), config TEXT NOT NULL, consumed INTEGER NOT NULL, evaluation TEXT, inbox TEXT NOT NULL)')
             c.execute('CREATE TABLE receipts (sequence INTEGER PRIMARY KEY, body TEXT NOT NULL, digest TEXT NOT NULL)')
+            c.execute('CREATE TABLE native_deliveries (sequence INTEGER PRIMARY KEY REFERENCES receipts(sequence), revision TEXT NOT NULL, status TEXT NOT NULL)')
             c.execute('CREATE TABLE simulator_evidence (local_sequence INTEGER PRIMARY KEY, body TEXT NOT NULL, digest TEXT NOT NULL)')
             c.execute('INSERT INTO metadata VALUES(1,?,0,NULL,?)',(encode(config),str(uuid.uuid4())));c.commit()
         return cls(directory,config)
@@ -156,3 +157,32 @@ class ObservationInbox:
             c.execute('UPDATE metadata SET consumed=?,evaluation=? WHERE id=1',(sequence,evaluation));c.commit()
             return {'sequence':sequence,'inboxId':inbox_id,'receiptSHA256':rows[sequence-1][2],'configurationSHA256':self.config_digest,'collectorAcquisitionBound':True,'assetTruthQualified':False,
                 'timeBasis':'SIGNED_SIMULATOR_OBSERVATION' if statement else self.config['timeBasis'],'clockConfidence':'SIMULATED_CLOCK_BOUND' if statement else self.config['clockConfidence'],'simulatorEvidenceVerified':statement is not None,'observations':observations,'plausibility':plausibility,'nativeSourceDraft':native_draft,'nativeSourceWritten':False,'controlAction':'DENY','behavioralCasesRun':0}
+
+    def native_deliveries(self):
+        with closing(self.connect()) as c:
+            c.execute('BEGIN');rows,consumed,_,_=self.state(c)
+            intents=c.execute('SELECT sequence,revision,status FROM native_deliveries ORDER BY sequence').fetchall()
+            for sequence,revision,status in intents:
+                if type(sequence) is not int or not 1<=sequence<=len(rows) or not isinstance(revision,str) or not re.fullmatch('[0-9a-f]{64}',revision) or status not in {'PENDING','ACKNOWLEDGED'} or (status=='ACKNOWLEDGED' and sequence>consumed):
+                    raise ValueError('Invalid durable native delivery intent')
+            return [{'sequence':seq,'revision':rev,'status':status} for seq,rev,status in intents]
+
+    def begin_native_delivery(self,sequence,revision):
+        if type(sequence) is not int or not isinstance(revision,str) or not re.fullmatch('[0-9a-f]{64}',revision):raise ValueError('Invalid delivery scope')
+        with closing(self.connect()) as c:
+            c.execute('BEGIN IMMEDIATE');rows,consumed,_,_=self.state(c)
+            if sequence!=consumed+1 or sequence>len(rows) or c.execute("SELECT 1 FROM native_deliveries WHERE status='PENDING' OR sequence=?",(sequence,)).fetchone():raise ValueError('Native delivery is replayed or unresolved')
+            c.execute("INSERT INTO native_deliveries VALUES(?,?,'PENDING')",(sequence,revision));c.commit()
+
+    def acknowledge_native_delivery(self,sequence,revision):
+        with closing(self.connect()) as c:
+            c.execute('BEGIN IMMEDIATE');_,consumed,_,_=self.state(c)
+            if sequence>consumed or c.execute('SELECT revision,status FROM native_deliveries WHERE sequence=?',(sequence,)).fetchone()!=(revision,'PENDING'):raise ValueError('Native acknowledgement scope/state mismatch')
+            c.execute("UPDATE native_deliveries SET status='ACKNOWLEDGED' WHERE sequence=?",(sequence,));c.commit()
+
+    def cancel_unconsumed_delivery(self,sequence,revision):
+        # A synchronous pre-consumption refusal has no ambiguous native outcome.
+        with closing(self.connect()) as c:
+            c.execute('BEGIN IMMEDIATE');_,consumed,_,_=self.state(c)
+            if consumed<sequence:c.execute("DELETE FROM native_deliveries WHERE sequence=? AND revision=? AND status='PENDING'",(sequence,revision))
+            c.commit()

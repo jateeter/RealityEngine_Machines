@@ -133,3 +133,25 @@ class AuthenticatedIngressTests(unittest.TestCase):
         end=self.grant.expires_monotonic
         with patch.object(ingress.time,'monotonic',side_effect=[end-1,end]):
             self.assertFalse(self.core.owner())
+
+    def test_success_acknowledges_only_the_consumed_receipt(self):
+        self.deliver()
+        self.assertEqual(self.store.native_deliveries(),[{'sequence':1,'revision':self.grant.revision(),'status':'ACKNOWLEDGED'}])
+
+    def test_unresolved_intent_fences_restart_and_durable_enrollment(self):
+        self.store.begin_native_delivery(1,self.grant.revision())
+        restarted_grant=ingress.WriterGrant.issue_test_only(self.store,self.authority)
+        restarted_core=FakeNativeCore(restarted_grant)
+        with self.assertRaisesRegex(ValueError,'Unresolved native delivery'):
+            ingress.AuthenticatedObservationIngress(self.store,restarted_grant,restarted_core)
+        self.assertFalse(self.authority.is_active(self.grant.enrollment_id,self.grant.scope()))
+        self.assertEqual(self.store.inspect()['consumed'],0)
+        self.assertEqual(restarted_core.calls,[])
+
+    def test_acknowledgement_failure_keeps_uncertainty_and_revokes(self):
+        with patch.object(self.store,'acknowledge_native_delivery',side_effect=ValueError('ack failure')):
+            with self.assertRaises(ValueError):self.deliver()
+        self.assertEqual(len(self.core.calls),1)
+        self.assertEqual(self.store.inspect()['consumed'],1)
+        self.assertEqual(self.store.native_deliveries()[0]['status'],'PENDING')
+        self.assertFalse(self.authority.is_active(self.grant.enrollment_id,self.grant.scope()))
