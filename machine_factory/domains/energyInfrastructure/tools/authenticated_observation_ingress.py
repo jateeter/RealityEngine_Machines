@@ -15,7 +15,7 @@ from writer_authority import WriterAuthority
 from authority_bootstrap import ScopedIngressAuthority
 
 PINS = ['candidate-machines/ENI_EXT_ObservationQualification.json', 'tools/observation_validity_gate.hpp',
-        'tools/authority_bootstrap.py', 'tools/writer_authority.py', 'tools/native_observation_core.cpp', 'tools/native_observation_core.py', 'tools/native_observation_fanout.py', 'tools/authenticated_observation_ingress.py']
+        'tools/authority_bootstrap.py', 'tools/writer_authority.py', 'tools/native_observation_core.cpp', 'tools/native_observation_core.py', 'tools/native_observation_fanout.py', 'tools/tls_native_worker.py', 'tools/voter_bridge/Worker.scala', 'tools/voter_bridge/worker.lisp', 'tools/voter_gate/ObservationGate.scala', 'tools/voter_gate/gate.lisp', 'tools/authenticated_observation_ingress.py']
 
 def source_pins():
     return tuple((p, hashlib.sha256((ROOT / p).read_bytes()).hexdigest()) for p in PINS)
@@ -91,7 +91,7 @@ class AuthenticatedObservationIngress:
     def _valid_at_use(self):
         def local_valid():
             return not self._revoked and not self._grant._state.revoked and time.monotonic() < self._grant.expires_monotonic
-        return local_valid() and self._grant.durable_active() and local_valid()
+        return local_valid() and source_pins()==self._grant.pins and self._grant.durable_active() and source_pins()==self._grant.pins and local_valid()
 
     def _validate(self):
         g, s = self._grant, self._inbox.inspect()

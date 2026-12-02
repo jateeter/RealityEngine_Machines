@@ -443,3 +443,11 @@ RE/PE cores. The explicit three-voter validity profile covers 26 named decision
 scenarios. This is not an authenticated transport bridge: acquisition signature,
 durable authority/delivery recovery and deployed quorum/follower integration
 remain open. All 43 integrated acceptance cases remain NOT_RUN.
+
+Authenticated worker refinement: verified acquisition and durable writer authority
+now reach native Lisp/Scala gates over scoped pinned mTLS, alongside in-process
+C++. Workers request real owner-at-use verdicts; no cached authentication flag
+or plaintext/stdio frame path is supplied. The explicit native probe checks
+three-runtime GOOD/HOLD/GOOD, expiry/recovery/revocation and 22 refusal paths.
+This is local TEST_ONLY fanout, not deployed quorum/follower, remote-admin or
+integrated AC43 qualification. All 43 integrated cases remain NOT_RUN.
