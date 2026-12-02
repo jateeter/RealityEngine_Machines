@@ -451,3 +451,11 @@ or plaintext/stdio frame path is supplied. The explicit native probe checks
 three-runtime GOOD/HOLD/GOOD, expiry/recovery/revocation and 22 refusal paths.
 This is local TEST_ONLY fanout, not deployed quorum/follower, remote-admin or
 integrated AC43 qualification. All 43 integrated cases remain NOT_RUN.
+
+## AC01 dispatch/readback rehearsal
+
+The [bounded dispatch rehearsal](assets/ac01-dispatch-rehearsal.md) executes three
+held-interval storage steps and three denied requests, comparing actual component
+receipts and subsequent observations with an independent Python Decimal oracle.
+This establishes a reproducible simulator/readback prerequisite, not authenticated
+command execution, dynamic protection or integrated AC01. All 43 cases remain NOT_RUN.
