@@ -507,3 +507,13 @@ V0.0.3. RF01–RF08 define receiver fencing, lease, deduplication, readback and
 recovery requirements before simulated remote execution. Distributed transaction
 infrastructure is outside the current scope absent a new approved multi-store
 invariant. All 43 integrated cases and EI01–EI24 closure obligations remain required.
+
+## Independent discrete protection model
+
+The [separate simulated relay](assets/independent-protection.md) now evaluates
+explicit generic voltage/frequency, stored energy and power limits without using
+the proposal screen. Its protected durable adapter checks before evaluation and
+commit, blocks unsafe steps and rolls candidate state back on a late fault.
+Trip output is process-latched; no breaker action or continuous monitor exists.
+Limits remain unreviewed; authenticated sensor integration, persistent trip state
+and engineered fallback/lifecycle behavior remain pending. All 43 cases stay NOT_RUN.
