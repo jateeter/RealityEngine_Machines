@@ -15,7 +15,7 @@ from writer_authority import WriterAuthority
 from authority_bootstrap import ScopedIngressAuthority
 
 PINS = ['candidate-machines/ENI_EXT_ObservationQualification.json', 'tools/observation_validity_gate.hpp',
-        'tools/authority_bootstrap.py', 'tools/writer_authority.py', 'tools/native_observation_core.cpp', 'tools/native_observation_core.py', 'tools/authenticated_observation_ingress.py']
+        'tools/authority_bootstrap.py', 'tools/writer_authority.py', 'tools/native_observation_core.cpp', 'tools/native_observation_core.py', 'tools/native_observation_fanout.py', 'tools/authenticated_observation_ingress.py']
 
 def source_pins():
     return tuple((p, hashlib.sha256((ROOT / p).read_bytes()).hexdigest()) for p in PINS)

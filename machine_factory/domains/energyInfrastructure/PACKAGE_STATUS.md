@@ -420,3 +420,11 @@ revokes the old enrollment, and requires explicit fresh-scope requalification.
 The native crash probe checks four SIGKILL boundaries and fresh simulation after
 requalification; this is isolated candidate evidence, not exactly-once delivery,
 deployed native quorum or integrated AC43. All 43 integrated cases remain NOT_RUN.
+
+Required-member fanout refinement: the local C++ candidate wrapper requires
+exact member coverage and matching bounded native results, revokes all members
+on partial failure and preserves uncertain delivery for explicit requalification.
+The actual probe uses three distinct C++ contexts and verifies healthy agreement,
+a real closed-member failure and fresh-scope recovery. This is not C++/LSP/Scala
+voting quorum or conformance-follower qualification; deployed quorum/fanout and
+integrated AC43 remain open. All 43 integrated cases remain NOT_RUN.
