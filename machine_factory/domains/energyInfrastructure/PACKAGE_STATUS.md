@@ -459,3 +459,13 @@ held-interval storage steps and three denied requests, comparing actual componen
 receipts and subsequent observations with an independent Python Decimal oracle.
 This establishes a reproducible simulator/readback prerequisite, not authenticated
 command execution, dynamic protection or integrated AC01. All 43 cases remain NOT_RUN.
+
+## Scoped simulation command prerequisite
+
+The [one-use command gateway](assets/scoped-simulation-command.md) connects trusted
+native simulation qualification to a fixed disposable storage adapter, binding
+asset, setpoint, opening state and source hashes. It consumes capabilities before
+use and prevents STEP adapter entry on denial. Its live C++ probe exercises signed
+mTLS acquisition and durable owner revocation. This is a local test-only bridge;
+atomic in-adapter fencing, persistent intents/reconciliation, deployed command
+identity and integrated protection remain pending. All 43 cases remain NOT_RUN.
