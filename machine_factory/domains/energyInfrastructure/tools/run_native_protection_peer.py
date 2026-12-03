@@ -23,7 +23,7 @@ from projection_tls import session
 from protected_storage_adapter import ProtectedStorageAdapter
 from protection_tls_peer import pair as sensor_pair, fetch, REQUEST
 from run_sunspec_peer_probe import ROOT, module, environment, context, pin, pair as meter_pair
-from scoped_simulation_command import ScopedSimulationCommand
+from scoped_simulation_command import ScopedSimulationCommand, prepare_initialized_ramp
 from signed_protection_source import SignedProtectionSource
 from simulator_evidence import sign
 from writer_authority import WriterAuthority
@@ -105,9 +105,10 @@ def run(cpp, ci, localai, initialized=False, output=None):
                             return received['evidence']
                         adapter = ProtectedStorageAdapter(plant, relay, source.provider(supplier, certificate, clock), clock,
                                     lambda: grant.authority.execution_fence(grant.enrollment_id, grant.scope()))
-                        gateway = ScopedSimulationCommand(core, grant, state, intent_store=ledger, persistent_adapter=adapter,
-                                                          command_profile="INITIALIZED_RAMP_CHARGE" if initialized else "LEGACY_DISCHARGE")
+                        command_profile = prepare_initialized_ramp(adapter, state) if initialized else "LEGACY_DISCHARGE"
                         acquire()  # Fresh qualification after opening validation; no lease extension.
+                        gateway = ScopedSimulationCommand(core, grant, state, intent_store=ledger, persistent_adapter=adapter,
+                                                          command_profile=command_profile)
                         try: result = gateway.execute(gateway.capability())
                         except ValueError:
                             if case=='healthy': raise

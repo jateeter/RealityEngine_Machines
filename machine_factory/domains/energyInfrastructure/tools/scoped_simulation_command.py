@@ -1,4 +1,5 @@
 """Trusted-owner TEST_ONLY one-use capability; never an operating command API."""
+from dataclasses import dataclass
 import hashlib
 import hmac
 import json
@@ -32,6 +33,27 @@ def pins():
              *[e['path'] for e in json.loads((ROOT/'asset-manifest.json').read_text())['files']]]))
     return {name: hashlib.sha256((ROOT/name).read_bytes()).hexdigest() for name in paths}
 
+@dataclass(frozen=True)
+class _PreparedInitializedRamp:
+    # Intent only: native validity and state binding are still checked at use.
+    state_sha256: str
+    plant_binding: str
+
+
+def prepare_initialized_ramp(persistent_adapter, expected_state):
+    """Validate the opening before acquiring a short-lived native lease."""
+    if not isinstance(persistent_adapter, FencedStorageAdapter):
+        raise ValueError('Initialized ramp requires an explicit durable plant')
+    observation = persistent_adapter.store.observe()
+    if (observation.get('openingInitialization') is None
+            or observation['stateRevision'] != 'sim.0'
+            or observation['storedEnergyKWh'] != '3.600000'
+            or observation['power']['rawValue'] != 6000
+            or persistent_adapter.store.state_token()['expectedStateSHA256'] != expected_state):
+        raise ValueError('Initialized ramp requires the exact fresh opening state')
+    return _PreparedInitializedRamp(expected_state, persistent_adapter.identity())
+
+
 class ScopedSimulationCommand:
     """Private trusted process object; caller flags cannot grant native validity.
 
@@ -51,24 +73,19 @@ class ScopedSimulationCommand:
             raise ValueError('Command intent/native scope mismatch')
         if persistent_adapter is not None and (not isinstance(persistent_adapter, FencedStorageAdapter) or intent_store is None):
             raise ValueError('Durable simulator dispatch requires explicit intent and adapter')
-        if not isinstance(command_profile, str) or command_profile not in {'LEGACY_DISCHARGE', 'INITIALIZED_RAMP_CHARGE'}:
+        initialized_ramp = type(command_profile) is _PreparedInitializedRamp
+        if initialized_ramp:
+            if (persistent_adapter is None or command_profile.state_sha256 != expected_state
+                    or command_profile.plant_binding != persistent_adapter.identity()):
+                raise ValueError('Prepared ramp/plant/state scope mismatch')
+        elif command_profile != 'LEGACY_DISCHARGE':
             raise ValueError('Unknown trusted simulation command profile')
-        if command_profile == 'INITIALIZED_RAMP_CHARGE':
-            if persistent_adapter is None:
-                raise ValueError('Initialized ramp requires an explicit durable plant')
-            observation = persistent_adapter.store.observe()
-            if (observation.get('openingInitialization') is None
-                    or observation['stateRevision'] != 'sim.0'
-                    or observation['storedEnergyKWh'] != '3.600000'
-                    or observation['power']['rawValue'] != 6000
-                    or persistent_adapter.store.state_token()['expectedStateSHA256'] != expected_state):
-                raise ValueError('Initialized ramp requires the exact fresh opening state')
         self._persistent_adapter = persistent_adapter
         self._intent_store = intent_store
         self._core, self._grant = core, grant
         self._pins = pins()
         self._deadline = time.monotonic() + lifetime_ms/1000
-        self._command = {'id': 'scoped-ramp-charge' if command_profile == 'INITIALIZED_RAMP_CHARGE' else 'scoped-discharge', 'storagePowerKw': '-1' if command_profile == 'INITIALIZED_RAMP_CHARGE' else '2', 'expectedStateSHA256': expected_state}
+        self._command = {'id': 'scoped-ramp-charge' if initialized_ramp else 'scoped-discharge', 'storagePowerKw': '-1' if initialized_ramp else '2', 'expectedStateSHA256': expected_state}
         self._token = secrets.token_hex(32)
         self._lock = threading.Lock()
         self._used = False

@@ -117,6 +117,29 @@ class InitializedCommandProfileTests(unittest.TestCase):
             intent=CommandIntentStore.create(Path(td)/'intent',self.grant.revision())
             before=plant.export()
             with self.assertRaises(ValueError):
-                command.ScopedSimulationCommand(self.core,self.grant,plant.state_token()['expectedStateSHA256'],
-                    intent_store=intent,persistent_adapter=FencedStorageAdapter(plant),command_profile='INITIALIZED_RAMP_CHARGE')
+                command.prepare_initialized_ramp(FencedStorageAdapter(plant),plant.state_token()['expectedStateSHA256'])
             self.assertEqual(plant.export(),before)
+
+    def test_prepared_profile_binds_plant_state_and_fixed_action(self):
+        import tempfile
+        import hashlib
+        from pathlib import Path
+        from durable_storage import DurableStorageStore
+        from command_intent_store import CommandIntentStore
+        from fenced_storage_adapter import FencedStorageAdapter
+        raw=(command.ROOT/'assets/storage-device-opening-profile.json').read_bytes()
+        selector={'kind':'TEST_ONLY_REPLAY_BOUND_INITIALIZATION','profilePath':'assets/storage-device-opening-profile.json','profileSHA256':hashlib.sha256(raw).hexdigest()}
+        with tempfile.TemporaryDirectory() as td:
+            plant=DurableStorageStore.create(Path(td)/'plant','prepared.ramp',selector)
+            adapter=FencedStorageAdapter(plant);state=plant.state_token()['expectedStateSHA256']
+            prepared=command.prepare_initialized_ramp(adapter,state)
+            self.grant.revision=lambda:'a'*64;self.core.revision='a'*64
+            intent=CommandIntentStore.create(Path(td)/'intent',self.grant.revision())
+            gate=command.ScopedSimulationCommand(self.core,self.grant,state,intent_store=intent,persistent_adapter=adapter,command_profile=prepared)
+            self.assertEqual(gate.capability()['command']['storagePowerKw'],'-1')
+            with self.assertRaises(ValueError):
+                command.ScopedSimulationCommand(self.core,self.grant,'b'*64,intent_store=intent,persistent_adapter=adapter,command_profile=prepared)
+            cap=gate.capability();cap['command']['storagePowerKw']='2'
+            with self.assertRaises(ValueError):gate.execute(cap)
+            self.assertEqual(gate.adapter_calls,0)
+            self.assertIsNone(intent.inspect())
