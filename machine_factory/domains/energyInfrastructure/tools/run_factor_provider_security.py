@@ -45,7 +45,10 @@ def run(ci,localai):
             pki.init();pki.issue('untrusted','client',[],[],None);untrusted=pki.paths('untrusted');wrongca=context(tls,untrusted)
         expect('wrong-ca',ctx=wrongca)
         pki.revoke('consumer');expect('revoked-client',server_ctx=context(tls,sm,True))
-        return {'kind':'TEST_ONLY_FACTOR_PROVIDER_TRANSPORT','at':datetime.now(timezone.utc).isoformat(),'result':'PASS','profileId':'re-transport-2026.11','positiveTransport':trace,'bodySHA256':digest,'negativeProbes':negatives,'sourcePins':{str(p):hashlib.sha256(p.read_bytes()).hexdigest() for p in [Path(__file__),ROOT/'tools/run_integrated_accounting.py',ci/'scripts/lib/re_pki.py',ci/'config/transport-profile.json',localai/'services/api/core/lane_tls.py']},'controlAction':'DENY','fullAcceptanceCasesRun':0,'limitations':['Isolated test conduit only, not all-conduit commissioning','Startup CRL checks, not live-session rotation','Known runtime advisories remain open; profile handshake behavior is not vulnerability clearance']}
+        pki.issue('consumer2','client',[],[],None);recovery=pki.paths('consumer2')
+        after,_,_=provider_read(payload,context(tls,sm,True),context(tls,recovery),sp,pin(recovery['cert']))
+        if after!=payload:raise ValueError('Post-negative authenticated provider read failed')
+        return {'kind':'TEST_ONLY_FACTOR_PROVIDER_TRANSPORT','at':datetime.now(timezone.utc).isoformat(),'result':'PASS','profileId':'re-transport-2026.11','positiveTransport':trace,'bodySHA256':digest,'negativeProbes':negatives,'postNegativeAuthenticatedRead':True,'sourcePins':{str(p):hashlib.sha256(p.read_bytes()).hexdigest() for p in [Path(__file__),ROOT/'tools/run_integrated_accounting.py',ci/'scripts/lib/re_pki.py',ci/'config/transport-profile.json',localai/'services/api/core/lane_tls.py']},'controlAction':'DENY','fullAcceptanceCasesRun':0,'limitations':['Isolated test conduit only, not all-conduit commissioning','Startup CRL checks, not live-session rotation','Known runtime advisories remain open; profile handshake behavior is not vulnerability clearance']}
 
 
 if __name__=='__main__':
