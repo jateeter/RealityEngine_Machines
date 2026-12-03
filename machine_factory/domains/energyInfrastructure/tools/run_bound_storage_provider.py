@@ -28,7 +28,7 @@ def evaluate_received(built,response):
     return worker('EVALUATE_INITIALIZED',input=candidate)
 
 
-def run(output,ci,localai):
+def run(output,ci,localai,initialization_factory=None):
     output=Path(output).resolve();ci=Path(ci).resolve();localai=Path(localai).resolve()
     if output.exists() or output.is_relative_to(ROOT):raise ValueError('New private output outside package required')
     output.mkdir(mode=0o700)
@@ -63,7 +63,7 @@ def run(output,ci,localai):
             if not final['ok'] or final['result']!=positive['result']:raise ValueError('Approved healthy response did not recover unchanged')
             if original['factorRequest']!=request_before:raise ValueError('Provider response modified predeclared request')
             return {'kind':'ACTUAL_AUTHENTICATED_INITIALIZED_STORAGE_PROJECTION','allocation':final['result'],'factorRequest':request_before,'providerAcquisition':'ACTUAL_PINNED_MTLS_SYNTHETIC_FACTOR_PROVIDER','providerReadCount':len(reads),'providerRejections':negatives,'controlAction':'DENY'}
-        device=run_device(output/'device',projection_factory=projection)
+        device=run_device(output/'device',projection_factory=projection,initialization_factory=initialization_factory)
     unchanged=all(hashlib.sha256(p.read_bytes()).hexdigest()==before[str(p)] for p in sources)
     report={'kind':'ACTUAL_BOUND_STORAGE_AUTHENTICATED_PROVIDER_JOIN_NOT_ACCEPTANCE','result':'PASS' if device['result']=='PASS' and unchanged and len(negatives)==8 and all(x['refused'] for x in negatives) else 'FAIL',
             'at':datetime.now(timezone.utc).isoformat(),'deviceOracle':device,'providerReads':reads,'negativeChecks':negatives,

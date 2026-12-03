@@ -13,12 +13,15 @@ ROOT=Path(__file__).resolve().parents[1]
 FILES=['tools/verify_bound_storage_opening.py','tools/run_bound_storage_opening.mjs','tools/evaluate_initialized_journal_storage.mjs','tools/resolve_storage_opening.mjs','tools/simulate_storage_component.mjs','tools/storage_execution_journal.mjs','tools/durable_storage.py','assets/storage-device-opening-profile.json','assets/storage-device-opening-history.json','assets/storage-device-opening-source-ledger.json','assets/storage-device-opening-meter-interval.json']
 def pins():return {name:hashlib.sha256((ROOT/name).read_bytes()).hexdigest() for name in FILES}
 
-def run(output, projection_factory=None):
+def run(output, projection_factory=None, initialization_factory=None):
     output=Path(output).resolve()
     if output.exists() or output.is_relative_to(ROOT):raise ValueError('New private output outside source package required')
     output.mkdir(mode=0o700)
     before=pins();raw=(ROOT/'assets/storage-device-opening-profile.json').read_bytes()
     selector={'kind':'TEST_ONLY_REPLAY_BOUND_INITIALIZATION','profilePath':'assets/storage-device-opening-profile.json','profileSHA256':hashlib.sha256(raw).hexdigest()}
+    if initialization_factory is not None:
+        if not callable(initialization_factory):raise ValueError('Explicit trusted initialization callback required')
+        selector=initialization_factory(deepcopy(selector),output)
     store=DurableStorageStore.create(output/'plant','bound.sqlite.oracle.v1',selector)
     opening=store.observe();receipts=[];commands=[]
     for identity,power in [('ramp-charge','-1'),('discharge','1'),('idle','0'),('charge','-2')]:
@@ -64,7 +67,7 @@ def run(output, projection_factory=None):
             'sourceManifestSHA256':hashlib.sha256((ROOT/'asset-manifest.json').read_bytes()).hexdigest(),'machinesCommit':subprocess.check_output(['git','-C',str(ROOT),'rev-parse','HEAD'],text=True).strip(),
             'journalSHA256':hashlib.sha256(journal_path.read_bytes()).hexdigest(),'projectionSHA256':hashlib.sha256((output/'projection.json').read_bytes()).hexdigest(),
             'runtime':{'python':sys.version,'node':subprocess.check_output(['node','--version'],text=True).strip()},
-            'providerAcquisition':value['providerAcquisition'],'engineeringReview':'PENDING','authenticatedOpeningHandoff':False,
+            'providerAcquisition':value['providerAcquisition'],'engineeringReview':'PENDING','authenticatedOpeningHandoff':False,'openingHandoffEvidenceSHA256':opening['openingInitialization'].get('handoffEvidenceSHA256'),
             'fullAcceptanceCasesRun':0,'physicalCertification':False,'domainAdmission':False,'controlAction':'DENY'}
     (output/'report.json').write_text(json.dumps(report,indent=2)+'\n');(output/'report.json').chmod(0o600)
     return report
