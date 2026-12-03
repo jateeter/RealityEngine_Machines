@@ -39,6 +39,9 @@ class _PreparedInitializedRamp:
     state_sha256: str
     plant_binding: str
 
+    def command(self):
+        return {'id':'scoped-ramp-charge','storagePowerKw':'-1','expectedStateSHA256':self.state_sha256}
+
 
 def prepare_initialized_ramp(persistent_adapter, expected_state):
     """Validate the opening before acquiring a short-lived native lease."""
@@ -85,7 +88,7 @@ class ScopedSimulationCommand:
         self._core, self._grant = core, grant
         self._pins = pins()
         self._deadline = time.monotonic() + lifetime_ms/1000
-        self._command = {'id': 'scoped-ramp-charge' if initialized_ramp else 'scoped-discharge', 'storagePowerKw': '-1' if initialized_ramp else '2', 'expectedStateSHA256': expected_state}
+        self._command = command_profile.command() if initialized_ramp else {'id':'scoped-discharge','storagePowerKw':'2','expectedStateSHA256':expected_state}
         self._token = secrets.token_hex(32)
         self._lock = threading.Lock()
         self._used = False

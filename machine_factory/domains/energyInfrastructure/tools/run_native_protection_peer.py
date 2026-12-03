@@ -21,6 +21,7 @@ from native_observation_core import NativeObservationCore, build_native_library
 from observation_inbox import ObservationInbox, configuration, now
 from projection_tls import session
 from protected_storage_adapter import ProtectedStorageAdapter
+from prepared_storage_adapter import PreparedProtectedStorageAdapter
 from protection_tls_peer import pair as sensor_pair, fetch, REQUEST
 from run_sunspec_peer_probe import ROOT, module, environment, context, pin, pair as meter_pair
 from scoped_simulation_command import ScopedSimulationCommand, prepare_initialized_ramp
@@ -103,9 +104,10 @@ def run(cpp, ci, localai, initialized=False, output=None):
                             if not served['readServed'] or served['writeApplied']: raise ValueError('Sensor peer scope invalid')
                             transports.append({'client':received['transport'],'server':served['transport']})
                             return received['evidence']
-                        adapter = ProtectedStorageAdapter(plant, relay, source.provider(supplier, certificate, clock), clock,
+                        adapter = (PreparedProtectedStorageAdapter if initialized else ProtectedStorageAdapter)(plant, relay, source.provider(supplier, certificate, clock), clock,
                                     lambda: grant.authority.execution_fence(grant.enrollment_id, grant.scope()))
                         command_profile = prepare_initialized_ramp(adapter, state) if initialized else "LEGACY_DISCHARGE"
+                        if initialized: adapter.prepare(command_profile.command())
                         acquire()  # Fresh qualification after opening validation; no lease extension.
                         gateway = ScopedSimulationCommand(core, grant, state, intent_store=ledger, persistent_adapter=adapter,
                                                           command_profile=command_profile)
@@ -173,7 +175,7 @@ def run(cpp, ci, localai, initialized=False, output=None):
                 raise ValueError('Source package changed during native protection run')
             return {'sourceManifestSHA256':source_manifest,'machinesCommit':subprocess.check_output(['git','-C',str(ROOT),'rev-parse','HEAD'],text=True).strip(),
                     'result':'PASS','kind':'TEST_ONLY_NATIVE_PROTECTION_TLS_PEER','at':datetime.now(timezone.utc).isoformat(),'profileId':profile['profileId'],
-                    'initializedStorage':initialized,'openingTransportAuthenticated':False,'productionAuthorityApproved':False,
+                    'initializedStorage':initialized,'speculativeSolveBeforeQualification':initialized,'openingTransportAuthenticated':False,'productionAuthorityApproved':False,
                     'cases':outcomes,'protectionTransports':transports,'negativeTransportProbes':negatives,'nativeBuild':provenance,
                     'controlAction':'DENY','behavioralCasesRun':0,'acceptanceStatus':'NOT_RUN','followerParity':'NOT_RUN',
                     'limitations':['Single fresh C++ core, not deployed quorum','Generic signed simulator assertions, not physical truth','Held-interval plant and explicit generic protection limits','Startup CRL checks, not live session revocation']}
