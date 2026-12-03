@@ -10,6 +10,7 @@ import {evaluateInitializedJournalStorage} from './evaluate_initialized_journal_
 const ROOT=resolve(dirname(fileURLToPath(import.meta.url)),'..');
 export function buildBoundStorageAllocationInput(body,root=ROOT){
  const restored=StorageExecutionJournal.restore(body,root),evaluationAt=restored.observe().evaluationAt;
+ if(restored.export().schemaVersion!=='1.1.0'||!restored.export().initialization)throw Error('Replay-bound initialized journal required before requesting factors');
  const basis=JSON.parse(readFileSync(resolve(root,'assets/import-carbon-ledger.json'))).basis;
  const ledger={schemaVersion:'1.0.0',kind:'SYNTHETIC_JOURNAL_IMPORT_CARBON_LEDGER',journal:body,evaluationAt,basis,factors:body.events.filter(event=>event.operation==='STEP'&&event.receipt.applied&&!event.receipt.replayed).map(event=>({eventSHA256:event.eventSHA256,factor:{providerId:'SYNTHETIC_PROVIDER',revision:'bound-opening-fixture.v1',basis,intervalStart:event.receipt.meterInterval.input.start.observedAt,intervalEnd:event.receipt.meterInterval.input.end.observedAt,issuedAt:new Date(Date.parse(event.receipt.meterInterval.input.end.observedAt)+500).toISOString(),validUntil:new Date(Date.parse(evaluationAt)+3600000).toISOString(),quality:'GOOD',rights:'SYNTHETIC_FIXTURE_ONLY',intensity:'100'}})),accountingUse:'RETROSPECTIVE_ONLY',engineeringReview:'PENDING',controlAction:'DENY',behavioralCasesRun:0};
  const request=createSyntheticFactorRequest(ledger);

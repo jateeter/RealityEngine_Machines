@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Execute SQLite-backed bound initialization and an independent Fraction oracle."""
 import argparse
+from copy import deepcopy
 from fractions import Fraction as F
 import hashlib
 import json
@@ -12,7 +13,7 @@ ROOT=Path(__file__).resolve().parents[1]
 FILES=['tools/verify_bound_storage_opening.py','tools/run_bound_storage_opening.mjs','tools/evaluate_initialized_journal_storage.mjs','tools/resolve_storage_opening.mjs','tools/simulate_storage_component.mjs','tools/storage_execution_journal.mjs','tools/durable_storage.py','assets/storage-device-opening-profile.json','assets/storage-device-opening-history.json','assets/storage-device-opening-source-ledger.json','assets/storage-device-opening-meter-interval.json']
 def pins():return {name:hashlib.sha256((ROOT/name).read_bytes()).hexdigest() for name in FILES}
 
-def run(output):
+def run(output, projection_factory=None):
     output=Path(output).resolve()
     if output.exists() or output.is_relative_to(ROOT):raise ValueError('New private output outside source package required')
     output.mkdir(mode=0o700)
@@ -29,10 +30,17 @@ def run(output):
     prior=restored.export();replay=restored.step(commands[0]);exactly_once=replay['replayed'] is True and restored.export()==prior
     journal_path=output/'journal.json';journal_path.write_text(json.dumps(prior,indent=2)+'\n');journal_path.chmod(0o600)
     (output/'device-receipts.json').write_text(json.dumps(receipts,indent=2)+'\n');(output/'device-receipts.json').chmod(0o600)
-    with (output/'projection.json').open('w') as out,(output/'projection.log').open('w') as err:
-        projection=subprocess.run(['node',str(ROOT/'tools/run_bound_storage_opening.mjs'),'--evaluate-journal',str(journal_path)],stdout=out,stderr=err,timeout=120)
-    if projection.returncode:raise ValueError('Initialized journal projection refused; retained stderr')
-    value=json.loads((output/'projection.json').read_text());r=value['allocation']
+    if projection_factory is None:
+        with (output/'projection.json').open('w') as out,(output/'projection.log').open('w') as err:
+            projection=subprocess.run(['node',str(ROOT/'tools/run_bound_storage_opening.mjs'),'--evaluate-journal',str(journal_path)],stdout=out,stderr=err,timeout=120)
+        if projection.returncode:raise ValueError('Initialized journal projection refused; retained stderr')
+        value=json.loads((output/'projection.json').read_text())
+    else:
+        if not callable(projection_factory):raise ValueError('Explicit trusted projection callback required')
+        value=projection_factory(deepcopy(prior),output)
+        (output/'projection.json').write_text(json.dumps(value,indent=2)+'\n');(output/'projection.json').chmod(0o600)
+    if value.get('providerAcquisition') not in {'IN_MEMORY_PREDECLARED_SYNTHETIC_FIXTURE_NOT_NETWORK','ACTUAL_PINNED_MTLS_SYNTHETIC_FACTOR_PROVIDER'}:raise ValueError('Unknown provider acquisition mode')
+    r=value['allocation']
     def q(x):return F(int(x['numerator']),int(x['denominator']))
     # Declared generic opening: four 1 kWh charges at eta .9 and 100 g/kWh.
     energy=F(4)*F('0.9');mass=F(400);charged=F(0);delivered=F(0);charge_loss=F(0);discharge_loss=F(0)
@@ -51,12 +59,12 @@ def run(output):
             'sourceMassAllocatedOnce':q(r['openingCarriedGCO2e'])+q(r['newChargeAllocatedGCO2e'])==q(r['remainingCarriedGCO2e'])+q(r['deliveredAllocatedGCO2e']),
             'sqliteRestartAndReplayExactlyOnce':exactly_once,'requestBoundSyntheticFactors':r['sourceImportAccounting']['factorRequestBound'] is True,
             'noAuthority':r['domainAdmission'] is False and r['operationallyAuthorized'] is False and r['controlAction']=='DENY',
-            'listedSourcesUnchanged':pins()==before}
+            'providerEvaluationDidNotMutatePlant':restored.export()==prior,'listedSourcesUnchanged':pins()==before}
     report={'kind':'ACTUAL_SQLITE_BOUND_DEVICE_OPENING_AND_CARBON_NOT_ACCEPTANCE','result':'PASS' if all(checks.values()) else 'FAIL','checks':checks,'sourceSHA256':before,
             'sourceManifestSHA256':hashlib.sha256((ROOT/'asset-manifest.json').read_bytes()).hexdigest(),'machinesCommit':subprocess.check_output(['git','-C',str(ROOT),'rev-parse','HEAD'],text=True).strip(),
             'journalSHA256':hashlib.sha256(journal_path.read_bytes()).hexdigest(),'projectionSHA256':hashlib.sha256((output/'projection.json').read_bytes()).hexdigest(),
             'runtime':{'python':sys.version,'node':subprocess.check_output(['node','--version'],text=True).strip()},
-            'providerAcquisition':'IN_MEMORY_PREDECLARED_SYNTHETIC_FIXTURE_NOT_NETWORK','engineeringReview':'PENDING','authenticatedOpeningHandoff':False,
+            'providerAcquisition':value['providerAcquisition'],'engineeringReview':'PENDING','authenticatedOpeningHandoff':False,
             'fullAcceptanceCasesRun':0,'physicalCertification':False,'domainAdmission':False,'controlAction':'DENY'}
     (output/'report.json').write_text(json.dumps(report,indent=2)+'\n');(output/'report.json').chmod(0o600)
     return report
