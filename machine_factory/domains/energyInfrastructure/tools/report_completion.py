@@ -1,12 +1,47 @@
 #!/usr/bin/env python3
 """Dependency/coverage diagnostics for EI01–EI24, never an admission verifier."""
 import argparse
+import hashlib
 import json
 from pathlib import Path
+import re
 
 ROOT = Path(__file__).resolve().parents[1]
 CATALOGS = ['asset-class-catalog.json', 'device-class-catalog.json',
             'threat-class-catalog.json', 'taxii-resource-catalog.json']
+
+
+def execution_history(root, expected_cases):
+    index=json.loads((root/'acceptance/execution-history.json').read_text())
+    if index.get('kind')!='CANDIDATE_EXECUTION_INDEX_NOT_ADMISSION' or index.get('authenticAdmissionVerified') is not False or not isinstance(index.get('entries'),list) or not index['entries']:
+        raise ValueError('Candidate execution history must not grant admission')
+    ids=set();records=[];historical_failures=set()
+    statuses=['EXECUTED_PASS_PENDING_REVIEW','EXECUTED_FAIL','BLOCKED_NOT_EXECUTED']
+    for entry in index['entries']:
+        if not isinstance(entry.get('id'),str) or entry['id'] in ids:
+            raise ValueError('Duplicate/invalid execution identity')
+        ids.add(entry['id']);relative=entry['path'];path=(root/relative).resolve()
+        if not relative.startswith('acceptance/') or not path.is_relative_to((root/'acceptance').resolve()):
+            raise ValueError('Execution history path escaped acceptance directory')
+        raw=path.read_bytes()
+        if hashlib.sha256(raw).hexdigest()!=entry['sha256']:raise ValueError('Execution record hash mismatch')
+        data=json.loads(raw);rows=data['cases']
+        if len(rows)!=43 or {r['caseId'] for r in rows}!=expected_cases or any(r['executionStatus'] not in statuses for r in rows):
+            raise ValueError('Execution record dropped/duplicated a required case or invented status')
+        counts={s:sum(r['executionStatus']==s for r in rows) for s in statuses}
+        if data['counts']!=counts or any(type(v) is not int for v in data['counts'].values()) or not re.fullmatch('[0-9a-f]{40}',data['sourceCommit']):
+            raise ValueError('Execution count/source commitment mismatch')
+        if any(data.get(k) is not False for k in ['admissionVerified','caseBaselineUpdated','physicalCertification']) or data.get('operatingControl')!='DENY':
+            raise ValueError('Candidate execution attempted to grant acceptance/control')
+        historical_failures.update(r['caseId'] for r in rows if r['executionStatus']=='EXECUTED_FAIL')
+        records.append({'id':entry['id'],'path':relative,'sourceCommit':data['sourceCommit'],'counts':counts,
+                        'pendingReviewCaseIds':sorted(r['caseId'] for r in rows if r['executionStatus']==statuses[0]),
+                        'failedCaseIds':sorted(r['caseId'] for r in rows if r['executionStatus']==statuses[1]),
+                        'blockedCaseIds':sorted(r['caseId'] for r in rows if r['executionStatus']==statuses[2])})
+    if index['latestEntryId']!=records[-1]['id']:raise ValueError('Explicit execution order/latest identity mismatch')
+    return {'integrity':'PASS_NOT_AUTHENTICATED_ADMISSION','latest':records[-1],
+            'historicalFailedCaseIds':sorted(historical_failures),'recordCount':len(records),
+            'authenticAdmissionVerified':False}
 
 
 def report(root=ROOT):
@@ -83,6 +118,7 @@ def report(root=ROOT):
     role_templates = templates['genericRoleTemplates']
     if len(role_templates) != len(roles) or {t['referenceRoleId'] for t in role_templates} != {r['id'] for r in roles}:
         raise ValueError('Missing/duplicate reference role template')
+    executions=execution_history(root,expected_cases)
     return {'verificationType': 'EI_COMPLETION_DIAGNOSTICS_NOT_ADMISSION',
             'planIntegrity': 'PASS', 'targetReleaseMilestone': plan['targetReleaseMilestone'],
             'plannedDomainVersion': plan['targetDomainVersion'], 'issueStateObservedAt': plan['issueStateObservation']['at'],
@@ -90,8 +126,11 @@ def report(root=ROOT):
             'openIssueIdsAtObservation': sorted(pending), 'nextCriticalIssueId': ordered[0] if ordered else None,
             'standardCount': len(standard_ids), 'sourceTemplateCounts': counts,
             'normativeReviewPendingStandardIds': sorted(r['standardId'] for r in standards_coverage if not r.get('fulfillmentReceipt')),
-            'caseStatusBasis': 'ORIGINAL_PLANNING_BASELINE_SEE_ACCEPTANCE_EXECUTION_RECORDS',
-            'unrunCaseIds': sorted(c['id'] for c in cases if c['status'] == 'NOT_RUN'),
+            'caseStatusBasis': 'CANDIDATE_EXECUTION_HISTORY_WITH_SEPARATE_ORIGINAL_ADMISSION_BASELINE',
+            'planningBaselineNotRunCaseIds': sorted(c['id'] for c in cases if c['status'] == 'NOT_RUN'),
+            'unrunCaseIds': executions['latest']['blockedCaseIds'],
+            'unrunCaseIdsMeaning':'LATEST_CANDIDATE_CASES_WITHOUT_EXECUTION_NOT_ADMISSION_STATUS',
+            'candidateExecutionHistory':executions,
             'hardwareCoveragePendingCaseIds': sorted(r['caseId'] for r in hardware if not r.get('fulfillmentReceipt')),
             'unboundRoleTemplateIds': sorted(t['templateId'] for t in role_templates if not t.get('simulatorVersion')),
             'officialFsgimModelState': read('assets/fsgim-source-receipt.json')['officialModelArchive']['state'],

@@ -68,3 +68,9 @@ The newer strict evaluator path takes a TEST_ONLY predeclared factor request sep
 ## AC28 predeclared boundary extension
 
 The held-power two-zone model in assets/boundary-flows.md declares B production intensity 500 and consumption intensity 200 gCO2e/kWh, with a 6 kWh/600 g A-to-B flow and 2,000 g global inventory. Actual mTLS provider acquisition precedes actual Node simulation/accounting. Python exact-value checks are independent of the Node algebra. Imbalance, incompatible basis and unknown-quality provider variants must be refused. This is a synthetic candidate case, not region/physical certification.
+
+## Current diagnostics and supporting voter evidence
+
+`execution-history.json` explicitly indexes candidate records by SHA256 and order. The completion diagnostic validates complete 43-case coverage, allowed execution states, exact counts and nonadmission flags before deriving its current view. `unrunCaseIds` now means latest candidate cases without execution (38), while `planningBaselineNotRunCaseIds` preserves the original 43. Neither field is an admission verdict. Historical failed cases remain visible even when a later run passes. Hash consistency is not authentication of reviewer approval.
+
+`native-voter-execution.json` records source-built C++/Lisp/Scala classifier agreement on 102 cases, validity-gate agreement on 26 cases, and actual signed mTLS worker execution with 22 negative refusals. These are supporting evidence and contribute zero additional complete acceptance passes. Deployed quorum, followers, full-domain regression and authentic admission remain pending.

@@ -599,3 +599,8 @@ All 43 integrated cases remain NOT_RUN.
 ## Latest boundary-accounting integration
 
 [AC28 flow model and execution](assets/boundary-flows.md) advance the current integrated result to **5 candidate passes, 0 failures and 38 blocked** at source 67e643eb. Production/consumption intensities and flow emissions remain separate with exact conservation in the declared no-storage/no-loss model. Prior runs and the initial AC33 failure remain retained. Independent admission is pending.
+
+
+## Current diagnostic and three-voter evidence
+
+`tools/report_completion.py` now derives the latest 5 pending-review passes and 38 blocked cases from a hash-indexed execution history, preserving the original 43-case admission baseline and historical AC33 failure separately. [Native voter evidence](acceptance/native-voter-execution.json) adds 102 classifier and 26 validity cases with three-of-three oracle agreement, plus 22 actual mTLS worker negative refusals. These supporting checks add zero complete acceptance passes and do not establish deployed quorum/follower or admission qualification.
