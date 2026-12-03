@@ -1,12 +1,17 @@
 #!/usr/bin/env node
 /** Actual simulator journal and accounting implementation; no unit-test runner. */
 import {readFileSync} from 'node:fs';
+import {evaluateBoundaryFlows} from './evaluate_boundary_flows.mjs';
 import {StorageExecutionJournal} from './storage_execution_journal.mjs';
 import {buildJournalCarbonScenario} from './run_journal_carbon_scenario.mjs';
 import {evaluateRequestedJournalCarbonLedger,createSyntheticFactorRequest} from './evaluate_carbon_ledger.mjs';
 const request=JSON.parse(readFileSync(0,'utf8'));
 try {
- if(request.operation==='BUILD'){
+ if(request.operation==='BUILD_BOUNDARY'){
+  console.log(JSON.stringify({ok:true,input:JSON.parse(readFileSync(new URL('../assets/two-zone-boundary-scenario.json',import.meta.url)))}));
+ }else if(request.operation==='EVALUATE_BOUNDARY'){
+  console.log(JSON.stringify({ok:true,result:evaluateBoundaryFlows(request.input)}));
+ }else if(request.operation==='BUILD'){
   const base=buildJournalCarbonScenario();
   if(request.variant==='weighted'){console.log(JSON.stringify({ok:true,input:base,factorRequest:createSyntheticFactorRequest(base)}));}
   else {

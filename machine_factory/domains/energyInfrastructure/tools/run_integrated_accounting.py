@@ -122,6 +122,27 @@ def run(work,ci,localai):
                 if r['ok'] or 'basis mismatch' not in r.get('error',''):raise ValueError('Incompatible basis not explicitly rejected: '+field)
             return 'All five incompatible basis variants rejected after actual provider reads.'
         case('AC27',incompatible)
+        def boundaries():
+            built=worker('BUILD_BOUNDARY')
+            if not built['ok']:raise ValueError(built['error'])
+            received,transport,body_sha=provider_read(built['input'],server,client,sp,cp)
+            result=worker('EVALUATE_BOUNDARY',input=received)
+            record('AC28-boundary',{'input':received,'result':result,'transport':transport,'providerBodySHA256':body_sha,'acquiredAt':datetime.now(timezone.utc).isoformat()})
+            if not result['ok']:raise ValueError(result['error'])
+            r=result['result'];a,b=r['zones']
+            expected=[(a,10,4,100,100,1000,400),(b,2,8,500,200,1000,1600)]
+            for zone,g,c,pi,ci,pm,cm in expected:
+                for actual,want in [(zone['production']['energyKWh'],g),(zone['consumption']['energyKWh'],c),(zone['production']['intensityGCO2ePerKWh'],pi),(zone['consumption']['intensityGCO2ePerKWh'],ci),(zone['production']['emissionsGCO2e'],pm),(zone['consumption']['emissionsGCO2e'],cm),(zone['flow']['energyKWh'],6),(zone['flow']['carriedEmissionsGCO2e'],600)]:
+                    if rational(actual)!=Fraction(want):raise ValueError('Independent two-zone boundary oracle mismatch')
+            if a['flow']['direction']!='EXPORT' or b['flow']['direction']!='IMPORT' or b['flow']['sourceZoneId']!='SYNTHETIC_A' or rational(r['totalConsumptionEmissionsGCO2e'])!=2000 or rational(r['totalProductionEmissionsGCO2e'])!=2000 or r['controlAction']!='DENY':raise ValueError('Boundary flow lineage/conservation mismatch')
+            for label,change in [('imbalance',{'transferKw':'7'}),('basis',{'basis':'MARGINAL'}),('unknown',{'quality':'UNKNOWN'})]:
+                payload=deepcopy(built['input']);payload.update(change)
+                payload,trace,digest=provider_read(payload,server,client,sp,cp)
+                rejected=worker('EVALUATE_BOUNDARY',input=payload)
+                record('AC28-'+label,{'input':payload,'result':rejected,'transport':trace,'providerBodySHA256':digest})
+                if rejected['ok']:raise ValueError('Invalid boundary source accepted: '+label)
+            return 'Import-heavy B: local production 500 vs consumption 200 gCO2e/kWh; 6 kWh/600 g flow from A; global 2000 g conserved without double counting.'
+        case('AC28',boundaries)
         def weighting():
             data,r=evaluate('AC29-weighted');e,x=meter_energy(data)
             if (e,x)!=(Fraction(3,4),Fraction(1,4)):raise ValueError('Independent register totals disagree')
