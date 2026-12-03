@@ -117,7 +117,7 @@ class ScopedSimulationCommand:
     def _qualified(self):
         if not self._active():
             return False
-        result = RequiredNativeFanout.validate(self._core.attempt_simulation())
+        result = RequiredNativeFanout.validate_for_core(self._core,self._core.attempt_simulation())
         return result['simulationInvoked'] and self._active()
 
     def execute(self, capability):
@@ -135,7 +135,7 @@ class ScopedSimulationCommand:
                 self._intent_store.reserve(self._intent_record())
             if not self._active():
                 raise ValueError('Command owner expired, revoked or source changed')
-            result = RequiredNativeFanout.validate(self._core.attempt_simulation())
+            result = RequiredNativeFanout.validate_for_core(self._core,self._core.attempt_simulation())
             if not result['simulationInvoked'] or not self._active():
                 raise ValueError('Native qualification denied command')
             # Only the exact internal command enters the fixed test adapter.

@@ -34,7 +34,9 @@ from shared_plant_stream import SharedPlantSnapshot, project_shared_journal
 def clock(): return int(time.time()*1000)
 
 
-def run(cpp, ci, localai, initialized=False, output=None, shared_stream=False):
+def run(cpp, ci, localai, initialized=False, output=None, shared_stream=False, core_factory=None):
+    if core_factory is not None and not callable(core_factory):
+        raise ValueError("Trusted local core factory required")
     if type(shared_stream) is not bool or shared_stream and not initialized:
         raise ValueError("Shared stream requires initialized storage")
     if type(initialized) is not bool:
@@ -70,7 +72,7 @@ def run(cpp, ci, localai, initialized=False, output=None, shared_stream=False):
                 scope = WriterGrant.scope_for(inbox)
                 bootstrap.admin().enroll_test_only(scope)
                 grant = WriterGrant.issue_test_only(inbox, bootstrap.scoped_ingress(scope), lease_ms=1000)
-                core = NativeObservationCore(library, grant)
+                core = NativeObservationCore(library, grant) if core_factory is None else core_factory(library,grant,work,pki,tls,profile)
                 try:
                     ingress = AuthenticatedObservationIngress(inbox, grant, core)
                     def acquire(block=normal):
@@ -201,6 +203,8 @@ def run(cpp, ci, localai, initialized=False, output=None, shared_stream=False):
                 raise ValueError('Source package changed during native protection run')
             return {'sourceManifestSHA256':source_manifest,'machinesCommit':subprocess.check_output(['git','-C',str(ROOT),'rev-parse','HEAD'],text=True).strip(),
                     'result':'PASS','kind':'TEST_ONLY_NATIVE_PROTECTION_TLS_PEER','at':datetime.now(timezone.utc).isoformat(),'profileId':profile['profileId'],
+                    'nativeMembers':list(getattr(core,'required_members',('cpp',))),
+                    'nativeScope':getattr(core,'scope','SINGLE_CPP_TEST_ONLY_NOT_DEPLOYED_QUORUM'),
                     'sharedPlantStream':shared_stream,'sharedAccounting':shared_accounting,
                     'initializedStorage':initialized,'speculativeSolveBeforeQualification':initialized,'openingTransportAuthenticated':False,'productionAuthorityApproved':False,
                     'cases':outcomes,'protectionTransports':transports,'negativeTransportProbes':negatives,'nativeBuild':provenance,
