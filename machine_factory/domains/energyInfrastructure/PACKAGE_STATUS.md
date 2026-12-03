@@ -545,3 +545,11 @@ replay at the durable plant boundary, plus explicit negative TLS handshakes.
 This remains an isolated single-core software rehearsal, not deployed identity,
 physical truth, electrical breaker behavior or an integrated acceptance result.
 All 43 cases remain NOT_RUN.
+
+## Owner supplied BACnet stack candidate
+
+The [pinned BACnet/SC candidate assessment](assets/bacnet-stack-candidate.md)
+records the supplied public repository, FSGIM/DI/BEDES integration boundaries,
+secure-profile and implementation gaps, and an EI04/EI05/EI09/EI15/EI18 roadmap.
+No dependency is adopted, built, installed or certified by this inspection.
+All 43 integrated cases remain NOT_RUN.
