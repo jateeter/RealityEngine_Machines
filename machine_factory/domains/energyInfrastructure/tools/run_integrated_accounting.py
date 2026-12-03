@@ -30,7 +30,7 @@ def worker(operation, **args):
 
 
 def provider_read(payload,server,client,server_pin,client_pin,action=None,resource='/factors',request_payload=None):
-    if resource not in {'/factors','/opening-checkpoint'} or (request_payload is not None and resource!='/opening-checkpoint'):raise ValueError('Unsupported provider resource/request mode')
+    if resource not in {'/factors','/opening-checkpoint'} or ((resource=='/opening-checkpoint')!=(request_payload is not None)):raise ValueError('Unsupported provider resource/request mode')
     check_context(server,server=True)
     request_body=None if request_payload is None else json.dumps(request_payload,separators=(',',':')).encode()
     if request_body is not None and not 0<len(request_body)<=16384:raise ValueError('Opening request bound')

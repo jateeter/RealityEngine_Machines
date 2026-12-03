@@ -25,7 +25,7 @@ class OpeningBoundaryTests(unittest.TestCase):
             request,response=self.expected();response[name]=True
             with self.assertRaises(ValueError):validate_response(request,response)
     def test_resource_scope_refused_before_network_context(self):
-        for resource,payload in [('/unknown',None),('/factors',{'nonce':'x'})]:
+        for resource,payload in [('/unknown',None),('/factors',{'nonce':'x'}),('/opening-checkpoint',None)]:
             with self.assertRaises(ValueError):provider_read({},None,None,'x','y',resource=resource,request_payload=payload)
 
 if __name__=='__main__':unittest.main()
