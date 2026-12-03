@@ -70,13 +70,22 @@ def collect(ci, localai, execute=False):
     if sys.platform!='darwin': raise ValueError('This collector requires macOS otool; other platforms need their own measured linker collector')
     openssl=shutil.which('openssl')
     if not openssl: raise ValueError('PKI openssl executable unavailable')
+    node=shutil.which('node')
+    if not node: raise ValueError('Projection Node executable unavailable')
     source_paths=[ROOT/'tools/qualify_ei05_runtime.py',ROOT/'assets/ei05-meter-peer-profile.json',ROOT/'tools/run_ei05_meter_options.py',ROOT/'tools/run_sunspec_peer_probe.py',ROOT/'tools/sunspec_tls_peer.py',ci/'scripts/lib/re_pki.py',ci/'config/transport-profile.json',localai/'services/api/core/lane_tls.py']
     profile=json.loads(source_paths[1].read_text())
     source_paths += [ROOT/p for p in profile['sourcePins']]
+    # Overinclusive local tool closure covers dynamically loaded Python helpers
+    # and Node projection imports; this is not a claim every file executes.
+    source_paths += [p for p in (ROOT/'tools').rglob('*') if p.is_file() and p.suffix in {'.py','.mjs','.json'}]
     sources=[receipt(p) for p in sorted(set(source_paths))]
-    licenses=[receipt(p) for p in [ROOT.parents[2]/'LICENSE',ci/'LICENSE',localai/'LICENSE',ROOT/'intake/public-models/sunspec/LICENSE']]
+    licenses=[receipt(p) for p in [ROOT.parents[2]/'LICENSE',ci/'LICENSE',localai/'LICENSE',ROOT/'intake/public-models/sunspec/LICENSE',Path(node).resolve().parents[1]/'LICENSE']]
     suppliers={'python':supplier(cellar_root(sys.executable)),'opensslCLI':supplier(cellar_root(openssl))}
-    graph=native_graph([sys.executable,_ssl.__file__,openssl])
+    supplier_gaps=[]
+    try: suppliers['node']=supplier(cellar_root(node))
+    except (ValueError,OSError) as error:
+        supplier_gaps.append({'component':'node','reason':str(error),'status':'BLOCKS_COMPLETE_DEPENDENCY_QUALIFICATION'})
+    graph=native_graph([sys.executable,_ssl.__file__,openssl,node])
     unresolved=[e for e in graph['links'] if e['disposition']=='UNRESOLVED']
     if unresolved: raise ValueError('Unresolved native library links: '+json.dumps(unresolved))
     # Include supplier composition for the actual linked TLS library, which may differ from CLI.
@@ -102,7 +111,7 @@ def collect(ci, localai, execute=False):
             elif not any(resolved.is_relative_to(p) for p in [ROOT,ci,localai]):
                 unclassified.append({'module':name,'path':str(resolved)})
     verify_unchanged(before)
-    return {'kind':'EI05_SCOPED_RUNTIME_COMPOSITION_NOT_SECURITY_APPROVAL','at':datetime.now(timezone.utc).isoformat(),'sourceCommit':subprocess.check_output(['git','-C',str(ROOT),'rev-parse','HEAD'],text=True).strip(),'host':{'system':platform.system(),'release':platform.release(),'machine':platform.machine(),'pythonVersion':sys.version,'linkedOpenSSL':ssl.OPENSSL_VERSION,'opensslCLI':subprocess.check_output([openssl,'version'],text=True).strip()},'sources':sources,'sourceLicenses':licenses,'supplierComposition':suppliers,'nativeDependencies':graph,'loadedStandardLibraryFiles':list({x['path']:x for x in loaded}.values()),'unclassifiedLoadedFiles':unclassified,'dependenciesUnchangedDuringExecution':True,'execution':runs,'vulnerabilityReview':{'status':'NOT_PERFORMED','databaseVintage':None},'independentLicenseApproval':'PENDING','fullAC06':False,'controlAction':'DENY','limitations':['OS shared-cache libraries identified but not hashed; OS and bundled-library review still required','Supplier SBOMs are received composition, not independently proven complete','No signed build provenance, vulnerability clearance or independent license approval','Only bounded meter/projection peer path; no full protocol fleet or domain admission']}
+    return {'kind':'EI05_SCOPED_RUNTIME_COMPOSITION_NOT_SECURITY_APPROVAL','at':datetime.now(timezone.utc).isoformat(),'sourceCommit':subprocess.check_output(['git','-C',str(ROOT),'rev-parse','HEAD'],text=True).strip(),'host':{'system':platform.system(),'release':platform.release(),'machine':platform.machine(),'pythonVersion':sys.version,'linkedOpenSSL':ssl.OPENSSL_VERSION,'opensslCLI':subprocess.check_output([openssl,'version'],text=True).strip(),'nodeVersions':json.loads(subprocess.check_output([node,'-p','JSON.stringify(process.versions)'],text=True))},'sources':sources,'sourceLicenses':licenses,'supplierComposition':suppliers,'supplierGaps':supplier_gaps,'nativeDependencies':graph,'loadedStandardLibraryFiles':list({x['path']:x for x in loaded}.values()),'unclassifiedLoadedFiles':unclassified,'dependenciesUnchangedDuringExecution':True,'execution':runs,'vulnerabilityReview':{'status':'NOT_PERFORMED','databaseVintage':None},'independentLicenseApproval':'PENDING','fullAC06':False,'controlAction':'DENY','limitations':['OS shared-cache libraries identified but not hashed; OS and bundled-library review still required','Supplier SBOMs are received composition, not independently proven complete','No signed build provenance, vulnerability clearance or independent license approval','Only bounded meter/projection peer path; no full protocol fleet or domain admission']}
 
 
 if __name__=='__main__':
