@@ -569,3 +569,8 @@ All 43 integrated cases remain NOT_RUN.
 ## EI05 frozen read-only meter peer subset
 
 [Profile and interface dispositions](assets/ei05-peer-selection.md) now distinguish the implemented SunSpec 203 mTLS peer from offline decoders and unselected native protocols. The source-pinned option runner checks literal wire responses and unsupported services; independent review, dependency SBOM, other protocol peers and full AC06 remain pending. No new complete acceptance pass is asserted.
+
+
+## EI05 measured runtime composition
+
+[Runtime provenance](acceptance/ei05-runtime-provenance.json) records fresh successful meter/projection probes, supplier Python/OpenSSL SPDX receipts, seven hashed native files and distinct Python/Node TLS versions. Complete dependency qualification remains blocked by missing Node supplier composition/installation evidence and pending bundled/OS, vulnerability and independent license review. No runtime was installed or replaced.
