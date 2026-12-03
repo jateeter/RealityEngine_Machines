@@ -99,3 +99,12 @@ interlock cleanup. Actual durable-plant tests inject a late frequency fault with
 controller/comms unavailable, verify unchanged plant state, reopen the relay and
 prove nominal input cannot re-enable dispatch. This advances EI06/EI18 preparation;
 all 43 integrated cases remain NOT_RUN.
+
+## Authenticated simulator sample provider
+
+The [signed protection source](signed-protection-source.md) now authenticates
+detached simulator samples before releasing them to this adapter. Durable replay
+checks and exact plant/epoch/profile bindings complement the relay's own limits.
+This is tested local producer/consumer composition, not authenticated physical
+truth or a qualified network source. The native command runner/peer transport
+join and independent metering evidence remain pending.

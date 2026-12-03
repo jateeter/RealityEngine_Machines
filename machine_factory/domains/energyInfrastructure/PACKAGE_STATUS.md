@@ -526,3 +526,12 @@ Trips commit before outward results and abort candidate plant state; ordinary
 restart and nominal readings cannot reclose the simulated interlock. No reset API,
 breaker electrical model, physical operation or anti-rollback claim is supplied.
 All 43 integrated acceptance cases remain NOT_RUN.
+
+## Signed protection source binding
+
+The [persistent protection sample verifier](assets/signed-protection-source.md)
+now checks pinned signatures, exact plant/epoch/profile scope, schema/freshness
+and durable replay state before releasing simulator samples to protection. Tests
+compose it with the durable plant and interlock for healthy execution, tampering
+denial and a signed late-fault rollback. No physical-truth, remote-channel or
+integrated acceptance qualification is claimed. All 43 cases stay NOT_RUN.
