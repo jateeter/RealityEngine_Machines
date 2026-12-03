@@ -26,10 +26,26 @@ export interface Instance {
   re_url: string;
   pe_url: string;
   status?: string;
+  /** `follower` for a conformance follower (Rust, Go); absent for a voter. */
+  role?: string;
+}
+
+/**
+ * A conformance follower never votes (RealityEngine_CI docs/QUORUM_CONTRACT.md
+ * section 1). Since RealityEngine_CI#963 a universe can publish followers in its
+ * instance registry (`--engines=…,rust:N,go:N`, Manager's settings), so every
+ * spec that compares engines takes the voters only; the follower lane holds the
+ * followers against them.
+ */
+export function isVoter(i: { role?: string }): boolean {
+  return i.role !== 'follower';
 }
 
 export interface Deployed {
+  /** The voters: the instances every comparison runs over. */
   instances: Instance[];
+  /** The conformance followers the instance registry lists; never compared here. */
+  followers: Instance[];
   re?: string;
   pe?: string;
   localai?: string;
@@ -49,10 +65,12 @@ async function load(request: APIRequestContext): Promise<Deployed> {
   } catch {
     // No registry: only explicit env overrides can say where anything is.
   }
-  const instances = registry.instances ?? [];
+  const listed = registry.instances ?? [];
+  const instances = listed.filter(isVoter);
   const svc = (name: string) => registry.services?.[name]?.url;
   return {
     instances,
+    followers: listed.filter(i => !isVoter(i)),
     re: process.env.RE_BASE_URL ?? instances[0]?.re_url,
     pe: process.env.PE_BASE_URL ?? instances[0]?.pe_url,
     localai: process.env.LAS_BASE_URL ?? svc('localai_api'),

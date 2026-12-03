@@ -27,6 +27,7 @@ interface EngineInstance {
   re_url: string;
   pe_url: string;
   status: string;
+  role?: string;
 }
 
 async function fetchRegistry(request: APIRequestContext): Promise<EngineInstance[]> {
@@ -35,7 +36,8 @@ async function fetchRegistry(request: APIRequestContext): Promise<EngineInstance
     const resp = await request.get(REGISTRY_URL);
     if (!resp.ok()) return [];
     const body = await resp.json() as { instances?: EngineInstance[] };
-    return body.instances ?? [];
+    // A conformance follower never votes (QUORUM_CONTRACT.md section 1, CI#963).
+    return (body.instances ?? []).filter(i => i.role !== 'follower');
   } catch { return []; }
 }
 
