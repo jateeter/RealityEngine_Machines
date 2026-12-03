@@ -65,6 +65,18 @@ class CompletionWorkplanTests(unittest.TestCase):
             r = self.fixture(); self.mutate(r, rel, fn)
             self.assertTrue(check(r))
 
+    def test_release_retarget_preserves_domain_version_and_completed_history(self):
+        d = report()
+        self.assertEqual(d['targetReleaseMilestone'], 'release-v0.0.4')
+        self.assertEqual(d['plannedDomainVersion'], '0.0.3')
+        for fn in [lambda d: d.update(targetReleaseMilestone='release-v0.0.3'),
+                   lambda d: d.update(targetDomainVersion='0.0.4'),
+                   lambda d: d['releaseScopeObservation']['movedIssueNumbers'].pop(),
+                   lambda d: d['workstreams'][0].update(observedMilestone='release-v0.0.4')]:
+            root = self.fixture()
+            self.mutate(root, 'acceptance/completion-workplan.json', fn)
+            self.assertTrue(check(root))
+
 
 if __name__ == '__main__':
     unittest.main()

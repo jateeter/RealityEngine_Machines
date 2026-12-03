@@ -1,8 +1,14 @@
 # Workplan for simulation-based verified domain admission
 
+Current release milestone: **release-v0.0.4** for umbrella #264 and unfinished
+EI04–EI24, per the [owner scope ruling](https://github.com/jateeter/RealityEngine_CI/pull/952#issuecomment-7353384086).
+EI01–EI03 remain closed on the previous milestone. Domain/package/source version
+numbers and dated historical V0.0.3 records are separate and remain unchanged.
+See the [active completion plan](acceptance/COMPLETION_WORKPLAN.md).
+
 Version 0.2.0 · **PLAN_NOT_EXECUTED**
 
-The current V0.0.3 execution order, issue readback and completion gaps are in
+The current release-v0.0.4 execution order, issue readback and completion gaps are in
 [the active EI01–EI24 completion workplan](acceptance/COMPLETION_WORKPLAN.md).
 This document retains the original detailed requirements and source-progress history.
 

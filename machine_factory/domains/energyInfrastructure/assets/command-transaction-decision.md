@@ -1,7 +1,7 @@
 # Energy command transaction scope and remote device fencing
 
-The owner accepted this decision for the V0.0.3 simulation-based Energy
-Infrastructure addition: retain local authority serialization, durable command
+The owner accepted this decision for the simulation-based Energy Infrastructure
+addition, now assigned to suite milestone `release-v0.0.4`: retain local authority serialization, durable command
 intent and read-only reconciliation. Do not introduce distributed transaction
 infrastructure without a new requirement for indivisible updates across multiple
 authoritative software stores. Complete acceptance of the local path and specify

@@ -19,6 +19,14 @@ def report(root=ROOT):
     specs = {i['id']: i for i in issues}
     expected_issues = {f'EI{n:02}' for n in range(1, 25)}
     expected_cases = {f'AC{n:02}' for n in range(1, 44)}
+    release = plan['releaseScopeObservation']
+    if (plan['targetReleaseMilestone'] != 'release-v0.0.4'
+            or release['excludedReleaseMilestone'] != 'release-v0.0.3'
+            or set(release['movedIssueNumbers']) != {264, *range(268, 289)}
+            or release['completedIssueNumbersRetainedOnPreviousMilestone'] != [265, 266, 267]
+            or release['packageVersionRenumberingApproved'] is not False
+            or plan['targetDomainVersion'] != '0.0.3'):
+        raise ValueError('Release scope observation or separate package version changed')
     rows = plan['workstreams']
     if len(rows) != 24 or {r['issueId'] for r in rows} != expected_issues:
         raise ValueError('Completion plan must cover each of EI01–EI24 exactly once')
@@ -40,6 +48,9 @@ def report(root=ROOT):
         raise ValueError('Completion policy weakened the owner acceptance scope')
     for row in rows:
         original = specs[row['issueId']]
+        milestone = plan['targetReleaseMilestone'] if row['issueId'] in pending else release['excludedReleaseMilestone']
+        if row['observedMilestone'] != milestone:
+            raise ValueError('Dated release milestone assignment mismatch: ' + row['issueId'])
         for field in ['issueNumber', 'issueURL', 'dependsOn']:
             if row[field] != original[field]:
                 raise ValueError('Completion plan changed issue identity/dependencies')
@@ -73,7 +84,8 @@ def report(root=ROOT):
     if len(role_templates) != len(roles) or {t['referenceRoleId'] for t in role_templates} != {r['id'] for r in roles}:
         raise ValueError('Missing/duplicate reference role template')
     return {'verificationType': 'EI_COMPLETION_DIAGNOSTICS_NOT_ADMISSION',
-            'planIntegrity': 'PASS', 'issueStateObservedAt': plan['issueStateObservation']['at'],
+            'planIntegrity': 'PASS', 'targetReleaseMilestone': plan['targetReleaseMilestone'],
+            'plannedDomainVersion': plan['targetDomainVersion'], 'issueStateObservedAt': plan['issueStateObservation']['at'],
             'closedIssueIdsAtObservation': sorted(expected_issues - pending),
             'openIssueIdsAtObservation': sorted(pending), 'nextCriticalIssueId': ordered[0] if ordered else None,
             'standardCount': len(standard_ids), 'sourceTemplateCounts': counts,

@@ -1,4 +1,4 @@
-# V0.0.3 Energy Infrastructure completion
+# Energy Infrastructure completion for release v0.0.4
 
 This is the active completion plan for **EI01–EI24**, not a suite-wide release
 plan. The target is authentic simulation-backed admission and immutable domain
@@ -9,8 +9,13 @@ mandatory. No required case or issue is silently deferred.
 
 ## Current baseline
 
-GitHub readback on 2026-11-29 confirms EI01, EI02 and EI03 closed. EI04–EI24
-remain open. The umbrella and all 24 issues are assigned to `release-v0.0.3`.
+GitHub readback on 2026-12-02 confirms EI01–EI03 closed on `release-v0.0.3`.
+The umbrella #264 and open EI04–EI24 (#268–#288) are now assigned to
+[`release-v0.0.4`](https://github.com/jateeter/RealityEngine_Machines/milestone/2),
+following the [recorded owner ruling](https://github.com/jateeter/RealityEngine_CI/pull/952#issuecomment-7353384086)
+that Energy Infrastructure is outside the suite's V0.0.3 scope.
+The planned domain-package version remains 0.0.3; moving the suite milestone does
+not authorize renumbering package contracts, source receipts or historical evidence.
 These are dated observations, not claims of admission. Original issue and phase
 files retain their historical planning content; the
 [completion workplan](completion-workplan.json) supplies current next actions and
@@ -88,7 +93,8 @@ the acceptance authority; closing a GitHub issue alone cannot substitute for it.
 ## Command transaction architecture decision
 
 The owner-approved [command transaction decision](../assets/command-transaction-decision.md)
-retains local authority serialization and durable intent/reconciliation for V0.0.3.
+retains local authority serialization and durable intent/reconciliation for the Energy addition, now scheduled under
+`release-v0.0.4`.
 Complete local integrated acceptance first and specify receiver-enforced remote
 fencing before extending execution to simulated remote peers. Distributed
 transaction infrastructure requires a new explicit multi-store invariant and
