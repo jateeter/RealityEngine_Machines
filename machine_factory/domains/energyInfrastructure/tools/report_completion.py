@@ -90,6 +90,7 @@ def report(root=ROOT):
             'openIssueIdsAtObservation': sorted(pending), 'nextCriticalIssueId': ordered[0] if ordered else None,
             'standardCount': len(standard_ids), 'sourceTemplateCounts': counts,
             'normativeReviewPendingStandardIds': sorted(r['standardId'] for r in standards_coverage if not r.get('fulfillmentReceipt')),
+            'caseStatusBasis': 'ORIGINAL_PLANNING_BASELINE_SEE_ACCEPTANCE_EXECUTION_RECORDS',
             'unrunCaseIds': sorted(c['id'] for c in cases if c['status'] == 'NOT_RUN'),
             'hardwareCoveragePendingCaseIds': sorted(r['caseId'] for r in hardware if not r.get('fulfillmentReceipt')),
             'unboundRoleTemplateIds': sorted(t['templateId'] for t in role_templates if not t.get('simulatorVersion')),

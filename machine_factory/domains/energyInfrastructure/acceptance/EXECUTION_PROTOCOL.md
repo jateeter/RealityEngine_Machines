@@ -1,0 +1,60 @@
+# Integrated execution evidence and acceptance status
+
+The original cases.json is a dated planning baseline whose receipts remain
+unverified. Its NOT_RUN entries and the legacy completion diagnostic's unrunCaseIds
+must not be mistaken for a live execution history. Candidate execution records
+below report actual software runs separately; only reviewed authentic receipts
+through the admission workflow can establish accepted case/domain status.
+
+The accounting runner executes an actual Node storage simulator and reconstructed
+meter journal, obtains factors from an actual isolated HTTPS/mTLS provider, and
+feeds received factors into the actual Node accounting evaluator. It does not
+invoke unit tests as acceptance cases. Hardware/data/provider assertions are
+explicitly synthetic; operating control remains DENY. Client and server verify
+CA/IP identity and bilateral certificate pins using CI-issued isolated PKI and
+existing lane contexts. Simulation timestamps and host acquisition times are
+retained separately. This is not a claim of all-conduit AC40 commissioning.
+
+## Predeclared cases and independent oracles
+
+- AC26: one idle interval imports .5 kWh at 400 gCO2e/kWh (200 gCO2e); two idle
+  intervals import 1 kWh at 300 (300 gCO2e). Report lower intensity and higher
+  absolute emissions, never a reduction claim.
+- AC27: change CO2e/CO2, direct/lifecycle, average/marginal, location/market and
+  GWP basis in factors received from the provider. Every incompatible splice
+  must be rejected without inventing a conversion policy.
+- AC29: reconstructed unequal intervals import .75 kWh and separately export
+  .25 kWh; weighted emissions are 250 gCO2e and intensity is exactly 1000/3.
+  A second actual simulation imports zero and exports .25 kWh. Intensity must
+  be null with an explicit zero-denominator reason. Python Fraction arithmetic
+  and independent big-endian counter/scale decoding check Node results.
+- AC33: provider responses with wrong geography, interval, unauthorized purpose
+  or a revision outside the scenario's original authorized fixture revision set
+  must be rejected. Do not add a test-wrapper filter to conceal an evaluator
+  that accepts the unapproved revision.
+
+All four cases use isolated generic fixtures, pinned source/model/parameter
+files and an external private evidence directory. The admitted-domain candidate
+and independent admission review remain separate gates. These accounting paths
+are not production-provider qualification or physical meter calibration.
+
+## Run and retain evidence
+
+```bash
+python3 machine_factory/domains/energyInfrastructure/tools/run_integrated_accounting.py \
+  --work-dir /absolute/private/new-evidence-directory \
+  --ci-root /absolute/RealityEngine_CI --localai-root /absolute/localAIStack
+```
+
+The caller creates a new mode-0700 directory outside the source package. The
+runner writes every actual input/result, measured transport, provider response
+hash, source/build/parameter pins and a 43-case disposition. It never replaces
+an existing execution.json. Private keys remain in that external directory and
+are not source artifacts. Retain failures without automatically retrying or
+changing the independent expected result.
+
+EXECUTED_PASS_PENDING_REVIEW is passing candidate integration evidence, not
+independently accepted domain admission. EXECUTED_FAIL is a real mismatch requiring
+resolution. BLOCKED_NOT_EXECUTED names missing prerequisites; component tests and
+partial native probes do not close those cases. Native/protection peer probes
+may be retained as supporting evidence with their explicit case limitations.
