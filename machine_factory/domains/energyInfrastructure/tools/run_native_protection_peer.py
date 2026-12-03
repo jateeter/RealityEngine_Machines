@@ -146,8 +146,12 @@ def run(cpp, ci, localai, initialized=False, output=None, shared_stream=False, c
                             if case=='native-worker-loss':
                                 if gateway.adapter_calls!=0 or sequence[0]!=0 or not injected or injected['exitCode']==0:
                                     raise ValueError('Native worker loss did not refuse before plant entry')
+                                try:gateway.execute(gateway.capability())
+                                except ValueError:pass
+                                else:raise ValueError('Consumed native-loss capability replay accepted')
+                                if gateway.adapter_calls!=0:raise ValueError('Native-loss replay reached adapter')
                                 outcomes[case]={'result':'REFUSED','plantUnchanged':True,'adapterCalls':0,
-                                                'intent':'PENDING','injection':injected,'commandRetried':False}
+                                                'intent':'PENDING','injection':injected,'commandRetried':False,'capabilityReplay':'REFUSED'}
                             else:
                                 if gateway.adapter_calls != 1 or sequence[0] != (1 if case=='tampered-signature' else 2): raise ValueError('Sensor negative did not reach its declared boundary')
                                 expected = {'signed-late-fault':2,'tampered-signature':0,'replayed-sample':1}[case]
