@@ -535,3 +535,13 @@ and durable replay state before releasing simulator samples to protection. Tests
 compose it with the durable plant and interlock for healthy execution, tampering
 denial and a signed late-fault rollback. No physical-truth, remote-channel or
 integrated acceptance qualification is claimed. All 43 cases stay NOT_RUN.
+
+## Native command and secure protection peer rehearsal
+
+The [combined native/protection peer probe](assets/native-protection-peer.md) joins
+the current C++ command gate with signed protection samples fetched over actual
+pinned mTLS. It tests healthy execution, signed late fault, tampered evidence and
+replay at the durable plant boundary, plus explicit negative TLS handshakes.
+This remains an isolated single-core software rehearsal, not deployed identity,
+physical truth, electrical breaker behavior or an integrated acceptance result.
+All 43 cases remain NOT_RUN.
