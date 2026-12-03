@@ -1,3 +1,4 @@
+from contextlib import closing
 import json
 from pathlib import Path
 import sqlite3
@@ -66,7 +67,7 @@ with r.execution_interlock():
 
     def test_corruption_cannot_restore_closed_state(self):
         self.relay.evaluate(sample(voltageV='260'), command(), 0)
-        with sqlite3.connect(self.relay.path) as c: c.execute("UPDATE protection SET breaker='CLOSED'")
+        with closing(sqlite3.connect(self.relay.path)) as c, c: c.execute("UPDATE protection SET breaker='CLOSED'")
         with self.assertRaises(ValueError): DurableProtection(self.directory, 'b'*64)
 
     def test_bad_command_does_not_discard_detected_fault(self):
@@ -74,5 +75,5 @@ with r.execution_interlock():
         self.assertEqual(DurableProtection(self.directory, 'b'*64).snapshot()['position'], 'OPEN')
 
     def test_changed_source_contract_requires_requalification(self):
-        with sqlite3.connect(self.relay.path) as c: c.execute("UPDATE protection SET contract='obsolete'")
+        with closing(sqlite3.connect(self.relay.path)) as c, c: c.execute("UPDATE protection SET contract='obsolete'")
         with self.assertRaises(ValueError): DurableProtection(self.directory, 'b'*64)

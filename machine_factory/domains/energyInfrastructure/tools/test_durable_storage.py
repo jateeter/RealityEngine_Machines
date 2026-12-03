@@ -1,3 +1,4 @@
+from contextlib import closing
 import hashlib
 import json
 import os
@@ -73,7 +74,7 @@ class DurableStorageTests(unittest.TestCase):
 
     def test_forged_readback_even_rehashed_rejected(self):
         self.store.step(self.request())
-        with sqlite3.connect(self.store.path) as c:
+        with closing(sqlite3.connect(self.store.path)) as c, c:
             d = json.loads(c.execute('SELECT payload FROM journal').fetchone()[0])
             d['events'][0]['receipt']['applied'] = False
             raw = encode(d)
