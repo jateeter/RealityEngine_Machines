@@ -1,4 +1,6 @@
 import hashlib
+import json
+import xml.etree.ElementTree as ET
 from pathlib import Path
 import tempfile
 import unittest
@@ -37,6 +39,16 @@ class CatalogTests(unittest.TestCase):
         self.assertEqual(result['edges'][0]['status'],'RESOLVED_EXPLICIT_ALIAS')
         self.assertEqual((out/'docs.oasis-open.org/wsdl/peer.wsdl').read_bytes(),Path(wsdl['path']).read_bytes())
         self.assertEqual(result['unresolvedCount'],0)
+
+    def test_legacy_catalog_identifier_comes_from_pinned_source(self):
+        metadata=Path(__file__).resolve().parents[1]/'acceptance/oasis-archive-audit.json'
+        declared=next(url for url in json.loads(metadata.read_text())['externalLocations'] if url.endswith('/emix.xsd'))
+        self.artifact('source.xsd','<xs:schema xmlns:xs="'+XSD+'"><xs:import schemaLocation="'+declared+'"/></xs:schema>')
+        self.artifact('emix/emix/v1.0/csprd04/xsd/emix.xsd')
+        out=self.root/'out';result=build(self.rows,out)
+        self.assertEqual(result['unresolvedCount'],0)
+        catalog=ET.parse(out/'catalog.xml')
+        self.assertTrue(any(e.get('name')==declared for e in catalog.getroot()))
 
     def test_missing_dependency_remains_unresolved(self):
         self.artifact('a.xsd','<xs:schema xmlns:xs="'+XSD+'"><xs:import schemaLocation="missing.xsd"/></xs:schema>')

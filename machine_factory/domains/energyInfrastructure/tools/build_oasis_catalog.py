@@ -64,8 +64,7 @@ def build(entries, output):
     edges = []
     for url, item in sources.items():
         destination = output / item['target']
-        for name in (url, url.replace('https://', 'http://', 1)):
-            mapping[name] = destination
+        mapping[url] = destination
         for element in item['tree'].iter():
             if element.tag.rsplit('}', 1)[-1] not in {'import', 'include', 'redefine'}:
                 continue
@@ -73,7 +72,11 @@ def build(entries, output):
             if not location:
                 continue
             normalized = location.replace('\\', '/')
-            target = urljoin(url, normalized).replace('http://', 'https://', 1)
+            declared = urljoin(url, normalized)
+            parts = urlsplit(declared)
+            # Preserve legacy identifiers only when explicitly present in the
+            # hashed source. Canonical HTTPS identity is for local lookup only.
+            target = parts._replace(scheme='https').geturl() if parts.scheme == 'http' else declared
             candidates = [key for key in sources if key.casefold() == target.casefold()]
             edge = {'source': url, 'location': location, 'target': target}
             if len(candidates) != 1:
