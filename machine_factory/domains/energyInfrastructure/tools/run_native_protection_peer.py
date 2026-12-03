@@ -1,12 +1,14 @@
 #!/usr/bin/env python3
 """Actual pinned-mTLS signed sensors -> protection -> current C++ command gate."""
 import argparse
+from contextlib import nullcontext
 from datetime import datetime, timezone
 import hashlib
 import json
 from pathlib import Path
 import socket
 import ssl
+import subprocess
 import tempfile
 import time
 from authenticated_observation_ingress import AuthenticatedObservationIngress, WriterGrant
@@ -19,9 +21,10 @@ from native_observation_core import NativeObservationCore, build_native_library
 from observation_inbox import ObservationInbox, configuration, now
 from projection_tls import session
 from protected_storage_adapter import ProtectedStorageAdapter
+from prepared_storage_adapter import PreparedProtectedStorageAdapter
 from protection_tls_peer import pair as sensor_pair, fetch, REQUEST
 from run_sunspec_peer_probe import ROOT, module, environment, context, pin, pair as meter_pair
-from scoped_simulation_command import ScopedSimulationCommand
+from scoped_simulation_command import ScopedSimulationCommand, prepare_initialized_ramp
 from signed_protection_source import SignedProtectionSource
 from simulator_evidence import sign
 from writer_authority import WriterAuthority
@@ -30,11 +33,19 @@ from writer_authority import WriterAuthority
 def clock(): return int(time.time()*1000)
 
 
-def run(cpp, ci, localai):
+def run(cpp, ci, localai, initialized=False, output=None):
+    if type(initialized) is not bool:
+        raise ValueError("Explicit initialized mode required")
+    if output is not None:
+        output = Path(output).resolve()
+        if output.exists() or output.is_relative_to(ROOT):
+            raise ValueError("New private output outside source package required")
+        output.mkdir(mode=0o700)
+    source_manifest = hashlib.sha256((ROOT/'asset-manifest.json').read_bytes()).hexdigest()
     pki = module('native_sensor_pki', ci/'scripts/lib/re_pki.py')
     tls = module('native_sensor_tls', localai/'services/api/core/lane_tls.py')
     normal = bytes.fromhex(json.loads((ROOT/'assets/electrical-meter-reading.json').read_text())['blockHex'])
-    with tempfile.TemporaryDirectory(prefix='TEST_ONLY_native_sensor_') as td:
+    with (tempfile.TemporaryDirectory(prefix='TEST_ONLY_native_sensor_') if output is None else nullcontext(str(output))) as td:
         work = Path(td)
         with environment({'RE_PKI_DIR': str(work/'pki'), 'INSTANCE_CLOCK_DIR': str(work/'clocks'), 'INSTANCE_KLINE_DIR': str(work/'klines')}), build_native_library(cpp) as (library, provenance):
             pki.init()
@@ -65,7 +76,14 @@ def run(cpp, ci, localai):
                         statement = {'schemaVersion':'1.0.0','kind':'SIGNED_TEST_ONLY_SIMULATOR_SAMPLE','configurationSHA256':inbox.config_digest,'serverCertificateSHA256':mp,'epoch':grant.epoch,'sequence':receipt['sequence'],'observedAt':observed,'quality':'GOOD','clockUncertaintyMs':10,'clockAuthority':'SIMULATED_CLOCK','calibrationRevision':'GENERIC_SIMULATED_CALIBRATION_V1','blockSHA256':hashlib.sha256(normal).hexdigest()}
                         ingress.deliver(receipt['sequence'], sign(statement, meter['key']), Path(meter['cert']).read_text())
                     for case in ['healthy', 'signed-late-fault', 'tampered-signature', 'replayed-sample']:
-                        plant = DurableStorageStore.create(work/(case+'-plant'), 'synthetic.'+case)
+                        selector = None
+                        if initialized:
+                            raw = (ROOT/'assets/storage-device-opening-profile.json').read_bytes()
+                            selector = {'kind':'TEST_ONLY_REPLAY_BOUND_INITIALIZATION',
+                                        'profilePath':'assets/storage-device-opening-profile.json',
+                                        'profileSHA256':hashlib.sha256(raw).hexdigest()}
+                        plant = DurableStorageStore.create(work/(case+'-plant'), 'synthetic.'+case, selector)
+                        opening = plant.observe()
                         binding = plant_binding(plant)
                         relay = DurableProtection.create(work/(case+'-relay'), binding)
                         source = SignedProtectionSource.create(work/(case+'-source'), sp, binding, case)
@@ -74,7 +92,7 @@ def run(cpp, ci, localai):
                         before = plant.export(); sequence = [0]; first = [None]
                         def producer():
                             sequence[0] += 1
-                            sample = {'observedAtMs':clock(),'stateSHA256':state,'quality':'GOOD','voltageV':'230','frequencyHz':'61' if case=='signed-late-fault' and sequence[0]==2 else '60','storedEnergyKWh':'5','storagePowerKw':'0','pccImportKw':'2','controllerAvailable':True,'communicationsAvailable':True}
+                            sample = {'observedAtMs':clock(),'stateSHA256':state,'quality':'GOOD','voltageV':'230','frequencyHz':'61' if case=='signed-late-fault' and sequence[0]==2 else '60','storedEnergyKWh':opening['storedEnergyKWh'],'storagePowerKw':'-4' if initialized else '0','pccImportKw':'6' if initialized else '2','controllerAvailable':True,'communicationsAvailable':True}
                             statement = {'schemaVersion':'1.0.0','kind':'SIGNED_TEST_ONLY_PROTECTION_SAMPLE','plantBindingSHA256':binding,'epoch':case,'sequence':sequence[0],'profileSHA256':source.config['sourcePins']['assets/generic-protection-profile.json'],'calibrationRevision':source.config['calibrationRevision'],'clockUncertaintyMs':10,'sample':sample}
                             evidence = sign(statement, sensor['key'])
                             if case=='tampered-signature': evidence['statement']['sample']['voltageV']='240'
@@ -86,13 +104,24 @@ def run(cpp, ci, localai):
                             if not served['readServed'] or served['writeApplied']: raise ValueError('Sensor peer scope invalid')
                             transports.append({'client':received['transport'],'server':served['transport']})
                             return received['evidence']
-                        adapter = ProtectedStorageAdapter(plant, relay, source.provider(supplier, certificate, clock), clock,
+                        adapter = (PreparedProtectedStorageAdapter if initialized else ProtectedStorageAdapter)(plant, relay, source.provider(supplier, certificate, clock), clock,
                                     lambda: grant.authority.execution_fence(grant.enrollment_id, grant.scope()))
-                        acquire()
-                        gateway = ScopedSimulationCommand(core, grant, state, intent_store=ledger, persistent_adapter=adapter)
+                        command_profile = prepare_initialized_ramp(adapter, state) if initialized else "LEGACY_DISCHARGE"
+                        if initialized: adapter.prepare(command_profile.command())
+                        acquire()  # Fresh qualification after opening validation; no lease extension.
+                        gateway = ScopedSimulationCommand(core, grant, state, intent_store=ledger, persistent_adapter=adapter,
+                                                          command_profile=command_profile)
                         try: result = gateway.execute(gateway.capability())
                         except ValueError:
-                            if case=='healthy': raise
+                            if case=='healthy':
+                                diagnostic={'commandDeadlineExpired':time.monotonic()>=gateway._deadline,
+                                            'grantExpired':time.monotonic()>=grant.expires_monotonic,
+                                            'nativeAfterRefusal':core.attempt_simulation(),
+                                            'protectionResults':adapter.protection_results,
+                                            'plantUnchanged':plant.export()==before,'intent':ledger.inspect()}
+                                failure=work/'failure.json'
+                                failure.write_text(json.dumps(diagnostic,indent=2)+'\n');failure.chmod(0o600)
+                                raise
                             if plant.export()!=before or ledger.inspect()['state']!='PENDING': raise ValueError('Rejected sensor changed plant or acknowledgement')
                             if gateway.adapter_calls != 1 or sequence[0] != (1 if case=='tampered-signature' else 2): raise ValueError('Sensor negative did not reach its declared boundary')
                             expected = {'signed-late-fault':2,'tampered-signature':0,'replayed-sample':1}[case]
@@ -100,12 +129,25 @@ def run(cpp, ci, localai):
                             if relay.snapshot()['position'] != ('OPEN' if case=='signed-late-fault' else 'CLOSED'): raise ValueError('Sensor fault/interlock mismatch')
                             outcomes[case] = {'result':'REFUSED','plantUnchanged':True,'acceptedSensorSequence':expected,'breaker':relay.snapshot()['position']}
                         else:
-                            if case!='healthy' or result['readback']['after']['storedEnergyKWh']!='4.375000' or ledger.inspect()['state']!='ACKNOWLEDGED': raise ValueError('Healthy native sensor step mismatch')
+                            if case!='healthy' or result['readback']['after']['storedEnergyKWh']!=('3.825000' if initialized else '4.375000') or ledger.inspect()['state']!='ACKNOWLEDGED': raise ValueError('Healthy native sensor step mismatch')
+                            after = result['readback']['after']
+                            expected_import = 1675000 if initialized else 1000000
+                            if (after['power']['rawValue'] != (3000 if initialized else 0)
+                                    or after['energy']['rawImported'] != expected_import
+                                    or after['energy']['rawExported'] != 100000
+                                    or after['stateRevision'] != 'sim.1'):
+                                raise ValueError('Independent native command meter oracle mismatch')
                             try: gateway.execute(gateway.capability())
                             except ValueError: pass
                             else: raise ValueError('Native protected command replay accepted')
                             if gateway.adapter_calls!=1 or source.inspect()['sequence']!=2: raise ValueError('Native protected replay added an effect')
-                            outcomes[case] = {'result':'PASS','storedEnergyKWh':'4.375000','adapterCalls':1,'acceptedSensorSequence':2,'intent':'ACKNOWLEDGED','commandReplay':'REFUSED'}
+                            outcomes[case] = {'result':'PASS','commandResult':result,'storedEnergyKWh':result['readback']['after']['storedEnergyKWh'],'adapterCalls':1,'acceptedSensorSequence':2,'intent':'ACKNOWLEDGED','commandReplay':'REFUSED'}
+                        reopened = DurableStorageStore(plant.path.parent, plant.run_id)
+                        if reopened.export() != plant.export(): raise ValueError('Native controlled journal changed after reopen')
+                        outcomes[case].update({'opening':opening,'afterRestart':reopened.observe(),
+                                               'journal':reopened.export(),'intentSnapshot':ledger.inspect(),
+                                               'protectionResults':adapter.protection_results,
+                                               'nativeQualificationUsesSeparateSyntheticMeter':True})
                 finally: core.close()
             negatives = {}
             def expect(label, ctx=client, expected=sp, action=None, server_ctx=sensor_server):
@@ -129,12 +171,18 @@ def run(cpp, ci, localai):
                 with socket.create_connection(('127.0.0.1',port),timeout=3) as sock: sock.sendall(REQUEST); return sock.recv(1)
             expect('plaintext', action=plaintext)
             pki.revoke('collector'); expect('revoked-client', server_ctx=context(tls,sensor,True))
-            return {'result':'PASS','kind':'TEST_ONLY_NATIVE_PROTECTION_TLS_PEER','at':datetime.now(timezone.utc).isoformat(),'profileId':profile['profileId'],
+            if source_manifest != hashlib.sha256((ROOT/'asset-manifest.json').read_bytes()).hexdigest():
+                raise ValueError('Source package changed during native protection run')
+            return {'sourceManifestSHA256':source_manifest,'machinesCommit':subprocess.check_output(['git','-C',str(ROOT),'rev-parse','HEAD'],text=True).strip(),
+                    'result':'PASS','kind':'TEST_ONLY_NATIVE_PROTECTION_TLS_PEER','at':datetime.now(timezone.utc).isoformat(),'profileId':profile['profileId'],
+                    'initializedStorage':initialized,'speculativeSolveBeforeQualification':initialized,'openingTransportAuthenticated':False,'productionAuthorityApproved':False,
                     'cases':outcomes,'protectionTransports':transports,'negativeTransportProbes':negatives,'nativeBuild':provenance,
                     'controlAction':'DENY','behavioralCasesRun':0,'acceptanceStatus':'NOT_RUN','followerParity':'NOT_RUN',
                     'limitations':['Single fresh C++ core, not deployed quorum','Generic signed simulator assertions, not physical truth','Held-interval plant and explicit generic protection limits','Startup CRL checks, not live session revocation']}
 
 if __name__=='__main__':
     p=argparse.ArgumentParser(description=__doc__); p.add_argument('--test-only',action='store_true',required=True)
+    p.add_argument('--initialized-storage',action='store_true')
+    p.add_argument('--output',type=Path)
     for name in ['cpp','ci','localai']: p.add_argument('--'+name+'-root',type=Path,required=True)
-    a=p.parse_args(); print(json.dumps(run(a.cpp_root.resolve(),a.ci_root.resolve(),a.localai_root.resolve()),indent=2))
+    a=p.parse_args(); print(json.dumps(run(a.cpp_root.resolve(),a.ci_root.resolve(),a.localai_root.resolve(),a.initialized_storage,a.output),indent=2))

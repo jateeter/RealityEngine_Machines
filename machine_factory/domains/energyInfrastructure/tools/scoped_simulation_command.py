@@ -1,4 +1,5 @@
 """Trusted-owner TEST_ONLY one-use capability; never an operating command API."""
+from dataclasses import dataclass
 import hashlib
 import hmac
 import json
@@ -11,6 +12,7 @@ from authenticated_observation_ingress import PINS, source_pins
 from native_observation_fanout import RequiredNativeFanout
 from command_intent_store import CommandIntentStore
 from fenced_storage_adapter import FencedStorageAdapter
+from prepared_storage_adapter import PreparedProtectedStorageAdapter
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -32,6 +34,30 @@ def pins():
              *[e['path'] for e in json.loads((ROOT/'asset-manifest.json').read_text())['files']]]))
     return {name: hashlib.sha256((ROOT/name).read_bytes()).hexdigest() for name in paths}
 
+@dataclass(frozen=True)
+class _PreparedInitializedRamp:
+    # Intent only: native validity and state binding are still checked at use.
+    state_sha256: str
+    plant_binding: str
+
+    def command(self):
+        return {'id':'scoped-ramp-charge','storagePowerKw':'-1','expectedStateSHA256':self.state_sha256}
+
+
+def prepare_initialized_ramp(persistent_adapter, expected_state):
+    """Validate the opening before acquiring a short-lived native lease."""
+    if not isinstance(persistent_adapter, FencedStorageAdapter):
+        raise ValueError('Initialized ramp requires an explicit durable plant')
+    observation = persistent_adapter.store.observe()
+    if (observation.get('openingInitialization') is None
+            or observation['stateRevision'] != 'sim.0'
+            or observation['storedEnergyKWh'] != '3.600000'
+            or observation['power']['rawValue'] != 6000
+            or persistent_adapter.store.state_token()['expectedStateSHA256'] != expected_state):
+        raise ValueError('Initialized ramp requires the exact fresh opening state')
+    return _PreparedInitializedRamp(expected_state, persistent_adapter.identity())
+
+
 class ScopedSimulationCommand:
     """Private trusted process object; caller flags cannot grant native validity.
 
@@ -40,7 +66,7 @@ class ScopedSimulationCommand:
     cannot be retried. An optional durable store fences reconstruction/replay;
     no restored capability, remote principal or physical access is provided.
     """
-    def __init__(self, core, grant, expected_state, lifetime_ms=1000, intent_store=None, persistent_adapter=None):
+    def __init__(self, core, grant, expected_state, lifetime_ms=1000, intent_store=None, persistent_adapter=None, command_profile="LEGACY_DISCHARGE"):
         if type(lifetime_ms) is not int or not 1 <= lifetime_ms <= 1000:
             raise ValueError('Invalid command lifetime')
         if (core.epoch, core.revision, core.lease_ms) != (grant.epoch, grant.revision(), grant.lease_ms):
@@ -51,12 +77,23 @@ class ScopedSimulationCommand:
             raise ValueError('Command intent/native scope mismatch')
         if persistent_adapter is not None and (not isinstance(persistent_adapter, FencedStorageAdapter) or intent_store is None):
             raise ValueError('Durable simulator dispatch requires explicit intent and adapter')
+        initialized_ramp = type(command_profile) is _PreparedInitializedRamp
+        if initialized_ramp:
+            if (persistent_adapter is None or command_profile.state_sha256 != expected_state
+                    or command_profile.plant_binding != persistent_adapter.identity()):
+                raise ValueError('Prepared ramp/plant/state scope mismatch')
+        elif command_profile != 'LEGACY_DISCHARGE':
+            raise ValueError('Unknown trusted simulation command profile')
         self._persistent_adapter = persistent_adapter
         self._intent_store = intent_store
         self._core, self._grant = core, grant
-        self._pins = pins()
+        # This exact adapter checks every sealed source byte twice inside the
+        # protected plant transaction. Native owner/source and deadline checks
+        # still run at every use; do not rescan the full package between them.
+        self._prepared_source_fence = type(persistent_adapter) is PreparedProtectedStorageAdapter
+        self._pins = None if self._prepared_source_fence else pins()
         self._deadline = time.monotonic() + lifetime_ms/1000
-        self._command = {'id': 'scoped-discharge', 'storagePowerKw': '2', 'expectedStateSHA256': expected_state}
+        self._command = command_profile.command() if initialized_ramp else {'id':'scoped-discharge','storagePowerKw':'2','expectedStateSHA256':expected_state}
         self._token = secrets.token_hex(32)
         self._lock = threading.Lock()
         self._used = False
@@ -69,7 +106,7 @@ class ScopedSimulationCommand:
     def _active(self):
         return (time.monotonic() < self._deadline and time.monotonic() < self._grant.expires_monotonic
                 and not self._grant._state.revoked and source_pins() == self._grant.pins
-                and self._grant.durable_active() and pins() == self._pins
+                and self._grant.durable_active() and (self._prepared_source_fence or pins() == self._pins)
                 and time.monotonic() < self._deadline and time.monotonic() < self._grant.expires_monotonic)
 
     def _intent_record(self):
