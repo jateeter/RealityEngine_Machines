@@ -9,3 +9,8 @@ The model is a bounded directed two-zone algebraic energy balance, not an AC loa
 The integrated accounting runner obtains the scenario through an actual isolated pinned-mTLS synthetic provider and invokes the actual Node model/evaluator. The Python oracle independently checks both zones, separate series, directed flow lineage and conservation. Imbalanced flow, incompatible basis and unknown-quality provider variants must be rejected. Fourteen focused software tests cover those paths plus rights, stale data, topology, nonfinite/negative values, unsupported storage/loss and zero denominators. All required hardware is simulated; no physical meter certification or real provider qualification is claimed.
 
 This extends the candidate AC28 execution path. Exact-source execution evidence must be recorded separately after running. Independent review/admission remains pending, controlAction remains DENY, and the model cannot authorize dispatch or carbon credits. Larger regional production/consumption accounting, endogenous mix, loss allocation, storage and lifecycle factors remain outside this explicit scenario.
+
+
+## Actual execution
+
+At exact source `67e643ebe52db1d4298fdcd38371626dcb9954f2`, the actual mTLS provider/Node model run passed the predeclared AC28 positive and three negative variants. AC26/27/29/33 also passed in the same fresh run. [Execution record](../acceptance/boundary-execution-results.json) reports 5 candidate passes, no failures and 38 blocked. Fourteen focused boundary tests passed; independent admission remains pending.

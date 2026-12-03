@@ -594,3 +594,8 @@ All 43 integrated cases remain NOT_RUN.
 ## Latest integrated request-bound rerun
 
 [Fresh execution results](acceptance/request-bound-execution-results.json) at source 34087397 report **4 candidate passes, 0 failures, 39 blocked**, including corrected AC33 requested-vintage rejection. [Binding contract](assets/factor-request-binding.md) distinguishes the strict integrated path from legacy unqualified offline arithmetic. Initial failure evidence remains retained. No independent case/domain admission or signed request/rights approval is asserted.
+
+
+## Latest boundary-accounting integration
+
+[AC28 flow model and execution](assets/boundary-flows.md) advance the current integrated result to **5 candidate passes, 0 failures and 38 blocked** at source 67e643eb. Production/consumption intensities and flow emissions remain separate with exact conservation in the declared no-storage/no-loss model. Prior runs and the initial AC33 failure remain retained. Independent admission is pending.

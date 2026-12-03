@@ -64,3 +64,8 @@ Reproduce with `tools/verify_ei05_node_distribution.py --archive <existing-cache
 The current [Node announcement](https://nodejs.org/en/blog/vulnerability/december-2026-security-releases), updated December 2, announces a December 9 security release affecting the 26.x line, with a maximum announced severity of HIGH. Details remain undisclosed. The gate therefore remains blocked even if a reviewed OpenSSL version range no longer matches; it never invents a CVE or fixed Node version.
 
 Run `python3 tools/check_ei05_advisories.py` from the domain directory. Exit 2 deliberately means unresolved findings. The input runtime-evidence SHA must match; altered runtime versions require a new review. Exact stable version parsing rejects unknown vendor/prerelease suffixes rather than silently clearing them. Two focused tests cover fixed-version boundaries and pending disclosures. This is not a complete historical database, all-dependency review, risk acceptance or security clearance. Signature verification remains pending because no qualified installed OpenPGP verifier/key-trust path was found; no custom cryptographic substitute or installation was introduced.
+
+
+## macOS platform signature context
+
+[The signature observation](../acceptance/ei05-platform-signature.json) preserves an initial restricted-context failure and a successful unsandboxed strict codesign verification of the same Node SHA256. The latter reports valid-on-disk and designated-requirement satisfaction, with displayed Node.js Foundation identity. This narrows the local artifact check; it is not an independently pinned signer approval, notarization/online revocation result or OpenPGP verification of SHASUMS. Runtime advisories remain open.

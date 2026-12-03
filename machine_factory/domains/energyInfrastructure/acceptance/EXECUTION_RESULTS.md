@@ -1,6 +1,10 @@
 # Integrated acceptance execution — 2 December 2026
 
-## Latest request-bound rerun
+## Latest boundary-accounting run
+
+Source `67e643ebe52db1d4298fdcd38371626dcb9954f2` produced **5 candidate passes, 0 failures and 38 blocked**: AC26, AC27, AC28, AC29 and AC33. [New report](boundary-execution-results.json) retains exact source and artifact hashes. AC28 uses the predeclared directed two-zone held-power model; its scope excludes storage, loss allocation and a dynamic grid solver. All results remain pending independent review/admission.
+
+## Prior request-bound rerun
 
 A new run at source `34087397d0c1574cfe625871f7b770beb478aa92` produced **4 candidate passes, 0 failures and 39 blocked**. AC26, AC27, AC29 and AC33 passed through the actual mTLS provider and request-bound accounting path. [New report](request-bound-execution-results.json) retains its independent evidence directory and source pins. The initial failed run below remains unchanged. These are pending-review candidate results, not domain admission.
 
