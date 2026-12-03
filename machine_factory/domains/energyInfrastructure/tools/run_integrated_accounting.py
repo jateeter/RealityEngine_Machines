@@ -65,6 +65,7 @@ def verify_totals(result,energy,mass,intensity,export=Fraction(0)):
         if r['intensityGCO2ePerKWh'] is not None or r['intensityStatus']!='UNDEFINED_ZERO_IMPORTED_ENERGY': raise ValueError('Zero denominator converted to intensity')
     elif rational(r['intensityGCO2ePerKWh'])!=intensity: raise ValueError('Independent intensity oracle mismatch')
     if r['exportCreditApplied'] or r['controlAction']!='DENY': raise ValueError('Accounting claimed export/control authority')
+    if r.get('factorRequestBound') is not True: raise ValueError('Accounting lacks predeclared factor-request binding')
 
 
 def run(work,ci,localai):
@@ -100,11 +101,11 @@ def run(work,ci,localai):
         def evaluate(label,variant='weighted',mutate=None):
             built=worker('BUILD',variant=variant)
             if not built['ok']:raise ValueError(built['error'])
-            data=built['input'];payload={'factors':deepcopy(data['factors'])}
+            data=built['input'];factor_request=deepcopy(built['factorRequest']);payload={'factors':deepcopy(data['factors'])}
             if mutate:mutate(payload)
             received,transport,body_sha=provider_read(payload,server,client,sp,cp)
-            data['factors']=received['factors'];result=worker('EVALUATE',input=data)
-            record(label,{'input':data,'result':result,'transport':transport,'providerBodySHA256':body_sha,'acquiredAt':datetime.now(timezone.utc).isoformat()})
+            data['factors']=received['factors'];result=worker('EVALUATE',input=data,factorRequest=factor_request)
+            record(label,{'input':data,'factorRequest':factor_request,'result':result,'transport':transport,'providerBodySHA256':body_sha,'acquiredAt':datetime.now(timezone.utc).isoformat()})
             return data,result
         def case(case_id,fn):
             try:detail=fn();outcomes[case_id]={'executionStatus':'EXECUTED_PASS_PENDING_REVIEW','detail':detail}
@@ -164,4 +165,4 @@ def run(work,ci,localai):
 
 if __name__=='__main__':
     p=argparse.ArgumentParser(description=__doc__);p.add_argument('--work-dir',type=Path,required=True);p.add_argument('--ci-root',type=Path,required=True);p.add_argument('--localai-root',type=Path,required=True)
-    a=p.parse_args();print(json.dumps(run(a.work_dir,a.ci_root,a.localai_root),indent=2))
+    a=p.parse_args();report=run(a.work_dir,a.ci_root,a.localai_root);print(json.dumps(report,indent=2));raise SystemExit(1 if report['counts']['EXECUTED_FAIL'] else 0)

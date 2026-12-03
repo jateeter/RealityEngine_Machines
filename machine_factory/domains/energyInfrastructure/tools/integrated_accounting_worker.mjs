@@ -3,20 +3,20 @@
 import {readFileSync} from 'node:fs';
 import {StorageExecutionJournal} from './storage_execution_journal.mjs';
 import {buildJournalCarbonScenario} from './run_journal_carbon_scenario.mjs';
-import {evaluateJournalCarbonLedger} from './evaluate_carbon_ledger.mjs';
+import {evaluateRequestedJournalCarbonLedger,createSyntheticFactorRequest} from './evaluate_carbon_ledger.mjs';
 const request=JSON.parse(readFileSync(0,'utf8'));
 try {
  if(request.operation==='BUILD'){
   const base=buildJournalCarbonScenario();
-  if(request.variant==='weighted'){console.log(JSON.stringify({ok:true,input:base}));}
+  if(request.variant==='weighted'){console.log(JSON.stringify({ok:true,input:base,factorRequest:createSyntheticFactorRequest(base)}));}
   else {
    if(!['baseline','increased','zero'].includes(request.variant))throw Error('Unknown scenario');
    const journal=new StorageExecutionJournal('integrated.accounting.'+request.variant);
    for(const [i,power] of (request.variant==='baseline'?['0']:request.variant==='increased'?['0','0']:['2','3']).entries())journal.step({id:'interval.'+i,storagePowerKw:power});
    base.journal=journal.export();
    base.factors=base.journal.events.map((e,i)=>({eventSHA256:e.eventSHA256,factor:{providerId:'SYNTHETIC_PROVIDER',revision:'approved.fixture.'+request.variant+'.'+i,basis:structuredClone(base.basis),intervalStart:e.receipt.meterInterval.input.start.observedAt,intervalEnd:e.receipt.meterInterval.input.end.observedAt,issuedAt:base.evaluationAt,validUntil:'2026-11-25T01:45:01.000Z',quality:'GOOD',rights:'SYNTHETIC_FIXTURE_ONLY',intensity:request.variant==='increased'?'300':'400'}}));
-   console.log(JSON.stringify({ok:true,input:base}));
+   console.log(JSON.stringify({ok:true,input:base,factorRequest:createSyntheticFactorRequest(base)}));
   }
- }else if(request.operation==='EVALUATE')console.log(JSON.stringify({ok:true,result:evaluateJournalCarbonLedger(request.input)}));
+ }else if(request.operation==='EVALUATE')console.log(JSON.stringify({ok:true,result:evaluateRequestedJournalCarbonLedger(request.input,request.factorRequest)}));
  else throw Error('Unsupported operation');
 }catch(error){console.log(JSON.stringify({ok:false,error:error.message}));}
