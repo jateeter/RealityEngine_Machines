@@ -579,3 +579,8 @@ All 43 integrated cases remain NOT_RUN.
 ## EI05 Node archive content match
 
 [Node distribution evidence](acceptance/ei05-node-distribution.json) verifies the existing cached archive against the official HTTPS checksum and installed executable/license equality; 43 bundled license sections have hashed pointers. This narrows missing archive provenance but does not establish release-signature verification, a complete supplier SBOM, vulnerability clearance or independent approval. No installation changed.
+
+
+## EI05 bounded advisory findings
+
+[The dated gate](acceptance/ei05-advisory-result.json) reports BLOCKED_OPEN_ADVISORIES: five measured OpenSSL component/advisory version matches and the pending Node December 9 disclosure. This supersedes NOT_PERFORMED only for the explicitly reviewed primary-source subset. Independent exposure disposition, broader database review and remediation qualification remain open; no runtime installation changed.
