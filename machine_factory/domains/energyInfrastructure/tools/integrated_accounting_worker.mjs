@@ -1,13 +1,19 @@
 #!/usr/bin/env node
 /** Actual simulator journal and accounting implementation; no unit-test runner. */
 import {readFileSync} from 'node:fs';
+import {buildBoundStorageAllocationInput} from './run_bound_storage_opening.mjs';
+import {evaluateInitializedJournalStorage} from './evaluate_initialized_journal_storage.mjs';
 import {evaluateBoundaryFlows} from './evaluate_boundary_flows.mjs';
 import {StorageExecutionJournal} from './storage_execution_journal.mjs';
 import {buildJournalCarbonScenario} from './run_journal_carbon_scenario.mjs';
 import {evaluateRequestedJournalCarbonLedger,createSyntheticFactorRequest} from './evaluate_carbon_ledger.mjs';
 const request=JSON.parse(readFileSync(0,'utf8'));
 try {
- if(request.operation==='BUILD_BOUNDARY'){
+ if(request.operation==='BUILD_INITIALIZED'){
+  console.log(JSON.stringify({ok:true,input:buildBoundStorageAllocationInput(request.journal)}));
+ }else if(request.operation==='EVALUATE_INITIALIZED'){
+  console.log(JSON.stringify({ok:true,result:evaluateInitializedJournalStorage(request.input)}));
+ }else if(request.operation==='BUILD_BOUNDARY'){
   console.log(JSON.stringify({ok:true,input:JSON.parse(readFileSync(new URL('../assets/two-zone-boundary-scenario.json',import.meta.url)))}));
  }else if(request.operation==='EVALUATE_BOUNDARY'){
   console.log(JSON.stringify({ok:true,result:evaluateBoundaryFlows(request.input)}));
