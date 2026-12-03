@@ -15,9 +15,9 @@ test.describe('Service Smoke Tests', () => {
   let ep: Deployed;
   test.beforeEach(async ({ request }) => { ep = await deployed(request); });
 
-  /** Every listed instance, or the single engine named by env. */
+  /** Every listed instance, followers included, or the single engine named by env. */
   const engines = () => ep.instances.length > 0
-    ? ep.instances
+    ? [...ep.instances, ...ep.followers]
     : [{ id: 'env', runtime: 'env', re_url: requireEngine(ep.re, 'RE'), pe_url: requireEngine(ep.pe, 'PE') }];
 
   test('Visualizer Backend /health', async ({ request }) => {

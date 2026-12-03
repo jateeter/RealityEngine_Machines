@@ -25,6 +25,7 @@ interface EngineInstance {
   runtime: string;
   re_url: string;
   status: string;
+  role?: string;
 }
 
 interface SummarySequence {
@@ -45,7 +46,7 @@ async function fetchEngines(request: APIRequestContext): Promise<EngineInstance[
       const resp = await request.get(REGISTRY_URL);
       if (resp.ok()) {
         const body = await resp.json() as { instances?: EngineInstance[] };
-        const running = (body.instances ?? []).filter(i => i.status === 'running');
+        const running = (body.instances ?? []).filter(i => i.status === 'running' && i.role !== 'follower');
         if (running.length > 0) return running;
       }
     } catch { /* fall through to RE_BASE_URL */ }

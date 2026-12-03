@@ -32,7 +32,7 @@ const REPO = join(dirname(fileURLToPath(import.meta.url)), '../..');
 // moment its runtime starts passing. Empty: Scala's came out with #149.
 const EXPECTED_FAILURE: Record<string, string> = {};
 
-interface EngineInstance { id: string; runtime: string; pe_url: string; status: string }
+interface EngineInstance { id: string; runtime: string; pe_url: string; status: string; role?: string }
 
 async function fetchEngines(request: APIRequestContext): Promise<EngineInstance[]> {
   if (REGISTRY_URL) {
@@ -40,7 +40,7 @@ async function fetchEngines(request: APIRequestContext): Promise<EngineInstance[
       const resp = await request.get(REGISTRY_URL);
       if (resp.ok()) {
         const body = await resp.json() as { instances?: EngineInstance[] };
-        const running = (body.instances ?? []).filter(i => i.status === 'running');
+        const running = (body.instances ?? []).filter(i => i.status === 'running' && i.role !== 'follower');
         if (running.length > 0) return running;
       }
     } catch { /* fall through to PE_BASE_URL */ }
