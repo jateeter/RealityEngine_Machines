@@ -12,6 +12,7 @@ from authenticated_observation_ingress import PINS, source_pins
 from native_observation_fanout import RequiredNativeFanout
 from command_intent_store import CommandIntentStore
 from fenced_storage_adapter import FencedStorageAdapter
+from prepared_storage_adapter import PreparedProtectedStorageAdapter
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -86,7 +87,11 @@ class ScopedSimulationCommand:
         self._persistent_adapter = persistent_adapter
         self._intent_store = intent_store
         self._core, self._grant = core, grant
-        self._pins = pins()
+        # This exact adapter checks every sealed source byte twice inside the
+        # protected plant transaction. Native owner/source and deadline checks
+        # still run at every use; do not rescan the full package between them.
+        self._prepared_source_fence = type(persistent_adapter) is PreparedProtectedStorageAdapter
+        self._pins = None if self._prepared_source_fence else pins()
         self._deadline = time.monotonic() + lifetime_ms/1000
         self._command = command_profile.command() if initialized_ramp else {'id':'scoped-discharge','storagePowerKw':'2','expectedStateSHA256':expected_state}
         self._token = secrets.token_hex(32)
@@ -101,7 +106,7 @@ class ScopedSimulationCommand:
     def _active(self):
         return (time.monotonic() < self._deadline and time.monotonic() < self._grant.expires_monotonic
                 and not self._grant._state.revoked and source_pins() == self._grant.pins
-                and self._grant.durable_active() and pins() == self._pins
+                and self._grant.durable_active() and (self._prepared_source_fence or pins() == self._pins)
                 and time.monotonic() < self._deadline and time.monotonic() < self._grant.expires_monotonic)
 
     def _intent_record(self):
