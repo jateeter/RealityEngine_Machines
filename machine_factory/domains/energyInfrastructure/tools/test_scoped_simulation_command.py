@@ -97,3 +97,26 @@ class CommandTests(unittest.TestCase):
                 self.gate.execute(self.gate.capability())
             adapter.assert_not_called()
         self.assertEqual(self.gate.adapter_calls, 0)
+
+class InitializedCommandProfileTests(unittest.TestCase):
+    setUp = CommandTests.setUp
+    def test_unknown_profile_and_missing_durable_plant_refused(self):
+        for profile in ['arbitrary', {'storagePowerKw':'9'}, 'INITIALIZED_RAMP_CHARGE']:
+            with self.assertRaises((ValueError, TypeError)):
+                command.ScopedSimulationCommand(self.core, self.grant, 'a'*64, command_profile=profile)
+
+    def test_generic_plant_cannot_select_initialized_ramp(self):
+        import tempfile
+        from pathlib import Path
+        from durable_storage import DurableStorageStore
+        from command_intent_store import CommandIntentStore
+        from fenced_storage_adapter import FencedStorageAdapter
+        with tempfile.TemporaryDirectory() as td:
+            plant=DurableStorageStore.create(Path(td)/'plant','profile.refusal')
+            self.grant.revision=lambda:'a'*64;self.core.revision='a'*64
+            intent=CommandIntentStore.create(Path(td)/'intent',self.grant.revision())
+            before=plant.export()
+            with self.assertRaises(ValueError):
+                command.ScopedSimulationCommand(self.core,self.grant,plant.state_token()['expectedStateSHA256'],
+                    intent_store=intent,persistent_adapter=FencedStorageAdapter(plant),command_profile='INITIALIZED_RAMP_CHARGE')
+            self.assertEqual(plant.export(),before)

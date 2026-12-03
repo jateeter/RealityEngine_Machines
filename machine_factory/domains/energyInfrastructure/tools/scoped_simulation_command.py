@@ -40,7 +40,7 @@ class ScopedSimulationCommand:
     cannot be retried. An optional durable store fences reconstruction/replay;
     no restored capability, remote principal or physical access is provided.
     """
-    def __init__(self, core, grant, expected_state, lifetime_ms=1000, intent_store=None, persistent_adapter=None):
+    def __init__(self, core, grant, expected_state, lifetime_ms=1000, intent_store=None, persistent_adapter=None, command_profile="LEGACY_DISCHARGE"):
         if type(lifetime_ms) is not int or not 1 <= lifetime_ms <= 1000:
             raise ValueError('Invalid command lifetime')
         if (core.epoch, core.revision, core.lease_ms) != (grant.epoch, grant.revision(), grant.lease_ms):
@@ -51,12 +51,24 @@ class ScopedSimulationCommand:
             raise ValueError('Command intent/native scope mismatch')
         if persistent_adapter is not None and (not isinstance(persistent_adapter, FencedStorageAdapter) or intent_store is None):
             raise ValueError('Durable simulator dispatch requires explicit intent and adapter')
+        if not isinstance(command_profile, str) or command_profile not in {'LEGACY_DISCHARGE', 'INITIALIZED_RAMP_CHARGE'}:
+            raise ValueError('Unknown trusted simulation command profile')
+        if command_profile == 'INITIALIZED_RAMP_CHARGE':
+            if persistent_adapter is None:
+                raise ValueError('Initialized ramp requires an explicit durable plant')
+            observation = persistent_adapter.store.observe()
+            if (observation.get('openingInitialization') is None
+                    or observation['stateRevision'] != 'sim.0'
+                    or observation['storedEnergyKWh'] != '3.600000'
+                    or observation['power']['rawValue'] != 6000
+                    or persistent_adapter.store.state_token()['expectedStateSHA256'] != expected_state):
+                raise ValueError('Initialized ramp requires the exact fresh opening state')
         self._persistent_adapter = persistent_adapter
         self._intent_store = intent_store
         self._core, self._grant = core, grant
         self._pins = pins()
         self._deadline = time.monotonic() + lifetime_ms/1000
-        self._command = {'id': 'scoped-discharge', 'storagePowerKw': '2', 'expectedStateSHA256': expected_state}
+        self._command = {'id': 'scoped-ramp-charge' if command_profile == 'INITIALIZED_RAMP_CHARGE' else 'scoped-discharge', 'storagePowerKw': '-1' if command_profile == 'INITIALIZED_RAMP_CHARGE' else '2', 'expectedStateSHA256': expected_state}
         self._token = secrets.token_hex(32)
         self._lock = threading.Lock()
         self._used = False
