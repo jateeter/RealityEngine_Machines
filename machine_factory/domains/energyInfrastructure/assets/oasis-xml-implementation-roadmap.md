@@ -20,3 +20,7 @@ The existing project-defined JSON/HTTPS binding remains a bounded project interf
 6. **CI and admission:** invoke the actual XML lane from the CI-owned acceptance coordinator with pinned source, artifact and runtime hashes. Preserve negative results and all 43 case dispositions. Update a full acceptance case only after its complete join and independent review. Complete runtime advisory disposition, source rights, identity and reviewer approval before production admission.
 
 No legacy UCEF/HLA installation is required for these tasks. No vendor archive, private key or owner PDF is redistributed by this change.
+
+## Bounded acquisition progress
+
+`acceptance/oasis-import-acquisition.json` records a private HTTPS/TLS 1.3 acquisition of 17 external OASIS schema artifacts. Recursive inspection identifies three further locations on UNECE and OpenGIS hosts; these were recorded and refused by the initial OASIS-only host policy. No alternate schema edition was substituted. The import closure and schema compilation remain incomplete. An earlier system-curl run failed because its TLS backend lacks the requested capability; its private failure receipt remains retained. A separate run with the existing OpenSSL curl acquired the OASIS artifacts without lowering the TLS requirement. Raw artifacts remain private.
