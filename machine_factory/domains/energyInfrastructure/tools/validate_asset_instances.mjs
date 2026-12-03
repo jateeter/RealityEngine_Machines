@@ -7,11 +7,20 @@ import Ajv2020 from 'ajv/dist/2020.js';
 const ROOT=resolve(dirname(fileURLToPath(import.meta.url)),'..');
 const read=p=>JSON.parse(readFileSync(p,'utf8'));
 
+// Cache compiled code only; reread and compare exact schema bytes on every call.
+// Validation results and source fixture/catalog reads are never cached.
+let compiledSchema;
+function currentSchema(path) {
+ const bytes=readFileSync(path,'utf8');
+ if(!compiledSchema||compiledSchema.path!==path||compiledSchema.bytes!==bytes){
+  const ajv=new Ajv2020({allErrors:true,strict:false});
+  compiledSchema={path,bytes,validate:ajv.compile(JSON.parse(bytes))};
+ }
+ return compiledSchema.validate;
+}
 export function validateInstances(bundle,root=ROOT) {
   const errors=[];
-  const schema=read(resolve(root,'assets/asset-instance.schema.json'));
-  const ajv=new Ajv2020({allErrors:true,strict:false});
-  const validate=ajv.compile(schema);
+  const validate=currentSchema(resolve(root,'assets/asset-instance.schema.json'));
   if(!validate(bundle)) return validate.errors.map(e=>`${e.instancePath}: ${e.message}`);
   const catalog=read(resolve(root,'assets/asset-class-catalog.json'));
   const integration=read(resolve(root,'assets/fsgim-integration-context.json'));
