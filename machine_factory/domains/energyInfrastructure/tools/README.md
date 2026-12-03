@@ -98,3 +98,7 @@ The identity checker verifies all 187 dispositions and current repository name/p
 ## EI13 public implementation review packets
 
 [The bounded review-only source lookup](../assets/public-model-review.md) now prepares exact-source excerpts from selected pinned SunSpec/OPC UA DI material with locators, parent hashes, dependency context and retained license notices. Normative/live/private/operating requests abstain before source text reads. No source is admitted for model use, no index/model answer is created, and authenticated RAG/LLM integration and all 43 behavioral cases remain pending.
+
+## OASIS XML artifact audit
+
+`audit_oasis_archive.py /path/to/private/energyinterop-v1.0-os.zip` verifies the pinned official archive and inventories schema/WSDL imports without extraction, network requests or upstream modification. Six tests cover aliases, external dependencies, digest mismatch, DTD refusal and path escape. See `assets/oasis-xml-implementation-roadmap.md` for the remaining offline closure, authoritative XML peer and independent acceptance tasks. The inventory does not establish schema validity or conformance.
