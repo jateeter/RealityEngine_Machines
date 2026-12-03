@@ -34,7 +34,9 @@ from shared_plant_stream import SharedPlantSnapshot, project_shared_journal
 def clock(): return int(time.time()*1000)
 
 
-def run(cpp, ci, localai, initialized=False, output=None, shared_stream=False, core_factory=None):
+def run(cpp, ci, localai, initialized=False, output=None, shared_stream=False, core_factory=None, extra_cases=(), before_dispatch=None):
+    if extra_cases not in [(),('native-worker-loss',)] or (extra_cases and (core_factory is None or not callable(before_dispatch))):
+        raise ValueError('Explicit trusted native-loss fixture required')
     if core_factory is not None and not callable(core_factory):
         raise ValueError("Trusted local core factory required")
     if type(shared_stream) is not bool or shared_stream and not initialized:
@@ -84,7 +86,7 @@ def run(cpp, ci, localai, initialized=False, output=None, shared_stream=False, c
                         statement = {'schemaVersion':'1.0.0','kind':'SIGNED_TEST_ONLY_SIMULATOR_SAMPLE','configurationSHA256':inbox.config_digest,'serverCertificateSHA256':mp,'epoch':grant.epoch,'sequence':receipt['sequence'],'observedAt':observed,'quality':'GOOD','clockUncertaintyMs':10,'clockAuthority':'SIMULATED_CLOCK','calibrationRevision':'GENERIC_SIMULATED_CALIBRATION_V1','blockSHA256':hashlib.sha256(block).hexdigest()}
                         delivered=ingress.deliver(receipt['sequence'], sign(statement, meter['key']), Path(meter['cert']).read_text())
                         return {'receipt':stored_receipt,'signedStatement':statement,'delivery':delivered}
-                    for case in ['healthy', 'signed-late-fault', 'tampered-signature', 'replayed-sample']:
+                    for case in ['healthy', 'signed-late-fault', 'tampered-signature', 'replayed-sample',*extra_cases]:
                         selector = None
                         if initialized:
                             raw = (ROOT/'assets/storage-device-opening-profile.json').read_bytes()
@@ -128,8 +130,9 @@ def run(cpp, ci, localai, initialized=False, output=None, shared_stream=False, c
                         if shared is not None: shared.verify_meter(qualification['receipt']['readback']['blockHex'])
                         gateway = ScopedSimulationCommand(core, grant, state, intent_store=ledger, persistent_adapter=adapter,
                                                           command_profile=command_profile)
+                        injected=None if before_dispatch is None else before_dispatch(case,core)
                         try: result = gateway.execute(gateway.capability())
-                        except ValueError:
+                        except (OSError,ValueError):
                             if case=='healthy':
                                 diagnostic={'commandDeadlineExpired':time.monotonic()>=gateway._deadline,
                                             'grantExpired':time.monotonic()>=grant.expires_monotonic,
@@ -140,11 +143,17 @@ def run(cpp, ci, localai, initialized=False, output=None, shared_stream=False, c
                                 failure.write_text(json.dumps(diagnostic,indent=2)+'\n');failure.chmod(0o600)
                                 raise
                             if plant.export()!=before or ledger.inspect()['state']!='PENDING': raise ValueError('Rejected sensor changed plant or acknowledgement')
-                            if gateway.adapter_calls != 1 or sequence[0] != (1 if case=='tampered-signature' else 2): raise ValueError('Sensor negative did not reach its declared boundary')
-                            expected = {'signed-late-fault':2,'tampered-signature':0,'replayed-sample':1}[case]
-                            if source.inspect()['sequence']!=expected: raise ValueError('Sensor replay evidence mismatch')
-                            if relay.snapshot()['position'] != ('OPEN' if case=='signed-late-fault' else 'CLOSED'): raise ValueError('Sensor fault/interlock mismatch')
-                            outcomes[case] = {'result':'REFUSED','plantUnchanged':True,'acceptedSensorSequence':expected,'breaker':relay.snapshot()['position']}
+                            if case=='native-worker-loss':
+                                if gateway.adapter_calls!=0 or sequence[0]!=0 or not injected or injected['exitCode']==0:
+                                    raise ValueError('Native worker loss did not refuse before plant entry')
+                                outcomes[case]={'result':'REFUSED','plantUnchanged':True,'adapterCalls':0,
+                                                'intent':'PENDING','injection':injected,'commandRetried':False}
+                            else:
+                                if gateway.adapter_calls != 1 or sequence[0] != (1 if case=='tampered-signature' else 2): raise ValueError('Sensor negative did not reach its declared boundary')
+                                expected = {'signed-late-fault':2,'tampered-signature':0,'replayed-sample':1}[case]
+                                if source.inspect()['sequence']!=expected: raise ValueError('Sensor replay evidence mismatch')
+                                if relay.snapshot()['position'] != ('OPEN' if case=='signed-late-fault' else 'CLOSED'): raise ValueError('Sensor fault/interlock mismatch')
+                                outcomes[case] = {'result':'REFUSED','plantUnchanged':True,'acceptedSensorSequence':expected,'breaker':relay.snapshot()['position']}
                         else:
                             if case!='healthy' or result['readback']['after']['storedEnergyKWh']!=('3.825000' if initialized else '4.375000') or ledger.inspect()['state']!='ACKNOWLEDGED': raise ValueError('Healthy native sensor step mismatch')
                             after = result['readback']['after']
@@ -209,7 +218,7 @@ def run(cpp, ci, localai, initialized=False, output=None, shared_stream=False, c
                     'initializedStorage':initialized,'speculativeSolveBeforeQualification':initialized,'openingTransportAuthenticated':False,'productionAuthorityApproved':False,
                     'cases':outcomes,'protectionTransports':transports,'negativeTransportProbes':negatives,'nativeBuild':provenance,
                     'controlAction':'DENY','behavioralCasesRun':0,'acceptanceStatus':'NOT_RUN','followerParity':'NOT_RUN',
-                    'limitations':['Single fresh C++ core, not deployed quorum','Generic signed simulator assertions, not physical truth','Held-interval plant and explicit generic protection limits','Startup CRL checks, not live session revocation']}
+                    'limitations':['Isolated native members '+','.join(getattr(core,'required_members',('cpp',)))+'; not deployed quorum','Generic signed simulator assertions, not physical truth','Held-interval plant and explicit generic protection limits','Startup CRL checks, not live session revocation']}
 
 if __name__=='__main__':
     p=argparse.ArgumentParser(description=__doc__); p.add_argument('--test-only',action='store_true',required=True)

@@ -40,8 +40,15 @@ def execute(args):
         except BaseException:
             for core in cores.values():core.close()
             raise
+    def lose_worker(case,core):
+        if case!='native-worker-loss':return None
+        process=core._members['lsp']._process
+        identity=process.pid
+        process.kill();status=process.wait(timeout=5)
+        return {'kind':'TASK_OWNED_LISP_WORKER_TERMINATION','pid':identity,'exitCode':status,
+                'afterQualification':True,'beforeCommand':True}
     report=run(args.cpp_root,args.ci_root,args.localai_root,initialized=True,output=work/'run',
-               shared_stream=True,core_factory=factory)
+               shared_stream=True,core_factory=factory,extra_cases=('native-worker-loss',),before_dispatch=lose_worker)
     if before!={k:manifest(p) for k,p in repos.items()}:
         raise ValueError('Voting runtime sources changed during shared control execution')
     if any(provenance['gatePrerequisite']['voterCommits'][k]!=output(['git','-C',str(p),'rev-parse','HEAD']) for k,p in repos.items()):
