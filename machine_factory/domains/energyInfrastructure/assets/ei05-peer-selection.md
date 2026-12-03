@@ -69,3 +69,8 @@ Run `python3 tools/check_ei05_advisories.py` from the domain directory. Exit 2 d
 ## macOS platform signature context
 
 [The signature observation](../acceptance/ei05-platform-signature.json) preserves an initial restricted-context failure and a successful unsandboxed strict codesign verification of the same Node SHA256. The latter reports valid-on-disk and designated-requirement satisfaction, with displayed Node.js Foundation identity. This narrows the local artifact check; it is not an independently pinned signer approval, notarization/online revocation result or OpenPGP verification of SHASUMS. Runtime advisories remain open.
+
+
+## Factor-provider conduit verification
+
+[Actual HTTPS provider evidence](../acceptance/factor-provider-transport.json) records a successful pinned-mTLS read, nine refused negatives (server pin/name, client authorization/certificate, CA, TLS 1.2, nonprofile suite, plaintext and revocation), followed by a successful read with a newly approved isolated identity. The final positive read prevents a blanket provider outage from satisfying all negative checks. Server contexts must enforce the required TLS/certificate settings before listening. Source pins and raw stderr hashes are retained; expected refusal tracebacks are not erased. This test conduit adds no complete AC40 pass, live-session rotation, vulnerability clearance or production identity approval.
