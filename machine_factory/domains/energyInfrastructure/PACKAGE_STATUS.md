@@ -574,3 +574,8 @@ All 43 integrated cases remain NOT_RUN.
 ## EI05 measured runtime composition
 
 [Runtime provenance](acceptance/ei05-runtime-provenance.json) records fresh successful meter/projection probes, supplier Python/OpenSSL SPDX receipts, seven hashed native files and distinct Python/Node TLS versions. Complete dependency qualification remains blocked by missing Node supplier composition/installation evidence and pending bundled/OS, vulnerability and independent license review. No runtime was installed or replaced.
+
+
+## EI05 Node archive content match
+
+[Node distribution evidence](acceptance/ei05-node-distribution.json) verifies the existing cached archive against the official HTTPS checksum and installed executable/license equality; 43 bundled license sections have hashed pointers. This narrows missing archive provenance but does not establish release-signature verification, a complete supplier SBOM, vulnerability clearance or independent approval. No installation changed.
