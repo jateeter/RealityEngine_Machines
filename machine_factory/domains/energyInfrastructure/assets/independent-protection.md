@@ -27,9 +27,9 @@ measurements produce no numeric prediction and cannot become healthy zeros.
 Out-of-range usable voltage, frequency, stored energy or measured storage/PCC
 power latches a TRIPPED state. Later nominal input cannot clear that latch. A
 trip demand can still be calculated when controller and communications availability
-are false; it does not depend on an AI/model or authorization callback. This
-process-local model has no reset API. Creating a new process/object is not an
-approved recovery procedure, and durable trip-state/requalification remain open.
+are false; it does not depend on an AI/model or authorization callback. The base in-memory relay has no reset API. The durable variant below preserves
+trips across ordinary restart. Creating a new store is not an approved recovery
+procedure; engineering reset/requalification remains open.
 
 The protected adapter evaluates this relay under the existing plant writer
 transaction both before solver evaluation and before commit. Early refusal avoids
@@ -62,7 +62,40 @@ a breaker, changes the plant's electrical mode, continuously monitors a sensor,
 or simulates short-circuit, power-flow, thermal or transient behavior. Trip demand
 is an output requiring a separately engineered simulated protection actuator.
 The active signed-native probe does not yet supply this relay with an independent
-authenticated sensor stream. Those integrations, numeric review, persistent trip
-state, lifecycle transitions and measured fallback deadlines are still required
+authenticated sensor stream. Those integrations, numeric review, lifecycle transitions and measured fallback deadlines are still required
 before AC01 or other integrated protection cases can pass. All 43 cases remain
 NOT_RUN, and operating control remains DENY.
+
+## Durable relay and simulated breaker interlock
+
+The optional DurableProtection relay persists a source/profile contract, exact
+private plant binding, evaluation-clock high-water mark, trip reasons and breaker
+position in a private SQLite store outside source. Generic startup explicitly
+seeds CLOSED without granting operating permission. Any detected trip commits
+OPEN before returning a trip result, including when a malformed discretionary
+request subsequently raises. OPEN has no reset/reclose API; later nominal input
+and ordinary process restart cannot clear it. Missing, corrupt, wrong-binding or
+changed-contract stores fail closed without automatic reseeding or migration.
+
+ProtectedStorageAdapter automatically uses this relay's execution interlock.
+The lock order is protection, optional authority reservation, then plant writer.
+Healthy protection state is reserved through plant commit. A trip commits OPEN
+immediately and forces the candidate plant operation to abort. Afterward, every
+new protected dispatch reloads OPEN and refuses before controller authorization.
+Separate handles encountering a held interlock receive an explicit contention
+error; an uncommitted trip request is not acknowledged or queued. There is no
+hard-real-time protection guarantee or automatic retry.
+
+Breaker position is stored simulated interlock readback. OPEN blocks this adapter;
+it does not change the existing solver's PCC mode, voltage, metering or load
+supply and is not an electrical breaker-physics model. Direct offline component
+APIs that bypass the protected adapter do not gain the interlock guarantee.
+Persistent state is owner-private, not signed anti-rollback storage. Device power
+loss, privileged replacement/rollback, priority trip scheduling and authorized
+engineering reset/requalification remain unqualified.
+
+Tests include an actual abruptly exiting process after OPEN commit but before
+interlock cleanup. Actual durable-plant tests inject a late frequency fault with
+controller/comms unavailable, verify unchanged plant state, reopen the relay and
+prove nominal input cannot re-enable dispatch. This advances EI06/EI18 preparation;
+all 43 integrated cases remain NOT_RUN.

@@ -517,3 +517,12 @@ commit, blocks unsafe steps and rolls candidate state back on a late fault.
 Trip output is process-latched; no breaker action or continuous monitor exists.
 Limits remain unreviewed; authenticated sensor integration, persistent trip state
 and engineered fallback/lifecycle behavior remain pending. All 43 cases stay NOT_RUN.
+
+## Durable trip latch and simulated breaker interlock
+
+The [durable protection relay](assets/independent-protection.md) now persists OPEN
+trip state and reserves the protection interlock across protected plant commits.
+Trips commit before outward results and abort candidate plant state; ordinary
+restart and nominal readings cannot reclose the simulated interlock. No reset API,
+breaker electrical model, physical operation or anti-rollback claim is supplied.
+All 43 integrated acceptance cases remain NOT_RUN.
