@@ -74,9 +74,10 @@ def run(cpp, ci, localai, initialized=False, output=None, shared_stream=False, c
                 scope = WriterGrant.scope_for(inbox)
                 bootstrap.admin().enroll_test_only(scope)
                 grant = WriterGrant.issue_test_only(inbox, bootstrap.scoped_ingress(scope), lease_ms=1000)
-                core = NativeObservationCore(library, grant) if core_factory is None else core_factory(library,grant,work,pki,tls,profile)
+                core = NativeObservationCore(library,grant) if core_factory is None else None
+                runtime_members=['cpp'];runtime_scope='SINGLE_CPP_TEST_ONLY_NOT_DEPLOYED_QUORUM'
                 try:
-                    ingress = AuthenticatedObservationIngress(inbox, grant, core)
+                    ingress = AuthenticatedObservationIngress(inbox,grant,core) if core is not None else None
                     def acquire(block=normal):
                         observed = now()
                         receipt, served, error, se = meter_pair(meter_server, client, mp, cp, block, lambda port: inbox.poll(port, client))
@@ -126,6 +127,15 @@ def run(cpp, ci, localai, initialized=False, output=None, shared_stream=False, c
                                     lambda: grant.authority.execution_fence(grant.enrollment_id, grant.scope()))
                         command_profile = prepare_initialized_ramp(adapter, state) if initialized else "LEGACY_DISCHARGE"
                         if initialized: adapter.prepare(command_profile.command())
+                        cold=None
+                        if core_factory is not None:
+                            grant=WriterGrant.issue_test_only(inbox,bootstrap.scoped_ingress(scope),lease_ms=1000)
+                            core=core_factory(library,grant,work,pki,tls,profile)
+                            runtime_members=list(core.required_members);runtime_scope=core.scope
+                            ingress=AuthenticatedObservationIngress(inbox,grant,core)
+                            cold=core.attempt_simulation()
+                            if cold['simulationInvoked'] or cold['simulationCallbacks']!=0:
+                                raise ValueError('Fresh scenario native workers restored permission')
                         qualification=acquire(bytes.fromhex(shared.body['qualificationBlockHex']) if shared is not None else normal)
                         if shared is not None: shared.verify_meter(qualification['receipt']['readback']['blockHex'])
                         gateway = ScopedSimulationCommand(core, grant, state, intent_store=ledger, persistent_adapter=adapter,
@@ -150,7 +160,8 @@ def run(cpp, ci, localai, initialized=False, output=None, shared_stream=False, c
                                 except ValueError:pass
                                 else:raise ValueError('Consumed native-loss capability replay accepted')
                                 if gateway.adapter_calls!=0:raise ValueError('Native-loss replay reached adapter')
-                                outcomes[case]={'result':'REFUSED','plantUnchanged':True,'adapterCalls':0,
+                                if not core._revoked:raise ValueError('Missing native member did not revoke fanout')
+                                outcomes[case]={'fanoutRevoked':True,'result':'REFUSED','plantUnchanged':True,'adapterCalls':0,
                                                 'intent':'PENDING','injection':injected,'commandRetried':False,'capabilityReplay':'REFUSED'}
                             else:
                                 if gateway.adapter_calls != 1 or sequence[0] != (1 if case=='tampered-signature' else 2): raise ValueError('Sensor negative did not reach its declared boundary')
@@ -172,16 +183,19 @@ def run(cpp, ci, localai, initialized=False, output=None, shared_stream=False, c
                             else: raise ValueError('Native protected command replay accepted')
                             if gateway.adapter_calls!=1 or source.inspect()['sequence']!=2: raise ValueError('Native protected replay added an effect')
                             outcomes[case] = {'result':'PASS','commandResult':result,'storedEnergyKWh':result['readback']['after']['storedEnergyKWh'],'adapterCalls':1,'acceptedSensorSequence':2,'intent':'ACKNOWLEDGED','commandReplay':'REFUSED'}
+                        if core_factory is not None:
+                            core.close();core=None;ingress=None
                         reopened = DurableStorageStore(plant.path.parent, plant.run_id)
                         if reopened.export() != plant.export(): raise ValueError('Native controlled journal changed after reopen')
                         outcomes[case].update({'opening':opening,'afterRestart':reopened.observe(),
                                                'journal':reopened.export(),'intentSnapshot':ledger.inspect(),
                                                'protectionResults':adapter.protection_results,
                                                'nativeQualificationUsesSeparateSyntheticMeter':not shared_stream,
-                                               'qualification':qualification,
+                                               'qualification':qualification,'coldNativeDecision':cold,
                                                'sharedSnapshot':None if shared is None else shared.body,
                                                'sharedSnapshotSHA256':None if shared is None else shared.digest})
-                finally: core.close()
+                finally:
+                    if core is not None: core.close()
                 shared_accounting=None
                 if shared_stream:
                     healthy=outcomes['healthy']
@@ -216,13 +230,13 @@ def run(cpp, ci, localai, initialized=False, output=None, shared_stream=False, c
                 raise ValueError('Source package changed during native protection run')
             return {'sourceManifestSHA256':source_manifest,'machinesCommit':subprocess.check_output(['git','-C',str(ROOT),'rev-parse','HEAD'],text=True).strip(),
                     'result':'PASS','kind':'TEST_ONLY_NATIVE_PROTECTION_TLS_PEER','at':datetime.now(timezone.utc).isoformat(),'profileId':profile['profileId'],
-                    'nativeMembers':list(getattr(core,'required_members',('cpp',))),
-                    'nativeScope':getattr(core,'scope','SINGLE_CPP_TEST_ONLY_NOT_DEPLOYED_QUORUM'),
+                    'nativeMembers':runtime_members,
+                    'nativeScope':runtime_scope,
                     'sharedPlantStream':shared_stream,'sharedAccounting':shared_accounting,
                     'initializedStorage':initialized,'speculativeSolveBeforeQualification':initialized,'openingTransportAuthenticated':False,'productionAuthorityApproved':False,
                     'cases':outcomes,'protectionTransports':transports,'negativeTransportProbes':negatives,'nativeBuild':provenance,
                     'controlAction':'DENY','behavioralCasesRun':0,'acceptanceStatus':'NOT_RUN','followerParity':'NOT_RUN',
-                    'limitations':['Isolated native members '+','.join(getattr(core,'required_members',('cpp',)))+'; not deployed quorum','Generic signed simulator assertions, not physical truth','Held-interval plant and explicit generic protection limits','Startup CRL checks, not live session revocation']}
+                    'limitations':['Isolated native members '+','.join(runtime_members)+'; not deployed quorum','Generic signed simulator assertions, not physical truth','Held-interval plant and explicit generic protection limits','Startup CRL checks, not live session revocation']}
 
 if __name__=='__main__':
     p=argparse.ArgumentParser(description=__doc__); p.add_argument('--test-only',action='store_true',required=True)
