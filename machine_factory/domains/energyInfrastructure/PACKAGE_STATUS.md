@@ -584,3 +584,8 @@ All 43 integrated cases remain NOT_RUN.
 ## EI05 bounded advisory findings
 
 [The dated gate](acceptance/ei05-advisory-result.json) reports BLOCKED_OPEN_ADVISORIES: five measured OpenSSL component/advisory version matches and the pending Node December 9 disclosure. This supersedes NOT_PERFORMED only for the explicitly reviewed primary-source subset. Independent exposure disposition, broader database review and remediation qualification remain open; no runtime installation changed.
+
+
+## EI06 discrete operating lifecycle
+
+[Generic lifecycle and envelope](assets/microgrid-lifecycle.md) now implement evidence-gated planned/unplanned island transitions, synchronization dwell, permission/readback checks, close-intent expiry, unsupported black start and latched trip refusal. Twelve focused software tests pass. This is not the complete independent relay/electrical solver join or AC01–AC05 acceptance; synthetic service/protection assertions and all parameter/reviewer limitations remain explicit.
