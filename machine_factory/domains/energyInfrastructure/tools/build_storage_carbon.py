@@ -16,13 +16,31 @@ def build(root):
         {'id':'discharge.1','type':'DISCHARGE_ALLOCATION','at':'2026-01-01T00:45:00.000Z','removedStoredKWh':'0.85','deliveredAcKWh':'0.68'}
     ],'engineeringReview':'PENDING','controlAction':'DENY','behavioralCasesRun':0}
 
+def build_losses(root):
+    result=build(root)
+    result.update(schemaVersion='1.1.0',accountingPolicy='DRAFT_WELL_MIXED_POOL_EXPLICIT_IDLE_AUXILIARY_LOSSES')
+    first,second,_=result['events']
+    result['events']=[
+        {**first,'inputAcKWh':'0.9','storedKWh':'0.81'},
+        {'id':'auxiliary.1','type':'AUXILIARY_IMPORT_ALLOCATION','at':first['at'],'sourceRowId':first['sourceRowId'],'inputAcKWh':'0.1'},
+        second,
+        {'id':'idle.1','type':'IDLE_LOSS_ALLOCATION','at':'2026-01-01T00:40:00.000Z','removedStoredKWh':'0.805'},
+        {'id':'discharge.1','type':'DISCHARGE_ALLOCATION','at':'2026-01-01T00:45:00.000Z','removedStoredKWh':'0.805','deliveredAcKWh':'0.644'}]
+    return result
+
+
 def check(root):
     try:
-        p=root/'assets/storage-carbon-allocation.json'
-        return [] if p.is_file() and json.loads(p.read_text())==build(root) else ['Storage carbon source/input drift']
+        errors=[]
+        for name,builder in [('storage-carbon-allocation.json',build),('storage-carbon-loss-allocation.json',build_losses)]:
+            p=root/'assets'/name
+            if not p.is_file() or json.loads(p.read_text())!=builder(root):errors.append('Storage carbon source/input drift: '+name)
+        return errors
     except (OSError,ValueError,KeyError,TypeError,StopIteration) as e:return [str(e)]
 
 if __name__=='__main__':
     parser=argparse.ArgumentParser(description=__doc__);parser.add_argument('--write',action='store_true');args=parser.parse_args()
-    if args.write:(ROOT/'assets/storage-carbon-allocation.json').write_text(json.dumps(build(ROOT),indent=2)+'\n')
-    errors=check(ROOT);print(json.dumps({'result':'FAIL' if errors else 'PASS','syntheticStorageAllocations':1,'errors':errors}));raise SystemExit(bool(errors))
+    if args.write:
+        for name,builder in [('storage-carbon-allocation.json',build),('storage-carbon-loss-allocation.json',build_losses)]:
+            (ROOT/'assets'/name).write_text(json.dumps(builder(ROOT),indent=2)+'\n')
+    errors=check(ROOT);print(json.dumps({'result':'FAIL' if errors else 'PASS','syntheticStorageAllocations':2,'errors':errors}));raise SystemExit(bool(errors))
