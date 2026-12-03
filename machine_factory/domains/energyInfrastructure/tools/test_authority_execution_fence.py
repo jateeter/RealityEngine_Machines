@@ -1,3 +1,4 @@
+from contextlib import closing
 from pathlib import Path
 import json
 import sqlite3
@@ -98,7 +99,7 @@ with a.execution_fence(sys.argv[3],json.loads(sys.argv[4])):
                     with patch.object(writer_authority, 'now', return_value='2026-12-01T02:00:00.100Z'):
                         self.assertFalse(timed.is_active(enrollment, self.scope))
                     raise RuntimeError('Plant evaluation aborted')
-        with sqlite3.connect(timed.path) as db:
+        with closing(sqlite3.connect(timed.path)) as db, db:
             self.assertEqual(db.execute('SELECT reason FROM revocations WHERE enrollment=?', (enrollment,)).fetchone(), ('ENROLLMENT_EXPIRED',))
         with patch.object(writer_authority, 'now', return_value='2026-12-01T02:00:00.050Z'):
             self.assertFalse(timed.is_active(enrollment, self.scope))

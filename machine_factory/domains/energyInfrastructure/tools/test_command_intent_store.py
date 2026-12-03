@@ -1,3 +1,4 @@
+from contextlib import closing
 import json
 from pathlib import Path
 import sqlite3
@@ -54,7 +55,7 @@ class IntentTests(unittest.TestCase):
 
     def test_corruption_fails_closed(self):
         self.store.reserve(COMMAND)
-        with sqlite3.connect(self.store.path) as db:
+        with closing(sqlite3.connect(self.store.path)) as db, db:
             db.execute("UPDATE intent SET command_sha='wrong'")
         with self.assertRaises(ValueError):
             CommandIntentStore(self.directory, SCOPE)
