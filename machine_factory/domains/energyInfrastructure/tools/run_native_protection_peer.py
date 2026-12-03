@@ -34,7 +34,9 @@ from shared_plant_stream import SharedPlantSnapshot, project_shared_journal
 def clock(): return int(time.time()*1000)
 
 
-def run(cpp, ci, localai, initialized=False, output=None, shared_stream=False, core_factory=None, extra_cases=(), before_dispatch=None):
+def run(cpp, ci, localai, initialized=False, output=None, shared_stream=False, core_factory=None, extra_cases=(), before_dispatch=None, warmup_qualification=False):
+    if type(warmup_qualification) is not bool or warmup_qualification and core_factory is None:
+        raise ValueError('Qualification warmup requires an explicit native test factory')
     if extra_cases not in [(),('native-worker-loss',)] or (extra_cases and (core_factory is None or not callable(before_dispatch))):
         raise ValueError('Explicit trusted native-loss fixture required')
     if core_factory is not None and not callable(core_factory):
@@ -136,7 +138,17 @@ def run(cpp, ci, localai, initialized=False, output=None, shared_stream=False, c
                             cold=core.attempt_simulation()
                             if cold['simulationInvoked'] or cold['simulationCallbacks']!=0:
                                 raise ValueError('Fresh scenario native workers restored permission')
-                        qualification=acquire(bytes.fromhex(shared.body['qualificationBlockHex']) if shared is not None else normal)
+                        block=bytes.fromhex(shared.body['qualificationBlockHex']) if shared is not None else normal
+                        warmup=None
+                        if warmup_qualification:
+                            first_qualification=acquire(block)
+                            time.sleep(1.05)
+                            expired=core.attempt_simulation()
+                            if expired['simulationInvoked'] or expired['simulationCallbacks']!=first_qualification['delivery']['nativeResult']['simulationCallbacks']:
+                                raise ValueError('Warmup native lease did not expire without a callback')
+                            if plant.export()!=before:raise ValueError('Qualification warmup mutated plant')
+                            warmup={'qualification':first_qualification,'expiredDecision':expired,'plantUnchanged':True}
+                        qualification=acquire(block)
                         if shared is not None: shared.verify_meter(qualification['receipt']['readback']['blockHex'])
                         gateway = ScopedSimulationCommand(core, grant, state, intent_store=ledger, persistent_adapter=adapter,
                                                           command_profile=command_profile)
@@ -191,7 +203,7 @@ def run(cpp, ci, localai, initialized=False, output=None, shared_stream=False, c
                                                'journal':reopened.export(),'intentSnapshot':ledger.inspect(),
                                                'protectionResults':adapter.protection_results,
                                                'nativeQualificationUsesSeparateSyntheticMeter':not shared_stream,
-                                               'qualification':qualification,'coldNativeDecision':cold,
+                                               'qualification':qualification,'coldNativeDecision':cold,'warmupQualification':warmup,
                                                'sharedSnapshot':None if shared is None else shared.body,
                                                'sharedSnapshotSHA256':None if shared is None else shared.digest})
                 finally:

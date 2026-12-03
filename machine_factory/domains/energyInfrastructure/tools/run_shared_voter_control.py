@@ -3,6 +3,7 @@
 import argparse
 import json
 import os
+import time
 from pathlib import Path
 from build_voter_workers import build
 from native_observation_core import NativeObservationCore
@@ -18,11 +19,12 @@ class TracedNativeMember:
     def __init__(self,name,member,trace):self.name,self.member,self.trace=name,member,trace
     def __getattr__(self,key):return getattr(self.member,key)
     def _call(self,method,*args):
+        started=time.monotonic_ns()
         event={'sequence':len(self.trace)+1,'member':self.name,'method':method}
         try:result=getattr(self.member,method)(*args)
         except (OSError,ValueError) as error:
-            self.trace.append({**event,'errorType':type(error).__name__});raise
-        self.trace.append({**event,'result':json.loads(json.dumps(result))})
+            self.trace.append({**event,'errorType':type(error).__name__,'durationMs':(time.monotonic_ns()-started)/1000000});raise
+        self.trace.append({**event,'result':json.loads(json.dumps(result)),'durationMs':(time.monotonic_ns()-started)/1000000})
         return result
     def deliver(self,*args):return self._call('deliver',*args)
     def attempt_simulation(self):return self._call('attempt_simulation')
@@ -68,8 +70,13 @@ def execute(args):
         process.kill();status=process.wait(timeout=5)
         return {'kind':'TASK_OWNED_LISP_WORKER_TERMINATION','pid':identity,'exitCode':status,
                 'afterQualification':True,'beforeCommand':True}
-    report=run(args.cpp_root,args.ci_root,args.localai_root,initialized=True,output=work/'run',
-               shared_stream=True,core_factory=factory,extra_cases=('native-worker-loss',),before_dispatch=lose_worker)
+    try:
+        report=run(args.cpp_root,args.ci_root,args.localai_root,initialized=True,output=work/'run',
+                   shared_stream=True,core_factory=factory,extra_cases=('native-worker-loss',),
+                   before_dispatch=lose_worker,warmup_qualification=True)
+    finally:
+        trace_path=work/'native-decision-trace.json'
+        trace_path.write_text(json.dumps(decisions,indent=2)+'\n');trace_path.chmod(0o600)
     if before!={k:manifest(p) for k,p in repos.items()}:
         raise ValueError('Voting runtime sources changed during shared control execution')
     if any(provenance['gatePrerequisite']['voterCommits'][k]!=output(['git','-C',str(p),'rev-parse','HEAD']) for k,p in repos.items()):

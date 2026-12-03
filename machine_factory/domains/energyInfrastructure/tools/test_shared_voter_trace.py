@@ -18,6 +18,8 @@ class TraceTests(unittest.TestCase):
         def fail():raise ValueError('member lost')
         actual.attempt_simulation=fail
         with self.assertRaises(ValueError):member.attempt_simulation()
-        self.assertEqual(trace,[{'sequence':1,'member':'lsp','method':'attempt_simulation','errorType':'ValueError'}])
+        self.assertEqual({k:v for k,v in trace[0].items() if k!='durationMs'},
+            {'sequence':1,'member':'lsp','method':'attempt_simulation','errorType':'ValueError'})
+        self.assertGreaterEqual(trace[0]['durationMs'],0)
 
 if __name__=='__main__':unittest.main()
