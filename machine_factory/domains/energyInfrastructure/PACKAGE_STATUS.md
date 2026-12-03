@@ -589,3 +589,8 @@ All 43 integrated cases remain NOT_RUN.
 ## EI06 discrete operating lifecycle
 
 [Generic lifecycle and envelope](assets/microgrid-lifecycle.md) now implement evidence-gated planned/unplanned island transitions, synchronization dwell, permission/readback checks, close-intent expiry, unsupported black start and latched trip refusal. Twelve focused software tests pass. This is not the complete independent relay/electrical solver join or AC01–AC05 acceptance; synthetic service/protection assertions and all parameter/reviewer limitations remain explicit.
+
+
+## Latest integrated request-bound rerun
+
+[Fresh execution results](acceptance/request-bound-execution-results.json) at source 34087397 report **4 candidate passes, 0 failures, 39 blocked**, including corrected AC33 requested-vintage rejection. [Binding contract](assets/factor-request-binding.md) distinguishes the strict integrated path from legacy unqualified offline arithmetic. Initial failure evidence remains retained. No independent case/domain admission or signed request/rights approval is asserted.

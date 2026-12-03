@@ -58,3 +58,8 @@ independently accepted domain admission. EXECUTED_FAIL is a real mismatch requir
 resolution. BLOCKED_NOT_EXECUTED names missing prerequisites; component tests and
 partial native probes do not close those cases. Native/protection peer probes
 may be retained as supporting evidence with their explicit case limitations.
+
+
+## Request-bound rerun
+
+The newer strict evaluator path takes a TEST_ONLY predeclared factor request separately from received provider data. BUILD captures exact event/provider/revision/content bindings before the provider fetch; EVALUATE cannot silently omit that request. Mismatches are refused before aggregation. Legacy offline arithmetic is explicitly marked `factorRequestBound:false`; it is not requested-vintage qualification. Request binding is not a signed authorization or rights approval. The new run in request-bound-execution-results.json supplements and does not erase the initial failure. Future failed executions now yield a nonzero runner exit status.

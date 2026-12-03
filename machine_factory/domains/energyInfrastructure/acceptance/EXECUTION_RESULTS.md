@@ -1,5 +1,11 @@
 # Integrated acceptance execution — 2 December 2026
 
+## Latest request-bound rerun
+
+A new run at source `34087397d0c1574cfe625871f7b770beb478aa92` produced **4 candidate passes, 0 failures and 39 blocked**. AC26, AC27, AC29 and AC33 passed through the actual mTLS provider and request-bound accounting path. [New report](request-bound-execution-results.json) retains its independent evidence directory and source pins. The initial failed run below remains unchanged. These are pending-review candidate results, not domain admission.
+
+## Initial execution and retained failure
+
 Actual executions at source `343fcd38f133269c8dfada0487950fdf36271bac` produced **3 candidate passes, 1 failure and 39 blocked cases**. These outcomes await independent review and are not domain admission. All required hardware and provider data were synthetic. Operating control remains DENY.
 
 | Case | Outcome | Observation |
