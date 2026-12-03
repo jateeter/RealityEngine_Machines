@@ -29,14 +29,29 @@ def worker(operation, **args):
     return json.loads(result.stdout)
 
 
-def provider_read(payload,server,client,server_pin,client_pin,action=None):
+def provider_read(payload,server,client,server_pin,client_pin,action=None,resource='/factors',request_payload=None):
+    if resource not in {'/factors','/opening-checkpoint'} or ((resource=='/opening-checkpoint')!=(request_payload is not None)):raise ValueError('Unsupported provider resource/request mode')
     check_context(server,server=True)
+    request_body=None if request_payload is None else json.dumps(request_payload,separators=(',',':')).encode()
+    if request_body is not None and not 0<len(request_body)<=16384:raise ValueError('Opening request bound')
     trace={}
     class Handler(BaseHTTPRequestHandler):
         def log_message(self,*args): pass
         def do_GET(self):
+            if request_body is not None:self.send_error(405);return
+            self.respond()
+        def do_POST(self):
             trace['server']=check_peer(self.connection,client_pin)
-            if self.path!='/factors': self.send_error(404); return
+            if request_body is None or self.path!=resource:self.send_error(405);return
+            length=int(self.headers.get('Content-Length','0'))
+            if not 0<length<=16384:self.send_error(413);return
+            received=self.rfile.read(length)
+            if received!=request_body:self.send_error(400);return
+            trace['requestBodySHA256']=sha(received)
+            self.respond()
+        def respond(self):
+            trace['server']=check_peer(self.connection,client_pin)
+            if self.path!=resource: self.send_error(404); return
             body=json.dumps(payload,separators=(',',':')).encode()
             if len(body)>16384: raise ValueError('Factor response bound')
             self.send_response(200);self.send_header('Content-Type','application/json');self.send_header('Content-Length',str(len(body)));self.end_headers();self.wfile.write(body)
@@ -53,7 +68,7 @@ def provider_read(payload,server,client,server_pin,client_pin,action=None):
         connection=HTTPSConnection('127.0.0.1',httpd.server_port,context=client,timeout=3)
         try:
             connection.connect();trace['client']=check_peer(connection.sock,server_pin)
-            connection.request('GET','/factors');response=connection.getresponse();body=response.read(16385)
+            connection.request('GET' if request_body is None else 'POST',resource,body=request_body,headers={} if request_body is None else {'Content-Type':'application/json'});response=connection.getresponse();body=response.read(16385)
             if response.status!=200 or len(body)>16384: raise ValueError('Provider response refused')
         finally:connection.close()
         future.result(timeout=5)
