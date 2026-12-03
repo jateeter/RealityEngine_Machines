@@ -16,7 +16,7 @@ from pathlib import Path
 import subprocess
 from zoneinfo import ZoneInfo
 from run_sunspec_peer_probe import ROOT, module, environment, context, pin
-from sunspec_tls_peer import check_peer
+from sunspec_tls_peer import check_peer, check_context
 
 
 def sha(value): return hashlib.sha256(value).hexdigest()
@@ -29,7 +29,8 @@ def worker(operation, **args):
     return json.loads(result.stdout)
 
 
-def provider_read(payload,server,client,server_pin,client_pin):
+def provider_read(payload,server,client,server_pin,client_pin,action=None):
+    check_context(server,server=True)
     trace={}
     class Handler(BaseHTTPRequestHandler):
         def log_message(self,*args): pass
@@ -46,6 +47,9 @@ def provider_read(payload,server,client,server_pin,client_pin):
             except BaseException:raw.close();raise
     with Server(('127.0.0.1',0),Handler) as httpd,ThreadPoolExecutor(max_workers=1) as executor:
         httpd.timeout=3;future=executor.submit(httpd.handle_request)
+        if action is not None:
+            result=action(httpd.server_port);future.result(timeout=5)
+            return result,trace,None
         connection=HTTPSConnection('127.0.0.1',httpd.server_port,context=client,timeout=3)
         try:
             connection.connect();trace['client']=check_peer(connection.sock,server_pin)
