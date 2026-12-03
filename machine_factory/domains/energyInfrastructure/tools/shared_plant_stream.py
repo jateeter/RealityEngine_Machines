@@ -5,7 +5,7 @@ from decimal import Decimal
 from fractions import Fraction
 import hashlib
 import json
-from durable_storage import evaluate, encode
+from durable_storage import ROOT, evaluate, encode
 from run_bound_storage_provider import evaluate_received, MUTATIONS
 from run_integrated_accounting import worker, provider_read
 
@@ -20,7 +20,15 @@ class SharedPlantSnapshot:
         observation=evaluate(store.run_id,'OBSERVE',journal)['result']
         if journal['schemaVersion']!='1.1.0' or journal['events']:
             raise ValueError('Shared stream requires the initial replay-bound plant')
-        return cls(encode({'runId':store.run_id,'journalHeadSHA256':journal['headSHA256'],
+        raw=bytearray.fromhex(observation['blockHex'])
+        nominal=bytes.fromhex(json.loads((ROOT/'assets/electrical-meter-reading.json').read_text())['blockHex'])
+        binding=json.loads((ROOT/'assets/bedes-electrical-binding.json').read_text())
+        for entry in binding['points']:
+            for field in ['point','scale']:
+                at=entry[field]['offset']*2;raw[at:at+2]=nominal[at:at+2]
+        return cls(encode({'qualificationBlockHex':raw.hex(),
+                           'electricalFieldOrigin':'PINNED_GENERIC_FIXTURE_NOT_PLANT_DYNAMICS',
+                           'runId':store.run_id,'journalHeadSHA256':journal['headSHA256'],
                            'initialization':journal['initialization'],
                            'stateSHA256':captured['result']['expectedStateSHA256'],
                            'observation':observation}))
@@ -31,14 +39,21 @@ class SharedPlantSnapshot:
     def digest(self): return hashlib.sha256(self.serialized.encode()).hexdigest()
 
     def verify_meter(self, block_hex):
-        if block_hex!=self.body['observation']['blockHex']:
+        if block_hex!=self.body['qualificationBlockHex']:
             raise ValueError('Meter bytes differ from the shared plant snapshot')
 
     def protection_sample(self, observed_ms):
         b=self.body;o=b['observation']
         pcc=Decimal(o['power']['rawValue'])/1000
+        block=bytes.fromhex(b['qualificationBlockHex'])
+        binding=json.loads((ROOT/'assets/bedes-electrical-binding.json').read_text())
+        def electrical(name):
+            entry=next(e for e in binding['points'] if e['point']['definition']['name']==name)
+            n=int.from_bytes(block[2*entry['point']['offset']:2*entry['point']['offset']+2],'big',signed=True)
+            sf=int.from_bytes(block[2*entry['scale']['offset']:2*entry['scale']['offset']+2],'big',signed=True)
+            return str(Decimal(n)*Decimal(10)**sf)
         return {'observedAtMs':observed_ms,'stateSHA256':b['stateSHA256'],'quality':'GOOD',
-                'voltageV':'230','frequencyHz':'60','storedEnergyKWh':o['storedEnergyKWh'],
+                'voltageV':electrical('PhV'),'frequencyHz':electrical('Hz'),'storedEnergyKWh':o['storedEnergyKWh'],
                 'storagePowerKw':str(Decimal('2')-pcc),'pccImportKw':str(pcc),
                 'controllerAvailable':True,'communicationsAvailable':True}
 
@@ -62,7 +77,8 @@ class SharedPlantSnapshot:
                 or r['applied'] is not True or r['replayed'] is not False
                 or r['stateBinding']['matched'] is not True):
             raise ValueError('Shared accounting transition is not the governed ramp')
-        self.verify_meter(r['meterInterval']['input']['start']['blockHex'])
+        if r['meterInterval']['input']['start']['blockHex']!=b['observation']['blockHex']:
+            raise ValueError('Accounting start differs from raw plant snapshot')
         if r['meterInterval']['input']['end']['blockHex']!=r['observation']['blockHex']:
             raise ValueError('Accounting endpoint differs from committed readback')
 

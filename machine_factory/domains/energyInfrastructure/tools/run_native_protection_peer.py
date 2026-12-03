@@ -66,7 +66,7 @@ def run(cpp, ci, localai, initialized=False, output=None, shared_stream=False):
             bootstrap = AuthorityBootstrap(bootpath, bootpin, authority.path.parent)
             transports, outcomes = [], {}
             with session(projection, collector, profile):
-                inbox = ObservationInbox.create(work/'inbox', configuration(mp, 30000, simulator_epoch='native.protection.1'))
+                inbox = ObservationInbox.create(work/'inbox', configuration(mp, 30000, simulator_epoch='native.protection.1',reading_profile='REF01_STORAGE' if shared_stream else 'DEFAULT'))
                 scope = WriterGrant.scope_for(inbox)
                 bootstrap.admin().enroll_test_only(scope)
                 grant = WriterGrant.issue_test_only(inbox, bootstrap.scoped_ingress(scope), lease_ms=1000)
@@ -77,10 +77,11 @@ def run(cpp, ci, localai, initialized=False, output=None, shared_stream=False):
                         observed = now()
                         receipt, served, error, se = meter_pair(meter_server, client, mp, cp, block, lambda port: inbox.poll(port, client))
                         if error or se: raise ValueError('Native acquisition failed')
-                        if receipt['readback']['blockHex'] != block.hex(): raise ValueError('Acquired native meter bytes differ')
+                        stored_receipt=inbox.receipt(receipt['sequence'])
+                        if stored_receipt['readback']['blockHex'] != block.hex(): raise ValueError('Acquired native meter bytes differ')
                         statement = {'schemaVersion':'1.0.0','kind':'SIGNED_TEST_ONLY_SIMULATOR_SAMPLE','configurationSHA256':inbox.config_digest,'serverCertificateSHA256':mp,'epoch':grant.epoch,'sequence':receipt['sequence'],'observedAt':observed,'quality':'GOOD','clockUncertaintyMs':10,'clockAuthority':'SIMULATED_CLOCK','calibrationRevision':'GENERIC_SIMULATED_CALIBRATION_V1','blockSHA256':hashlib.sha256(block).hexdigest()}
                         delivered=ingress.deliver(receipt['sequence'], sign(statement, meter['key']), Path(meter['cert']).read_text())
-                        return {'receipt':receipt,'signedStatement':statement,'delivery':delivered}
+                        return {'receipt':stored_receipt,'signedStatement':statement,'delivery':delivered}
                     for case in ['healthy', 'signed-late-fault', 'tampered-signature', 'replayed-sample']:
                         selector = None
                         if initialized:
@@ -121,7 +122,7 @@ def run(cpp, ci, localai, initialized=False, output=None, shared_stream=False):
                                     lambda: grant.authority.execution_fence(grant.enrollment_id, grant.scope()))
                         command_profile = prepare_initialized_ramp(adapter, state) if initialized else "LEGACY_DISCHARGE"
                         if initialized: adapter.prepare(command_profile.command())
-                        qualification=acquire(bytes.fromhex(shared.body['observation']['blockHex']) if shared is not None else normal)
+                        qualification=acquire(bytes.fromhex(shared.body['qualificationBlockHex']) if shared is not None else normal)
                         if shared is not None: shared.verify_meter(qualification['receipt']['readback']['blockHex'])
                         gateway = ScopedSimulationCommand(core, grant, state, intent_store=ledger, persistent_adapter=adapter,
                                                           command_profile=command_profile)

@@ -37,19 +37,28 @@ def path_for(directory,create=False):
         if not stat.S_ISREG(s.st_mode) or s.st_nlink!=1 or s.st_uid!=os.getuid() or s.st_mode&0o077:raise ValueError('Inbox requires private regular database')
     return path
 
-def configuration(server_pin,max_age_ms=2000,*,simulator_epoch=None):
+def configuration(server_pin,max_age_ms=2000,*,simulator_epoch=None,reading_profile="DEFAULT"):
     if not isinstance(server_pin,str) or not re.fullmatch('[0-9a-f]{64}',server_pin) or type(max_age_ms) is not int or not 1<=max_age_ms<=3600000:raise ValueError('Invalid inbox peer pin/freshness policy')
     if simulator_epoch is not None and (not isinstance(simulator_epoch,str) or not re.fullmatch(r'[a-zA-Z0-9_.-]{1,80}',simulator_epoch)):raise ValueError('Invalid configured simulator epoch')
     from projection_tls import scope
     projection_scope=scope()
+    if reading_profile not in {'DEFAULT','REF01_STORAGE'}:
+        raise ValueError('Unknown configured reading profile')
     template=json.loads((ROOT/'assets/electrical-meter-reading.json').read_text())
+    extra=[]
+    if reading_profile=='REF01_STORAGE':
+        path='assets/storage-device-opening-meter-interval.json'
+        interval=json.loads((ROOT/path).read_text())
+        template={**interval,'sourceIdentity':interval['end']['sourceIdentity']}
+        extra=[path,'assets/function-bindings/ref01_connected.json']
     keys=['sourceProjection','sourceProjectionSHA256','meterAssetId','boundaryId','modelId','sourceIdentity']
     return {'schemaVersion':'1.0.0','kind':'TEST_ONLY_COLLECTOR_CONFIGURATION','serverCertificateSHA256':server_pin,'maxAgeMs':max_age_ms,'readingContext':{k:template[k] for k in keys},'simulatorEpoch':simulator_epoch,'projectionScope':projection_scope,
-        'sourcePins':{p:hashlib.sha256((ROOT/p).read_bytes()).hexdigest() for p in PINS},'timeBasis':'COLLECTOR_RECEIPT_NOT_DEVICE_OBSERVATION','clockConfidence':'LOCAL_UNQUALIFIED','simulationOnly':True,'controlAction':'DENY'}
+        **({} if reading_profile=='DEFAULT' else {'readingProfile':reading_profile}),
+        'sourcePins':{p:hashlib.sha256((ROOT/p).read_bytes()).hexdigest() for p in [*PINS,*extra]},'timeBasis':'COLLECTOR_RECEIPT_NOT_DEVICE_OBSERVATION','clockConfidence':'LOCAL_UNQUALIFIED','simulationOnly':True,'controlAction':'DENY'}
 
 def validate_config(config):
     if not isinstance(config,dict) or len(encode(config))>16384:raise ValueError('Invalid inbox configuration')
-    if config!=configuration(config.get('serverCertificateSHA256'),config.get('maxAgeMs'),simulator_epoch=config.get('simulatorEpoch')):raise ValueError('Inbox configuration/source drift')
+    if config!=configuration(config.get('serverCertificateSHA256'),config.get('maxAgeMs'),simulator_epoch=config.get('simulatorEpoch'),reading_profile=config.get('readingProfile','DEFAULT')):raise ValueError('Inbox configuration/source drift')
 
 def project(reading):
     from projection_tls import project as secure_project
@@ -124,6 +133,12 @@ class ObservationInbox:
             body={'sequence':len(rows)+1,'inboxId':inbox_id,'configurationSHA256':self.config_digest,'acquiredAt':acquired,'readback':result}
             c.execute('INSERT INTO receipts VALUES(?,?,?)',(body['sequence'],encode(body),digest(body)));self.state(c);c.commit()
             return {'sequence':body['sequence'],'inboxId':inbox_id,'receiptSHA256':digest(body),'configurationSHA256':self.config_digest,'controlAction':'DENY'}
+    def receipt(self,sequence):
+        if type(sequence) is not int or sequence<1:raise ValueError('Invalid inbox sequence')
+        with closing(self.connect()) as c:
+            c.execute('BEGIN');rows,_,_,_=self.state(c)
+            if sequence>len(rows):raise ValueError('Missing collector receipt')
+            return json.loads(rows[sequence-1][1])
     def consume(self,sequence):
         if self.config['simulatorEpoch'] is not None:raise ValueError('Configured simulator requires signed evidence')
         return self._consume(sequence)
