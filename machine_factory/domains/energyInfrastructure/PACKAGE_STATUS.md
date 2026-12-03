@@ -1,5 +1,10 @@
 # Package status and remaining decisions
 
+## Latest actual execution — 2 December 2026
+
+[Execution results](acceptance/EXECUTION_RESULTS.md): **3 candidate passes, 1 failure, 39 blocked**. Historical NOT_RUN and no-execution statements below describe the original planning baseline, not current execution history. Independent admission remains pending. AC33 revision authorization failed and is tracked in [#401](https://github.com/jateeter/RealityEngine_Machines/issues/401). Fresh native/protection supporting integration passed but adds no complete acceptance cases.
+
+
 Current release milestone: **release-v0.0.4** for umbrella #264 and unfinished
 EI04–EI24, per the [owner scope ruling](https://github.com/jateeter/RealityEngine_CI/pull/952#issuecomment-7353384086).
 EI01–EI03 remain closed on the previous milestone. Domain/package/source version
