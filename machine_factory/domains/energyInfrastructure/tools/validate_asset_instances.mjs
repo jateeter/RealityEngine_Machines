@@ -5,7 +5,15 @@ import {fileURLToPath} from 'node:url';
 import {resolve,dirname} from 'node:path';
 import Ajv2020 from 'ajv/dist/2020.js';
 const ROOT=resolve(dirname(fileURLToPath(import.meta.url)),'..');
-const read=p=>JSON.parse(readFileSync(p,'utf8'));
+// Private parse reuse only. Every call rereads exact bytes, including catalogs.
+const parsedFiles=new Map();
+const read=p=>{
+ const bytes=readFileSync(p,'utf8'),prior=parsedFiles.get(p);
+ if(prior?.bytes===bytes)return prior.value;
+ const value=JSON.parse(bytes);
+ if(parsedFiles.size>=8)parsedFiles.clear();
+ parsedFiles.set(p,{bytes,value});return value;
+};
 
 // Cache compiled code only; reread and compare exact schema bytes on every call.
 // Validation results and source fixture/catalog reads are never cached.

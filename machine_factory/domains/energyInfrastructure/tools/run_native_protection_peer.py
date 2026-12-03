@@ -111,7 +111,15 @@ def run(cpp, ci, localai, initialized=False, output=None):
                                                           command_profile=command_profile)
                         try: result = gateway.execute(gateway.capability())
                         except ValueError:
-                            if case=='healthy': raise
+                            if case=='healthy':
+                                diagnostic={'commandDeadlineExpired':time.monotonic()>=gateway._deadline,
+                                            'grantExpired':time.monotonic()>=grant.expires_monotonic,
+                                            'nativeAfterRefusal':core.attempt_simulation(),
+                                            'protectionResults':adapter.protection_results,
+                                            'plantUnchanged':plant.export()==before,'intent':ledger.inspect()}
+                                failure=work/'failure.json'
+                                failure.write_text(json.dumps(diagnostic,indent=2)+'\n');failure.chmod(0o600)
+                                raise
                             if plant.export()!=before or ledger.inspect()['state']!='PENDING': raise ValueError('Rejected sensor changed plant or acknowledgement')
                             if gateway.adapter_calls != 1 or sequence[0] != (1 if case=='tampered-signature' else 2): raise ValueError('Sensor negative did not reach its declared boundary')
                             expected = {'signed-late-fault':2,'tampered-signature':0,'replayed-sample':1}[case]
