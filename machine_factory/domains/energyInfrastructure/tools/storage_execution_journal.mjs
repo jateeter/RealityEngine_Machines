@@ -33,11 +33,11 @@ function sourcePins(root){
 
 export class StorageExecutionJournal {
  #sim; #header; #events=[]; #head; #root;
- constructor(runId,root=ROOT){
+ constructor(runId,root=ROOT,initialization=null){
   this.#root=root;
   require(typeof runId==='string'&&/^[a-zA-Z0-9_.-]{1,80}$/.test(runId),'Invalid synthetic run ID');
-  this.#header={schemaVersion:'1.0.0',kind:'SYNTHETIC_STORAGE_EXECUTION_JOURNAL',runId,sourcePins:sourcePins(root),simulationOnly:true,controlAction:'DENY',behavioralCasesRun:0};
-  this.#head=digest(this.#header);this.#sim=new StorageComponentSimulator(root,runId);
+  this.#header={schemaVersion:initialization===null?'1.0.0':'1.1.0',kind:'SYNTHETIC_STORAGE_EXECUTION_JOURNAL',runId,...(initialization===null?{}:{initialization:structuredClone(initialization)}),sourcePins:sourcePins(root),simulationOnly:true,controlAction:'DENY',behavioralCasesRun:0};
+  this.#head=digest(this.#header);this.#sim=new StorageComponentSimulator(root,runId,initialization);
  }
  observe(){return this.#sim.observe();}
  stateToken(){require(isDeepStrictEqual(sourcePins(this.#root),this.#header.sourcePins),'Journal source package changed');return this.#sim.stateToken();}
@@ -56,10 +56,14 @@ export class StorageExecutionJournal {
  applyRiskAssessment(input){return this.#append('RISK_ASSESSMENT',input);}
  export(){return {...structuredClone(this.#header),events:structuredClone(this.#events),headSHA256:this.#head};}
  static restore(input,root=ROOT){
-  require(keys(input,'schemaVersion kind runId sourcePins simulationOnly controlAction behavioralCasesRun events headSHA256'),'Unsupported journal fields');
-  require(input.schemaVersion==='1.0.0'&&input.kind==='SYNTHETIC_STORAGE_EXECUTION_JOURNAL'&&input.simulationOnly===true&&input.controlAction==='DENY'&&input.behavioralCasesRun===0,'Unsupported journal claims');
+  const initialized=input?.schemaVersion==='1.1.0';
+  require(keys(input,'schemaVersion kind runId sourcePins simulationOnly controlAction behavioralCasesRun events headSHA256'+(initialized?' initialization':'')),'Unsupported journal fields');
+  require((input.schemaVersion==='1.0.0'||initialized)&&input.kind==='SYNTHETIC_STORAGE_EXECUTION_JOURNAL'&&input.simulationOnly===true&&input.controlAction==='DENY'&&input.behavioralCasesRun===0,'Unsupported journal claims');
   require(Array.isArray(input.events)&&input.events.length<=MAX_EVENTS&&Buffer.byteLength(JSON.stringify(input))<=MAX_BYTES,'Oversized journal');
-  const restored=new StorageExecutionJournal(input.runId,root);
+  require(!initialized||input.initialization!==null,'Initialized journal requires an explicit opening selector');
+  const restored=new StorageExecutionJournal(input.runId,root,initialized?input.initialization:null);
+  const {events,headSHA256,...header}=input;
+  require(isDeepStrictEqual(header,restored.#header),'Journal initialization/header differs from reconstruction');
   require(isDeepStrictEqual(input.sourcePins,restored.#header.sourcePins),'Journal source pins changed');
   for(const e of input.events){
    require(keys(e,'sequence previousSHA256 operation payload receipt eventSHA256')&&['STEP','FAULT','RISK_ASSESSMENT','EVALUATION_CLOCK_ADVANCE'].includes(e.operation),'Invalid journal event');

@@ -24,7 +24,7 @@ BRIDGE = """
 import fs from 'node:fs';
 import {StorageExecutionJournal} from './storage_execution_journal.mjs';
 const x=JSON.parse(fs.readFileSync(0,'utf8'));
-const j=x.operation==='CREATE'?new StorageExecutionJournal(x.runId):StorageExecutionJournal.restore(x.journal);
+const j=x.operation==='CREATE'?new StorageExecutionJournal(x.runId,undefined,x.initialization??null):StorageExecutionJournal.restore(x.journal);
 if(x.operation!=='CREATE'&&j.export().runId!==x.runId)throw Error('Run identity mismatch');
 let result;
 switch(x.operation){
@@ -55,10 +55,10 @@ def encode(value):
     return json.dumps(value, sort_keys=True, separators=(',', ':'), ensure_ascii=True)
 
 
-def evaluate(run_id, operation, journal=None, payload=None):
+def evaluate(run_id, operation, journal=None, payload=None, initialization=None):
     if operation not in ['CREATE', 'OBSERVE', 'STATE_TOKEN', 'STEP', 'FAULT', 'CLOCK', 'RISK']:
         raise ValueError('Unsupported durable simulation operation')
-    body = encode({'runId': run_id, 'operation': operation, 'journal': journal, 'payload': payload})
+    body = encode({'runId': run_id, 'operation': operation, 'journal': journal, 'payload': payload, 'initialization': initialization})
     if len(body.encode()) > MAX_BYTES + 16384:
         raise ValueError('Durable simulation input bound exceeded')
     child = subprocess.run(['node', '--input-type=module', '-e', BRIDGE], cwd=TOOLS,
@@ -103,14 +103,14 @@ class DurableStorageStore:
         self.observe()
 
     @staticmethod
-    def create(directory, run_id):
+    def create(directory, run_id, initialization=None):
         if not isinstance(run_id, str) or not re.fullmatch(r'[a-zA-Z0-9_.-]{1,80}', run_id):
             raise ValueError('Invalid simulation run identity')
         path = private_path(directory, create=True)
         # Reserve this name exclusively; never replace an existing/partial store.
         fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW, 0o600)
         os.close(fd)
-        journal = evaluate(run_id, 'CREATE')['journal']
+        journal = evaluate(run_id, 'CREATE', initialization=initialization)['journal']
         encoded = encode(journal)
         with closing(sqlite3.connect(path, isolation_level=None, timeout=0)) as conn:
             DurableStorageStore._configure(conn)

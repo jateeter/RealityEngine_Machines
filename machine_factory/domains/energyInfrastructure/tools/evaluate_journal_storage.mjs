@@ -26,7 +26,7 @@ export function evaluateJournalStorage(input,root=ROOT){
  require(input.schemaVersion==='1.0.0'&&input.kind==='SYNTHETIC_JOURNAL_STORAGE_RECONCILIATION'&&input.accountingPolicy===POLICY&&input.accountingUse==='RETROSPECTIVE_ONLY'&&input.engineeringReview==='PENDING'&&input.controlAction==='DENY'&&input.behavioralCasesRun===0,'Unsupported journal storage scope/claims');
  const carbon=evaluateJournalCarbonLedger(input.carbonLedger,root);
  const restored=StorageExecutionJournal.restore(input.carbonLedger.journal,root),journal=restored.export();
- const opening=new StorageComponentSimulator(root,journal.runId).observe();
+ const opening=new StorageComponentSimulator(root,journal.runId,journal.initialization??null).observe();
  const events=journal.events.filter(e=>e.operation==='STEP'&&e.receipt.applied&&!e.receipt.replayed);
  require(isDeepStrictEqual(events.map(e=>e.eventSHA256),carbon.accountedEventSHA256),'Storage/carbon event binding mismatch');
  const template=JSON.parse(readFileSync(resolve(root,'assets/storage-proposal-screen.json')));

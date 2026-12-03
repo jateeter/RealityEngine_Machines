@@ -4,6 +4,7 @@ import {readFileSync} from 'node:fs';
 import {resolve,dirname} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {createHash} from 'node:crypto';
+import {resolveStorageOpening} from './resolve_storage_opening.mjs';
 import {assessRisk} from './assess_risk.mjs';
 import {screenStorageProposal} from './screen_storage_proposal.mjs';
 import {decodeMeterEnergy,evaluateMeterInterval} from './evaluate_meter_interval.mjs';
@@ -17,9 +18,9 @@ const clone=x=>structuredClone(x);
 const SCOPE={simulationOnly:true,controlAction:'DENY',behavioralCasesRun:0,carriedCarbonGCO2e:null};
 
 export class StorageComponentSimulator {
- #root; #template; #energy=5000000; #previous='0'; #time=Date.parse('2026-11-25T00:00:00.000Z');
+ #initialization=null; #root; #template; #energy=5000000; #previous='0'; #time=Date.parse('2026-11-25T00:00:00.000Z');
  #evaluationOffsetMs=0; #maxStateAgeMs=2000; #revision=0; #faults=new Set(); #receipts=new Map(); #profile; #provenance; #risk='CLEAR'; #runId; #meter; #imported=1000000; #exported=100000;
- constructor(root=ROOT,runId='synthetic.storage.component.scenario.1') {
+ constructor(root=ROOT,runId='synthetic.storage.component.scenario.1',initialization=null) {
   require(typeof runId==='string'&&/^[a-zA-Z0-9_.-]{1,80}$/.test(runId),'Invalid synthetic run ID');this.#runId=runId;
   this.#root=root;
   const templateBytes=readFileSync(resolve(root,'assets/storage-proposal-screen.json'));
@@ -32,8 +33,13 @@ export class StorageComponentSimulator {
   this.#profile=JSON.parse(readFileSync(resolve(root,'assets/sunspec-power-profile.json'))).models.find(m=>m.modelId===203);
   this.#meter=JSON.parse(readFileSync(resolve(root,'assets/meter-energy-profile.json')));
   this.#provenance={version:'energy-storage-component/0.6.0',implementationSHA256:hash(readFileSync(fileURLToPath(import.meta.url))),templateSHA256:hash(templateBytes),profileSHA256:hash(profileBytes)};
+  if(initialization!==null){
+   const opening=resolveStorageOpening(root,initialization);
+   this.#energy=opening.energyMicroKWh;this.#previous=opening.previousStorageKw;this.#time=opening.time;this.#imported=opening.imported;this.#exported=opening.exported;this.#initialization=opening.receipt;
+   require(this.observe().blockHex===opening.blockHex,'Device opening wire readback differs from historical snapshot');
+  }
   // Validate source bindings, profile, and pinned model before exposing any observation.
-  require(screenStorageProposal(this.#frame('bootstrap','0'),root).eligibleForFurtherSimulation,'Invalid simulator bootstrap');this.observe();
+  require(screenStorageProposal(this.#frame('bootstrap',this.#previous),root).eligibleForFurtherSimulation,'Invalid simulator bootstrap');this.observe();
  }
  #fresh(){return this.#evaluationOffsetMs+1000<=this.#maxStateAgeMs;}
  #effectiveRisk(){return this.#risk==='BLOCKED'?'BLOCKED':this.#faults.has('RISK_UNKNOWN')?'UNKNOWN':this.#risk;}
@@ -60,7 +66,7 @@ export class StorageComponentSimulator {
  observe() {
   const unknown=this.#faults.has('TELEMETRY_UNKNOWN')||!this.#fresh();
   const readback=this.#readback(2000-Math.round(Number(this.#previous)*1000),this.#imported,this.#exported,unknown);
-  return {...SCOPE,simulationRunId:this.#runId,provenance:clone(this.#provenance),observedAt:new Date(this.#time).toISOString(),receivedAt:new Date(this.#time+100).toISOString(),evaluationAt:new Date(this.#time+this.#evaluationOffsetMs+1000).toISOString(),stateAgeMs:this.#evaluationOffsetMs+1000,stateFresh:this.#fresh(),dataExclusionReasons:[...(!this.#fresh()?['STALE_STATE']:[]),...(this.#faults.has('TELEMETRY_UNKNOWN')?['TELEMETRY_UNKNOWN']:[])],stateRevision:`sim.${this.#revision}`,storedEnergyKWh:unknown?null:decimal(this.#energy),riskDisposition:this.#effectiveRisk(),faults:[...this.#faults].sort(),selectedPoints:['W','W_SF','TotWhImp','TotWhExp','TotWh_SF'],...readback};
+  return {...SCOPE,...(this.#initialization?{openingInitialization:clone(this.#initialization)}:{}),simulationRunId:this.#runId,provenance:clone(this.#provenance),observedAt:new Date(this.#time).toISOString(),receivedAt:new Date(this.#time+100).toISOString(),evaluationAt:new Date(this.#time+this.#evaluationOffsetMs+1000).toISOString(),stateAgeMs:this.#evaluationOffsetMs+1000,stateFresh:this.#fresh(),dataExclusionReasons:[...(!this.#fresh()?['STALE_STATE']:[]),...(this.#faults.has('TELEMETRY_UNKNOWN')?['TELEMETRY_UNKNOWN']:[])],stateRevision:`sim.${this.#revision}`,storedEnergyKWh:unknown?null:decimal(this.#energy),riskDisposition:this.#effectiveRisk(),faults:[...this.#faults].sort(),selectedPoints:['W','W_SF','TotWhImp','TotWhExp','TotWh_SF'],...readback};
  }
  stateToken(){
   const observation=this.observe(),sourceManifestSHA256=hash(readFileSync(resolve(this.#root,'asset-manifest.json')));
