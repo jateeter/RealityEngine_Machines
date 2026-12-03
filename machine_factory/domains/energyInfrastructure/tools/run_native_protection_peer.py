@@ -28,12 +28,15 @@ from scoped_simulation_command import ScopedSimulationCommand, prepare_initializ
 from signed_protection_source import SignedProtectionSource
 from simulator_evidence import sign
 from writer_authority import WriterAuthority
+from shared_plant_stream import SharedPlantSnapshot, project_shared_journal
 
 
 def clock(): return int(time.time()*1000)
 
 
-def run(cpp, ci, localai, initialized=False, output=None):
+def run(cpp, ci, localai, initialized=False, output=None, shared_stream=False):
+    if type(shared_stream) is not bool or shared_stream and not initialized:
+        raise ValueError("Shared stream requires initialized storage")
     if type(initialized) is not bool:
         raise ValueError("Explicit initialized mode required")
     if output is not None:
@@ -51,6 +54,7 @@ def run(cpp, ci, localai, initialized=False, output=None):
             pki.init()
             for name, role in [('meter','server'), ('sensor','server'), ('projection','server'), ('collector','client'), ('other','client')]:
                 pki.issue(name, role, [], ['127.0.0.1'] if role == 'server' else [], None)
+            if shared_stream: pki.issue('factor','server',[],['127.0.0.1'],None)
             meter, sensor, projection, collector, other = [pki.paths(n) for n in ['meter','sensor','projection','collector','other']]
             meter_server, sensor_server, client = context(tls, meter, True), context(tls, sensor, True), context(tls, collector)
             mp, sp, cp = pin(meter['cert']), pin(sensor['cert']), pin(collector['cert'])
@@ -62,19 +66,22 @@ def run(cpp, ci, localai, initialized=False, output=None):
             bootstrap = AuthorityBootstrap(bootpath, bootpin, authority.path.parent)
             transports, outcomes = [], {}
             with session(projection, collector, profile):
-                inbox = ObservationInbox.create(work/'inbox', configuration(mp, 30000, simulator_epoch='native.protection.1'))
+                inbox = ObservationInbox.create(work/'inbox', configuration(mp, 30000, simulator_epoch='native.protection.1',reading_profile='REF01_STORAGE' if shared_stream else 'DEFAULT'))
                 scope = WriterGrant.scope_for(inbox)
                 bootstrap.admin().enroll_test_only(scope)
                 grant = WriterGrant.issue_test_only(inbox, bootstrap.scoped_ingress(scope), lease_ms=1000)
                 core = NativeObservationCore(library, grant)
                 try:
                     ingress = AuthenticatedObservationIngress(inbox, grant, core)
-                    def acquire():
+                    def acquire(block=normal):
                         observed = now()
-                        receipt, served, error, se = meter_pair(meter_server, client, mp, cp, normal, lambda port: inbox.poll(port, client))
+                        receipt, served, error, se = meter_pair(meter_server, client, mp, cp, block, lambda port: inbox.poll(port, client))
                         if error or se: raise ValueError('Native acquisition failed')
-                        statement = {'schemaVersion':'1.0.0','kind':'SIGNED_TEST_ONLY_SIMULATOR_SAMPLE','configurationSHA256':inbox.config_digest,'serverCertificateSHA256':mp,'epoch':grant.epoch,'sequence':receipt['sequence'],'observedAt':observed,'quality':'GOOD','clockUncertaintyMs':10,'clockAuthority':'SIMULATED_CLOCK','calibrationRevision':'GENERIC_SIMULATED_CALIBRATION_V1','blockSHA256':hashlib.sha256(normal).hexdigest()}
-                        ingress.deliver(receipt['sequence'], sign(statement, meter['key']), Path(meter['cert']).read_text())
+                        stored_receipt=inbox.receipt(receipt['sequence'])
+                        if stored_receipt['readback']['blockHex'] != block.hex(): raise ValueError('Acquired native meter bytes differ')
+                        statement = {'schemaVersion':'1.0.0','kind':'SIGNED_TEST_ONLY_SIMULATOR_SAMPLE','configurationSHA256':inbox.config_digest,'serverCertificateSHA256':mp,'epoch':grant.epoch,'sequence':receipt['sequence'],'observedAt':observed,'quality':'GOOD','clockUncertaintyMs':10,'clockAuthority':'SIMULATED_CLOCK','calibrationRevision':'GENERIC_SIMULATED_CALIBRATION_V1','blockSHA256':hashlib.sha256(block).hexdigest()}
+                        delivered=ingress.deliver(receipt['sequence'], sign(statement, meter['key']), Path(meter['cert']).read_text())
+                        return {'receipt':stored_receipt,'signedStatement':statement,'delivery':delivered}
                     for case in ['healthy', 'signed-late-fault', 'tampered-signature', 'replayed-sample']:
                         selector = None
                         if initialized:
@@ -89,10 +96,16 @@ def run(cpp, ci, localai, initialized=False, output=None):
                         source = SignedProtectionSource.create(work/(case+'-source'), sp, binding, case)
                         ledger = CommandIntentStore.create(work/(case+'-intent'), grant.revision())
                         state = plant.state_token()['expectedStateSHA256']
+                        shared=SharedPlantSnapshot.capture(plant) if shared_stream else None
+                        if shared is not None and shared.body['stateSHA256']!=state: raise ValueError('Shared capture state changed')
                         before = plant.export(); sequence = [0]; first = [None]
                         def producer():
                             sequence[0] += 1
                             sample = {'observedAtMs':clock(),'stateSHA256':state,'quality':'GOOD','voltageV':'230','frequencyHz':'61' if case=='signed-late-fault' and sequence[0]==2 else '60','storedEnergyKWh':opening['storedEnergyKWh'],'storagePowerKw':'-4' if initialized else '0','pccImportKw':'6' if initialized else '2','controllerAvailable':True,'communicationsAvailable':True}
+                            if shared is not None:
+                                sample=shared.protection_sample(clock())
+                                if case=='signed-late-fault' and sequence[0]==2: sample['frequencyHz']='61'
+                                shared.verify_protection(sample)
                             statement = {'schemaVersion':'1.0.0','kind':'SIGNED_TEST_ONLY_PROTECTION_SAMPLE','plantBindingSHA256':binding,'epoch':case,'sequence':sequence[0],'profileSHA256':source.config['sourcePins']['assets/generic-protection-profile.json'],'calibrationRevision':source.config['calibrationRevision'],'clockUncertaintyMs':10,'sample':sample}
                             evidence = sign(statement, sensor['key'])
                             if case=='tampered-signature': evidence['statement']['sample']['voltageV']='240'
@@ -103,12 +116,14 @@ def run(cpp, ci, localai, initialized=False, output=None):
                             received, served = sensor_pair(sensor_server, client, sp, cp, producer)
                             if not served['readServed'] or served['writeApplied']: raise ValueError('Sensor peer scope invalid')
                             transports.append({'client':received['transport'],'server':served['transport']})
+                            if shared is not None: shared.verify_protection(received['evidence']['statement']['sample'])
                             return received['evidence']
                         adapter = (PreparedProtectedStorageAdapter if initialized else ProtectedStorageAdapter)(plant, relay, source.provider(supplier, certificate, clock), clock,
                                     lambda: grant.authority.execution_fence(grant.enrollment_id, grant.scope()))
                         command_profile = prepare_initialized_ramp(adapter, state) if initialized else "LEGACY_DISCHARGE"
                         if initialized: adapter.prepare(command_profile.command())
-                        acquire()  # Fresh qualification after opening validation; no lease extension.
+                        qualification=acquire(bytes.fromhex(shared.body['qualificationBlockHex']) if shared is not None else normal)
+                        if shared is not None: shared.verify_meter(qualification['receipt']['readback']['blockHex'])
                         gateway = ScopedSimulationCommand(core, grant, state, intent_store=ledger, persistent_adapter=adapter,
                                                           command_profile=command_profile)
                         try: result = gateway.execute(gateway.capability())
@@ -147,8 +162,19 @@ def run(cpp, ci, localai, initialized=False, output=None):
                         outcomes[case].update({'opening':opening,'afterRestart':reopened.observe(),
                                                'journal':reopened.export(),'intentSnapshot':ledger.inspect(),
                                                'protectionResults':adapter.protection_results,
-                                               'nativeQualificationUsesSeparateSyntheticMeter':True})
+                                               'nativeQualificationUsesSeparateSyntheticMeter':not shared_stream,
+                                               'qualification':qualification,
+                                               'sharedSnapshot':None if shared is None else shared.body,
+                                               'sharedSnapshotSHA256':None if shared is None else shared.digest})
                 finally: core.close()
+                shared_accounting=None
+                if shared_stream:
+                    healthy=outcomes['healthy']
+                    snapshot=SharedPlantSnapshot(json.dumps(healthy['sharedSnapshot'],sort_keys=True,separators=(',',':')))
+                    factor=pki.paths('factor')
+                    shared_accounting=project_shared_journal(snapshot,healthy['journal'],context(tls,factor,True),client,pin(factor['cert']),cp)
+                    if shared_accounting['snapshotSHA256']!=healthy['sharedSnapshotSHA256']:
+                        raise ValueError('Shared snapshot commitment changed at accounting')
             negatives = {}
             def expect(label, ctx=client, expected=sp, action=None, server_ctx=sensor_server):
                 try: sensor_pair(server_ctx, ctx, expected, cp, lambda: {'testOnly':True}, action)
@@ -175,6 +201,7 @@ def run(cpp, ci, localai, initialized=False, output=None):
                 raise ValueError('Source package changed during native protection run')
             return {'sourceManifestSHA256':source_manifest,'machinesCommit':subprocess.check_output(['git','-C',str(ROOT),'rev-parse','HEAD'],text=True).strip(),
                     'result':'PASS','kind':'TEST_ONLY_NATIVE_PROTECTION_TLS_PEER','at':datetime.now(timezone.utc).isoformat(),'profileId':profile['profileId'],
+                    'sharedPlantStream':shared_stream,'sharedAccounting':shared_accounting,
                     'initializedStorage':initialized,'speculativeSolveBeforeQualification':initialized,'openingTransportAuthenticated':False,'productionAuthorityApproved':False,
                     'cases':outcomes,'protectionTransports':transports,'negativeTransportProbes':negatives,'nativeBuild':provenance,
                     'controlAction':'DENY','behavioralCasesRun':0,'acceptanceStatus':'NOT_RUN','followerParity':'NOT_RUN',
@@ -183,6 +210,7 @@ def run(cpp, ci, localai, initialized=False, output=None):
 if __name__=='__main__':
     p=argparse.ArgumentParser(description=__doc__); p.add_argument('--test-only',action='store_true',required=True)
     p.add_argument('--initialized-storage',action='store_true')
+    p.add_argument('--shared-plant-stream',action='store_true')
     p.add_argument('--output',type=Path)
     for name in ['cpp','ci','localai']: p.add_argument('--'+name+'-root',type=Path,required=True)
-    a=p.parse_args(); print(json.dumps(run(a.cpp_root.resolve(),a.ci_root.resolve(),a.localai_root.resolve(),a.initialized_storage,a.output),indent=2))
+    a=p.parse_args(); print(json.dumps(run(a.cpp_root.resolve(),a.ci_root.resolve(),a.localai_root.resolve(),a.initialized_storage,a.output,a.shared_plant_stream),indent=2))

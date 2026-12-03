@@ -24,6 +24,21 @@ class ObservationInboxTests(unittest.TestCase):
         with patch.object(m,'read_block',return_value=readback(sequence)),patch.object(m,'now',return_value=time):return self.store.poll(9000,None)
     def consume(self,sequence,time=T1):
         with patch.object(m,'now',return_value=time):return self.store.consume(sequence)
+    def test_readonly_receipt_and_allowlisted_ref01_profile(self):
+        self.poll();before=self.store.inspect()
+        receipt=self.store.receipt(1);self.assertEqual(receipt['readback'],readback())
+        receipt['readback']['blockHex']='bad'
+        self.assertEqual(self.store.receipt(1)['readback'],readback());self.assertEqual(self.store.inspect(),before)
+        for sequence in [0,True,'1',2]:
+            with self.assertRaises(ValueError):self.store.receipt(sequence)
+        cfg=m.configuration(PIN,reading_profile='REF01_STORAGE')
+        m.validate_config(cfg)
+        self.assertEqual(cfg['readingContext']['sourceIdentity']['identifier'],'REF01.pcc.203')
+        self.assertEqual(cfg['readingContext']['sourceProjection'],'assets/function-bindings/ref01_connected.json')
+        self.assertIn('assets/function-bindings/ref01_connected.json',cfg['sourcePins'])
+        cfg['readingContext']['sourceIdentity']['identifier']='substituted'
+        with self.assertRaises(ValueError):m.validate_config(cfg)
+
     def test_readback_context_and_no_quality_promotion(self):
         self.poll();r=self.consume(1);self.assertTrue(r['collectorAcquisitionBound']);self.assertFalse(r['assetTruthQualified']);self.assertEqual(r['clockConfidence'],'LOCAL_UNQUALIFIED');self.assertEqual(r['timeBasis'],'COLLECTOR_RECEIPT_NOT_DEVICE_OBSERVATION')
         o=r['observations'];self.assertEqual(o['meterAssetId'],'fixture.meter');self.assertEqual(o['functionProjectionId'],'projection.fixture.meter.Meter');self.assertFalse(o['sourceAuthenticated']);self.assertEqual(o['sourceQuality'],'UNKNOWN');self.assertFalse(r['nativeSourceWritten']);self.assertEqual(r['controlAction'],'DENY')
