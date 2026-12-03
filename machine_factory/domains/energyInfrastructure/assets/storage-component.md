@@ -182,3 +182,7 @@ A replay of an earlier accepted request returns its original historical receipt 
 Version 0.5.0 adds [optional state snapshot preconditions](state-preconditions.md), exposes the synthetic run label in observations and records binding results in receipts. The two-field unbound component fixture path remains available; neither path grants operating authority.
 
 Version 0.6.0 adds [explicit evaluation-clock advances](observation-age.md) and observation-age exclusion. The plant clock still advances only through accepted held intervals; separate evaluation-only events create no plant evolution or energy interval.
+
+## Optional shared opening initialization
+
+The legacy default above retains unknown opening carbon. The new [source-bound opening mode](storage-device-opening.md) derives its device opening and accounting context from one replayed 3.6 kWh/400 gCO2e snapshot, with exact counter/power readback binding. Journal schema 1.1 and explicit SQLite create retain its selector for reconstruction. This is an optional test initialization contract, not a reset or authority grant; current carried carbon remains a retrospective projection rather than a sensor reading. The component catalog names both modes and their source commitments.

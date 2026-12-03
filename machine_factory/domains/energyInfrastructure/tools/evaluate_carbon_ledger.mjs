@@ -25,7 +25,7 @@ const BASIS={gasBasis:'CO2e',gwpBasis:'SYNTHETIC_GWP_BASIS',emissionsScope:'DIRE
 
 export function evaluateCarbonLedger(input,root=ROOT) {
  require(keys(input,'schemaVersion kind sourceInterval sourceIntervalSHA256 evaluationAt basis rows accountingUse engineeringReview controlAction behavioralCasesRun'),'Unsupported ledger fields');
- require(input.schemaVersion==='1.0.0'&&input.kind==='SYNTHETIC_IMPORT_CARBON_LEDGER'&&input.sourceInterval==='assets/meter-energy-interval.json'&&input.accountingUse==='RETROSPECTIVE_ONLY'&&input.engineeringReview==='PENDING'&&input.controlAction==='DENY'&&input.behavioralCasesRun===0,'Unsupported ledger scope/claims');
+ require(input.schemaVersion==='1.0.0'&&input.kind==='SYNTHETIC_IMPORT_CARBON_LEDGER'&&['assets/meter-energy-interval.json','assets/storage-device-opening-meter-interval.json'].includes(input.sourceInterval)&&input.accountingUse==='RETROSPECTIVE_ONLY'&&input.engineeringReview==='PENDING'&&input.controlAction==='DENY'&&input.behavioralCasesRun===0,'Unsupported ledger scope/claims');
  require(isDeepStrictEqual(input.basis,BASIS),'Unsupported or incompatible accounting basis');
  const bytes=readFileSync(resolve(root,input.sourceInterval));require(createHash('sha256').update(bytes).digest('hex')===input.sourceIntervalSHA256,'Ledger source interval hash mismatch');
  const base=JSON.parse(bytes);evaluateMeterInterval(base,root);

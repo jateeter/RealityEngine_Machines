@@ -1,0 +1,29 @@
+# Shared simulated-device and carbon initialization
+
+The optional `TEST_ONLY_REPLAY_BOUND_INITIALIZATION` mode replaces separate assumed opening values within its test path. One sealed profile derives 3.6 kWh and 400 gCO2e from four 1 kWh synthetic charging allocations at efficiency 0.9. Its meter history imports 1.5 kWh per interval: 1 kWh charges storage and 0.5 kWh supplies the declared residual facility demand. Storage therefore receives 400 gCO2e of the 600 gCO2e source ledger, without allocating the same import twice.
+
+The opening meter interval, source ledger, known-empty allocation history and profile are reproduced by `build_storage_device_opening.py`; package verification checks all four. They use the device's selected REF01 projection, storage asset and PCC boundary. The component derives its energy, previous charge rate, observed clock and counters from this profile, then verifies that its complete generated SunSpec packet equals the history's final packet. The new 3.6 kWh scenario satisfies the existing 3 kWh reserve. The model's existing power, ramp, capacity and reserve guards remain active.
+
+The pre-opening history is declared synthetic commissioning accounting. It does not prove that the operational controller executed charging from empty below its reserve or authenticate a sensor handoff. The profile fixes that limitation explicitly. Generic simulated assets are sufficient; real hardware is not required for this workplan.
+
+## Journal and persistence contract
+
+An explicit selector contains only its kind, fixed allowlisted profile path and exact profile SHA256. It cannot provide arbitrary opening energy/carbon, change the operating policy or reset an existing device. No initialization fields are accepted in a discretionary STEP command. Legacy unknown-opening scenarios retain their original 5 kWh behavior and null carbon; they are not silently relabeled as initialized.
+
+A selected checkpoint produces journal schema 1.1 with the selector bound into its header and hash chain. Restore reconstructs the same opening profile and compares the complete header and every event receipt. A version-1.0 journal cannot claim initialized status through a null selector. The private SQLite store accepts the same selector only during explicit create, persists it in the journal and reconstructs it on reopen. Existing/partial stores are never reseeded automatically. This adds no second writable database or distributed transaction.
+
+## Actual local execution
+
+The scenario first ramps from the historical -4 kW charge to -1 kW, then discharges at 1 kW, idles and charges at -2 kW. Each accepted 15-minute operation produces actual simulator readback, meter-counter deltas and a state-bound journal receipt. Closing energy is exactly 3.9625 kWh. Charge/discharge conversion losses are 0.075/0.0625 kWh. With the declared 100 gCO2e/kWh factors, new charging receives 75 gCO2e, delivery receives `625/18` gCO2e and remaining inventory carries `7925/18` gCO2e. Thus 400 + 75 equals delivered plus remaining mass. These amounts are allocations of imported-electricity emissions, not additional inventory emissions.
+
+`evaluate_initialized_journal_storage.mjs` requires the predeclared factor-request commitment before allocating. Changed factor values/revisions, a different journal head or changed opening selector are refused. The local fixture uses in-memory synthetic factors, not an authenticated provider acquisition. Current unknown telemetry remains null/UNKNOWN; a historical allocation is explicitly dated and cannot substitute for current sensing. Idle self-discharge, stored-energy auxiliary demand and measured loss dynamics are not modeled here.
+
+Run the SQLite-backed scenario and independent Python Fraction oracle into a new private directory:
+
+```bash
+python3 tools/verify_bound_storage_opening.py --output /private/path/new-bound-opening-run
+```
+
+The run retains the SQLite store, journal, device receipts, projection and a source-pinned report. It checks restart/idempotent replay and independently reconciles opening energy/carbon, closing device state, delivered/carried emissions and conversion losses. A Node-only path is `node tools/run_bound_storage_opening.mjs`; a retained journal can be projected with `--evaluate-journal <file>`. These are actual local software executions, not a complete AC30 or domain admission receipt.
+
+Engineering/source handoff approval, authenticated provider and sensor composition, measured/durable non-conversion losses, stored-energy auxiliary use, uncertainty and the governed native-engine/control path remain open. All outputs deny operational authority. The optional initialized path advances EI14/EI18; all 43 full-case dispositions remain separate.

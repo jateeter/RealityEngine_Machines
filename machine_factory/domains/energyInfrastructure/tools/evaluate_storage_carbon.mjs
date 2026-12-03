@@ -30,7 +30,7 @@ export function evaluateStorageCarbon(input,root=ROOT) {
  require(keys(input,'schemaVersion kind sourceLedger sourceLedgerSHA256 storageAssetId evaluationAt accountingUse initialInventory accountingPolicy events engineeringReview controlAction behavioralCasesRun'),'Unsupported storage allocation fields');
  const v1=input.schemaVersion==='1.0.0'&&input.accountingPolicy==='DRAFT_WELL_MIXED_POOL_ALL_CONVERSION_LOSS_EMISSIONS_TO_DELIVERY';
  const v2=input.schemaVersion==='1.1.0'&&input.accountingPolicy==='DRAFT_WELL_MIXED_POOL_EXPLICIT_IDLE_AUXILIARY_LOSSES';
- require((v1||v2)&&input.kind==='SYNTHETIC_STORAGE_CARBON_ALLOCATION'&&input.sourceLedger==='assets/import-carbon-ledger.json'&&input.accountingUse==='RETROSPECTIVE_ONLY'&&input.engineeringReview==='PENDING'&&input.controlAction==='DENY'&&input.behavioralCasesRun===0,'Unsupported storage allocation scope/claims');
+ require((v1||v2)&&input.kind==='SYNTHETIC_STORAGE_CARBON_ALLOCATION'&&['assets/import-carbon-ledger.json','assets/storage-device-opening-source-ledger.json'].includes(input.sourceLedger)&&input.accountingUse==='RETROSPECTIVE_ONLY'&&input.engineeringReview==='PENDING'&&input.controlAction==='DENY'&&input.behavioralCasesRun===0,'Unsupported storage allocation scope/claims');
  require(isDeepStrictEqual(input.initialInventory,{status:'KNOWN_EMPTY_SYNTHETIC',storedKWh:'0',carriedGCO2e:'0'}),'Only explicitly known-empty synthetic inventory is supported');
  const bytes=readFileSync(resolve(root,input.sourceLedger));require(createHash('sha256').update(bytes).digest('hex')===input.sourceLedgerSHA256,'Storage source ledger hash mismatch');
  const ledger=JSON.parse(bytes),source=evaluateCarbonLedger(ledger,root);require(source.eligible,'Unusable source carbon ledger');
