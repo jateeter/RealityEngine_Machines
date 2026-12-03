@@ -64,7 +64,37 @@ function evaluateRows(input,base,root,preserveAcquisitionEvaluation) {
   allocatedEmissionsGCO2e:eligible?encode(mass):null,
   intensityGCO2ePerKWh:eligible&&!zero?encode(rational(mass[0]*imported[1],mass[1]*imported[0])):null,
   intensityStatus:!eligible?'UNKNOWN_INPUT':zero?'UNDEFINED_ZERO_IMPORTED_ENERGY':'EXACT_SYNTHETIC_RATIO',
-  exportCreditApplied:false,controlAction:'DENY',behavioralCasesRun:0};
+  exportCreditApplied:false,factorRequestBound:false,controlAction:'DENY',behavioralCasesRun:0};
+}
+const requestDigest=value=>{
+ const canonical=x=>Array.isArray(x)?'['+x.map(canonical).join(',')+']':x!==null&&typeof x==='object'?'{'+Object.keys(x).sort().map(k=>JSON.stringify(k)+':'+canonical(x[k])).join(',')+'}':JSON.stringify(x);
+ return createHash('sha256').update(canonical(value)).digest('hex');
+};
+/** Trusted scenario caller captures this BEFORE fetching provider-controlled data.
+ * TEST_ONLY request binding is not a signed authorization or provider-rights approval.
+ */
+export function createSyntheticFactorRequest(input){
+ require(input?.kind==='SYNTHETIC_JOURNAL_IMPORT_CARBON_LEDGER'&&Array.isArray(input.factors)&&input.factors.length>0&&input.factors.length<=100,'Unsupported factor request source');
+ return {kind:'TEST_ONLY_PREDECLARED_FACTOR_REQUEST',journalHeadSHA256:input.journal.headSHA256,evaluationAt:input.evaluationAt,basis:structuredClone(input.basis),factors:input.factors.map(f=>({eventSHA256:f.eventSHA256,providerId:f.factor.providerId,revision:f.factor.revision,factorSHA256:requestDigest(f.factor)}))};
+}
+export function evaluateRequestedJournalCarbonLedger(input,request,root=ROOT){
+ require(keys(request,'kind journalHeadSHA256 evaluationAt basis factors')&&request.kind==='TEST_ONLY_PREDECLARED_FACTOR_REQUEST','Predeclared factor request required');
+ require(Buffer.byteLength(JSON.stringify(request))<=32768,'Oversized factor request');
+ require(request.journalHeadSHA256===input.journal?.headSHA256&&request.evaluationAt===input.evaluationAt,'Factor request journal/evaluation binding mismatch');
+ require(isDeepStrictEqual(request.basis,input.basis),'Factor request accounting basis mismatch');
+ require(Array.isArray(request.factors)&&request.factors.length>0&&request.factors.length<=100&&Array.isArray(input.factors)&&request.factors.length===input.factors.length,'Factor request coverage mismatch');
+ const seen=new Set();
+ for(const [i,expected] of request.factors.entries()){
+  require(keys(expected,'eventSHA256 providerId revision factorSHA256')&&typeof expected.eventSHA256==='string'&&/^[0-9a-f]{64}$/.test(expected.eventSHA256)&&!seen.has(expected.eventSHA256),'Invalid/duplicate requested event');seen.add(expected.eventSHA256);
+  require(expected.providerId==='SYNTHETIC_PROVIDER'&&typeof expected.revision==='string'&&expected.revision.length>0&&expected.revision.length<=128&&typeof expected.factorSHA256==='string'&&/^[0-9a-f]{64}$/.test(expected.factorSHA256),'Invalid requested provider/revision/content');
+  const received=input.factors[i];
+  require(received?.eventSHA256===expected.eventSHA256,'Factor request event/order mismatch');
+  require(isDeepStrictEqual(received.factor?.basis,input.basis),'Factor accounting basis mismatch');
+  require(received.factor.providerId===expected.providerId&&received.factor.revision===expected.revision,'Factor requested provider/revision mismatch');
+  require(requestDigest(received.factor)===expected.factorSHA256,'Factor requested content mismatch');
+ }
+ // Refuse mismatches before invoking the accounting aggregation.
+ return {...evaluateJournalCarbonLedger(input,root),factorRequestBound:true,factorRequestSHA256:requestDigest(request),factorRequestAuthenticated:false};
 }
 export function evaluateJournalCarbonLedger(input,root=ROOT) {
  require(keys(input,'schemaVersion kind journal evaluationAt basis factors accountingUse engineeringReview controlAction behavioralCasesRun'),'Unsupported journal carbon fields');

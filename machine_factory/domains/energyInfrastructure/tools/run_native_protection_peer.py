@@ -1,0 +1,140 @@
+#!/usr/bin/env python3
+"""Actual pinned-mTLS signed sensors -> protection -> current C++ command gate."""
+import argparse
+from datetime import datetime, timezone
+import hashlib
+import json
+from pathlib import Path
+import socket
+import ssl
+import tempfile
+import time
+from authenticated_observation_ingress import AuthenticatedObservationIngress, WriterGrant
+from authority_bootstrap import AuthorityBootstrap
+from command_intent_store import CommandIntentStore
+from durable_protection import DurableProtection
+from durable_storage import DurableStorageStore
+from fenced_storage_adapter import plant_binding
+from native_observation_core import NativeObservationCore, build_native_library
+from observation_inbox import ObservationInbox, configuration, now
+from projection_tls import session
+from protected_storage_adapter import ProtectedStorageAdapter
+from protection_tls_peer import pair as sensor_pair, fetch, REQUEST
+from run_sunspec_peer_probe import ROOT, module, environment, context, pin, pair as meter_pair
+from scoped_simulation_command import ScopedSimulationCommand
+from signed_protection_source import SignedProtectionSource
+from simulator_evidence import sign
+from writer_authority import WriterAuthority
+
+
+def clock(): return int(time.time()*1000)
+
+
+def run(cpp, ci, localai):
+    pki = module('native_sensor_pki', ci/'scripts/lib/re_pki.py')
+    tls = module('native_sensor_tls', localai/'services/api/core/lane_tls.py')
+    normal = bytes.fromhex(json.loads((ROOT/'assets/electrical-meter-reading.json').read_text())['blockHex'])
+    with tempfile.TemporaryDirectory(prefix='TEST_ONLY_native_sensor_') as td:
+        work = Path(td)
+        with environment({'RE_PKI_DIR': str(work/'pki'), 'INSTANCE_CLOCK_DIR': str(work/'clocks'), 'INSTANCE_KLINE_DIR': str(work/'klines')}), build_native_library(cpp) as (library, provenance):
+            pki.init()
+            for name, role in [('meter','server'), ('sensor','server'), ('projection','server'), ('collector','client'), ('other','client')]:
+                pki.issue(name, role, [], ['127.0.0.1'] if role == 'server' else [], None)
+            meter, sensor, projection, collector, other = [pki.paths(n) for n in ['meter','sensor','projection','collector','other']]
+            meter_server, sensor_server, client = context(tls, meter, True), context(tls, sensor, True), context(tls, collector)
+            mp, sp, cp = pin(meter['cert']), pin(sensor['cert']), pin(collector['cert'])
+            certificate = Path(sensor['cert']).read_text()
+            profile = json.loads((ci/'config/transport-profile.json').read_text())
+            authority = WriterAuthority.create_test_only(work/'authority')
+            bootpath = work/'bootstrap.json'
+            bootpin = AuthorityBootstrap.provision_test_only(bootpath, authority)
+            bootstrap = AuthorityBootstrap(bootpath, bootpin, authority.path.parent)
+            transports, outcomes = [], {}
+            with session(projection, collector, profile):
+                inbox = ObservationInbox.create(work/'inbox', configuration(mp, 30000, simulator_epoch='native.protection.1'))
+                scope = WriterGrant.scope_for(inbox)
+                bootstrap.admin().enroll_test_only(scope)
+                grant = WriterGrant.issue_test_only(inbox, bootstrap.scoped_ingress(scope), lease_ms=1000)
+                core = NativeObservationCore(library, grant)
+                try:
+                    ingress = AuthenticatedObservationIngress(inbox, grant, core)
+                    def acquire():
+                        observed = now()
+                        receipt, served, error, se = meter_pair(meter_server, client, mp, cp, normal, lambda port: inbox.poll(port, client))
+                        if error or se: raise ValueError('Native acquisition failed')
+                        statement = {'schemaVersion':'1.0.0','kind':'SIGNED_TEST_ONLY_SIMULATOR_SAMPLE','configurationSHA256':inbox.config_digest,'serverCertificateSHA256':mp,'epoch':grant.epoch,'sequence':receipt['sequence'],'observedAt':observed,'quality':'GOOD','clockUncertaintyMs':10,'clockAuthority':'SIMULATED_CLOCK','calibrationRevision':'GENERIC_SIMULATED_CALIBRATION_V1','blockSHA256':hashlib.sha256(normal).hexdigest()}
+                        ingress.deliver(receipt['sequence'], sign(statement, meter['key']), Path(meter['cert']).read_text())
+                    for case in ['healthy', 'signed-late-fault', 'tampered-signature', 'replayed-sample']:
+                        plant = DurableStorageStore.create(work/(case+'-plant'), 'synthetic.'+case)
+                        binding = plant_binding(plant)
+                        relay = DurableProtection.create(work/(case+'-relay'), binding)
+                        source = SignedProtectionSource.create(work/(case+'-source'), sp, binding, case)
+                        ledger = CommandIntentStore.create(work/(case+'-intent'), grant.revision())
+                        state = plant.state_token()['expectedStateSHA256']
+                        before = plant.export(); sequence = [0]; first = [None]
+                        def producer():
+                            sequence[0] += 1
+                            sample = {'observedAtMs':clock(),'stateSHA256':state,'quality':'GOOD','voltageV':'230','frequencyHz':'61' if case=='signed-late-fault' and sequence[0]==2 else '60','storedEnergyKWh':'5','storagePowerKw':'0','pccImportKw':'2','controllerAvailable':True,'communicationsAvailable':True}
+                            statement = {'schemaVersion':'1.0.0','kind':'SIGNED_TEST_ONLY_PROTECTION_SAMPLE','plantBindingSHA256':binding,'epoch':case,'sequence':sequence[0],'profileSHA256':source.config['sourcePins']['assets/generic-protection-profile.json'],'calibrationRevision':source.config['calibrationRevision'],'clockUncertaintyMs':10,'sample':sample}
+                            evidence = sign(statement, sensor['key'])
+                            if case=='tampered-signature': evidence['statement']['sample']['voltageV']='240'
+                            if case=='replayed-sample' and first[0] is not None: return first[0]
+                            first[0] = evidence
+                            return evidence
+                        def supplier():
+                            received, served = sensor_pair(sensor_server, client, sp, cp, producer)
+                            if not served['readServed'] or served['writeApplied']: raise ValueError('Sensor peer scope invalid')
+                            transports.append({'client':received['transport'],'server':served['transport']})
+                            return received['evidence']
+                        adapter = ProtectedStorageAdapter(plant, relay, source.provider(supplier, certificate, clock), clock,
+                                    lambda: grant.authority.execution_fence(grant.enrollment_id, grant.scope()))
+                        acquire()
+                        gateway = ScopedSimulationCommand(core, grant, state, intent_store=ledger, persistent_adapter=adapter)
+                        try: result = gateway.execute(gateway.capability())
+                        except ValueError:
+                            if case=='healthy': raise
+                            if plant.export()!=before or ledger.inspect()['state']!='PENDING': raise ValueError('Rejected sensor changed plant or acknowledgement')
+                            if gateway.adapter_calls != 1 or sequence[0] != (1 if case=='tampered-signature' else 2): raise ValueError('Sensor negative did not reach its declared boundary')
+                            expected = {'signed-late-fault':2,'tampered-signature':0,'replayed-sample':1}[case]
+                            if source.inspect()['sequence']!=expected: raise ValueError('Sensor replay evidence mismatch')
+                            if relay.snapshot()['position'] != ('OPEN' if case=='signed-late-fault' else 'CLOSED'): raise ValueError('Sensor fault/interlock mismatch')
+                            outcomes[case] = {'result':'REFUSED','plantUnchanged':True,'acceptedSensorSequence':expected,'breaker':relay.snapshot()['position']}
+                        else:
+                            if case!='healthy' or result['readback']['after']['storedEnergyKWh']!='4.375000' or ledger.inspect()['state']!='ACKNOWLEDGED': raise ValueError('Healthy native sensor step mismatch')
+                            try: gateway.execute(gateway.capability())
+                            except ValueError: pass
+                            else: raise ValueError('Native protected command replay accepted')
+                            if gateway.adapter_calls!=1 or source.inspect()['sequence']!=2: raise ValueError('Native protected replay added an effect')
+                            outcomes[case] = {'result':'PASS','storedEnergyKWh':'4.375000','adapterCalls':1,'acceptedSensorSequence':2,'intent':'ACKNOWLEDGED','commandReplay':'REFUSED'}
+                finally: core.close()
+            negatives = {}
+            def expect(label, ctx=client, expected=sp, action=None, server_ctx=sensor_server):
+                try: sensor_pair(server_ctx, ctx, expected, cp, lambda: {'testOnly':True}, action)
+                except (OSError, ValueError): negatives[label]='REFUSED'
+                else: raise ValueError('Unsafe sensor transport accepted: '+label)
+            expect('wrong-server-pin', expected='0'*64)
+            expect('unauthorized-client', ctx=context(tls, other))
+            missing = ssl.SSLContext(ssl.PROTOCOL_TLS_CLIENT); tls._apply_profile(missing); missing.load_verify_locations(cafile=collector['ca'])
+            expect('missing-client-certificate', ctx=missing)
+            old = ssl.SSLContext(ssl.PROTOCOL_TLS_CLIENT); old.minimum_version=old.maximum_version=ssl.TLSVersion.TLSv1_2; old.load_verify_locations(cafile=collector['ca']); old.load_cert_chain(collector['cert'],collector['key'])
+            def handshake(ctx):
+                def action(port):
+                    with socket.create_connection(('127.0.0.1',port),timeout=3) as raw:
+                        with ctx.wrap_socket(raw,server_hostname='127.0.0.1') as sock: sock.sendall(REQUEST); return sock.recv(1)
+                return action
+            expect('tls12', action=handshake(old))
+            weak = ssl.SSLContext(ssl.PROTOCOL_TLS_CLIENT); tls._apply_profile(weak); weak.set_ciphersuites('TLS_AES_128_GCM_SHA256'); weak.load_verify_locations(cafile=collector['ca']); weak.load_cert_chain(collector['cert'],collector['key'])
+            expect('nonprofile-suite', action=handshake(weak))
+            def plaintext(port):
+                with socket.create_connection(('127.0.0.1',port),timeout=3) as sock: sock.sendall(REQUEST); return sock.recv(1)
+            expect('plaintext', action=plaintext)
+            pki.revoke('collector'); expect('revoked-client', server_ctx=context(tls,sensor,True))
+            return {'result':'PASS','kind':'TEST_ONLY_NATIVE_PROTECTION_TLS_PEER','at':datetime.now(timezone.utc).isoformat(),'profileId':profile['profileId'],
+                    'cases':outcomes,'protectionTransports':transports,'negativeTransportProbes':negatives,'nativeBuild':provenance,
+                    'controlAction':'DENY','behavioralCasesRun':0,'acceptanceStatus':'NOT_RUN','followerParity':'NOT_RUN',
+                    'limitations':['Single fresh C++ core, not deployed quorum','Generic signed simulator assertions, not physical truth','Held-interval plant and explicit generic protection limits','Startup CRL checks, not live session revocation']}
+
+if __name__=='__main__':
+    p=argparse.ArgumentParser(description=__doc__); p.add_argument('--test-only',action='store_true',required=True)
+    for name in ['cpp','ci','localai']: p.add_argument('--'+name+'-root',type=Path,required=True)
+    a=p.parse_args(); print(json.dumps(run(a.cpp_root.resolve(),a.ci_root.resolve(),a.localai_root.resolve()),indent=2))

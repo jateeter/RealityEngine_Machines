@@ -1,5 +1,16 @@
 # Package status and remaining decisions
 
+## Latest actual execution — 2 December 2026
+
+[Execution results](acceptance/EXECUTION_RESULTS.md): **3 candidate passes, 1 failure, 39 blocked**. Historical NOT_RUN and no-execution statements below describe the original planning baseline, not current execution history. Independent admission remains pending. AC33 revision authorization failed and is tracked in [#401](https://github.com/jateeter/RealityEngine_Machines/issues/401). Fresh native/protection supporting integration passed but adds no complete acceptance cases.
+
+
+Current release milestone: **release-v0.0.4** for umbrella #264 and unfinished
+EI04–EI24, per the [owner scope ruling](https://github.com/jateeter/RealityEngine_CI/pull/952#issuecomment-7353384086).
+EI01–EI03 remain closed on the previous milestone. Domain/package/source version
+numbers and dated historical V0.0.3 records are separate and remain unchanged.
+See the [active completion plan](acceptance/COMPLETION_WORKPLAN.md).
+
 ## Current acceptance scope
 
 The [owner-approved acceptance scope](acceptance/scope.json) governs this active document: **all required hardware is simulated**, and **template/generic assets may be used in every case**. EI04 must provide templates for each asset class defined by the associated applicable standards, with edition/clause traceability; EI18 must verify a simulated counterpart for every hardware dependency. Generic reference parameters replace site-specific prerequisites for corpus admission. Actual software execution and genuine admission/reviewer evidence remain mandatory. Physical equipment certification and field commissioning are separate future activities. Historical research notes retain their original research context and do not override this decision.
@@ -451,3 +462,145 @@ or plaintext/stdio frame path is supplied. The explicit native probe checks
 three-runtime GOOD/HOLD/GOOD, expiry/recovery/revocation and 22 refusal paths.
 This is local TEST_ONLY fanout, not deployed quorum/follower, remote-admin or
 integrated AC43 qualification. All 43 integrated cases remain NOT_RUN.
+
+## AC01 dispatch/readback rehearsal
+
+The [bounded dispatch rehearsal](assets/ac01-dispatch-rehearsal.md) executes three
+held-interval storage steps and three denied requests, comparing actual component
+receipts and subsequent observations with an independent Python Decimal oracle.
+This establishes a reproducible simulator/readback prerequisite, not authenticated
+command execution, dynamic protection or integrated AC01. All 43 cases remain NOT_RUN.
+
+## Scoped simulation command prerequisite
+
+The [one-use command gateway](assets/scoped-simulation-command.md) connects trusted
+native simulation qualification to a fixed disposable storage adapter, binding
+asset, setpoint, opening state and source hashes. It consumes capabilities before
+use and prevents STEP adapter entry on denial. Its live C++ probe exercises signed
+mTLS acquisition and durable owner revocation. This is a local test-only bridge;
+atomic in-adapter fencing, persistent intents/reconciliation, deployed command
+identity and integrated protection remain pending. All 43 cases remain NOT_RUN.
+
+## Durable simulation command intent
+
+The [scoped simulation gateway](assets/scoped-simulation-command.md) now supports
+a private durable command slot: commit PENDING before native evaluation/adapter
+entry, ACKNOWLEDGED only after checked readback, and no slot reuse after reopen.
+Abrupt-exit and reconstructed-gateway tests preserve uncertainty without retry.
+This does not reconcile independent plant state, prevent owner rollback or fence
+authority atomically inside the adapter. All 43 cases remain NOT_RUN.
+
+## Fenced durable plant and reconciliation
+
+The [scoped command probe](assets/scoped-simulation-command.md) now binds intent
+to a persistent simulated plant, checks native/owner authority under the plant
+writer transaction before evaluation and before commit, and rolls candidate state
+back on refusal. Read-only reconciliation reconstructs journal events without
+retry, acknowledgement or permission restoration. Cross-database revocation/commit
+atomicity and privileged rollback defense remain open. All 43 cases stay NOT_RUN.
+
+## Serialized authority and plant commit
+
+The [scoped simulation command](assets/scoped-simulation-command.md) now holds the
+exact authority writer reservation through durable simulated plant commit. Native
+checks reuse that transaction on the owner thread; competing revocation is an
+explicit noncommitted contention error, and prior committed revocation denies
+entry. This closes the local policy-revocation/check-to-commit race by ordering.
+It is not a distributed or two-database atomic state update. Crash reconciliation
+keeps intent consumed; power-loss and privileged rollback remain unqualified.
+All 43 integrated acceptance cases remain NOT_RUN.
+
+## Owner accepted command transaction scope
+
+The [architecture decision and remote-peer requirements](assets/command-transaction-decision.md)
+retain the local serialized command path and durable intent/reconciliation for
+V0.0.3. RF01–RF08 define receiver fencing, lease, deduplication, readback and
+recovery requirements before simulated remote execution. Distributed transaction
+infrastructure is outside the current scope absent a new approved multi-store
+invariant. All 43 integrated cases and EI01–EI24 closure obligations remain required.
+
+## Independent discrete protection model
+
+The [separate simulated relay](assets/independent-protection.md) now evaluates
+explicit generic voltage/frequency, stored energy and power limits without using
+the proposal screen. Its protected durable adapter checks before evaluation and
+commit, blocks unsafe steps and rolls candidate state back on a late fault.
+Trip output is process-latched; no breaker action or continuous monitor exists.
+Limits remain unreviewed; authenticated sensor integration, persistent trip state
+and engineered fallback/lifecycle behavior remain pending. All 43 cases stay NOT_RUN.
+
+## Durable trip latch and simulated breaker interlock
+
+The [durable protection relay](assets/independent-protection.md) now persists OPEN
+trip state and reserves the protection interlock across protected plant commits.
+Trips commit before outward results and abort candidate plant state; ordinary
+restart and nominal readings cannot reclose the simulated interlock. No reset API,
+breaker electrical model, physical operation or anti-rollback claim is supplied.
+All 43 integrated acceptance cases remain NOT_RUN.
+
+## Signed protection source binding
+
+The [persistent protection sample verifier](assets/signed-protection-source.md)
+now checks pinned signatures, exact plant/epoch/profile scope, schema/freshness
+and durable replay state before releasing simulator samples to protection. Tests
+compose it with the durable plant and interlock for healthy execution, tampering
+denial and a signed late-fault rollback. No physical-truth, remote-channel or
+integrated acceptance qualification is claimed. All 43 cases stay NOT_RUN.
+
+## Native command and secure protection peer rehearsal
+
+The [combined native/protection peer probe](assets/native-protection-peer.md) joins
+the current C++ command gate with signed protection samples fetched over actual
+pinned mTLS. It tests healthy execution, signed late fault, tampered evidence and
+replay at the durable plant boundary, plus explicit negative TLS handshakes.
+This remains an isolated single-core software rehearsal, not deployed identity,
+physical truth, electrical breaker behavior or an integrated acceptance result.
+All 43 cases remain NOT_RUN.
+
+## Owner supplied BACnet stack candidate
+
+The [pinned BACnet/SC candidate assessment](assets/bacnet-stack-candidate.md)
+records the supplied public repository, FSGIM/DI/BEDES integration boundaries,
+secure-profile and implementation gaps, and an EI04/EI05/EI09/EI15/EI18 roadmap.
+No dependency is adopted, built, installed or certified by this inspection.
+All 43 integrated cases remain NOT_RUN.
+
+
+## EI05 frozen read-only meter peer subset
+
+[Profile and interface dispositions](assets/ei05-peer-selection.md) now distinguish the implemented SunSpec 203 mTLS peer from offline decoders and unselected native protocols. The source-pinned option runner checks literal wire responses and unsupported services; independent review, dependency SBOM, other protocol peers and full AC06 remain pending. No new complete acceptance pass is asserted.
+
+
+## EI05 measured runtime composition
+
+[Runtime provenance](acceptance/ei05-runtime-provenance.json) records fresh successful meter/projection probes, supplier Python/OpenSSL SPDX receipts, seven hashed native files and distinct Python/Node TLS versions. Complete dependency qualification remains blocked by missing Node supplier composition/installation evidence and pending bundled/OS, vulnerability and independent license review. No runtime was installed or replaced.
+
+
+## EI05 Node archive content match
+
+[Node distribution evidence](acceptance/ei05-node-distribution.json) verifies the existing cached archive against the official HTTPS checksum and installed executable/license equality; 43 bundled license sections have hashed pointers. This narrows missing archive provenance but does not establish release-signature verification, a complete supplier SBOM, vulnerability clearance or independent approval. No installation changed.
+
+
+## EI05 bounded advisory findings
+
+[The dated gate](acceptance/ei05-advisory-result.json) reports BLOCKED_OPEN_ADVISORIES: five measured OpenSSL component/advisory version matches and the pending Node December 9 disclosure. This supersedes NOT_PERFORMED only for the explicitly reviewed primary-source subset. Independent exposure disposition, broader database review and remediation qualification remain open; no runtime installation changed.
+
+
+## EI06 discrete operating lifecycle
+
+[Generic lifecycle and envelope](assets/microgrid-lifecycle.md) now implement evidence-gated planned/unplanned island transitions, synchronization dwell, permission/readback checks, close-intent expiry, unsupported black start and latched trip refusal. Twelve focused software tests pass. This is not the complete independent relay/electrical solver join or AC01–AC05 acceptance; synthetic service/protection assertions and all parameter/reviewer limitations remain explicit.
+
+
+## Latest integrated request-bound rerun
+
+[Fresh execution results](acceptance/request-bound-execution-results.json) at source 34087397 report **4 candidate passes, 0 failures, 39 blocked**, including corrected AC33 requested-vintage rejection. [Binding contract](assets/factor-request-binding.md) distinguishes the strict integrated path from legacy unqualified offline arithmetic. Initial failure evidence remains retained. No independent case/domain admission or signed request/rights approval is asserted.
+
+
+## Latest boundary-accounting integration
+
+[AC28 flow model and execution](assets/boundary-flows.md) advance the current integrated result to **5 candidate passes, 0 failures and 38 blocked** at source 67e643eb. Production/consumption intensities and flow emissions remain separate with exact conservation in the declared no-storage/no-loss model. Prior runs and the initial AC33 failure remain retained. Independent admission is pending.
+
+
+## Current diagnostic and three-voter evidence
+
+`tools/report_completion.py` now derives the latest 5 pending-review passes and 38 blocked cases from a hash-indexed execution history, preserving the original 43-case admission baseline and historical AC33 failure separately. [Native voter evidence](acceptance/native-voter-execution.json) adds 102 classifier and 26 validity cases with three-of-three oracle agreement, plus 22 actual mTLS worker negative refusals. These supporting checks add zero complete acceptance passes and do not establish deployed quorum/follower or admission qualification.

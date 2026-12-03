@@ -58,6 +58,12 @@ class TransactiveReleaseTests(unittest.TestCase):
     def test_parent_crosswalk_drift_rejected(self):
         self.assertTrue(self.mutate('acceptance/completion-workplan.json',lambda d:d['workstreams'][3].update(transactiveStageIds=[])))
 
+    def test_release_alignment_and_current_reference_deferral(self):
+        self.assertTrue(self.mutate('acceptance/transactive-release-workplan.json',
+                        lambda d: d.update(targetReleaseMilestone='release-v0.0.3')))
+        self.assertTrue(self.mutate('acceptance/transactive-release-workplan.json',
+                        lambda d: d['referenceExecutionPolicy'].update(requiredForTargetRelease=True)))
+
 
 if __name__ == '__main__':
     unittest.main()

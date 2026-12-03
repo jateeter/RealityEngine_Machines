@@ -18,6 +18,10 @@ def check(root=ROOT):
         plan = read('acceptance/transactive-release-workplan.json')
         sources = read('assets/transactive-source-baseline.json')
         parent = read('acceptance/completion-workplan.json')
+        require(plan['targetReleaseMilestone'] == parent['targetReleaseMilestone'] == 'release-v0.0.4',
+                'Transactive addition release milestone differs from owner scope')
+        require(plan['referenceExecutionPolicy']['requiredForTargetRelease'] is False,
+                'Deferred reference became a target-release gate')
         expected_cases = {f'AC{i:02}' for i in range(1, 44)}
         require(set(profile['completion']['caseIds']) == expected_cases and len(profile['completion']['caseIds']) == 43,
                 'Transactive profile dropped or duplicated required acceptance cases')

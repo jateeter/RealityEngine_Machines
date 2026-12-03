@@ -1,0 +1,92 @@
+{
+  "schemaVersion": "1.0.0",
+  "id": "EI05_SUNSPEC_203_READ_ONLY_V1",
+  "status": "IMPLEMENTED_SUBSET_REQUIRES_INDEPENDENT_REVIEW",
+  "caseIds": [
+    "AC06",
+    "AC13",
+    "AC40"
+  ],
+  "sourcePins": {
+    "tools/sunspec_tls_peer.py": "053437446577f9c58ebc4d75a305163bf4b7968cd87dd2ae1dc9580365d8376f",
+    "tools/run_sunspec_peer_probe.py": "09f436e68d4aaadcfe4a3b61cb8ebfdcf38d8bf8dc20109334494584a65ca03d",
+    "assets/sunspec-power-profile.json": "739aeafc3498c83c85670b98e13f0abfb9f7f874fdc883dd90e97c58e7024813",
+    "assets/meter-energy-profile.json": "8bfd9aae9fd1511119401e4f0415b6aff0bc2c0793bc9d15c5350e8ea1f22fee",
+    "assets/electrical-meter-reading.json": "3576f02f06ac585a47e047837552377f958409ac88bb701fcc5f789534864c4e",
+    "intake/public-models/sunspec/model_203.json": "0038b9bf820a91e3629ca6d0cf12c4eddedd25127f1fbbb93aa458209e83012b",
+    "tools/run_ei05_meter_options.py": "cb3d7d7ea9c9b6943d0aee50be3e2f824bcc7d3f88ba6cb47e41fac127af61e4"
+  },
+  "standardsContext": {
+    "modelCommit": "90b4a331dcca1d6eac69c1bead952fddcc5852e0",
+    "modelId": 203,
+    "modelLength": 105,
+    "fsgim": "ASHRAE 201 integration context; project Meter projection, not normative property equivalence",
+    "opcUaDi": "Source type facets only; no OPC UA runtime claimed",
+    "protocolClaim": "Project-bounded Modbus TCP framing inside pinned mTLS; no full Modbus Security or SunSpec conformance claim"
+  },
+  "wire": {
+    "byteOrder": "BIG_ENDIAN",
+    "unitId": 1,
+    "protocolId": 0,
+    "function": 3,
+    "startAddress": 0,
+    "registerCount": 107,
+    "addressOrigin": "MODEL_HEADER_AT_ZERO_NOT_DEVICE_DISCOVERY",
+    "transactionRange": [
+      1,
+      65535
+    ],
+    "connections": "One request per isolated connection; 3 second socket deadline; no retries"
+  },
+  "pointProfiles": [
+    "assets/sunspec-power-profile.json",
+    "assets/meter-energy-profile.json"
+  ],
+  "semantics": {
+    "sign": "Draft FSGIM PCC net-import-positive; separate accumulated import/export counters",
+    "clockQuality": "Fixture assertions, not native device time, calibration or quality acquisition",
+    "priorityCancellation": "Not applicable to read-only interface; all writes unsupported",
+    "fallback": "Reject transport/framing/model mismatch; no zero substitution or control authority",
+    "topology": "Generic facility PCC Meter; immutable fixture image, not a changing physical meter"
+  },
+  "security": {
+    "tlsVersion": "TLSv1.3",
+    "clientAuthentication": "Required certificate chain/CRL and bilateral SHA256 leaf pins; server IP SAN verification",
+    "cipherSuites": [
+      "TLS_AES_256_GCM_SHA384",
+      "TLS_CHACHA20_POLY1305_SHA256"
+    ],
+    "groups": [
+      "X25519MLKEM768",
+      "X25519",
+      "secp384r1"
+    ],
+    "revocation": "Startup CRL check; live session rotation not implemented",
+    "boundary": "Loopback TEST_ONLY software peer; no production conduit commissioning"
+  },
+  "peers": {
+    "server": "tools/sunspec_tls_peer.py:serve_once",
+    "client": "tools/sunspec_tls_peer.py:read_block plus independent literal-wire option probe",
+    "implementation": "Project Python standard-library framing and TLS contexts from pinned sibling sources",
+    "licenseReview": "Project-owned implementation; retained SunSpec model license; runtime dependency SBOM and independent license approval pending",
+    "maintenance": "Local source pins; upstream maintenance not inferred",
+    "independence": "Same project peer implementation; literal request/response oracle is independent of frame builder, not an independent vendor certification"
+  },
+  "unsupported": {
+    "functions": "All except 03: exception 01",
+    "windows": "All except address 0/count107: exception 02",
+    "malformedRead": "Wrong function03 PDU length: exception 03",
+    "headers": "Wrong unit/protocol/transaction/length: close without data",
+    "discovery": "Unsupported",
+    "writes": "Unsupported; no mutation path",
+    "model103": "Offline decoder only, not this wire peer"
+  },
+  "qualification": {
+    "hardware": "SIMULATED_REQUIRED_HARDWARE",
+    "genericAssetsAllowed": true,
+    "fullAC06": false,
+    "physicalCertification": false,
+    "independentReview": "PENDING",
+    "controlAction": "DENY"
+  }
+}

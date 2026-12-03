@@ -1,5 +1,11 @@
 # Energy Infrastructure factory domain
 
+Current release milestone: **release-v0.0.4** for umbrella #264 and unfinished
+EI04–EI24, per the [owner scope ruling](https://github.com/jateeter/RealityEngine_CI/pull/952#issuecomment-7353384086).
+EI01–EI03 remain closed on the previous milestone. Domain/package/source version
+numbers and dated historical V0.0.3 records are separate and remain unchanged.
+See the [active completion plan](acceptance/COMPLETION_WORKPLAN.md).
+
 ## Current acceptance scope
 
 The [owner-approved acceptance scope](acceptance/scope.json) governs this active document: **all required hardware is simulated**, and **template/generic assets may be used in every case**. EI04 must provide templates for each asset class defined by the associated applicable standards, with edition/clause traceability; EI18 must verify a simulated counterpart for every hardware dependency. Generic reference parameters replace site-specific prerequisites for corpus admission. Actual software execution and genuine admission/reviewer evidence remain mandatory. Physical equipment certification and field commissioning are separate future activities. Historical research notes retain their original research context and do not override this decision.

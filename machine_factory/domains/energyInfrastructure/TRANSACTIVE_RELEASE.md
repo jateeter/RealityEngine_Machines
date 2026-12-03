@@ -1,6 +1,10 @@
-# V0.0.3 transactive addition
+# Transactive addition for release v0.0.4
 
-The approved release target is the complete simulation-backed local-market lifecycle. This extends the existing EI01–EI24 workplan and all 43 required cases; it does not narrow them. All required hardware is simulated and generic templates remain permitted. Real software, independent expectations and authentic admission evidence remain mandatory.
+Suite milestone: `release-v0.0.4`, following the owner scope ruling linked in the
+[completion plan](acceptance/COMPLETION_WORKPLAN.md). The transactive plan version
+0.0.3 remains its existing package identity; this is not a package-version bump.
+
+The approved functional target is the complete simulation-backed local-market lifecycle. This extends the existing EI01–EI24 workplan and all 43 required cases; it does not narrow them. All required hardware is simulated and generic templates remain permitted. Real software, independent expectations and authentic admission evidence remain mandatory.
 
 ## Authoritative plan and contracts
 
@@ -21,7 +25,7 @@ Participant boundaries are energy driver → private owner policy → Market Use
 
 [The pinned NIST reference](assets/nist-reference-build.json) was acquired into an isolated temporary checkout at commit `fcf736dcbdb93fe63fc61a0a97c198f48db9f76e`. No software was installed or federates launched. The read-only preflight reports Maven missing, Java represented only by the macOS launcher, and GridLAB-D missing. Portico/UCEF dependencies and dependency versions are unqualified. The reference README documents a GridLAB-D server-mode shutdown crash; this is not accepted as successful release behavior.
 
-The owner has deferred NIST HLA/UCEF/GridLAB-D/FRC execution to a possible later Intel Mac. Running that reference stack is not required for current work or V0.0.3. Its dependency preflight is historical reference-reproduction evidence, not a release blocker. No reference software or VM provisioning is authorized or needed by this decision. The NIST publications and independently derived numerical/lifecycle oracles still guide the RealityEngine implementation. Actual versioned simulator/controller software and independently validated closed-loop meter/grid behavior remain required. Execution validity is also blocked: the native C++ rehearsal retained prior ELIGIBLE output on unmatched input. Market expiry does not invalidate that state. Actual PE composition must independently enforce validity before activation.
+The owner has deferred NIST HLA/UCEF/GridLAB-D/FRC execution to a possible later Intel Mac. Running that reference stack is not required for current work or the target release. Its dependency preflight is historical reference-reproduction evidence, not a release blocker. No reference software or VM provisioning is authorized or needed by this decision. The NIST publications and independently derived numerical/lifecycle oracles still guide the RealityEngine implementation. Actual versioned simulator/controller software and independently validated closed-loop meter/grid behavior remain required. Execution validity is also blocked: the native C++ rehearsal retained prior ELIGIBLE output on unmatched input. Market expiry does not invalidate that state. Actual PE composition must independently enforce validity before activation.
 
 ## Validation and release rules
 
