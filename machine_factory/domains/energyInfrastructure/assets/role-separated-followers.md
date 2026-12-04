@@ -166,3 +166,14 @@ callback, Lisp/Scala refuse and followers receive no final attempt. The pending
 UPDATE rolls back; reopened plant and authority prove unchanged journal and
 persistent revocation. Regrant and consumed-command replay remain refused, with
 PENDING intent. Transaction audit is evidence, never an authorization or resume API.
+
+### Held owner loss at the final non-voting follower check
+
+The third held case revokes the real writer at Go owner RPC six, after all three
+voters and Rust agree during the final protected native check. Go must return
+OWNER_INVALID_AT_USE without its next callback. The original voter decision and
+Rust result remain separately auditable; a failing follower cannot be promoted
+into the vote or ignored. Two healthy protection reads and an actual speculative
+UPDATE/readback precede rollback. Reopened authority remains revoked, plant stays
+unchanged, intent PENDING and regrant/replay refused. This remains local fencing,
+not an atomic distributed commit or physical equipment assurance.
