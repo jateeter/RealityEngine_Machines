@@ -29,6 +29,7 @@ from signed_protection_source import SignedProtectionSource
 from simulator_evidence import sign
 from writer_authority import WriterAuthority
 from shared_plant_stream import SharedPlantSnapshot, project_shared_journal
+from shared_control_failures import AUTHORITY_CASES
 
 
 def clock(): return int(time.time()*1000)
@@ -37,8 +38,8 @@ def clock(): return int(time.time()*1000)
 def run(cpp, ci, localai, initialized=False, output=None, shared_stream=False, core_factory=None, extra_cases=(), before_dispatch=None, warmup_qualification=False):
     if type(warmup_qualification) is not bool or warmup_qualification and core_factory is None:
         raise ValueError('Qualification warmup requires an explicit native test factory')
-    if extra_cases not in [(),('native-worker-loss',)] or (extra_cases and (core_factory is None or not callable(before_dispatch))):
-        raise ValueError('Explicit trusted native-loss fixture required')
+    if extra_cases not in [(),('native-worker-loss',),('native-worker-loss',)+AUTHORITY_CASES] or (extra_cases and (core_factory is None or not callable(before_dispatch))):
+        raise ValueError('Explicit trusted native command-boundary fixture required')
     if core_factory is not None and not callable(core_factory):
         raise ValueError("Trusted local core factory required")
     if type(shared_stream) is not bool or shared_stream and not initialized:
@@ -150,9 +151,9 @@ def run(cpp, ci, localai, initialized=False, output=None, shared_stream=False, c
                             warmup={'qualification':first_qualification,'expiredDecision':expired,'plantUnchanged':True}
                         qualification=acquire(block)
                         if shared is not None: shared.verify_meter(qualification['receipt']['readback']['blockHex'])
+                        injected=None if before_dispatch is None else before_dispatch(case,core)
                         gateway = ScopedSimulationCommand(core, grant, state, intent_store=ledger, persistent_adapter=adapter,
                                                           command_profile=command_profile)
-                        injected=None if before_dispatch is None else before_dispatch(case,core)
                         try: result = gateway.execute(gateway.capability())
                         except (OSError,ValueError):
                             if case=='healthy':
@@ -165,7 +166,31 @@ def run(cpp, ci, localai, initialized=False, output=None, shared_stream=False, c
                                 failure.write_text(json.dumps(diagnostic,indent=2)+'\n');failure.chmod(0o600)
                                 raise
                             if plant.export()!=before or ledger.inspect()['state']!='PENDING': raise ValueError('Rejected sensor changed plant or acknowledgement')
-                            if case=='native-worker-loss':
+                            if case in AUTHORITY_CASES:
+                                if gateway.adapter_calls!=0 or sequence[0]!=0 or not injected:
+                                    raise ValueError('Native authority fault reached plant adapter')
+                                if case=='native-owner-revoked-during-use':
+                                    if (injected.get('ownerChecks')!=2 or not injected.get('firstOwnerCheckActive')
+                                            or not injected.get('revocationPerformed') or injected.get('durableActiveAfterRevocation') is not False
+                                            or grant.durable_active() or not core._revoked):
+                                        raise ValueError('Durable revocation did not occur at the declared native owner check')
+                                    try:WriterGrant.issue_test_only(inbox,bootstrap.scoped_ingress(scope),lease_ms=1000)
+                                    except ValueError:pass
+                                    else:raise ValueError('Revoked native command scope regranted')
+                                else:
+                                    if (injected['elapsedMs']<grant.lease_ms or time.monotonic()>=gateway._deadline
+                                            or time.monotonic()>=grant.expires_monotonic or not grant.durable_active() or core._revoked):
+                                        raise ValueError('Native expiry was confounded with command/owner expiry or revocation')
+                                try:gateway.execute(gateway.capability())
+                                except ValueError:pass
+                                else:raise ValueError('Consumed authority-fault capability replay accepted')
+                                if gateway.adapter_calls!=0 or plant.export()!=before or ledger.inspect()['state']!='PENDING':
+                                    raise ValueError('Authority-fault replay changed plant or intent')
+                                outcomes[case]={'result':'REFUSED','plantUnchanged':True,'adapterCalls':0,'intent':'PENDING',
+                                                'injection':injected,'commandRetried':False,'capabilityReplay':'REFUSED',
+                                                'fanoutRevoked':core._revoked,'durableOwnerActive':grant.durable_active(),
+                                                'commandDeadlineStillLive':time.monotonic()<gateway._deadline}
+                            elif case=='native-worker-loss':
                                 if gateway.adapter_calls!=0 or sequence[0]!=0 or not injected or injected['exitCode']==0:
                                     raise ValueError('Native worker loss did not refuse before plant entry')
                                 try:gateway.execute(gateway.capability())
