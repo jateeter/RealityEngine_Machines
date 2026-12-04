@@ -26,6 +26,15 @@ class HeldCommandTests(unittest.TestCase):
                 self.assertTrue(worker._owner());self.assertFalse(worker._owner());raise RuntimeError('plant-like rollback')
         self.assertEqual(fault['ownerChecks'],4);self.assertTrue(fault['authorityFenceHeld']);self.assertFalse(fault['activeInHeldAfterRevocation'])
         reopened=WriterAuthority(authority.path.parent,authority.authority_id);self.assertFalse(reopened.is_active(grant.enrollment_id,scope))
+    def test_final_voter_revocation_waits_for_both_protected_checks(self):
+        authority,scope,grant,worker,core=self.owner_fixture();fault=inject_held_loss(HELD_CASES[1],core,grant)
+        self.assertTrue(worker._owner());self.assertTrue(worker._owner())
+        with self.assertRaises(RuntimeError):
+            with authority.execution_fence(grant.enrollment_id,scope):
+                for _ in range(3):self.assertTrue(worker._owner())
+                self.assertFalse(worker._owner());raise RuntimeError('post-update rollback')
+        self.assertEqual(fault['ownerChecks'],6);self.assertFalse(grant.durable_active())
+
     def test_fault_cannot_revoke_without_declared_execution_fence(self):
         authority,scope,grant,worker,core=self.owner_fixture();fault=inject_held_loss(HELD_CASES[0],core,grant)
         for _ in range(3):self.assertTrue(worker._owner())
@@ -39,7 +48,15 @@ class HeldCommandTests(unittest.TestCase):
         denied={**native,'simulationInvoked':False,'simulationCallbacks':3,'reason':'OWNER_INVALID_AT_USE'}
         trace=[{'nativeScopeSequence':1,'member':m,'method':'attempt_simulation','result':dict(native if m=='cpp' else denied)} for m in ('cpp','lsp','scala')]
         audit={case:[{'result':'REFUSED','voterDecision':None,'followerResults':{}}]}
-        return {'cases':{case:outcome}},trace,audit
+        cases={case:outcome}
+        for ordinal,extra in enumerate(HELD_CASES[1:],2):
+            member,trigger,reads=specification(extra);item=deepcopy(outcome)
+            item['injection'].update(targetMember=member,ownerChecks=trigger)
+            item.update(sensorReads=reads,acceptedSensorSequence=reads,transactionAudit=[{'event':'BEGIN','beforeJournalSHA256':'a'*64},{'event':'CANDIDATE_UPDATED','candidateSHA256':'b'*64,'transactionReadbackMatched':True},{'event':'ROLLED_BACK'}])
+            cases[extra]=item;positive={**native,'simulationCallbacks':2+reads+1};negative={**denied,'simulationCallbacks':2+reads}
+            trace.extend({'nativeScopeSequence':ordinal,'member':m,'method':'attempt_simulation','result':dict(positive if m=='cpp' else negative)} for m in ('cpp','lsp','scala'))
+            audit[extra]=deepcopy(audit[case])
+        return {'cases':cases},trace,audit
     def test_wrong_stage_owner_state_or_follower_use_cannot_pass(self):
         report,trace,audit=self.fixture();validate_held(report,trace,audit)
         for mutation in [lambda o:o.update(reopenedOwnerActive=True),lambda o:o.update(sensorReads=2),lambda o:o['transactionAudit'].insert(1,{'event':'CANDIDATE_UPDATED'})]:

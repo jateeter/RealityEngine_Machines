@@ -155,3 +155,14 @@ authority must refuse the scope, regrant and command replay. Intent remains
 PENDING and the exact plant journal unchanged. Transaction audit records completed
 SQLite stages without adding an authorizer, retry or deadline extension. This is
 local fencing and simulated evidence, not cross-database atomicity or admission.
+
+### Held owner loss after speculative plant update
+
+A second held case revokes the real writer at Lisp owner RPC six, in the final
+protected native check. Both signed protection samples remain healthy. The plant
+transaction has completed an UPDATE and its payload/digest readback must match
+the prepared candidate and differ from the opening journal. C++ has a local
+callback, Lisp/Scala refuse and followers receive no final attempt. The pending
+UPDATE rolls back; reopened plant and authority prove unchanged journal and
+persistent revocation. Regrant and consumed-command replay remain refused, with
+PENDING intent. Transaction audit is evidence, never an authorization or resume API.
