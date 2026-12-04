@@ -53,3 +53,14 @@ It does not transport fresh authenticated observations, reauthenticate a peer,
 restore permission or issue a plant command. Only the original ten historical
 frames have source signatures; the 130 scenario decisions are new test results,
 not 130 newly signed observations. The original source report/inbox are unchanged.
+
+## Real monotonic lease prerequisites
+
+`tools/run_follower_realtime.py --test-only` compares live, elapsed expiry, a
+second owner check delayed beyond the lease, and fresh recovery in all five
+runtimes. A real monotonic provider is polled at every gate clock check. The
+one-second lease and 1.05-second waits remain fixed; no deadline is extended.
+Callback counts are checked independently. The default 26-case synthetic-clock
+profile and signed historical profile retain their explicit scope. Go/Rust gate
+logic is shared source for later worker builds; splitting it does not install it
+in an accepted engine. These are local owner fixtures, not authenticated ingress.

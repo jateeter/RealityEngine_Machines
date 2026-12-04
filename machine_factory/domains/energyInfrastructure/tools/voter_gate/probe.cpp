@@ -11,11 +11,11 @@ int main(int argc,char**argv){try{
  for(const auto& c:doc.at("cases").array()){
   const auto key=c.at("id").as_string();const auto id=c.object().count("scenario")?c.at("scenario").as_string():key;auto frame=json::to_numbers(c.at("input"));const auto held=json::to_numbers(c.at("held"));
   auto machine=load_machine_from_json_string(raw,"test-only-voter-gate");PerceptualSpaceRuntime re(98032);re.add_machine(machine);PerceptionEngine pe(98032);
-  const long ttl=id=="source-ttl-expired"?50:30000,lease=id=="source-ttl-expired"?20:100;long long clock=100;int owners=0,callbacks=0;
+  const bool realClock=id.rfind("real-",0)==0;const long ttl=id=="source-ttl-expired"?50:30000,lease=realClock?1000:(id=="source-ttl-expired"?20:100);long long clock=100;int owners=0,callbacks=0;
   SourceConfig s;s.id="energy.source";s.name="energy.source";s.kind="sensor";s.sensorId="energy.sensor";s.region={97984,32};s.ttlMs=ttl;pe.add_source(s);
   const energy::ObservationBinding binding{s.id,s.sensorId,"epoch","revision",machine.id,s.region,ttl};
-  auto create=[&]{return std::make_unique<energy::ObservationValidityGate>(pe,re,binding,lease,[&]{return clock;});};auto gate=create();
-  auto owner=[&]{++owners;return id!="owner-denied"&&(id!="owner-lost-at-use"||owners==1);};
+  auto create=[&]{return std::make_unique<energy::ObservationValidityGate>(pe,re,binding,lease,[&]{return realClock?std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now().time_since_epoch()).count():clock;});};auto gate=create();
+  auto owner=[&]{++owners;if(id=="real-owner-delay"&&owners==2)std::this_thread::sleep_for(std::chrono::milliseconds(1050));return id!="owner-denied"&&(id!="owner-lost-at-use"||owners==1);};
   auto consume=[&]{const auto before=callbacks;if(!owner()){gate->revoke();return false;}gate->consumeSimulation("epoch","revision",[&]{if(owner()&&gate->validAfterOwnerCheck())++callbacks;else gate->revoke();});return callbacks>before;};
   if(id=="revoked")gate->revoke();if(id=="short-frame")frame.pop_back();if(id=="nonbinary")frame[17]=0.5;
   bool ingested=id!="never-fed"&&gate->ingest(id=="wrong-epoch"?"wrong":"epoch",id=="wrong-revision"?"wrong":"revision",frame);
@@ -34,9 +34,11 @@ int main(int argc,char**argv){try{
   if(id=="bad-ingress-clears-lease")ingested=gate->ingest("wrong","revision",frame);
   if(id=="revoked-cannot-reingest"){gate->revoke();ingested=gate->ingest("epoch","revision",frame);}
   if(id=="source-ttl-expired")std::this_thread::sleep_for(std::chrono::milliseconds(80));
+  if(id=="real-expired"||id=="real-fresh-recovery")std::this_thread::sleep_for(std::chrono::milliseconds(1050));
   const bool first=consume();bool second=false;
   if(id=="repeat-live")second=consume();
   if(id=="fresh-after-expiry"){clock=201;gate->ingest("epoch","revision",frame);second=consume();}
+  if(id=="real-fresh-recovery"){gate->ingest("epoch","revision",frame);second=consume();}
   Json::Array values{ingested?1:0,first?1:0,second?1:0};for(int i=3;i<16;++i)values.push_back(0);
   rows.push_back(Json::Object{{"id",key},{"output",values}});
  }
