@@ -5,7 +5,7 @@
     "description": "Complex critical event sequences demonstrating multi-dimensional dependencies, variable thresholds, and correlated failure patterns",
     "metadata": {
       "category": "data-center",
-      "domain": "Data Center — Multi-Sensor Monitoring",
+      "domain": "Data Center \u2014 Multi-Sensor Monitoring",
       "author": "Reality Engine",
       "created": "2026-02-02T00:00:00Z",
       "eventSpace": "8D continuous vectors: [CPU_TEMP, CPU_LOAD, NETWORK_BWTH, POWER_WATTS, STORAGE_USED, MEMORY_USED, DISK_IO, SECURITY_SCORE]",
@@ -35,11 +35,11 @@
         "Multiple outputs per critical event (emergency triggers multiple actions)"
       ],
       "singleTransitionAssumption": {
-        "required": "N/A — continuous space",
+        "required": "N/A \u2014 continuous space",
         "scope": "continuous 8D sensor space; Hamming distance is not defined",
         "compliant": true,
-        "notes": "STA (Hamming distance ≤ 1) is a binary concept and does not apply directly to continuous-valued vectors. The analogous assumption in continuous space is 'gradual monotonic progression' — each sensor reading advances by a bounded amount per step. The defined 'Gradual Degradation Scenario' (12-step input sequence) satisfies this: all sensor values increase monotonically and smoothly. The THRESHOLD comparator (tolerance ±0.50) provides natural tolerance for small sensor jumps. Large abrupt jumps in sensor values could skip intermediate sequence states (e.g., jumping from Normal directly to Emergency values would miss the Warm, Hot, and Critical states, failing to trigger intermediate alerts). This machine assumes gradual environmental change, consistent with real-world data center sensor physics.",
-        "continuousSpaceAnalog": "Gradual monotonic progression — each step advances metrics by a bounded increment",
+        "notes": "STA (Hamming distance \u2264 1) is a binary concept and does not apply directly to continuous-valued vectors. The analogous assumption in continuous space is 'gradual monotonic progression' \u2014 each sensor reading advances by a bounded amount per step. The defined 'Gradual Degradation Scenario' (12-step input sequence) satisfies this: all sensor values increase monotonically and smoothly. The THRESHOLD comparator (tolerance \u00b10.50) provides natural tolerance for small sensor jumps. Large abrupt jumps in sensor values could skip intermediate sequence states (e.g., jumping from Normal directly to Emergency values would miss the Warm, Hot, and Critical states, failing to trigger intermediate alerts). This machine assumes gradual environmental change, consistent with real-world data center sensor physics.",
+        "continuousSpaceAnalog": "Gradual monotonic progression \u2014 each step advances metrics by a bounded increment",
         "thresholdTolerance": 0.5,
         "definedSequenceProgression": "Monotonically increasing from 0.25-0.48 range (Normal) to 0.96-0.99 range (Emergency) across 12 steps"
       },
@@ -325,19 +325,6 @@
           "compositionOwner": "perception-engine",
           "dispatchMode": "asynchronous-no-wait",
           "privacyBoundary": "PE composes normalized domain status bits only; raw regulated records, operator notes, telemetry payloads, documents, and provider-specific source payloads remain outside the universal Reality Event."
-        },
-        {
-          "id": "mutation/Data Center Monitoring",
-          "type": "mutation-bus",
-          "role": "notification",
-          "busInputRegion": {
-            "offset": 17830,
-            "length": 1
-          },
-          "busOutputRegion": {
-            "offset": 17830,
-            "length": 1
-          }
         }
       ],
       "openClawProjection": {
@@ -380,7 +367,7 @@
         "name": "Thermal Overload - Load Correlated",
         "metadata": {
           "description": "Temperature monitoring with CPU load correlation",
-          "path": "Normal→Warm→Hot→Critical→Emergency",
+          "path": "Normal\u2192Warm\u2192Hot\u2192Critical\u2192Emergency",
           "output": "[EMERGENCY, COOLING_ACTIVATE, THROTTLE_CPU]"
         },
         "events": [
@@ -423,8 +410,8 @@
             "isInitial": true,
             "metadata": {
               "name": "Normal Temp",
-              "description": "CPU temperature normal (20-40°C)",
-              "tempRange": "20-40°C",
+              "description": "CPU temperature normal (20-40\u00b0C)",
+              "tempRange": "20-40\u00b0C",
               "loadRange": "0-55%"
             },
             "nextEventIds": [
@@ -494,7 +481,7 @@
             "metadata": {
               "name": "Warm",
               "description": "Temperature elevated with increased load",
-              "tempRange": "40-60°C",
+              "tempRange": "40-60\u00b0C",
               "loadRange": "50-70%"
             },
             "nextEventIds": [
@@ -563,7 +550,7 @@
             "metadata": {
               "name": "Hot",
               "description": "High temperature with heavy load",
-              "tempRange": "60-75°C",
+              "tempRange": "60-75\u00b0C",
               "loadRange": "70-85%"
             },
             "nextEventIds": [
@@ -632,7 +619,7 @@
             "metadata": {
               "name": "Critical",
               "description": "Critical temperature - throttling recommended",
-              "tempRange": "75-85°C",
+              "tempRange": "75-85\u00b0C",
               "loadRange": "85-95%"
             },
             "nextEventIds": [
@@ -721,7 +708,7 @@
             "metadata": {
               "name": "Thermal Emergency",
               "description": "EMERGENCY: Thermal shutdown imminent",
-              "tempRange": ">85°C",
+              "tempRange": ">85\u00b0C",
               "loadRange": ">90%",
               "risk": "Hardware damage possible"
             },
@@ -785,31 +772,6 @@
                   "description": "Action: Force CPU throttling",
                   "severity": "ACTION"
                 }
-              }
-            ]
-          }
-        ]
-      },
-      {
-        "id": "mutation-notify-clear",
-        "name": "R = a -> !a",
-        "bus": "mutation/Data Center Monitoring",
-        "events": [
-          {
-            "id": "mutation-notify-a",
-            "isInitial": true,
-            "elements": [
-              {
-                "value": 1,
-                "threshold": 0.5
-              }
-            ],
-            "outputEvents": [
-              {
-                "id": "mutation-notify-not-a",
-                "vector": [
-                  0
-                ]
               }
             ]
           }
