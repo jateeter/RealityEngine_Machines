@@ -90,10 +90,29 @@ def source_snapshot():
 
 
 def control_snapshot():
-    """Runtime inputs per owner; full package is still fenced at role/plant boundaries."""
+    """Native control inputs per owner; whole package remains fenced at role/commit.
+
+    This is an additional RPC fence, not a replacement for the full-package
+    comparisons surrounding every five-member call. Test/build/report tools are
+    checked there, without repeatedly reading them inside native owner callbacks.
+    """
     global _fence
     with _lock:
         if _fence is None:
             _fence=PinnedPackageFence(ROOT);atexit.register(_fence.close)
-        selected={name for name in _fence._pins if name.split('/')[0] in {'tools','candidate-machines','assets','schemas'}}
+        from authenticated_observation_ingress import PINS
+        selected=set(PINS)|{
+            'tools/pinned_package_fence.py', 'tools/follower_tls_worker.py',
+            'tools/role_separated_native.py', 'tools/role_failure_revocation.py',
+            'tools/projection_tls.py', 'tools/follower_worker/worker.rs',
+            'tools/follower_worker/worker.go', 'tools/follower_gate/gate.rs',
+            'tools/follower_gate/gate.go', 'tools/follower_gate/access.rs',
+            'tools/follower_gate/access.go', 'tools/scoped_simulation_command.py',
+            'tools/prepared_storage_adapter.py', 'tools/fenced_storage_adapter.py',
+            'tools/protected_storage_adapter.py', 'tools/command_intent_store.py',
+            'tools/durable_storage.py', 'tools/durable_protection.py',
+            'tools/independent_protection.py', 'tools/signed_protection_source.py',
+            'tools/protection_tls_peer.py', 'tools/simulator_evidence.py',
+            'tools/observation_inbox.py', 'tools/sunspec_tls_peer.py',
+            'assets/generic-protection-profile.json'}
         return _fence.snapshot(selected)

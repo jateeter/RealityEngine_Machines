@@ -71,8 +71,11 @@ same-size changes with restored timestamps, and invalidates after failure.
 No file-content hash is accepted from a metadata cache. This removes repeated
 canonical-path traversal without extending command or native lease deadlines.
 
-The shared-plant profile checks all executable tools, candidate machines, runtime
-assets and schemas at each follower owner RPC. Full-package byte verification
+The shared-plant profile checks the explicit native control inputs at every
+follower owner RPC: voter grant pins, follower worker/gate/access programs,
+local authority, role, transport, command, protection and source-fence code, and
+the protection profile. Test/build/report programs are checked at the surrounding
+full-package boundaries rather than again inside each owner callback. Full-package byte verification
 (including the 27 MB standards-intake collection and unused cloned machines)
 still occurs before/after every role comparison and twice inside the protected
 plant transaction. The standalone authenticated observation profiles retain full
@@ -88,3 +91,9 @@ a held authority execution fence revokes its own enrollment on that existing
 same-thread transaction; the fence commits the revocation when plant work
 rolls back. Other-thread SQLITE_BUSY still surfaces and is never queued or
 acknowledged. This remains local fencing, not distributed atomic transactions.
+
+Pinned sensor certificate/key parsing is prepared before command issue. Each
+sample still independently verifies current certificate validity, its detached
+signature, replay sequence, clock and source/profile scope; no verification
+verdict is reused. Expiry refusals during development remain separate failed
+captures. Fresh runs use new private plant, writer and command scopes.
