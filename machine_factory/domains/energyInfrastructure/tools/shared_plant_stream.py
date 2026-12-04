@@ -65,7 +65,8 @@ class SharedPlantSnapshot:
             if sample.get(key)!=expected[key]:
                 raise ValueError('Protection quantity differs from the shared plant snapshot: '+key)
 
-    def verify_journal(self, journal):
+    def verify_journal(self, journal, *, command_id="scoped-ramp-charge"):
+        if command_id not in {"scoped-ramp-charge","scoped-recovery-charge"}:raise ValueError("Unknown governed command identity")
         b=self.body
         if journal['runId']!=b['runId'] or journal.get('initialization')!=b['initialization']:
             raise ValueError('Accounting journal differs from shared plant identity/opening')
@@ -73,7 +74,7 @@ class SharedPlantSnapshot:
         if len(events)!=1 or events[0]['operation']!='STEP' or events[0]['previousSHA256']!=b['journalHeadSHA256']:
             raise ValueError('Shared accounting requires the one committed governed transition')
         event=events[0];r=event['receipt']
-        if (event['payload']!={'id':'scoped-ramp-charge','storagePowerKw':'-1','expectedStateSHA256':b['stateSHA256']}
+        if (event['payload']!={'id':command_id,'storagePowerKw':'-1','expectedStateSHA256':b['stateSHA256']}
                 or r['applied'] is not True or r['replayed'] is not False
                 or r['stateBinding']['matched'] is not True):
             raise ValueError('Shared accounting transition is not the governed ramp')
@@ -83,8 +84,8 @@ class SharedPlantSnapshot:
             raise ValueError('Accounting endpoint differs from committed readback')
 
 
-def project_shared_journal(snapshot,journal,server,client,server_pin,client_pin):
-    snapshot.verify_journal(journal)
+def project_shared_journal(snapshot,journal,server,client,server_pin,client_pin,*,command_id="scoped-ramp-charge"):
+    snapshot.verify_journal(journal,command_id=command_id)
     built=worker('BUILD_INITIALIZED',journal=journal)
     if not built['ok']:raise ValueError(built['error'])
     original=built['input'];before=deepcopy(original)

@@ -24,7 +24,7 @@ from protected_storage_adapter import ProtectedStorageAdapter
 from prepared_storage_adapter import PreparedProtectedStorageAdapter
 from protection_tls_peer import pair as sensor_pair, fetch, REQUEST
 from run_sunspec_peer_probe import ROOT, module, environment, context, pin, pair as meter_pair
-from scoped_simulation_command import ScopedSimulationCommand, prepare_initialized_ramp
+from scoped_simulation_command import ScopedSimulationCommand, prepare_initialized_ramp, prepare_recovery_ramp
 from signed_protection_source import SignedProtectionSource
 from simulator_evidence import sign
 from writer_authority import WriterAuthority
@@ -34,6 +34,7 @@ from shared_follower_faults import FOLLOWER_CASES
 from joint_authority_faults import JOINT_EXTRA_CASES
 from joint_command_scope import CROSS_SCOPE_CASE,remember,borrow
 from held_command_faults import HELD_CASES,specification
+from known_rollback_recovery import RECOVERY_CASE,RECOVERY_COMMAND,remember_rollback,reopen_rollback,recovery_receipt
 
 
 def clock(): return int(time.time()*1000)
@@ -95,7 +96,7 @@ def run(cpp, ci, localai, initialized=False, output=None, shared_stream=False, c
                         statement = {'schemaVersion':'1.0.0','kind':'SIGNED_TEST_ONLY_SIMULATOR_SAMPLE','configurationSHA256':inbox.config_digest,'serverCertificateSHA256':mp,'epoch':grant.epoch,'sequence':receipt['sequence'],'observedAt':observed,'quality':'GOOD','clockUncertaintyMs':10,'clockAuthority':'SIMULATED_CLOCK','calibrationRevision':'GENERIC_SIMULATED_CALIBRATION_V1','blockSHA256':hashlib.sha256(block).hexdigest()}
                         delivered=ingress.deliver(receipt['sequence'], sign(statement, meter['key']), Path(meter['cert']).read_text())
                         return {'receipt':stored_receipt,'signedStatement':statement,'delivery':delivered}
-                    prior_command=None
+                    prior_command=None;rollback_origin=None
                     for case in ['healthy', 'signed-late-fault', 'tampered-signature', 'replayed-sample',*extra_cases]:
                         if isolated_native_scopes:
                             inbox=ObservationInbox.create(work/(case+'-inbox'),configuration(mp,30000,simulator_epoch='joint.'+case,reading_profile='REF01_STORAGE'))
@@ -107,7 +108,7 @@ def run(cpp, ci, localai, initialized=False, output=None, shared_stream=False, c
                             selector = {'kind':'TEST_ONLY_REPLAY_BOUND_INITIALIZATION',
                                         'profilePath':'assets/storage-device-opening-profile.json',
                                         'profileSHA256':hashlib.sha256(raw).hexdigest()}
-                        plant = DurableStorageStore.create(work/(case+'-plant'), 'synthetic.'+case, selector)
+                        plant = reopen_rollback(rollback_origin) if case==RECOVERY_CASE else DurableStorageStore.create(work/(case+'-plant'), 'synthetic.'+case, selector)
                         opening = plant.observe()
                         binding = plant_binding(plant)
                         relay = DurableProtection.create(work/(case+'-relay'), binding)
@@ -138,7 +139,7 @@ def run(cpp, ci, localai, initialized=False, output=None, shared_stream=False, c
                             return received['evidence']
                         adapter = (PreparedProtectedStorageAdapter if initialized else ProtectedStorageAdapter)(plant, relay, source.provider(supplier, certificate, clock), clock,
                                     lambda: grant.authority.execution_fence(grant.enrollment_id, grant.scope()))
-                        command_profile = prepare_initialized_ramp(adapter, state) if initialized else "LEGACY_DISCHARGE"
+                        command_profile = (prepare_recovery_ramp(adapter,state) if case==RECOVERY_CASE else prepare_initialized_ramp(adapter, state)) if initialized else "LEGACY_DISCHARGE"
                         if initialized: adapter.prepare(command_profile.command())
                         cold=None
                         if core_factory is not None:
@@ -168,7 +169,7 @@ def run(cpp, ci, localai, initialized=False, output=None, shared_stream=False, c
                         if case==CROSS_SCOPE_CASE:presented,injected=borrow(prior_command,gateway,grant)
                         try: result = gateway.execute(presented)
                         except (OSError,ValueError):
-                            if case=='healthy':
+                            if case in ('healthy',RECOVERY_CASE):
                                 try:after_refusal=core.attempt_simulation()
                                 except (OSError,ValueError) as error:after_refusal={'refused':True,'errorType':type(error).__name__}
                                 diagnostic={'commandDeadlineExpired':time.monotonic()>=gateway._deadline,
@@ -273,7 +274,7 @@ def run(cpp, ci, localai, initialized=False, output=None, shared_stream=False, c
                                 if relay.snapshot()['position'] != ('OPEN' if case=='signed-late-fault' else 'CLOSED'): raise ValueError('Sensor fault/interlock mismatch')
                                 outcomes[case] = {'result':'REFUSED','plantUnchanged':True,'acceptedSensorSequence':expected,'breaker':relay.snapshot()['position']}
                         else:
-                            if case!='healthy' or result['readback']['after']['storedEnergyKWh']!=('3.825000' if initialized else '4.375000') or ledger.inspect()['state']!='ACKNOWLEDGED': raise ValueError('Healthy native sensor step mismatch')
+                            if case not in ('healthy',RECOVERY_CASE) or result['readback']['after']['storedEnergyKWh']!=('3.825000' if initialized else '4.375000') or ledger.inspect()['state']!='ACKNOWLEDGED': raise ValueError('Healthy native sensor step mismatch')
                             after = result['readback']['after']
                             expected_import = 1675000 if initialized else 1000000
                             if (after['power']['rawValue'] != (3000 if initialized else 0)
@@ -288,6 +289,8 @@ def run(cpp, ci, localai, initialized=False, output=None, shared_stream=False, c
                             prior_command=remember(gateway,grant,ledger.inspect())
                             outcomes[case] = {'result':'PASS','commandResult':result,'storedEnergyKWh':result['readback']['after']['storedEnergyKWh'],'adapterCalls':1,'acceptedSensorSequence':2,'intent':'ACKNOWLEDGED','commandReplay':'REFUSED'}
                         if case=='healthy':outcomes[case].update({'writerRevision':prior_command['writerRevision'],'capabilitySHA256':prior_command['commitment']})
+                        if case==RECOVERY_CASE:outcomes[case]['recovery']=recovery_receipt(rollback_origin,plant,grant,ledger)
+                        if case==HELD_CASES[-1]:rollback_origin=remember_rollback(plant,ledger,grant,before,case)
                         if core_factory is not None:
                             core.close();core=None;ingress=None
                         reopened = DurableStorageStore(plant.path.parent, plant.run_id)
@@ -301,7 +304,7 @@ def run(cpp, ci, localai, initialized=False, output=None, shared_stream=False, c
                                                'sharedSnapshotSHA256':None if shared is None else shared.digest})
                 finally:
                     if core is not None: core.close()
-                shared_accounting=None
+                shared_accounting=None;recovery_accounting=None
                 if shared_stream:
                     healthy=outcomes['healthy']
                     snapshot=SharedPlantSnapshot(json.dumps(healthy['sharedSnapshot'],sort_keys=True,separators=(',',':')))
@@ -309,6 +312,9 @@ def run(cpp, ci, localai, initialized=False, output=None, shared_stream=False, c
                     shared_accounting=project_shared_journal(snapshot,healthy['journal'],context(tls,factor,True),client,pin(factor['cert']),cp)
                     if shared_accounting['snapshotSHA256']!=healthy['sharedSnapshotSHA256']:
                         raise ValueError('Shared snapshot commitment changed at accounting')
+                    if RECOVERY_CASE in outcomes:
+                        recovered=outcomes[RECOVERY_CASE];recovery_snapshot=SharedPlantSnapshot(json.dumps(recovered['sharedSnapshot'],sort_keys=True,separators=(',',':')))
+                        recovery_accounting=project_shared_journal(recovery_snapshot,recovered['journal'],context(tls,factor,True),client,pin(factor['cert']),cp,command_id=RECOVERY_COMMAND)
             negatives = {}
             def expect(label, ctx=client, expected=sp, action=None, server_ctx=sensor_server):
                 try: sensor_pair(server_ctx, ctx, expected, cp, lambda: {'testOnly':True}, action)
@@ -337,7 +343,7 @@ def run(cpp, ci, localai, initialized=False, output=None, shared_stream=False, c
                     'result':'PASS','kind':'TEST_ONLY_NATIVE_PROTECTION_TLS_PEER','at':datetime.now(timezone.utc).isoformat(),'profileId':profile['profileId'],
                     'nativeMembers':runtime_members,
                     'nativeScope':runtime_scope,
-                    'sharedPlantStream':shared_stream,'sharedAccounting':shared_accounting,
+                    'sharedPlantStream':shared_stream,'sharedAccounting':shared_accounting,'recoveryAccounting':recovery_accounting,
                     'initializedStorage':initialized,'speculativeSolveBeforeQualification':initialized,'openingTransportAuthenticated':False,'productionAuthorityApproved':False,
                     'cases':outcomes,'protectionTransports':transports,'negativeTransportProbes':negatives,'nativeBuild':provenance,
                     'controlAction':'DENY','behavioralCasesRun':0,'acceptanceStatus':'NOT_RUN','followerParity':'NOT_RUN',

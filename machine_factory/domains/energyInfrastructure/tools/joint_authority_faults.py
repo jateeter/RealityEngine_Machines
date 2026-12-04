@@ -6,7 +6,8 @@ from native_observation_fanout import RequiredNativeFanout
 JOINT_AUTHORITY_CASES=AUTHORITY_CASES
 from joint_command_scope import CROSS_SCOPE_CASE
 from held_command_faults import HELD_CASES
-JOINT_EXTRA_CASES=FOLLOWER_CASES+JOINT_AUTHORITY_CASES+(CROSS_SCOPE_CASE,)+HELD_CASES
+from known_rollback_recovery import RECOVERY_CASE
+JOINT_EXTRA_CASES=FOLLOWER_CASES+JOINT_AUTHORITY_CASES+(CROSS_SCOPE_CASE,)+HELD_CASES+(RECOVERY_CASE,)
 
 def validate_joint_authority(report,trace,audits):
     case=AUTHORITY_CASES[0];names=list(report['cases']);ordinal=names.index(case)+1

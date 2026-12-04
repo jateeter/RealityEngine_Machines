@@ -16,6 +16,7 @@ from shared_control_failures import inject_authority_failure
 from joint_authority_faults import JOINT_AUTHORITY_CASES,JOINT_EXTRA_CASES,validate_joint_authority
 from joint_command_scope import CROSS_SCOPE_CASE,validate_cross_scope
 from held_command_faults import HELD_CASES,inject_held_loss,validate_held
+from known_rollback_recovery import validate_recovery
 from run_sunspec_peer_probe import context
 from run_voter_core_parity import output,manifest
 
@@ -63,7 +64,7 @@ def execute(args):
     audits={case:groups[i].audit for i,case in enumerate(report['cases'])};validation=validate_audits(report,audits,voter_refusal_cases=(JOINT_AUTHORITY_CASES[1],),qualification_only_cases=(CROSS_SCOPE_CASE,))
     report.update({'kind':'TEST_ONLY_ROLE_SEPARATED_SHARED_PLANT_CONTROL','voters':list(VOTERS),'followers':list(FOLLOWERS),
         'followersVote':False,'workerBuild':provenance,'workerTransports':transports,'roleAuditByCase':audits,
-        'roleValidation':validation,'authorityValidation':validate_joint_authority(report,trace,audits),'scopeValidation':validate_cross_scope(report,trace,audits),'heldValidation':validate_held(report,trace,audits),'nativeDecisionTrace':trace,'freshNativeScopesPerScenario':len(groups),
+        'roleValidation':validation,'authorityValidation':validate_joint_authority(report,trace,audits),'scopeValidation':validate_cross_scope(report,trace,audits),'heldValidation':validate_held(report,trace,audits),'recoveryValidation':validate_recovery(report,trace,audits),'nativeDecisionTrace':trace,'freshNativeScopesPerScenario':len(groups),
         'isolatedWriterScopesPerScenario':True,'followerParity':'BOUNDED_SHARED_SIMULATED_COMMAND_PROFILE','deployedQuorumQualified':False})
     (work/'joint-plant-report.json').write_text(json.dumps(report,indent=2)+'\n');return report
 if __name__=='__main__':

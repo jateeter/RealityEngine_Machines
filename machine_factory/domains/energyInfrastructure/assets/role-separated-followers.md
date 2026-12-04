@@ -177,3 +177,15 @@ into the vote or ignored. Two healthy protection reads and an actual speculative
 UPDATE/readback precede rollback. Reopened authority remains revoked, plant stays
 unchanged, intent PENDING and regrant/replay refused. This remains local fencing,
 not an atomic distributed commit or physical equipment assurance.
+
+### Known-rollback recovery under a fresh scope
+
+After the final held follower loss, a recovery case reopens the same plant only
+if its exact journal is unchanged, old writer durably revoked and old intent
+still PENDING. Fresh native workers and enrollment must start cold, expire a
+warmup qualification, then freshly qualify. A distinct scoped-recovery-charge
+command and new intent may acknowledge once on that same plant; the old pending
+command is never submitted or cleared. A second independently bound accounting
+projection verifies the actual recovery journal and its new command identity.
+This trusted TEST_ONLY known-rollback fixture cannot resume an ambiguous PENDING
+outcome, restore a capability or claim production admission.
