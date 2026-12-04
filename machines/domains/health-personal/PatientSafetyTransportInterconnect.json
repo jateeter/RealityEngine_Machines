@@ -290,7 +290,22 @@
           }
         ]
       },
-      "machineClass": "bridge"
+      "machineClass": "bridge",
+      "interconnections": [
+        {
+          "id": "mutation/Patient Safety Transport Interconnect",
+          "type": "mutation-bus",
+          "role": "notification",
+          "busInputRegion": {
+            "offset": 18122,
+            "length": 1
+          },
+          "busOutputRegion": {
+            "offset": 18122,
+            "length": 1
+          }
+        }
+      ]
     },
     "arbiterRule": "PASSTHROUGH",
     "matchAlgorithm": "equals",
@@ -545,6 +560,31 @@
                   "action": "continue-monitoring",
                   "actionNarrative": "Continue stable monitoring and follow-up."
                 }
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "mutation-notify-clear",
+        "name": "R = a -> !a",
+        "bus": "mutation/Patient Safety Transport Interconnect",
+        "events": [
+          {
+            "id": "mutation-notify-a",
+            "isInitial": true,
+            "elements": [
+              {
+                "value": 1,
+                "threshold": 0.5
+              }
+            ],
+            "outputEvents": [
+              {
+                "id": "mutation-notify-not-a",
+                "vector": [
+                  0
+                ]
               }
             ]
           }

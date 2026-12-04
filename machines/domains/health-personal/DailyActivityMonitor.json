@@ -50,7 +50,7 @@
             ],
             "ragStatusCode": "AMBER",
             "processStatus": "warning",
-            "description": "Below baseline today \u2014 suggest a short activity nudge"
+            "description": "Below baseline today — suggest a short activity nudge"
           },
           {
             "sequenceId": "activity-prolonged",
@@ -60,7 +60,7 @@
             ],
             "ragStatusCode": "RED",
             "processStatus": "error",
-            "description": "Multi-day inactivity streak \u2014 escalate to caregiver / clinician"
+            "description": "Multi-day inactivity streak — escalate to caregiver / clinician"
           }
         ]
       },
@@ -241,6 +241,19 @@
           "compositionOwner": "perception-engine",
           "dispatchMode": "asynchronous-no-wait",
           "privacyBoundary": "PE composes normalized health-personal status bits only; raw PHI, staff notes, device telemetry, claims, records, and source payloads remain outside the universal Reality Event."
+        },
+        {
+          "id": "mutation/Daily Activity Monitor",
+          "type": "mutation-bus",
+          "role": "notification",
+          "busInputRegion": {
+            "offset": 18092,
+            "length": 1
+          },
+          "busOutputRegion": {
+            "offset": 18092,
+            "length": 1
+          }
         }
       ],
       "openClawProjection": {
@@ -274,7 +287,7 @@
     "sequences": [
       {
         "id": "activity-active",
-        "name": "Active day \u2192 GREEN",
+        "name": "Active day → GREEN",
         "metadata": {
           "description": "Today's movement matches or exceeds 7-day baseline"
         },
@@ -314,7 +327,7 @@
       },
       {
         "id": "activity-sedentary",
-        "name": "Sedentary day \u2192 AMBER",
+        "name": "Sedentary day → AMBER",
         "metadata": {
           "description": "Single-day dip below baseline"
         },
@@ -354,7 +367,7 @@
       },
       {
         "id": "activity-prolonged",
-        "name": "Prolonged inactivity \u2192 RED",
+        "name": "Prolonged inactivity → RED",
         "metadata": {
           "description": "Consecutive sedentary days exceeded streak threshold"
         },
@@ -392,13 +405,38 @@
             ]
           }
         ]
+      },
+      {
+        "id": "mutation-notify-clear",
+        "name": "R = a -> !a",
+        "bus": "mutation/Daily Activity Monitor",
+        "events": [
+          {
+            "id": "mutation-notify-a",
+            "isInitial": true,
+            "elements": [
+              {
+                "value": 1,
+                "threshold": 0.5
+              }
+            ],
+            "outputEvents": [
+              {
+                "id": "mutation-notify-not-a",
+                "vector": [
+                  0
+                ]
+              }
+            ]
+          }
+        ]
       }
     ],
     "inputSequences": [
       {
         "name": "Active day",
         "pattern": "[0,0]",
-        "description": "On-baseline day \u2014 GREEN trigger",
+        "description": "On-baseline day — GREEN trigger",
         "events": [
           [
             0,
@@ -407,8 +445,8 @@
         ]
       },
       {
-        "name": "Sedentary \u2192 prolonged streak",
-        "pattern": "[1,0] \u2192 [1,1]",
+        "name": "Sedentary → prolonged streak",
+        "pattern": "[1,0] → [1,1]",
         "description": "One sedentary day (AMBER) followed by streak escalation (RED)",
         "events": [
           [

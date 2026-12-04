@@ -341,7 +341,22 @@
           "error": 60
         },
         "notes": "Published PE-composed bridge bus for social isolation access. RE evaluates only vector state; PE owns source provenance and completion ingestion."
-      }
+      },
+      "interconnections": [
+        {
+          "id": "mutation/Social Isolation Access Interconnect",
+          "type": "mutation-bus",
+          "role": "notification",
+          "busInputRegion": {
+            "offset": 18128,
+            "length": 1
+          },
+          "busOutputRegion": {
+            "offset": 18128,
+            "length": 1
+          }
+        }
+      ]
     },
     "arbiterRule": "PASSTHROUGH",
     "matchAlgorithm": "equals",
@@ -644,6 +659,31 @@
                   "action": "continue-monitoring",
                   "actionNarrative": "STABLE_CONNECTED_ACCESS"
                 }
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "mutation-notify-clear",
+        "name": "R = a -> !a",
+        "bus": "mutation/Social Isolation Access Interconnect",
+        "events": [
+          {
+            "id": "mutation-notify-a",
+            "isInitial": true,
+            "elements": [
+              {
+                "value": 1,
+                "threshold": 0.5
+              }
+            ],
+            "outputEvents": [
+              {
+                "id": "mutation-notify-not-a",
+                "vector": [
+                  0
+                ]
               }
             ]
           }

@@ -37,7 +37,7 @@
             ],
             "ragStatusCode": "AMBER",
             "processStatus": "warning",
-            "description": "Machine latched SET \u2014 signal AMBER to local AI"
+            "description": "Machine latched SET — signal AMBER to local AI"
           },
           {
             "sequenceId": "rs-reset-sequence",
@@ -47,7 +47,7 @@
             ],
             "ragStatusCode": "GREEN",
             "processStatus": "ok",
-            "description": "Machine reset \u2014 clear upstream AMBER/RED"
+            "description": "Machine reset — clear upstream AMBER/RED"
           }
         ]
       },
@@ -157,6 +157,19 @@
           "compositionOwner": "perception-engine",
           "dispatchMode": "asynchronous-no-wait",
           "privacyBoundary": "PE composes normalized domain status bits only; raw regulated records, operator notes, telemetry payloads, documents, and provider-specific source payloads remain outside the universal Reality Event."
+        },
+        {
+          "id": "mutation/RS Flipflop Trigger",
+          "type": "mutation-bus",
+          "role": "notification",
+          "busInputRegion": {
+            "offset": 17897,
+            "length": 1
+          },
+          "busOutputRegion": {
+            "offset": 17897,
+            "length": 1
+          }
         }
       ],
       "openClawProjection": {
@@ -190,10 +203,10 @@
     "sequences": [
       {
         "id": "rs-set-sequence",
-        "name": "SET \u2192 trigger AMBER",
+        "name": "SET → trigger AMBER",
         "metadata": {
           "description": "SET input (S=1, R=0) drives output HIGH and fires the upstream AMBER trigger",
-          "path": "10\u2192[1,0]",
+          "path": "10→[1,0]",
           "output": "[1,0]",
           "triggerOn": "output",
           "ragStatusCode": "AMBER"
@@ -214,7 +227,7 @@
             "isInitial": true,
             "metadata": {
               "name": "10",
-              "description": "SET state \u2014 trigger condition",
+              "description": "SET state — trigger condition",
               "state": "SET"
             },
             "outputEvents": [
@@ -225,7 +238,7 @@
                   0
                 ],
                 "metadata": {
-                  "description": "SET asserted \u2014 upstream AMBER",
+                  "description": "SET asserted — upstream AMBER",
                   "state": "SET",
                   "logicValue": "HIGH",
                   "ragStatusCode": "AMBER"
@@ -237,10 +250,10 @@
       },
       {
         "id": "rs-reset-sequence",
-        "name": "RESET \u2192 trigger GREEN",
+        "name": "RESET → trigger GREEN",
         "metadata": {
           "description": "RESET input (S=0, R=1) drives output LOW and fires the upstream GREEN trigger",
-          "path": "01\u2192[0,1]",
+          "path": "01→[0,1]",
           "output": "[0,1]",
           "triggerOn": "output",
           "ragStatusCode": "GREEN"
@@ -261,7 +274,7 @@
             "isInitial": true,
             "metadata": {
               "name": "01",
-              "description": "RESET state \u2014 trigger clear",
+              "description": "RESET state — trigger clear",
               "state": "RESET"
             },
             "outputEvents": [
@@ -272,7 +285,7 @@
                   1
                 ],
                 "metadata": {
-                  "description": "RESET asserted \u2014 upstream GREEN",
+                  "description": "RESET asserted — upstream GREEN",
                   "state": "RESET",
                   "logicValue": "LOW",
                   "ragStatusCode": "GREEN"
@@ -281,13 +294,38 @@
             ]
           }
         ]
+      },
+      {
+        "id": "mutation-notify-clear",
+        "name": "R = a -> !a",
+        "bus": "mutation/RS Flipflop Trigger",
+        "events": [
+          {
+            "id": "mutation-notify-a",
+            "isInitial": true,
+            "elements": [
+              {
+                "value": 1,
+                "threshold": 0.5
+              }
+            ],
+            "outputEvents": [
+              {
+                "id": "mutation-notify-not-a",
+                "vector": [
+                  0
+                ]
+              }
+            ]
+          }
+        ]
       }
     ],
     "inputSequences": [
       {
-        "name": "SET \u2014 fires AMBER trigger",
-        "pattern": "00\u219210",
-        "description": "Hold \u2192 SET. Expected upstream effect: updateProcessState(id=RS-FLIPFLOP-TRIGGER, ragStatusCode=AMBER)",
+        "name": "SET — fires AMBER trigger",
+        "pattern": "00→10",
+        "description": "Hold → SET. Expected upstream effect: updateProcessState(id=RS-FLIPFLOP-TRIGGER, ragStatusCode=AMBER)",
         "events": [
           [
             0,
@@ -300,9 +338,9 @@
         ]
       },
       {
-        "name": "RESET \u2014 fires GREEN trigger",
-        "pattern": "00\u219201",
-        "description": "Hold \u2192 RESET. Expected upstream effect: updateProcessState(id=RS-FLIPFLOP-TRIGGER, ragStatusCode=GREEN)",
+        "name": "RESET — fires GREEN trigger",
+        "pattern": "00→01",
+        "description": "Hold → RESET. Expected upstream effect: updateProcessState(id=RS-FLIPFLOP-TRIGGER, ragStatusCode=GREEN)",
         "events": [
           [
             0,
@@ -316,7 +354,7 @@
       },
       {
         "name": "SET then RESET round-trip",
-        "pattern": "00\u219210\u219200\u219201\u219200",
+        "pattern": "00→10→00→01→00",
         "description": "Validates both triggers fire in sequence: AMBER on SET, GREEN on RESET",
         "events": [
           [

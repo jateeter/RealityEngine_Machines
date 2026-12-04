@@ -50,7 +50,7 @@
             ],
             "ragStatusCode": "AMBER",
             "processStatus": "warning",
-            "description": "Dose pending past reminder window \u2014 nudge the patient / caregiver"
+            "description": "Dose pending past reminder window — nudge the patient / caregiver"
           },
           {
             "sequenceId": "med-missed",
@@ -60,7 +60,7 @@
             ],
             "ragStatusCode": "RED",
             "processStatus": "error",
-            "description": "Dose missed past grace window \u2014 escalate to clinical contact"
+            "description": "Dose missed past grace window — escalate to clinical contact"
           }
         ]
       },
@@ -214,6 +214,19 @@
           "compositionOwner": "perception-engine",
           "dispatchMode": "asynchronous-no-wait",
           "privacyBoundary": "PE composes normalized health-personal status bits only; raw PHI, staff notes, device telemetry, claims, records, and source payloads remain outside the universal Reality Event."
+        },
+        {
+          "id": "mutation/Medication Adherence Monitor",
+          "type": "mutation-bus",
+          "role": "notification",
+          "busInputRegion": {
+            "offset": 18120,
+            "length": 1
+          },
+          "busOutputRegion": {
+            "offset": 18120,
+            "length": 1
+          }
         }
       ],
       "openClawProjection": {
@@ -247,7 +260,7 @@
     "sequences": [
       {
         "id": "med-taken-on-time",
-        "name": "Dose taken on time \u2192 GREEN",
+        "name": "Dose taken on time → GREEN",
         "metadata": {
           "description": "Dose confirmed within the scheduled window"
         },
@@ -287,7 +300,7 @@
       },
       {
         "id": "med-delayed",
-        "name": "Dose delayed \u2192 AMBER",
+        "name": "Dose delayed → AMBER",
         "metadata": {
           "description": "Pending dose not yet confirmed after reminder window"
         },
@@ -327,9 +340,9 @@
       },
       {
         "id": "med-missed",
-        "name": "Dose missed \u2192 RED",
+        "name": "Dose missed → RED",
         "metadata": {
-          "description": "Dose still pending past grace window \u2014 escalation required"
+          "description": "Dose still pending past grace window — escalation required"
         },
         "events": [
           {
@@ -365,13 +378,38 @@
             ]
           }
         ]
+      },
+      {
+        "id": "mutation-notify-clear",
+        "name": "R = a -> !a",
+        "bus": "mutation/Medication Adherence Monitor",
+        "events": [
+          {
+            "id": "mutation-notify-a",
+            "isInitial": true,
+            "elements": [
+              {
+                "value": 1,
+                "threshold": 0.5
+              }
+            ],
+            "outputEvents": [
+              {
+                "id": "mutation-notify-not-a",
+                "vector": [
+                  0
+                ]
+              }
+            ]
+          }
+        ]
       }
     ],
     "inputSequences": [
       {
         "name": "On-time dose",
         "pattern": "[0,1]",
-        "description": "Patient confirms the dose within the window \u2014 expects GREEN trigger",
+        "description": "Patient confirms the dose within the window — expects GREEN trigger",
         "events": [
           [
             0,
@@ -388,8 +426,8 @@
         ]
       },
       {
-        "name": "Delayed dose \u2192 missed dose",
-        "pattern": "[1,0] \u2192 [1,1]",
+        "name": "Delayed dose → missed dose",
+        "pattern": "[1,0] → [1,1]",
         "description": "Reminder window elapses (AMBER), then grace window elapses (RED)",
         "events": [
           [

@@ -377,7 +377,22 @@
           "error": 60
         },
         "notes": "Published PE-composed bridge bus for medication access adherence. RE evaluates only vector state; PE owns source provenance and completion ingestion."
-      }
+      },
+      "interconnections": [
+        {
+          "id": "mutation/Medication Access Adherence Interconnect",
+          "type": "mutation-bus",
+          "role": "notification",
+          "busInputRegion": {
+            "offset": 18119,
+            "length": 1
+          },
+          "busOutputRegion": {
+            "offset": 18119,
+            "length": 1
+          }
+        }
+      ]
     },
     "arbiterRule": "PASSTHROUGH",
     "matchAlgorithm": "equals",
@@ -681,6 +696,31 @@
                   "action": "continue-monitoring",
                   "actionNarrative": "STABLE_MEDICATION_ROUTINE"
                 }
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "mutation-notify-clear",
+        "name": "R = a -> !a",
+        "bus": "mutation/Medication Access Adherence Interconnect",
+        "events": [
+          {
+            "id": "mutation-notify-a",
+            "isInitial": true,
+            "elements": [
+              {
+                "value": 1,
+                "threshold": 0.5
+              }
+            ],
+            "outputEvents": [
+              {
+                "id": "mutation-notify-not-a",
+                "vector": [
+                  0
+                ]
               }
             ]
           }

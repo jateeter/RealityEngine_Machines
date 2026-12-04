@@ -51,7 +51,7 @@
             ],
             "ragStatusCode": "AMBER",
             "processStatus": "warning",
-            "description": "Below daily target at midday \u2014 remind the patient"
+            "description": "Below daily target at midday — remind the patient"
           },
           {
             "sequenceId": "hydration-critical",
@@ -61,7 +61,7 @@
             ],
             "ragStatusCode": "RED",
             "processStatus": "error",
-            "description": "Severely below target \u2014 escalate to caregiver"
+            "description": "Severely below target — escalate to caregiver"
           }
         ]
       },
@@ -293,6 +293,19 @@
           "compositionOwner": "perception-engine",
           "dispatchMode": "asynchronous-no-wait",
           "privacyBoundary": "PE composes normalized health-personal status bits only; raw PHI, staff notes, device telemetry, claims, records, and source payloads remain outside the universal Reality Event."
+        },
+        {
+          "id": "mutation/Hydration Monitor",
+          "type": "mutation-bus",
+          "role": "notification",
+          "busInputRegion": {
+            "offset": 18116,
+            "length": 1
+          },
+          "busOutputRegion": {
+            "offset": 18116,
+            "length": 1
+          }
         }
       ],
       "openClawProjection": {
@@ -326,7 +339,7 @@
     "sequences": [
       {
         "id": "hydration-adequate",
-        "name": "Adequate hydration \u2192 GREEN",
+        "name": "Adequate hydration → GREEN",
         "metadata": {
           "description": "Daily intake proxies on track"
         },
@@ -366,7 +379,7 @@
       },
       {
         "id": "hydration-low",
-        "name": "Low intake \u2192 AMBER",
+        "name": "Low intake → AMBER",
         "metadata": {
           "description": "Intake below half-target at reminder checkpoint"
         },
@@ -406,7 +419,7 @@
       },
       {
         "id": "hydration-critical",
-        "name": "Critical intake \u2192 RED",
+        "name": "Critical intake → RED",
         "metadata": {
           "description": "Intake below quarter-target near end of day"
         },
@@ -444,13 +457,38 @@
             ]
           }
         ]
+      },
+      {
+        "id": "mutation-notify-clear",
+        "name": "R = a -> !a",
+        "bus": "mutation/Hydration Monitor",
+        "events": [
+          {
+            "id": "mutation-notify-a",
+            "isInitial": true,
+            "elements": [
+              {
+                "value": 1,
+                "threshold": 0.5
+              }
+            ],
+            "outputEvents": [
+              {
+                "id": "mutation-notify-not-a",
+                "vector": [
+                  0
+                ]
+              }
+            ]
+          }
+        ]
       }
     ],
     "inputSequences": [
       {
         "name": "Normal hydration day",
         "pattern": "[0,0]",
-        "description": "Intake on target \u2014 GREEN trigger",
+        "description": "Intake on target — GREEN trigger",
         "events": [
           [
             0,
@@ -459,8 +497,8 @@
         ]
       },
       {
-        "name": "Low \u2192 critical descent",
-        "pattern": "[1,0] \u2192 [1,1]",
+        "name": "Low → critical descent",
+        "pattern": "[1,0] → [1,1]",
         "description": "Midday reminder (AMBER), then end-of-day escalation (RED)",
         "events": [
           [

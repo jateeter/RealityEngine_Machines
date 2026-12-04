@@ -473,7 +473,22 @@
           "error": 3600
         },
         "notes": "Published PE-composed bridge bus for AI Services Core. RE evaluates only vector state; PE owns source provenance and completion ingestion."
-      }
+      },
+      "interconnections": [
+        {
+          "id": "mutation/AI Services Core Interconnect",
+          "type": "mutation-bus",
+          "role": "notification",
+          "busInputRegion": {
+            "offset": 17487,
+            "length": 1
+          },
+          "busOutputRegion": {
+            "offset": 17487,
+            "length": 1
+          }
+        }
+      ]
     },
     "arbiterRule": "PASSTHROUGH",
     "matchAlgorithm": "equals",
@@ -896,6 +911,31 @@
                   "action": "continue-monitoring",
                   "actionNarrative": "Record stable family state and keep baseline cadence."
                 }
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "mutation-notify-clear",
+        "name": "R = a -> !a",
+        "bus": "mutation/AI Services Core Interconnect",
+        "events": [
+          {
+            "id": "mutation-notify-a",
+            "isInitial": true,
+            "elements": [
+              {
+                "value": 1,
+                "threshold": 0.5
+              }
+            ],
+            "outputEvents": [
+              {
+                "id": "mutation-notify-not-a",
+                "vector": [
+                  0
+                ]
               }
             ]
           }
