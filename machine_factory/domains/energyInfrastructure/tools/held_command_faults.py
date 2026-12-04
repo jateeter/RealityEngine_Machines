@@ -3,11 +3,11 @@ from role_failure_revocation import revoke_role_scope
 from writer_authority import _EXECUTION_FENCES
 from native_observation_fanout import RequiredNativeFanout,FIELDS
 from role_separated_native import VOTERS,FOLLOWERS
-HELD_CASES=('held-owner-loss-first-voter-check',)
+HELD_CASES=('held-owner-loss-first-voter-check','held-owner-loss-final-voter-check')
 
 def specification(case):
     if case not in HELD_CASES:raise ValueError('Unknown held command fault')
-    return 'lsp',4,1
+    return ('lsp',4,1) if case==HELD_CASES[0] else ('lsp',6,2)
 
 def inject_held_loss(case,core,grant):
     member,trigger,reads=specification(case);worker=core._members[member].member;original=worker._owner
@@ -41,16 +41,23 @@ def validate_held(report,trace,audits):
                 or outcome['durableOwnerActive'] or outcome['reopenedOwnerActive'] or outcome['breaker']!='CLOSED'
                 or outcome['regrant']!='REFUSED' or outcome['capabilityReplay']!='REFUSED'):
             raise ValueError('Held revocation lacks durable rollback and command refusal')
-        if [e['event'] for e in outcome['transactionAudit']]!=['BEGIN','ROLLED_BACK']:
-            raise ValueError('First protected refusal must precede speculative plant update')
+        expected=['BEGIN']+(['CANDIDATE_UPDATED'] if reads==2 else [])+['ROLLED_BACK']
+        if [e['event'] for e in outcome['transactionAudit']]!=expected:
+            raise ValueError('Held fault did not reach its declared speculative transaction stage')
+        if reads==2:
+            before,updated=outcome['transactionAudit'][:2]
+            if (updated.get('transactionReadbackMatched') is not True
+                    or not isinstance(updated.get('candidateSHA256'),str) or len(updated['candidateSHA256'])!=64
+                    or updated['candidateSHA256']==before['beforeJournalSHA256']):
+                raise ValueError('Actual speculative update readback missing')
         ordinal=list(report['cases']).index(case)+1
         events=[e for e in trace if e.get('nativeScopeSequence')==ordinal and e['method']=='attempt_simulation']
         terminal=events[-3:]
         if [e['member'] for e in terminal]!=list(VOTERS):raise ValueError('Held voter fault must stop before followers')
         baseline=outcome['qualification']['delivery']['nativeResult']['simulationCallbacks']
         results=[RequiredNativeFanout.validate(e['result']) for e in terminal]
-        if (not results[0]['simulationInvoked'] or results[0]['simulationCallbacks']!=baseline+2
-                or any(v['simulationInvoked'] or v['simulationCallbacks']!=baseline+1 or v['reason']!='OWNER_INVALID_AT_USE' for v in results[1:])):
+        if (not results[0]['simulationInvoked'] or results[0]['simulationCallbacks']!=baseline+reads+1
+                or any(v['simulationInvoked'] or v['simulationCallbacks']!=baseline+reads or v['reason']!='OWNER_INVALID_AT_USE' for v in results[1:])):
             raise ValueError('Held native voter callback boundary differs')
         final=audits[case][-1]
         if final['result']!='REFUSED' or final['voterDecision'] is not None or final['followerResults']:

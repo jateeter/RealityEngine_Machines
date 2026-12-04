@@ -73,11 +73,15 @@ class PreparedProtectedStorageAdapter(ProtectedStorageAdapter):
                     if (len(rows)!=1 or rows[0][0]!=1 or rows[0][1]!=before
                             or rows[0][2]!=hashlib.sha256(before.encode()).hexdigest()):
                         raise ValueError('Prepared plant prefix changed')
+                    self.transaction_audit[-1]['beforeJournalSHA256']=rows[0][2]
                     if source_snapshot()!=pins or not protected():
                         raise ValueError('Prepared source or authority refused before commit preparation')
                     conn.execute('UPDATE journal SET payload=?,digest=? WHERE id=1',
                                  (after,hashlib.sha256(after.encode()).hexdigest()))
-                    self.transaction_audit.append({'event':'CANDIDATE_UPDATED','candidateSHA256':hashlib.sha256(after.encode()).hexdigest()})
+                    candidate_sha=hashlib.sha256(after.encode()).hexdigest()
+                    if conn.execute('SELECT payload,digest FROM journal WHERE id=1').fetchone()!=(after,candidate_sha):
+                        raise ValueError('Speculative plant update readback differs')
+                    self.transaction_audit.append({'event':'CANDIDATE_UPDATED','candidateSHA256':candidate_sha,'transactionReadbackMatched':True})
                     if source_snapshot()!=pins or not protected():
                         raise ValueError('Prepared source or authority refused before commit')
                     conn.commit()

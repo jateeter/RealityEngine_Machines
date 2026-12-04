@@ -23,6 +23,9 @@ class PreparedAdapterTests(unittest.TestCase):
     def test_preparation_readonly_and_actual_commit_restart(self):
         self.adapter.prepare(self.command);self.assertEqual(self.store.export(),self.before)
         result=self.adapter.execute(self.command,lambda:True)
+        self.assertEqual([e['event'] for e in self.adapter.transaction_audit],['BEGIN','CANDIDATE_UPDATED','COMMITTED'])
+        self.assertTrue(self.adapter.transaction_audit[1]['transactionReadbackMatched'])
+        self.assertNotEqual(self.adapter.transaction_audit[0]['beforeJournalSHA256'],self.adapter.transaction_audit[1]['candidateSHA256'])
         self.assertEqual(result['after']['storedEnergyKWh'],'3.825000')
         self.assertEqual(result['after']['energy']['rawImported'],1675000)
         reopened=DurableStorageStore(self.store.path.parent,self.store.run_id)
@@ -33,6 +36,8 @@ class PreparedAdapterTests(unittest.TestCase):
         self.adapter.prepare(self.command);calls=[]
         def authorize():calls.append(1);return len(calls)==1
         with self.assertRaises(ValueError):self.adapter.execute(self.command,authorize)
+        self.assertEqual([e['event'] for e in self.adapter.transaction_audit],['BEGIN','CANDIDATE_UPDATED','ROLLED_BACK'])
+        self.assertTrue(self.adapter.transaction_audit[1]['transactionReadbackMatched'])
         self.assertEqual(len(calls),2);self.assertEqual(self.store.export(),self.before)
         with self.assertRaises(ValueError):self.adapter.execute(self.command,lambda:True)
 
