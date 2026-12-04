@@ -12,6 +12,11 @@ def build(args,work):
         args.scala_dependencies,args.quicklisp,work/'voters',profile='validity',scala_pe_uuid=args.scala_pe_uuid,
         fixture_records=cases('validity')+realtime_cases())
     if voting['result']!='PASS':raise ValueError('Voter real-time gate prerequisite failed')
+    return build_binary(args,work,voting)
+
+
+def build_binary(args,work,voting):
+    if voting.get('result')!='PASS' or voting.get('casesCompared')!=30:raise ValueError('Fresh 30-case voter prerequisite required')
     name=args.worker;repo=getattr(args,name+'_root');source=work/name;prov=snapshot(repo,source)
     env={**os.environ,'RE_FREE_PORTS':'true','INSTANCE_CLOCK_DIR':str(work/'clocks'),'INSTANCE_KLINE_DIR':str(work/'klines'),
          'GOTOOLCHAIN':'local','GOPROXY':'off','GOSUMDB':'off','GOCACHE':str(work/'go-cache')}
