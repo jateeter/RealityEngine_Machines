@@ -36,6 +36,7 @@ def configuration(pin, binding, epoch):
 class SignedProtectionSource:
     def __init__(self, directory, pin, binding, epoch):
         self.config = configuration(pin, binding, epoch)
+        self._signer_material = None
         self.path = private_path(directory)
         if not self.path.is_file():
             raise ValueError('Sensor source missing; no automatic reseed')
@@ -83,6 +84,29 @@ class SignedProtectionSource:
             seq, observed, evaluated = self._load(c)
             c.commit()
             return {'sequence': seq, 'lastObservedAtMs': observed, 'lastEvaluationMs': evaluated}
+
+    def _public_key(self, certificate):
+        """Parse immutable pinned key material once; never cache a signature verdict.
+
+        Certificate validity and the detached signature are checked on every read.
+        No temporary file path or caller-owned mutable object is retained.
+        """
+        if (not isinstance(certificate, str) or len(certificate) > 8192
+                or certificate.count('-----BEGIN CERTIFICATE-----') != 1
+                or hashlib.sha256(ssl.PEM_cert_to_DER_cert(certificate)).hexdigest() != self.config['certificateSHA256']):
+            raise ValueError('Sensor signer pin mismatch')
+        if self._signer_material is not None:
+            previous, public = self._signer_material
+            if certificate == previous:
+                return public
+        with tempfile.TemporaryDirectory(prefix='TEST_ONLY_sensor_key_') as td:
+            root = Path(td); (root/'cert').write_text(certificate)
+            public = command(['x509', '-in', str(root/'cert'), '-pubkey', '-noout'])
+            (root/'pub').write_bytes(public)
+            if b'ASN1 OID: secp384r1' not in command(['pkey', '-pubin', '-in', str(root/'pub'), '-text_pub', '-noout']):
+                raise ValueError('Sensor signer must use P-384')
+        self._signer_material = (certificate, public)
+        return public
 
     def accept(self, evidence, certificate, evaluation_ms):
         if (not isinstance(evidence, dict) or set(evidence) != {'statement', 'signature'}
@@ -132,10 +156,7 @@ class SignedProtectionSource:
                 root = Path(td)
                 (root/'cert').write_text(certificate)
                 command(['verify', '-trusted', str(root/'cert'), '-partial_chain', str(root/'cert')])
-                public = command(['x509', '-in', str(root/'cert'), '-pubkey', '-noout'])
-                (root/'pub').write_bytes(public)
-                if b'ASN1 OID: secp384r1' not in command(['pkey', '-pubin', '-in', str(root/'pub'), '-text_pub', '-noout']):
-                    raise ValueError('Sensor signer must use P-384')
+                (root/'pub').write_bytes(self._public_key(certificate))
                 (root/'body').write_bytes(encoded(s)); (root/'sig').write_bytes(signature)
                 command(['dgst', '-sha384', '-verify', str(root/'pub'), '-signature', str(root/'sig'), str(root/'body')])
             self._load(c)  # Source/profile/configuration must still match after crypto I/O.
@@ -146,4 +167,5 @@ class SignedProtectionSource:
     def provider(self, evidence_supplier, certificate, evaluation_clock):
         if not callable(evidence_supplier) or not callable(evaluation_clock):
             raise ValueError('Trusted evidence supplier and evaluation clock required')
+        self._public_key(certificate)  # Parse before issuing any one-second command.
         return lambda: self.accept(evidence_supplier(), certificate, evaluation_clock())

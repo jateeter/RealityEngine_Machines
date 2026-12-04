@@ -38,6 +38,24 @@ class SignedSourceTests(SensorKeyFixture, unittest.TestCase):
         self.root = Path(self.temp.name)
         self.source = SignedProtectionSource.create(self.root/'sensor', self.pin, 'b'*64, 'sensor.1')
 
+    def test_prepared_key_never_caches_signature_or_certificate_validity(self):
+        from unittest.mock import patch
+        import signed_protection_source as module
+        actual = module.command
+        with patch.object(module, 'command', wraps=actual) as invoked:
+            pending = [self.evidence(self.source), self.evidence(self.source, sequence=2)]
+            provider = self.source.provider(lambda: pending.pop(0), self.certificate, lambda: 0)
+            provider(); provider()
+            verbs = [call.args[0][0] for call in invoked.call_args_list]
+            self.assertEqual(verbs.count('x509'), 1)
+            self.assertEqual(verbs.count('pkey'), 1)
+            self.assertEqual(verbs.count('verify'), 2)
+            self.assertEqual(verbs.count('dgst'), 2)
+            bad = self.evidence(self.source, sequence=3)
+            bad['statement']['sample']['frequencyHz'] = '61'
+            with self.assertRaises(ValueError): self.source.accept(bad, self.certificate, 0)
+        self.assertEqual(self.source.inspect()['sequence'], 2)
+
     def test_valid_sample_is_copy_and_replay_survives_reopen(self):
         evidence = self.evidence(self.source)
         accepted = self.source.accept(evidence, self.certificate, 0)
