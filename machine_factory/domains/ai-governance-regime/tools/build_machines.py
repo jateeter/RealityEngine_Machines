@@ -878,6 +878,16 @@ PROHIBITIONS = [
 ]
 
 
+def ces_literals(c):
+    """Every event literal a CES matches. A latch (GOV-SA-24) keeps its hold events and
+    its release in `latchGraph`, not in `events`, and its completion literals are there."""
+    lits = list(c["events"])
+    g = c.get("latchGraph")
+    if g:
+        lits += [lit for _, lit, _ in g["holds"]] + [g["release"][0]]
+    return lits
+
+
 def behavior(m):
     a, wb = m["agent"], write_back(m)
     inp, outp = regions(m)
@@ -911,7 +921,7 @@ def behavior(m):
                                            "label": c["to"], "rag": c["rag"],
                                            "outputIndex": OUTPUTS.index(c["outs"][0]) if c["outs"] else 0,
                                            "action": " + ".join(c["outs"]) or "release"}
-                                          for c in m["ces"] if any(f in e for e in c["events"]
+                                          for c in m["ces"] if any(f in e for e in ces_literals(c)
                                                                    for f, _ in m["completion"])],
                       "prohibitions": PROHIBITIONS},
         "agentBinding": agent_binding(m),
