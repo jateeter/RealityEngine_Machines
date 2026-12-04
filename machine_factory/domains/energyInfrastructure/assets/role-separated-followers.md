@@ -116,3 +116,15 @@ all assets are still rehashed. Native callbacks and authority operations remain
 on their owning thread. Pool shutdown completes before pinned descriptors close.
 This reduces sequential hashing overhead without changing any lease or command
 limit. Timing-related refusals remain separate failed test captures.
+
+### Durable owner loss during a native voter check
+
+The combined profile additionally revokes the actual writer enrollment at the
+second Lisp owner RPC after its first live check. The trace must retain the
+partial boundary: C++ already invoked one local simulation callback, Lisp and
+Scala deny current owner validity, and neither follower receives a command
+attempt. A partial voter callback is not a command authorization or plant effect.
+The role audit refuses without manufacturing a common voter decision. Durable
+scope revocation, refused regrant/capability replay, PENDING intent, zero adapter
+and protection reads, and the unchanged journal are required. Deadlines and
+existing voter-only profiles are unchanged.

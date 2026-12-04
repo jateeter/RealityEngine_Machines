@@ -213,6 +213,7 @@ def run(cpp, ci, localai, initialized=False, output=None, shared_stream=False, c
                                 outcomes[case]={'result':'REFUSED','plantUnchanged':True,'adapterCalls':0,'intent':'PENDING',
                                                 'injection':injected,'commandRetried':False,'capabilityReplay':'REFUSED',
                                                 'fanoutRevoked':core._revoked,'durableOwnerActive':grant.durable_active(),
+                                                'regrant':'REFUSED' if case=='native-owner-revoked-during-use' else 'NOT_REQUESTED',
                                                 'commandDeadlineStillLive':time.monotonic()<gateway._deadline}
                             elif case=='native-worker-loss':
                                 if gateway.adapter_calls!=0 or sequence[0]!=0 or not injected or injected['exitCode']==0:

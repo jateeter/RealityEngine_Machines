@@ -57,7 +57,7 @@ def execute(args):
         if output(['git','-C',str(p),'rev-parse','HEAD'])!=provenance['voters']['gatePrerequisite']['voterCommits'][k]:raise ValueError('Voter checkout changed')
     check_followers(args,provenance)
     if len(groups)!=len(report['cases']):raise ValueError('Fresh native scope coverage mismatch')
-    audits={case:groups[i].audit for i,case in enumerate(report['cases'])};validation=validate_audits(report,audits)
+    audits={case:groups[i].audit for i,case in enumerate(report['cases'])};validation=validate_audits(report,audits,voter_refusal_cases=(JOINT_AUTHORITY_CASES[1],))
     report.update({'kind':'TEST_ONLY_ROLE_SEPARATED_SHARED_PLANT_CONTROL','voters':list(VOTERS),'followers':list(FOLLOWERS),
         'followersVote':False,'workerBuild':provenance,'workerTransports':transports,'roleAuditByCase':audits,
         'roleValidation':validation,'authorityValidation':validate_joint_authority(report,trace,audits),'nativeDecisionTrace':trace,'freshNativeScopesPerScenario':len(groups),
