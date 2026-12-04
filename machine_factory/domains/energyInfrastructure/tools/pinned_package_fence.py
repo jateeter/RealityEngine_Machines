@@ -1,4 +1,5 @@
 """Pinned directory descriptors, fresh byte hashes; never metadata-only source approval."""
+from concurrent.futures import ThreadPoolExecutor
 import atexit
 import hashlib
 import json
@@ -14,6 +15,7 @@ class PinnedPackageFence:
     def __init__(self,root):
         self.root=Path(root).resolve(strict=True);self._lock=threading.RLock();self._closed=False;self._invalid=False
         self._dirs={};self._links=[]
+        self._pool=ThreadPoolExecutor(max_workers=4,thread_name_prefix="ei-source-bytes")
         try:
             self._dirs[()]=os.open(self.root,os.O_RDONLY|os.O_DIRECTORY|os.O_NOFOLLOW)
             self._root_identity=self._identity(os.fstat(self._dirs[()]))
@@ -33,6 +35,9 @@ class PinnedPackageFence:
                         parent=key[:-1];fd=os.open(key[-1],os.O_RDONLY|os.O_DIRECTORY|os.O_NOFOLLOW,dir_fd=self._dirs[parent])
                         self._dirs[key]=fd;self._links.append((parent,key[-1],key,self._identity(os.fstat(fd))))
                 self._entries.append((name,parts[:-1],parts[-1],size,sha))
+            self._batches=[[] for _ in range(4)];weights=[0]*4
+            for entry in sorted(self._entries,key=lambda e:e[3],reverse=True):
+                index=min(range(4),key=lambda i:weights[i]);self._batches[index].append(entry);weights[index]+=entry[3]+32768
             self._pins={'asset-manifest.json':self._manifest_sha,**{name:sha for name,_,_,_,sha in self._entries}}
             self.snapshot()
         except BaseException:
@@ -46,6 +51,14 @@ class PinnedPackageFence:
             data=stream.read(bound+1)
         if len(data)>bound:raise ValueError('Pinned package byte bound exceeded')
         return data
+    def _verify_entry(self,entry):
+        path,directory,name,size,sha=entry
+        raw=self._read(directory,name,size)
+        if len(raw)!=size or hashlib.sha256(raw).hexdigest()!=sha:raise ValueError('Pinned package asset bytes changed')
+
+    def _verify_batch(self,entries):
+        for entry in entries:self._verify_entry(entry)
+
     def _check_directories(self):
         if not stat.S_ISDIR(os.stat(self.root,follow_symlinks=False).st_mode) or self._identity(os.stat(self.root,follow_symlinks=False))!=self._root_identity:raise ValueError('Pinned package root replaced')
         for parent,name,key,identity in self._links:
@@ -62,10 +75,13 @@ class PinnedPackageFence:
                 if len(raw)!=self._manifest_bytes or hashlib.sha256(raw).hexdigest()!=self._manifest_sha:raise ValueError('Pinned package manifest changed')
                 selected=None if paths is None else set(paths)
                 if selected is not None and not selected<=set(self._pins)-{'asset-manifest.json'}:raise ValueError('Unknown pinned source selection')
-                for path,directory,name,size,sha in self._entries:
-                    if selected is not None and path not in selected:continue
-                    raw=self._read(directory,name,size)
-                    if len(raw)!=size or hashlib.sha256(raw).hexdigest()!=sha:raise ValueError('Pinned package asset bytes changed')
+                if selected is None:
+                    # Only byte reads/hashes run in workers. Authority and native
+                    # callbacks remain on their owning thread and transaction.
+                    for _ in self._pool.map(self._verify_batch,self._batches):pass
+                else:
+                    for entry in self._entries:
+                        if entry[0] in selected:self._verify_entry(entry)
                 self._check_directories()
                 raw=self._read((),'asset-manifest.json',self._manifest_bytes)
                 if len(raw)!=self._manifest_bytes or hashlib.sha256(raw).hexdigest()!=self._manifest_sha:raise ValueError('Pinned package manifest changed during check')
@@ -76,6 +92,7 @@ class PinnedPackageFence:
         with self._lock:
             if self._closed:return
             self._closed=True
+            self._pool.shutdown(wait=True,cancel_futures=True)
             for fd in reversed(list(self._dirs.values())):os.close(fd)
 
 _lock=threading.RLock()

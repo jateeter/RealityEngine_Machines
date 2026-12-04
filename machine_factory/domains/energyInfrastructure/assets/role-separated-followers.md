@@ -109,3 +109,10 @@ command cannot be replayed, its intent remains PENDING and the exact plant
 journal is unchanged, with zero adapter/protection-source calls. Traces and
 role audits must retain all five terminal native decisions. Deadlines remain
 one second; this adds bounded fault evidence, not complete AC30 or admission.
+
+Full-package fences use four bounded byte-read/hash workers and wait for every
+result before the final directory/manifest check. No content verdict is cached;
+all assets are still rehashed. Native callbacks and authority operations remain
+on their owning thread. Pool shutdown completes before pinned descriptors close.
+This reduces sequential hashing overhead without changing any lease or command
+limit. Timing-related refusals remain separate failed test captures.
