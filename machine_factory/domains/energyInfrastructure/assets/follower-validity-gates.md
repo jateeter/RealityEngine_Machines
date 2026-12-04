@@ -64,3 +64,22 @@ Callback counts are checked independently. The default 26-case synthetic-clock
 profile and signed historical profile retain their explicit scope. Go/Rust gate
 logic is shared source for later worker builds; splitting it does not install it
 in an accepted engine. These are local owner fixtures, not authenticated ingress.
+
+## Go authenticated worker
+
+`tools/run_authenticated_follower_worker.py --test-only --worker go` builds the
+current native worker offline, after fresh three-voter 30-case gate prerequisites.
+It uses the engine's own lane TLS client verification (install CA, hostname and
+startup CRL), verifies the owner leaf pin and TLS profile before HELLO, and binds
+length-bounded sequenced messages to live owner RPC checks. The gate uses actual
+monotonic time and checks sample wall age separately. No owner verdict is cached.
+The existing signed mTLS meter/inbox/authority workflow tests fresh/held/fresh,
+expiry/recovery, durable revocation, signature/replay refusal, owner loss, worker
+loss and transport identity/profile negatives. Source-package bytes are fenced
+at every owner callback. Old frozen voter-worker source is unchanged.
+
+The live reference is C++ plus one non-voting Go follower; fresh three-voter
+prerequisites do not make that live pair a deployed quorum or a three-voter
+authenticated comparison. No plant command, promotion, complete acceptance or
+admission is performed. Revocation checks at TLS startup do not implement live
+session CRL refresh; durable writer revocation is checked at use.
