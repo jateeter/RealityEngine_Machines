@@ -163,9 +163,11 @@ def run(cpp, ci, localai, initialized=False, output=None, shared_stream=False, c
                         try: result = gateway.execute(gateway.capability())
                         except (OSError,ValueError):
                             if case=='healthy':
+                                try:after_refusal=core.attempt_simulation()
+                                except (OSError,ValueError) as error:after_refusal={'refused':True,'errorType':type(error).__name__}
                                 diagnostic={'commandDeadlineExpired':time.monotonic()>=gateway._deadline,
                                             'grantExpired':time.monotonic()>=grant.expires_monotonic,
-                                            'nativeAfterRefusal':core.attempt_simulation(),
+                                            'nativeAfterRefusal':after_refusal,
                                             'protectionResults':adapter.protection_results,
                                             'plantUnchanged':plant.export()==before,'intent':ledger.inspect()}
                                 failure=work/'failure.json'

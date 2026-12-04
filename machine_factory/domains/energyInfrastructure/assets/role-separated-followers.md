@@ -58,3 +58,24 @@ role proofs and actual member traces are retained separately.
 
 This is a bounded TEST_ONLY shared simulated command join, not deployed quorum,
 physical truth, full follower surface coverage, complete AC30 or domain admission.
+
+### Retained expiry refusal and byte-fence refinement
+
+The first shared-plant run correctly refused when sequential qualification and
+repeated full path-resolution checks produced staggered native lease expiry.
+The original failed run is retained; its command is never retried. Source fencing
+now pins directory descriptors and directory identities, reopens regular asset
+files without following symlinks, and rehashes every asset on every check.
+It rejects root/parent replacement, manifest changes and asset drift, including
+same-size changes with restored timestamps, and invalidates after failure.
+No file-content hash is accepted from a metadata cache. This removes repeated
+canonical-path traversal without extending command or native lease deadlines.
+
+The shared-plant profile checks all executable tools, candidate machines, runtime
+assets and schemas at each follower owner RPC. Full-package byte verification
+(including the 27 MB standards-intake collection and unused cloned machines)
+still occurs before/after every role comparison and twice inside the protected
+plant transaction. The standalone authenticated observation profiles retain full
+per-owner checks. Source selections are explicit and cannot claim unchecked
+assets. This removes redundant cold-document reads from the lease-critical RPC
+path without bypassing the full-package command/commit fences.

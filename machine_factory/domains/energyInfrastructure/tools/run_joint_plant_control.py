@@ -30,7 +30,7 @@ def execute(args):
                     'RE_TLS_CERT':str(material['cert']),'RE_TLS_KEY':str(material['key']),'RE_TLS_CA':str(material['ca']),'RE_TLS_CRL':str(material['crl']),
                     'ASDF_OUTPUT_TRANSLATIONS':f'(:output-translations (t ("{work}/fasl/" :implementation)) :ignore-inherited-configuration)'}
                 actual=worker_type(name,grant,owner,material,context(tls,owner,True),profile,
-                    directory/('native-'+name+'-'+str(ordinal)),commands[name],env)
+                    directory/('native-'+name+'-'+str(ordinal)),commands[name],env,control_fence=True)
                 members[name]=TracedNativeMember(name,actual,trace,ordinal);transports.append(actual.transport)
             voting=RequiredNativeFanout(VOTERS,{k:members[k] for k in VOTERS},scope='TEST_ONLY_THREE_RUNTIME_AGREEMENT_NOT_DEPLOYED_QUORUM')
             group=RoleSeparatedNative(voting,{k:members[k] for k in FOLLOWERS},lambda:grant.authority.revoke(grant.enrollment_id,'INGRESS_FAILURE'))

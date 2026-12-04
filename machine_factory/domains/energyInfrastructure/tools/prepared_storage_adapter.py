@@ -8,20 +8,7 @@ from durable_storage import ROOT, MAX_BYTES, encode, evaluate, private_path
 from protected_storage_adapter import ProtectedStorageAdapter
 
 
-def source_snapshot():
-    raw = (ROOT/'asset-manifest.json').read_bytes()
-    manifest = json.loads(raw)
-    pins = {'asset-manifest.json':hashlib.sha256(raw).hexdigest()}
-    for entry in manifest['files']:
-        path = ROOT/entry['path']
-        if path.is_symlink() or not path.resolve(strict=True).is_relative_to(ROOT.resolve()):
-            raise ValueError('Prepared source path escaped package')
-        body = path.read_bytes()
-        digest = hashlib.sha256(body).hexdigest()
-        if len(body) != entry['bytes'] or digest != entry['sha256']:
-            raise ValueError('Prepared source package changed')
-        pins[entry['path']] = digest
-    return pins
+from pinned_package_fence import source_snapshot
 
 
 class PreparedProtectedStorageAdapter(ProtectedStorageAdapter):
