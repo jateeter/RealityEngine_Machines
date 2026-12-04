@@ -63,9 +63,17 @@ def run_followers(args,work,voting):
     provenance={};env={**os.environ,'RE_FREE_PORTS':'true','INSTANCE_CLOCK_DIR':str(work/'clocks'),'INSTANCE_KLINE_DIR':str(work/'klines'),
         'GOTOOLCHAIN':'local','GOPROXY':'off','GOSUMDB':'off','GOCACHE':str(work/'go-cache'),'CARGO_TARGET_DIR':str(work/'rust-target'),'CARGO_NET_OFFLINE':'true','RUSTC':str(args.cargo_bin.parent/'rustc')}
     for name,repo in [('rust',args.rust_root),('go',args.go_root)]:provenance[name]=snapshot(repo,work/name)
-    harness=ROOT/'tools'/('follower_perception' if args.profile=='perception' else 'follower_core')
+    harness=ROOT/'tools'/{'classifier':'follower_core','perception':'follower_perception','validity':'follower_gate'}[args.profile]
     rust=work/'rust/examples/energy-probe.rs';rust.parent.mkdir(exist_ok=True);shutil.copy2(harness/'probe.rs',rust)
     go=work/'go/cmd/energy-probe/main.go';go.parent.mkdir();shutil.copy2(harness/'probe.go',go)
+    if args.profile=='validity':
+        access_rust=harness/'access.rs';access_go=harness/'access.go'
+        mod=work/'rust/src/pe/mod.rs'
+        original=mod.read_bytes();mod.write_bytes(original+b'\n'+access_rust.read_bytes())
+        shutil.copy2(access_go,work/'go/internal/pe/energy_test_access.go')
+        provenance['rust']['testAccessOverlay']={'originalModuleSHA256':hashlib.sha256(original).hexdigest(),
+            'accessSHA256':hashlib.sha256(access_rust.read_bytes()).hexdigest(),'moduleWithAccessSHA256':hashlib.sha256(mod.read_bytes()).hexdigest()}
+        provenance['go']['testAccessOverlay']={'accessSHA256':hashlib.sha256(access_go.read_bytes()).hexdigest()}
     def command(label,argv,cwd):
         with (work/(label+'.log')).open('w') as stream:
             p=subprocess.run([str(a) for a in argv],cwd=cwd,env=env,stdout=stream,stderr=subprocess.STDOUT,timeout=600)
@@ -84,10 +92,10 @@ def run_followers(args,work,voting):
     for name,repo in [('rust',args.rust_root),('go',args.go_root)]:
         if output(['git','-C',str(repo),'rev-parse','HEAD'])!=provenance[name]['commit'] or output(['git','-C',str(repo),'status','--porcelain']):raise ValueError('Follower source changed during verification')
     if source_snapshot()!=args.source_pins:raise ValueError('Energy source package changed during follower comparison')
-    result.update({'kind':'TEST_ONLY_ENERGY_PERCEPTION_SLICE_FOLLOWER_COMPARISON' if args.profile=='perception' else 'TEST_ONLY_ENERGY_CLASSIFIER_FOLLOWER_COMPARISON','votingBuild':voting,'followerBuild':provenance,
+    result.update({'kind':{'classifier':'TEST_ONLY_ENERGY_CLASSIFIER_FOLLOWER_COMPARISON','perception':'TEST_ONLY_ENERGY_PERCEPTION_SLICE_FOLLOWER_COMPARISON','validity':'TEST_ONLY_ENERGY_VALIDITY_GATE_FOLLOWER_COMPARISON'}[args.profile],'votingBuild':voting,'followerBuild':provenance,
         'machinesCommit':output(['git','-C',str(ROOT),'rev-parse','HEAD']),
         'sourceManifestSHA256':hashlib.sha256((ROOT/'asset-manifest.json').read_bytes()).hexdigest(),
-        'casesCompared':len(args.fixture_records),'nativeControlFollowerParity':'NOT_RUN','peFollowerParity':'BOUNDED_SOURCE_LIFECYCLE_SLICE' if args.profile=='perception' else 'NOT_RUN',
+        'casesCompared':len(args.fixture_records),'nativeControlFollowerParity':'BOUNDED_LOCAL_VALIDITY_GATE' if args.profile=='validity' else 'NOT_RUN','authenticatedFollowerIngress':'NOT_RUN','peFollowerParity':'BOUNDED_SOURCE_LIFECYCLE_SLICE' if args.profile=='perception' else 'NOT_RUN',
         'domainAdmission':False,'controlAction':'DENY'})
     (work/'report.json').write_text(json.dumps(result,indent=2)+'\n')
     return result

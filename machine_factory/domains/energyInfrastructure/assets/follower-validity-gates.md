@@ -1,0 +1,37 @@
+# Native follower validity-gate prerequisites
+
+`tools/run_follower_validity.py --test-only` holds both Rust and Go against fresh
+C++/Lisp/Scala execution of the same 26-case local validity profile. All three
+voters must agree with authored expected decisions before followers are compared.
+Followers never vote. The comparison includes ingest acceptance and two local
+simulation callback decisions, with remaining output cells zero. Expected
+results are withheld from all native probes.
+
+The factory-local Rust/Go gates use their actual native PE sensor APIs, reported
+source state, native composition and native RE per-machine output/merged output.
+They bind source identity, sensor, region, TTL, value, timestamp, epoch and
+configuration revision; reject source aliasing/active overlap and composition
+changes; check a monotonic lease and owner before and after native evaluation;
+and never restore a lease after gate restart. Revocation is latched. A callback
+actually runs only after final checks, with its count checked independently.
+The synthetic owner/lease clock is a named test input, not production authority.
+Native sensor TTL expiry uses actual elapsed time.
+
+Source archives are clean committed engine snapshots in private work directories.
+Two hashed TEST_ONLY access shims are applied only in those copies: they expose
+the existing PE router over shared native state (Rust) and set native persistent
+OSRE state/fold configuration for the same composition-mutation fixture and
+post-evaluation feedback used by the voter probes. The native composition and RE
+algorithms remain unchanged. Reports record original archive/commit, shim and
+binary hashes. The original runtime checkouts are unchanged. Cached dependencies
+are used offline, with task-owned clocks/K-lines and no listeners or installation.
+
+Use the explicit source, cached Scala dependency/UUID, Go, Cargo, Quicklisp and
+new external work-directory arguments accepted by `run_follower_classifier.py`.
+Raw observations, build logs and reports remain private evidence.
+
+This is a project-local gate prerequisite. It does not authenticate a peer or
+receipt, issue an operating grant or plant command, qualify full follower PE
+folding/ISRE/OSRE or deployed quorum, promote a follower, complete AC30 or admit
+the domain. Pinned-mTLS Rust/Go workers and the live durable-authority/command
+join remain open. The existing authenticated three-voter path is unchanged.
