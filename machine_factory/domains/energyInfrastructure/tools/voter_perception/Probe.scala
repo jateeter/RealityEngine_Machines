@@ -24,7 +24,7 @@ object Probe {
    if(c.get[Boolean]("bridgeClassifier").getOrElse(false)){
     val re=new PerceptualSpaceRuntime(98032);re.addMachine(MachineLoader.loadFromJson(raw,Some("test-only-pe-bridge")))
     val space=re.processImmediate(assembled).perceptualSpace
-    require(space.slice(98019,98032).forall(_==0));bits=bits++space.slice(98016,98019).map(_.toInt)
+    require(space.slice(98019,98032).forall(_==0));require(space.slice(98016,98019).forall(v=>v==0||v==1));bits=bits++space.slice(98016,98019).map(_.toInt)
    }
    Json.obj("id"->Json.fromString(id),"output"->Json.arr((bits++Vector.fill(16-bits.length)(0)).map(Json.fromInt):_*))
   }
