@@ -18,6 +18,7 @@ from joint_command_scope import CROSS_SCOPE_CASE,validate_cross_scope
 from held_command_faults import HELD_CASES,inject_held_loss,validate_held
 from known_rollback_recovery import validate_recovery
 from process_reconciliation import run_reconciliation
+from process_crash_boundaries import run_crash_boundaries
 from run_sunspec_peer_probe import context
 from run_voter_core_parity import output,manifest
 
@@ -68,7 +69,8 @@ def execute(args):
         'roleValidation':validation,'authorityValidation':validate_joint_authority(report,trace,audits),'scopeValidation':validate_cross_scope(report,trace,audits),'heldValidation':validate_held(report,trace,audits),'recoveryValidation':validate_recovery(report,trace,audits),'nativeDecisionTrace':trace,'freshNativeScopesPerScenario':len(groups),
         'isolatedWriterScopesPerScenario':True,'followerParity':'BOUNDED_SHARED_SIMULATED_COMMAND_PROFILE','deployedQuorumQualified':False})
     report['processReconciliation']=run_reconciliation(report,work/'run',work/'process-reconciliation')
-    if source_snapshot()!=pins:raise ValueError('Source changed during fresh-process reconciliation')
+    report['processCrashBoundaries']=run_crash_boundaries(work/'process-crashes')
+    if source_snapshot()!=pins:raise ValueError('Source changed during fresh-process recovery probes')
     (work/'joint-plant-report.json').write_text(json.dumps(report,indent=2)+'\n');return report
 if __name__=='__main__':
     r=execute(arguments().parse_args());print(json.dumps({'result':r['result'],'cases':list(r['cases']),'followersVote':False,'domainAdmission':False}))

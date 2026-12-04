@@ -222,3 +222,16 @@ the native run. No WriterGrant, monotonic lease, capability or native handle is
 restored. Authority clock observations may persist; no plant/intent write or
 command dispatch occurs. This closes a fresh-process data-inspection gap, not
 full restarted-owner or deployed-quorum certification.
+
+### Abrupt process exit before plant commit
+
+A separate task-owned component fixture runs the actual prepared adapter, durable
+protection and held authority/plant transactions with a real local enrollment.
+At its second authorization check, after actual speculative UPDATE/readback and
+two healthy local protection reads, the child fsyncs its checkpoint and exits
+abruptly without running cleanup. SQLite must roll back the plant. Process death
+does not itself revoke enrollment: the parent explicitly quarantines that dead
+owner, then a second fresh child verifies unchanged journal, PENDING intent and
+revocation without STEP, ACK, capability or lease restoration. This unsigned
+local component crash fixture adds no native-quorum or TLS-conformance claim;
+the thirteen native/signed-channel scenarios remain separately required.
