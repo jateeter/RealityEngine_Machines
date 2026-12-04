@@ -8,8 +8,11 @@ from observation_inbox import ROOT, encode
 from run_voter_core_parity import run
 
 
-def build(cpp_root,lsp_root,scala_root,compiler,library,reflect,dependencies,uuid,quicklisp,work):
-    report=run(cpp_root,lsp_root,scala_root,compiler,library,reflect,dependencies,quicklisp,work,profile='validity',scala_pe_uuid=uuid)
+def build(cpp_root,lsp_root,scala_root,compiler,library,reflect,dependencies,uuid,quicklisp,work,*,real_time=False):
+    from run_voter_core_parity import cases
+    from run_follower_realtime import realtime_cases
+    fixtures=cases('validity')+realtime_cases() if real_time else None
+    report=run(cpp_root,lsp_root,scala_root,compiler,library,reflect,dependencies,quicklisp,work,profile='validity',scala_pe_uuid=uuid,fixture_records=fixtures)
     if report['result']!='PASS':raise ValueError('Native worker prerequisite gate parity failed')
     bridge=ROOT/'tools/voter_bridge';inputs=[bridge/'Worker.scala',bridge/'worker.lisp',ROOT/'tools/tls_native_worker.py',ROOT/'tools/run_authenticated_voter_workers.py',bridge/'tls_refusal_fixture.py',Path(__file__).resolve()]
     pins={str(p):hashlib.sha256(p.read_bytes()).hexdigest() for p in inputs}

@@ -21,8 +21,9 @@ from writer_authority import WriterAuthority
 from run_sunspec_peer_probe import ROOT, module, environment, context, pin, pair
 
 
-def run(cpp,lsp,scala,ci,localai,compiler,library,reflect,dependencies,uuid,quicklisp,work,*,worker_names=('lsp','scala'),worker_builder=None,worker_type=TlsNativeWorker):
-    if worker_names not in [('lsp','scala'),('go',),('rust',)]:raise ValueError('Explicit native worker profile required')
+def run(cpp,lsp,scala,ci,localai,compiler,library,reflect,dependencies,uuid,quicklisp,work,*,worker_names=('lsp','scala'),worker_builder=None,worker_type=TlsNativeWorker,group_factory=None):
+    if worker_names not in [('lsp','scala'),('go',),('rust',),('lsp','scala','rust','go')]:raise ValueError('Explicit native worker profile required')
+    if worker_names==('lsp','scala','rust','go') and not callable(group_factory):raise ValueError('Role-separated group factory required')
     if worker_names!=('lsp','scala') and not callable(worker_builder):raise ValueError('Explicit follower build required')
     commands,provenance=(worker_builder(work) if worker_builder is not None else build(cpp,lsp,scala,compiler,library,reflect,dependencies,uuid,quicklisp,work))
     pki=module('owner_worker_pki',ci/'scripts/lib/re_pki.py')
@@ -56,7 +57,7 @@ def run(cpp,lsp,scala,ci,localai,compiler,library,reflect,dependencies,uuid,quic
             cores={'cpp':NativeObservationCore(native_library,grant)}
             try:
                 for worker in worker_names:cores[worker]=remote(worker,grant)
-                fanout=RequiredNativeFanout(['cpp',*worker_names],cores);bridge=AuthenticatedObservationIngress(store,grant,fanout)
+                fanout=group_factory(cores,grant) if group_factory is not None else RequiredNativeFanout(['cpp',*worker_names],cores);bridge=AuthenticatedObservationIngress(store,grant,fanout)
                 cold=fanout.attempt_simulation()
                 if cold['simulationInvoked'] or cold['simulationCallbacks']!=0:raise ValueError('Worker startup restored a lease')
                 dispositions=[]

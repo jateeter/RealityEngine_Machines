@@ -21,3 +21,18 @@ separate work. It does not establish deployed quorum, full follower surface
 parity, complete acceptance, standards conformance or domain admission. Frozen
 voter transport/fanout implementations and their historical source pins remain
 unchanged. No operating API, physical device or live runtime service is changed.
+
+## Joint authenticated observation probe
+
+`tools/run_authenticated_joint.py --test-only` builds the three voter workers
+and both follower workers from current source, using one fresh 30-case native
+voter prerequisite. Signed mTLS meter acquisition, durable inbox/owner state and
+the role-separated composition compare all five on cold start, fresh/held/fresh,
+actual lease expiry, fresh recovery and durable revocation. Each operation keeps
+the three-voter envelope and separate Rust/Go results; followers never vote.
+All four remote worker identities also receive the existing eleven negative
+probes each (44 total), independently of the healthy all-five comparison.
+
+This adds live observation/authority comparison, not shared plant command or
+deployed quorum qualification. Package bytes and original source heads remain
+fenced; old single-follower and voter profiles retain their explicit defaults.
