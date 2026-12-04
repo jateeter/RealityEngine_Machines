@@ -97,3 +97,15 @@ sample still independently verifies current certificate validity, its detached
 signature, replay sequence, clock and source/profile scope; no verification
 verdict is reused. Expiry refusals during development remain separate failed
 captures. Fresh runs use new private plant, writer and command scopes.
+
+### Expired native lease in the combined command path
+
+The combined shared-plant profile additionally waits beyond the actual native
+lease after fresh qualification, then constructs a fresh one-use command.
+All three voters and both non-voting followers must independently deny use
+without a new simulation callback. The durable owner remains active and the
+fanout remains usable; expiry is not represented as revocation. The consumed
+command cannot be replayed, its intent remains PENDING and the exact plant
+journal is unchanged, with zero adapter/protection-source calls. Traces and
+role audits must retain all five terminal native decisions. Deadlines remain
+one second; this adds bounded fault evidence, not complete AC30 or admission.

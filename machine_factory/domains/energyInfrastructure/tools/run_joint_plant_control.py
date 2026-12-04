@@ -12,13 +12,15 @@ from native_observation_fanout import RequiredNativeFanout
 from role_separated_native import RoleSeparatedNative,VOTERS,FOLLOWERS
 from role_failure_revocation import revoke_role_scope
 from shared_follower_faults import FOLLOWER_CASES,inject,validate_audits
+from shared_control_failures import inject_authority_failure
+from joint_authority_faults import JOINT_AUTHORITY_CASES,JOINT_EXTRA_CASES,validate_joint_authority
 from run_sunspec_peer_probe import context
 from run_voter_core_parity import output,manifest
 
 def execute(args):
     check_work(args);work=args.work_dir;work.mkdir(mode=0o700);pins=source_snapshot()
     repos={'cpp':args.cpp_root,'lsp':args.lsp_root,'scala':args.scala_root};before={k:manifest(p) for k,p in repos.items()}
-    commands,provenance=build(args,work/'build');groups=[];trace=[];transports=[]
+    commands,provenance=build(args,work/'build');groups=[];grants=[];trace=[];transports=[]
     def factory(library,grant,directory,pki,tls,profile):
         ordinal=len(groups)+1
         if ordinal==1:
@@ -35,14 +37,17 @@ def execute(args):
                 members[name]=TracedNativeMember(name,actual,trace,ordinal);transports.append(actual.transport)
             voting=RequiredNativeFanout(VOTERS,{k:members[k] for k in VOTERS},scope='TEST_ONLY_THREE_RUNTIME_AGREEMENT_NOT_DEPLOYED_QUORUM')
             group=RoleSeparatedNative(voting,{k:members[k] for k in FOLLOWERS},lambda:revoke_role_scope(grant))
-            groups.append(group);return group
+            groups.append(group);grants.append(grant);return group
         except BaseException:
             for member in members.values():member.close()
             raise
-    def fault(case,core):return inject(case,core) if case in FOLLOWER_CASES else None
+    def fault(case,core):
+        if case in FOLLOWER_CASES:return inject(case,core)
+        if case in JOINT_AUTHORITY_CASES:return inject_authority_failure(case,core,grants[-1])
+        return None
     try:
         report=run(args.cpp_root,args.ci_root,args.localai_root,initialized=True,output=work/'run',shared_stream=True,
-            core_factory=factory,extra_cases=FOLLOWER_CASES,before_dispatch=fault,warmup_qualification=True,isolated_native_scopes=True)
+            core_factory=factory,extra_cases=JOINT_EXTRA_CASES,before_dispatch=fault,warmup_qualification=True,isolated_native_scopes=True)
     finally:
         (work/'native-decision-trace.json').write_text(json.dumps(trace,indent=2)+'\n')
         (work/'role-audit.json').write_text(json.dumps([g.audit for g in groups],indent=2)+'\n')
@@ -55,7 +60,7 @@ def execute(args):
     audits={case:groups[i].audit for i,case in enumerate(report['cases'])};validation=validate_audits(report,audits)
     report.update({'kind':'TEST_ONLY_ROLE_SEPARATED_SHARED_PLANT_CONTROL','voters':list(VOTERS),'followers':list(FOLLOWERS),
         'followersVote':False,'workerBuild':provenance,'workerTransports':transports,'roleAuditByCase':audits,
-        'roleValidation':validation,'nativeDecisionTrace':trace,'freshNativeScopesPerScenario':len(groups),
+        'roleValidation':validation,'authorityValidation':validate_joint_authority(report,trace,audits),'nativeDecisionTrace':trace,'freshNativeScopesPerScenario':len(groups),
         'isolatedWriterScopesPerScenario':True,'followerParity':'BOUNDED_SHARED_SIMULATED_COMMAND_PROFILE','deployedQuorumQualified':False})
     (work/'joint-plant-report.json').write_text(json.dumps(report,indent=2)+'\n');return report
 if __name__=='__main__':
