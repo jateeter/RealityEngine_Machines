@@ -12,7 +12,7 @@ from process_reconciliation import journal_sha
 from prepared_storage_adapter import source_snapshot
 from scoped_simulation_command import prepare_initialized_ramp
 from writer_authority import WriterAuthority,_EXECUTION_FENCES
-MODES=('before-commit',)
+MODES=('before-commit','after-commit-before-ack')
 
 def checkpoint(path,body):
     fd=os.open(path,os.O_CREAT|os.O_EXCL|os.O_WRONLY,0o600)
@@ -41,7 +41,14 @@ def crash_writer(request):
                 'transactionAudit':adapter.transaction_audit,'protectionReadCount':len(adapter.protection_results),'intent':ledger.inspect()})
             os._exit(77)
         return True
-    adapter.execute(request['record']['command'],authorize)
+    result=adapter.execute(request['record']['command'],authorize)
+    if mode=='after-commit-before-ack':
+        held=getattr(_EXECUTION_FENCES,'connections',{}).get((str(authority.path),authority.authority_id))
+        if held is not None or checks[0]!=2:raise ValueError('Completed protected transaction required before ACK-loss checkpoint')
+        checkpoint(request['checkpointPath'],{'stage':'AFTER_COMMIT_BEFORE_ACK','pid':os.getpid(),'authorityFenceHeld':False,
+            'authorizationChecks':checks[0],'transactionAudit':adapter.transaction_audit,'protectionReadCount':len(adapter.protection_results),
+            'intent':ledger.inspect(),'receiptSHA256':hashlib.sha256(encode(result['receipt']).encode()).hexdigest()})
+        os._exit(78)
     raise ValueError('Declared abrupt-exit checkpoint not reached')
 
 def inspect_crash(request):
@@ -50,10 +57,21 @@ def inspect_crash(request):
     ledger=CommandIntentStore(Path(request['ledgerDirectory']),request['scopeSHA256']);journal=plant.export()
     if (authority.is_active(request['enrollmentId'],request['scope']) or ledger.inspect()!=request['intent']
             or ledger.inspect()['state']!='PENDING' or ledger.command()!=request['record']
-            or journal_sha(journal)!=request['beforeJournalSHA256'] or journal['events']):
-        raise ValueError('Crash reconciliation failed to preserve rolled-back plant and quarantine')
-    return {'result':'PASS','pid':os.getpid(),'parentPid':os.getppid(),'classification':'NO_COMMITTED_PLANT_EFFECT',
-            'journalSHA256':journal_sha(journal),'committedEventCount':0,'intent':ledger.inspect(),
+            or request['mode'] not in MODES):
+        raise ValueError('Crash reconciliation lost durable owner/intent quarantine')
+    if request['mode']=='before-commit':
+        if journal_sha(journal)!=request['beforeJournalSHA256'] or journal['events']:raise ValueError('Uncommitted crash changed plant')
+        classification='NO_COMMITTED_PLANT_EFFECT'
+    else:
+        events=journal['events'];saved=json.loads(Path(request['checkpointPath']).read_text())
+        if (len(events)!=1 or events[0]['operation']!='STEP' or events[0]['payload']!=request['record']['command']
+                or events[0]['receipt']['applied'] is not True or events[0]['receipt']['replayed'] is not False
+                or journal_sha(journal)!=saved['transactionAudit'][1]['candidateSHA256']
+                or journal_sha(journal)==request['beforeJournalSHA256']):
+            raise ValueError('Committed-but-unacknowledged crash lacks exact committed journal evidence')
+        classification='COMMITTED_UNACKNOWLEDGED_QUARANTINED'
+    return {'result':'PASS','pid':os.getpid(),'parentPid':os.getppid(),'classification':classification,
+            'journalSHA256':journal_sha(journal),'committedEventCount':len(journal['events']),'intent':ledger.inspect(),
             'ownerActive':False,'reconciliationExecutedStep':False,'pendingCommandRetried':False,'acknowledgementWritten':False,'nativeLeaseRestored':False,'capabilityMinted':False}
 
 def spawn_writer(request):
@@ -83,11 +101,14 @@ def run_case(work,mode):
         active_after_death=authority.is_active(identity,scope)
         authority.revoke(identity,'OWNER_REVOKED')
     (work/'writer.stdout.log').write_text(completed.stdout);(work/'writer.stderr.log').write_text(completed.stderr)
-    if completed.returncode!=77:raise ValueError('Owned crash writer missed abrupt-exit checkpoint: '+completed.stderr[-2000:])
+    expected_exit=77 if mode=='before-commit' else 78
+    if completed.returncode!=expected_exit:raise ValueError('Owned crash writer missed abrupt-exit checkpoint: '+completed.stderr[-2000:])
     observed=json.loads((work/'checkpoint.json').read_text())
-    if (observed['pid']==os.getpid() or observed['stage']!='BEFORE_COMMIT' or observed['authorizationChecks']!=2
-            or not observed['authorityFenceHeld'] or observed['protectionReadCount']!=2 or observed['intent']!=request['intent']
-            or [e['event'] for e in observed['transactionAudit']]!=['BEGIN','CANDIDATE_UPDATED']
+    expected_stage='BEFORE_COMMIT' if mode=='before-commit' else 'AFTER_COMMIT_BEFORE_ACK'
+    expected_events=['BEGIN','CANDIDATE_UPDATED']+(['COMMITTED'] if mode=='after-commit-before-ack' else [])
+    if (observed['pid']==os.getpid() or observed['stage']!=expected_stage or observed['authorizationChecks']!=2
+            or observed['authorityFenceHeld'] is not (mode=='before-commit') or observed['protectionReadCount']!=2 or observed['intent']!=request['intent']
+            or [e['event'] for e in observed['transactionAudit']]!=expected_events
             or observed['transactionAudit'][1]['transactionReadbackMatched'] is not True):
         raise ValueError('Actual protected uncommitted update checkpoint missing')
     if not active_after_death:raise ValueError('Process death was confounded with preexisting revocation')

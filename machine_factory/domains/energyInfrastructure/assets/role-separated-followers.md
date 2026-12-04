@@ -235,3 +235,15 @@ owner, then a second fresh child verifies unchanged journal, PENDING intent and
 revocation without STEP, ACK, capability or lease restoration. This unsigned
 local component crash fixture adds no native-quorum or TLS-conformance claim;
 the thirteen native/signed-channel scenarios remain separately required.
+
+### Abrupt exit after commit before acknowledgement
+
+The second owned component writer exits only after the actual protected adapter
+returns and its audit records COMMITTED, while its separate intent remains
+PENDING. A fresh inspector must find exactly one matching committed event and
+the exact candidate digest. It classifies COMMITTED_UNACKNOWLEDGED_QUARANTINED,
+not rollback: no STEP is resubmitted, no ACK manufactured, no lease or capability
+restored. The parent explicitly revokes the dead enrollment before inspection.
+Both crash windows preserve PENDING and fail closed, while their plant outcomes
+remain distinct. This does not claim cross-database atomicity or full restarted
+native-owner certification.

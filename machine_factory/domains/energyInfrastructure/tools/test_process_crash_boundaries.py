@@ -23,6 +23,17 @@ class ProcessCrashTests(unittest.TestCase):
                 identity,scope=connection.execute('SELECT id,scope FROM enrollments').fetchone()
             self.assertFalse(WriterAuthority(root/'authority',authority_id).is_active(identity,json.loads(scope)))
 
+    def test_committed_process_exit_keeps_pending_without_reexecution_or_ack(self):
+        with tempfile.TemporaryDirectory() as directory:
+            result=run_case(Path(directory)/'after','after-commit-before-ack')
+            self.assertEqual(result['writerExitCode'],78)
+            self.assertEqual(result['reconciliation']['classification'],'COMMITTED_UNACKNOWLEDGED_QUARANTINED')
+            self.assertEqual(result['reconciliation']['committedEventCount'],1)
+            self.assertEqual(result['reconciliation']['intent']['state'],'PENDING')
+            self.assertFalse(result['reconciliation']['reconciliationExecutedStep'])
+            self.assertFalse(result['reconciliation']['acknowledgementWritten'])
+            self.assertEqual([e['event'] for e in result['checkpoint']['transactionAudit']],['BEGIN','CANDIDATE_UPDATED','COMMITTED'])
+
     def test_unknown_mode_refuses_before_fixture_creation(self):
         with self.assertRaises(ValueError):run_case(None,'invented')
 if __name__=='__main__':unittest.main()
