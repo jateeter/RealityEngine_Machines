@@ -1,7 +1,7 @@
 """Trusted TEST_ONLY known-rollback recovery; never resume ambiguous PENDING work."""
-import json
+import hashlib,json
 from pathlib import Path
-from durable_storage import DurableStorageStore
+from durable_storage import DurableStorageStore,encode
 from command_intent_store import CommandIntentStore
 from authenticated_observation_ingress import WriterGrant
 from fenced_storage_adapter import plant_binding
@@ -67,6 +67,35 @@ def probe_pending_quarantine(prior,plant,new_ledger):
             'plantUnchanged':True,'gatewayCalls':0,'adapterCalls':0,'pendingCommandExecuted':False}
 
 
+def probe_acknowledged_restart(prior,plant,new_ledger):
+    """Component duplicate probe on the already acknowledged NEW command only."""
+    reopened=DurableStorageStore(plant.path.parent,plant.run_id)
+    fresh=CommandIntentStore(new_ledger.path.parent,new_ledger.scope)
+    old=CommandIntentStore(Path(prior['ledgerDirectory']),prior['grant'].revision())
+    journal=reopened.export();ack=fresh.inspect();record=fresh.command();pending=old.inspect()
+    if ack['state']!='ACKNOWLEDGED' or pending!=prior['intent'] or record['command']['id']!=RECOVERY_COMMAND:
+        raise ValueError('Reopened recovery ACK and original PENDING required')
+    duplicate=reopened.step(record['command'])
+    if duplicate['replayed'] is not True or duplicate['controlAction']!='DENY':
+        raise ValueError('Component duplicate did not report idempotent simulation replay')
+    conflicting={**record['command'],'storagePowerKw':'2','expectedStateSHA256':reopened.state_token()['expectedStateSHA256']}
+    try:reopened.step(conflicting)
+    except ValueError:pass
+    else:raise ValueError('Conflicting payload reused acknowledged recovery identity')
+    try:fresh.acknowledge(record,duplicate)
+    except ValueError as error:
+        if str(error)!='No matching pending command':raise
+    else:raise ValueError('Acknowledged recovery receipt rewritten')
+    after=reopened.export()
+    if after!=journal or len(after['events'])!=1 or fresh.inspect()!=ack or old.inspect()!=pending or prior['grant'].durable_active():
+        raise ValueError('Restart/idempotency probe changed plant, ACK or old quarantine')
+    return {'result':'PASS','componentDuplicateReplayed':True,'conflictingPayload':'REFUSED','acknowledgementRewrite':'REFUSED',
+            'beforeJournalSHA256':hashlib.sha256(encode(journal).encode()).hexdigest(),
+            'afterJournalSHA256':hashlib.sha256(encode(after).encode()).hexdigest(),
+            'committedEventCount':len(after['events']),'acknowledgedIntent':ack,'oldPendingIntent':pending,
+            'nativeAuthorizationPerformed':False,'pendingCommandExecuted':False,'controlAction':'DENY'}
+
+
 def validate_recovery(report,trace,audits):
     case=report['cases'][RECOVERY_CASE];proof=case['recovery'];origin=report['cases'][proof['originCase']]
     if (origin['result']!='REFUSED' or origin['transactionAudit'][-1]['event']!='ROLLED_BACK' or not origin['plantUnchanged'] or origin['intent']!='PENDING'
@@ -85,6 +114,15 @@ def validate_recovery(report,trace,audits):
             or not quarantine['plantUnchanged'] or quarantine['gatewayCalls']!=0 or quarantine['adapterCalls']!=0
             or quarantine['pendingCommandExecuted'] is not False):
         raise ValueError('Reopened PENDING quarantine is not preserved')
+    restarted=case['acknowledgedRestart'];accounting=report['recoveryAccounting']
+    if (restarted['result']!='PASS' or restarted['componentDuplicateReplayed'] is not True
+            or restarted['conflictingPayload']!='REFUSED' or restarted['acknowledgementRewrite']!='REFUSED'
+            or restarted['beforeJournalSHA256']!=restarted['afterJournalSHA256'] or restarted['committedEventCount']!=1
+            or restarted['acknowledgedIntent']!=proof['newIntent'] or restarted['oldPendingIntent']!=proof['oldIntent']
+            or restarted['nativeAuthorizationPerformed'] is not False or restarted['pendingCommandExecuted'] is not False
+            or accounting['result']!='PASS' or not all(accounting['checks'].values())
+            or accounting['allocation']['journalHeadSHA256']!=case['journal']['headSHA256']):
+        raise ValueError('Acknowledged recovery restart, idempotency or independent accounting differs')
     history=audits[RECOVERY_CASE]
     if len(history)!=7 or any(e['result']!='AGREES' or e['followersVote'] is not False for e in history):
         raise ValueError('Recovery requires cold/expiry/fresh qualification and all three command comparisons')

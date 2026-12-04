@@ -34,7 +34,7 @@ from shared_follower_faults import FOLLOWER_CASES
 from joint_authority_faults import JOINT_EXTRA_CASES
 from joint_command_scope import CROSS_SCOPE_CASE,remember,borrow
 from held_command_faults import HELD_CASES,specification
-from known_rollback_recovery import RECOVERY_CASE,RECOVERY_COMMAND,remember_rollback,reopen_rollback,recovery_receipt,probe_pending_quarantine
+from known_rollback_recovery import RECOVERY_CASE,RECOVERY_COMMAND,remember_rollback,reopen_rollback,recovery_receipt,probe_pending_quarantine,probe_acknowledged_restart
 
 
 def clock(): return int(time.time()*1000)
@@ -292,6 +292,7 @@ def run(cpp, ci, localai, initialized=False, output=None, shared_stream=False, c
                         if case==RECOVERY_CASE:
                             outcomes[case]['recovery']=recovery_receipt(rollback_origin,plant,grant,ledger)
                             outcomes[case]['pendingQuarantine']=probe_pending_quarantine(rollback_origin,plant,ledger)
+                            outcomes[case]['acknowledgedRestart']=probe_acknowledged_restart(rollback_origin,plant,ledger)
                         if case==HELD_CASES[-1]:rollback_origin=remember_rollback(plant,ledger,grant,before,case)
                         if core_factory is not None:
                             core.close();core=None;ingress=None
