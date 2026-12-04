@@ -32,6 +32,7 @@ from shared_plant_stream import SharedPlantSnapshot, project_shared_journal
 from shared_control_failures import AUTHORITY_CASES
 from shared_follower_faults import FOLLOWER_CASES
 from joint_authority_faults import JOINT_EXTRA_CASES
+from joint_command_scope import CROSS_SCOPE_CASE,remember,borrow
 
 
 def clock(): return int(time.time()*1000)
@@ -93,6 +94,7 @@ def run(cpp, ci, localai, initialized=False, output=None, shared_stream=False, c
                         statement = {'schemaVersion':'1.0.0','kind':'SIGNED_TEST_ONLY_SIMULATOR_SAMPLE','configurationSHA256':inbox.config_digest,'serverCertificateSHA256':mp,'epoch':grant.epoch,'sequence':receipt['sequence'],'observedAt':observed,'quality':'GOOD','clockUncertaintyMs':10,'clockAuthority':'SIMULATED_CLOCK','calibrationRevision':'GENERIC_SIMULATED_CALIBRATION_V1','blockSHA256':hashlib.sha256(block).hexdigest()}
                         delivered=ingress.deliver(receipt['sequence'], sign(statement, meter['key']), Path(meter['cert']).read_text())
                         return {'receipt':stored_receipt,'signedStatement':statement,'delivery':delivered}
+                    prior_command=None
                     for case in ['healthy', 'signed-late-fault', 'tampered-signature', 'replayed-sample',*extra_cases]:
                         if isolated_native_scopes:
                             inbox=ObservationInbox.create(work/(case+'-inbox'),configuration(mp,30000,simulator_epoch='joint.'+case,reading_profile='REF01_STORAGE'))
@@ -161,7 +163,9 @@ def run(cpp, ci, localai, initialized=False, output=None, shared_stream=False, c
                         injected=None if before_dispatch is None else before_dispatch(case,core)
                         gateway = ScopedSimulationCommand(core, grant, state, intent_store=ledger, persistent_adapter=adapter,
                                                           command_profile=command_profile)
-                        try: result = gateway.execute(gateway.capability())
+                        presented=gateway.capability()
+                        if case==CROSS_SCOPE_CASE:presented,injected=borrow(prior_command,gateway,grant)
+                        try: result = gateway.execute(presented)
                         except (OSError,ValueError):
                             if case=='healthy':
                                 try:after_refusal=core.attempt_simulation()
@@ -174,8 +178,23 @@ def run(cpp, ci, localai, initialized=False, output=None, shared_stream=False, c
                                 failure=work/'failure.json'
                                 failure.write_text(json.dumps(diagnostic,indent=2)+'\n');failure.chmod(0o600)
                                 raise
-                            if plant.export()!=before or ledger.inspect()['state']!='PENDING': raise ValueError('Rejected sensor changed plant or acknowledgement')
-                            if case in FOLLOWER_CASES:
+                            current_intent=ledger.inspect()
+                            if plant.export()!=before or (current_intent is not None if case==CROSS_SCOPE_CASE else current_intent['state']!='PENDING'):
+                                raise ValueError('Rejected command changed plant or acknowledgement')
+                            if case==CROSS_SCOPE_CASE:
+                                if (gateway.adapter_calls!=0 or sequence[0]!=0 or not injected or core._revoked
+                                        or not grant.durable_active() or time.monotonic()>=gateway._deadline):
+                                    raise ValueError('Cross-scope refusal was confounded with native or owner failure')
+                                for replay in [presented,gateway.capability()]:
+                                    try:gateway.execute(replay)
+                                    except ValueError:pass
+                                    else:raise ValueError('Consumed cross-scope capability accepted')
+                                if gateway.adapter_calls!=0 or sequence[0]!=0 or ledger.inspect() is not None or plant.export()!=before:
+                                    raise ValueError('Cross-scope replay reserved intent or changed plant')
+                                outcomes[case]={'result':'REFUSED','plantUnchanged':True,'adapterCalls':0,'sensorReads':0,
+                                                'intent':'NOT_RESERVED','injection':injected,'fanoutRevoked':False,'durableOwnerActive':True,
+                                                'capabilityReplay':'REFUSED','ownCapabilityAfterRefusal':'REFUSED','commandRetried':False}
+                            elif case in FOLLOWER_CASES:
                                 if gateway.adapter_calls!=0 or sequence[0]!=0 or not injected or not core._revoked or grant.durable_active():
                                     raise ValueError('Follower fault did not refuse and durably revoke before plant entry')
                                 if case=='native-follower-loss' and injected.get('exitCode',0)==0:raise ValueError('Follower loss was not injected')
@@ -244,7 +263,9 @@ def run(cpp, ci, localai, initialized=False, output=None, shared_stream=False, c
                             except ValueError: pass
                             else: raise ValueError('Native protected command replay accepted')
                             if gateway.adapter_calls!=1 or source.inspect()['sequence']!=2: raise ValueError('Native protected replay added an effect')
+                            prior_command=remember(gateway,grant,ledger.inspect())
                             outcomes[case] = {'result':'PASS','commandResult':result,'storedEnergyKWh':result['readback']['after']['storedEnergyKWh'],'adapterCalls':1,'acceptedSensorSequence':2,'intent':'ACKNOWLEDGED','commandReplay':'REFUSED'}
+                        if case=='healthy':outcomes[case].update({'writerRevision':prior_command['writerRevision'],'capabilitySHA256':prior_command['commitment']})
                         if core_factory is not None:
                             core.close();core=None;ingress=None
                         reopened = DurableStorageStore(plant.path.parent, plant.run_id)

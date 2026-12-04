@@ -4,7 +4,8 @@ from shared_follower_faults import FOLLOWER_CASES
 from role_separated_native import VOTERS,FOLLOWERS
 from native_observation_fanout import RequiredNativeFanout
 JOINT_AUTHORITY_CASES=AUTHORITY_CASES
-JOINT_EXTRA_CASES=FOLLOWER_CASES+JOINT_AUTHORITY_CASES
+from joint_command_scope import CROSS_SCOPE_CASE
+JOINT_EXTRA_CASES=FOLLOWER_CASES+JOINT_AUTHORITY_CASES+(CROSS_SCOPE_CASE,)
 
 def validate_joint_authority(report,trace,audits):
     case=AUTHORITY_CASES[0];names=list(report['cases']);ordinal=names.index(case)+1
