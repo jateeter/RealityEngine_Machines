@@ -39,9 +39,10 @@ class _PreparedInitializedRamp:
     # Intent only: native validity and state binding are still checked at use.
     state_sha256: str
     plant_binding: str
+    command_id: str = "scoped-ramp-charge"
 
     def command(self):
-        return {'id':'scoped-ramp-charge','storagePowerKw':'-1','expectedStateSHA256':self.state_sha256}
+        return {'id':self.command_id,'storagePowerKw':'-1','expectedStateSHA256':self.state_sha256}
 
 
 def prepare_initialized_ramp(persistent_adapter, expected_state):
@@ -56,6 +57,12 @@ def prepare_initialized_ramp(persistent_adapter, expected_state):
             or persistent_adapter.store.state_token()['expectedStateSHA256'] != expected_state):
         raise ValueError('Initialized ramp requires the exact fresh opening state')
     return _PreparedInitializedRamp(expected_state, persistent_adapter.identity())
+
+
+def prepare_recovery_ramp(persistent_adapter,expected_state):
+    """New command on a proven rolled-back opening; never a restored capability."""
+    opening=prepare_initialized_ramp(persistent_adapter,expected_state)
+    return _PreparedInitializedRamp(opening.state_sha256,opening.plant_binding,'scoped-recovery-charge')
 
 
 class ScopedSimulationCommand:
