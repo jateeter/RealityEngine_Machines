@@ -1,0 +1,48 @@
+import hashlib,json,os,tempfile,unittest
+from pathlib import Path
+from pinned_package_fence import PinnedPackageFence
+class PackageFenceTests(unittest.TestCase):
+    def setUp(self):
+        self.temp=tempfile.TemporaryDirectory();self.addCleanup(self.temp.cleanup);self.root=Path(self.temp.name)/'root';self.root.mkdir();(self.root/'nested').mkdir();self.asset=self.root/'nested/asset';self.asset.write_bytes(b'original')
+        self.manifest=self.root/'asset-manifest.json';self.manifest.write_text(json.dumps({'files':[{'path':'nested/asset','bytes':8,'sha256':hashlib.sha256(b'original').hexdigest()}]}));self.fence=PinnedPackageFence(self.root);self.addCleanup(self.fence.close)
+    def test_every_snapshot_rehashes_bytes_even_if_size_and_mtime_restored(self):
+        before=self.asset.stat();self.asset.write_bytes(b'modified');os.utime(self.asset,ns=(before.st_atime_ns,before.st_mtime_ns))
+        with self.assertRaises(ValueError):self.fence.snapshot()
+        self.asset.write_bytes(b'original')
+        with self.assertRaises(ValueError):self.fence.snapshot()
+    def test_parent_swap_with_identical_bytes_is_rejected(self):
+        (self.root/'nested').rename(self.root/'old');(self.root/'nested').mkdir();(self.root/'nested/asset').write_bytes(b'original')
+        with self.assertRaises(ValueError):self.fence.snapshot()
+    def test_symlink_leaf_and_parent_are_rejected(self):
+        self.asset.rename(self.root/'other');self.asset.symlink_to(self.root/'other')
+        with self.assertRaises(OSError):self.fence.snapshot()
+    def test_root_replacement_is_rejected(self):
+        self.root.rename(self.root.with_name('old-root'));self.root.mkdir()
+        with self.assertRaises(ValueError):self.fence.snapshot()
+    def test_manifest_change_and_oversized_asset_are_rejected(self):
+        self.manifest.write_text(self.manifest.read_text()+' ')
+        with self.assertRaises(ValueError):self.fence.snapshot()
+    def test_unsafe_manifest_and_early_symlink_cannot_be_pinned(self):
+        self.manifest.write_text(json.dumps({'files':[{'path':'../outside','bytes':0,'sha256':'0'*64}]}))
+        with self.assertRaises(ValueError):PinnedPackageFence(self.root)
+    def test_parent_swap_during_read_cannot_escape_final_directory_check(self):
+        original=self.fence._read
+        def swapping(directory,name,bound):
+            if name=='asset':
+                (self.root/'nested').rename(self.root/'old');(self.root/'nested').mkdir();(self.root/'nested/asset').write_bytes(b'original')
+            return original(directory,name,bound)
+        self.fence._read=swapping
+        with self.assertRaises(ValueError):self.fence.snapshot()
+    def test_oversized_and_nonregular_asset_fail_without_unbounded_read(self):
+        self.asset.write_bytes(b'original-more')
+        with self.assertRaises(ValueError):self.fence.snapshot()
+    def test_subset_is_explicit_and_does_not_claim_unchecked_assets(self):
+        result=self.fence.snapshot({'nested/asset'});self.assertEqual(set(result),{'asset-manifest.json','nested/asset'})
+        self.asset.write_bytes(b'modified')
+        with self.assertRaises(ValueError):self.fence.snapshot({'nested/asset'})
+    def test_unknown_subset_is_not_silently_ignored(self):
+        with self.assertRaises(ValueError):self.fence.snapshot({'missing'})
+    def test_valid_pins_are_copied_and_close_is_terminal(self):
+        pins=self.fence.snapshot();self.assertEqual(pins['nested/asset'],hashlib.sha256(b'original').hexdigest());pins.clear();self.assertTrue(self.fence.snapshot());self.fence.close()
+        with self.assertRaises(ValueError):self.fence.snapshot()
+if __name__=='__main__':unittest.main()

@@ -36,3 +36,64 @@ probes each (44 total), independently of the healthy all-five comparison.
 This adds live observation/authority comparison, not shared plant command or
 deployed quorum qualification. Package bytes and original source heads remain
 fenced; old single-follower and voter profiles retain their explicit defaults.
+
+## Shared simulated-plant command comparison
+
+`tools/run_joint_plant_control.py --test-only` joins all five native members to
+the existing signed shared-plant/protection/accounting path. Six scenarios use
+fresh native workers and isolated durable inbox/enrollment scopes: healthy,
+signed late fault, tampered protection signature, replayed protection sample,
+actual Rust follower process loss, and a deliberately held Go follower state.
+The latter is an explicitly unsigned post-qualification test fault applied over
+the native pinned channel; it is not a replacement signed observation or a
+substituted native answer. The subsequent native attempt must expose the
+disagreement while preserving the three-voter decision.
+
+Follower failure must revoke the durable scope and all gates, deny regrant and
+capability replay, preserve PENDING intent and the exact plant journal, and make
+zero adapter/protection-source calls. Positive command uses retain the one-second
+command/native deadlines, protection recheck, durable intent/state fences and
+independent meter/accounting oracle. No failed command is retried. Per-case
+role proofs and actual member traces are retained separately.
+
+This is a bounded TEST_ONLY shared simulated command join, not deployed quorum,
+physical truth, full follower surface coverage, complete AC30 or domain admission.
+
+### Retained expiry refusal and byte-fence refinement
+
+The first shared-plant run correctly refused when sequential qualification and
+repeated full path-resolution checks produced staggered native lease expiry.
+The original failed run is retained; its command is never retried. Source fencing
+now pins directory descriptors and directory identities, reopens regular asset
+files without following symlinks, and rehashes every asset on every check.
+It rejects root/parent replacement, manifest changes and asset drift, including
+same-size changes with restored timestamps, and invalidates after failure.
+No file-content hash is accepted from a metadata cache. This removes repeated
+canonical-path traversal without extending command or native lease deadlines.
+
+The shared-plant profile checks the explicit native control inputs at every
+follower owner RPC: voter grant pins, follower worker/gate/access programs,
+local authority, role, transport, command, protection and source-fence code, and
+the protection profile. Test/build/report programs are checked at the surrounding
+full-package boundaries rather than again inside each owner callback. Full-package byte verification
+(including the 27 MB standards-intake collection and unused cloned machines)
+still occurs before/after every role comparison and twice inside the protected
+plant transaction. The standalone authenticated observation profiles retain full
+per-owner checks. Source selections are explicit and cannot claim unchecked
+assets. This removes redundant cold-document reads from the lease-critical RPC
+path without bypassing the full-package command/commit fences.
+
+The Rust worker uses an offline source-built release profile for the bounded
+control path. The same optimized native gate is independently compared on all
+30 cases against the fresh three-voter oracle before the worker is used. This
+changes compilation, not lease duration or decision logic. Role failure during
+a held authority execution fence revokes its own enrollment on that existing
+same-thread transaction; the fence commits the revocation when plant work
+rolls back. Other-thread SQLITE_BUSY still surfaces and is never queued or
+acknowledged. This remains local fencing, not distributed atomic transactions.
+
+Pinned sensor certificate/key parsing is prepared before command issue. Each
+sample still independently verifies current certificate validity, its detached
+signature, replay sequence, clock and source/profile scope; no verification
+verdict is reused. Expiry refusals during development remain separate failed
+captures. Fresh runs use new private plant, writer and command scopes.

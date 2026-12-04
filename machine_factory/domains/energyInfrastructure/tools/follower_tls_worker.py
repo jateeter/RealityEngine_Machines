@@ -6,10 +6,12 @@ from projection_tls import profile_check
 from observation_inbox import encode
 from tls_native_worker import TlsNativeWorker,receive,send,canonical_group
 from prepared_storage_adapter import source_snapshot
+from pinned_package_fence import control_snapshot
 
 class FollowerTlsWorker(TlsNativeWorker):
-    def __init__(self,worker,grant,server,client,server_context,profile,directory,command,environment):
-        self._source_pins=source_snapshot()
+    def __init__(self,worker,grant,server,client,server_context,profile,directory,command,environment,*,control_fence=False):
+        self._source_snapshot=control_snapshot if control_fence else source_snapshot
+        self._source_pins=self._source_snapshot()
         profile_check(profile)
         if server_context.verify_mode!=ssl.CERT_REQUIRED:raise ValueError('Native owner listener requires client certificate verification')
         if worker not in {'go','rust'}:raise ValueError('Explicit supported native worker required')
@@ -44,4 +46,4 @@ class FollowerTlsWorker(TlsNativeWorker):
         finally:listener.close()
 
     def bind_owner(self,validator):
-        super().bind_owner(lambda:source_snapshot()==self._source_pins and validator())
+        super().bind_owner(lambda:getattr(self,'_source_snapshot',source_snapshot)()==self._source_pins and validator())

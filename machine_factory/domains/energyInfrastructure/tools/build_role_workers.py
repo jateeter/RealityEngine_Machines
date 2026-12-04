@@ -5,9 +5,9 @@ from build_follower_worker import build_binary
 from follower_tls_worker import FollowerTlsWorker
 from tls_native_worker import TlsNativeWorker
 
-def worker_type(name,*args):
+def worker_type(name,*args,control_fence=False):
     if name in ('lsp','scala'):return TlsNativeWorker(name,*args)
-    if name in ('rust','go'):return FollowerTlsWorker(name,*args)
+    if name in ('rust','go'):return FollowerTlsWorker(name,*args,control_fence=control_fence)
     raise ValueError('Unknown role-separated worker')
 
 def build(args,work):

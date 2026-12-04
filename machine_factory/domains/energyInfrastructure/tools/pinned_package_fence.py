@@ -1,0 +1,118 @@
+"""Pinned directory descriptors, fresh byte hashes; never metadata-only source approval."""
+import atexit
+import hashlib
+import json
+import os
+from pathlib import Path
+import re
+import stat
+import threading
+
+ROOT=Path(__file__).resolve().parents[1]
+
+class PinnedPackageFence:
+    def __init__(self,root):
+        self.root=Path(root).resolve(strict=True);self._lock=threading.RLock();self._closed=False;self._invalid=False
+        self._dirs={};self._links=[]
+        try:
+            self._dirs[()]=os.open(self.root,os.O_RDONLY|os.O_DIRECTORY|os.O_NOFOLLOW)
+            self._root_identity=self._identity(os.fstat(self._dirs[()]))
+            raw=self._read((),'asset-manifest.json',4194304)
+            self._manifest_sha=hashlib.sha256(raw).hexdigest();self._manifest_bytes=len(raw)
+            document=json.loads(raw);self._entries=[];seen=set()
+            for item in document['files']:
+                name=item['path'];size=item['bytes'];sha=item['sha256']
+                if not isinstance(name,str) or any(p in ('','.','..') for p in name.split('/')) or name=='asset-manifest.json' or name in seen:
+                    raise ValueError('Unsafe or duplicate pinned package path')
+                if type(size) is not int or not 0<=size<=134217728 or not isinstance(sha,str) or not re.fullmatch('[0-9a-f]{64}',sha):
+                    raise ValueError('Invalid pinned package byte commitment')
+                seen.add(name);parts=tuple(name.split('/'))
+                for n in range(1,len(parts)):
+                    key=parts[:n]
+                    if key not in self._dirs:
+                        parent=key[:-1];fd=os.open(key[-1],os.O_RDONLY|os.O_DIRECTORY|os.O_NOFOLLOW,dir_fd=self._dirs[parent])
+                        self._dirs[key]=fd;self._links.append((parent,key[-1],key,self._identity(os.fstat(fd))))
+                self._entries.append((name,parts[:-1],parts[-1],size,sha))
+            self._pins={'asset-manifest.json':self._manifest_sha,**{name:sha for name,_,_,_,sha in self._entries}}
+            self.snapshot()
+        except BaseException:
+            self.close();raise
+    @staticmethod
+    def _identity(info):return (info.st_dev,info.st_ino)
+    def _read(self,directory,name,bound):
+        fd=os.open(name,os.O_RDONLY|os.O_NOFOLLOW|os.O_NONBLOCK,dir_fd=self._dirs[directory])
+        with os.fdopen(fd,'rb') as stream:
+            if not stat.S_ISREG(os.fstat(stream.fileno()).st_mode):raise ValueError('Pinned package asset is not regular')
+            data=stream.read(bound+1)
+        if len(data)>bound:raise ValueError('Pinned package byte bound exceeded')
+        return data
+    def _check_directories(self):
+        if not stat.S_ISDIR(os.stat(self.root,follow_symlinks=False).st_mode) or self._identity(os.stat(self.root,follow_symlinks=False))!=self._root_identity:raise ValueError('Pinned package root replaced')
+        for parent,name,key,identity in self._links:
+            current=os.stat(name,dir_fd=self._dirs[parent],follow_symlinks=False)
+            if not stat.S_ISDIR(current.st_mode) or self._identity(current)!=identity or self._identity(os.fstat(self._dirs[key]))!=identity:
+                raise ValueError('Pinned package directory replaced')
+
+    def snapshot(self,paths=None):
+        with self._lock:
+            if self._closed or self._invalid:raise ValueError('Pinned package fence closed or invalidated')
+            try:
+                self._check_directories()
+                raw=self._read((),'asset-manifest.json',self._manifest_bytes)
+                if len(raw)!=self._manifest_bytes or hashlib.sha256(raw).hexdigest()!=self._manifest_sha:raise ValueError('Pinned package manifest changed')
+                selected=None if paths is None else set(paths)
+                if selected is not None and not selected<=set(self._pins)-{'asset-manifest.json'}:raise ValueError('Unknown pinned source selection')
+                for path,directory,name,size,sha in self._entries:
+                    if selected is not None and path not in selected:continue
+                    raw=self._read(directory,name,size)
+                    if len(raw)!=size or hashlib.sha256(raw).hexdigest()!=sha:raise ValueError('Pinned package asset bytes changed')
+                self._check_directories()
+                raw=self._read((),'asset-manifest.json',self._manifest_bytes)
+                if len(raw)!=self._manifest_bytes or hashlib.sha256(raw).hexdigest()!=self._manifest_sha:raise ValueError('Pinned package manifest changed during check')
+                return dict(self._pins) if selected is None else {name:sha for name,sha in self._pins.items() if name=='asset-manifest.json' or name in selected}
+            except BaseException:
+                self._invalid=True;raise
+    def close(self):
+        with self._lock:
+            if self._closed:return
+            self._closed=True
+            for fd in reversed(list(self._dirs.values())):os.close(fd)
+
+_lock=threading.RLock()
+_fence=None
+
+def source_snapshot():
+    global _fence
+    with _lock:
+        if _fence is None:
+            _fence=PinnedPackageFence(ROOT);atexit.register(_fence.close)
+        return _fence.snapshot()
+
+
+def control_snapshot():
+    """Native control inputs per owner; whole package remains fenced at role/commit.
+
+    This is an additional RPC fence, not a replacement for the full-package
+    comparisons surrounding every five-member call. Test/build/report tools are
+    checked there, without repeatedly reading them inside native owner callbacks.
+    """
+    global _fence
+    with _lock:
+        if _fence is None:
+            _fence=PinnedPackageFence(ROOT);atexit.register(_fence.close)
+        from authenticated_observation_ingress import PINS
+        selected=set(PINS)|{
+            'tools/pinned_package_fence.py', 'tools/follower_tls_worker.py',
+            'tools/role_separated_native.py', 'tools/role_failure_revocation.py',
+            'tools/projection_tls.py', 'tools/follower_worker/worker.rs',
+            'tools/follower_worker/worker.go', 'tools/follower_gate/gate.rs',
+            'tools/follower_gate/gate.go', 'tools/follower_gate/access.rs',
+            'tools/follower_gate/access.go', 'tools/scoped_simulation_command.py',
+            'tools/prepared_storage_adapter.py', 'tools/fenced_storage_adapter.py',
+            'tools/protected_storage_adapter.py', 'tools/command_intent_store.py',
+            'tools/durable_storage.py', 'tools/durable_protection.py',
+            'tools/independent_protection.py', 'tools/signed_protection_source.py',
+            'tools/protection_tls_peer.py', 'tools/simulator_evidence.py',
+            'tools/observation_inbox.py', 'tools/sunspec_tls_peer.py',
+            'assets/generic-protection-profile.json'}
+        return _fence.snapshot(selected)
