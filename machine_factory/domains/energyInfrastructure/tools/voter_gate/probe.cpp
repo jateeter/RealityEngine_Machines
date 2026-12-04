@@ -9,7 +9,7 @@ std::string read(const char*p){std::ifstream f(p);if(!f)throw std::runtime_error
 int main(int argc,char**argv){try{
  if(argc!=4)throw std::runtime_error("Expected paths");const auto raw=read(argv[1]);auto doc=json::parse(read(argv[2]));Json::Array rows;
  for(const auto& c:doc.at("cases").array()){
-  const auto id=c.at("id").as_string();auto frame=json::to_numbers(c.at("input"));const auto held=json::to_numbers(c.at("held"));
+  const auto key=c.at("id").as_string();const auto id=c.object().count("scenario")?c.at("scenario").as_string():key;auto frame=json::to_numbers(c.at("input"));const auto held=json::to_numbers(c.at("held"));
   auto machine=load_machine_from_json_string(raw,"test-only-voter-gate");PerceptualSpaceRuntime re(98032);re.add_machine(machine);PerceptionEngine pe(98032);
   const long ttl=id=="source-ttl-expired"?50:30000,lease=id=="source-ttl-expired"?20:100;long long clock=100;int owners=0,callbacks=0;
   SourceConfig s;s.id="energy.source";s.name="energy.source";s.kind="sensor";s.sensorId="energy.sensor";s.region={97984,32};s.ttlMs=ttl;pe.add_source(s);
@@ -38,7 +38,7 @@ int main(int argc,char**argv){try{
   if(id=="repeat-live")second=consume();
   if(id=="fresh-after-expiry"){clock=201;gate->ingest("epoch","revision",frame);second=consume();}
   Json::Array values{ingested?1:0,first?1:0,second?1:0};for(int i=3;i<16;++i)values.push_back(0);
-  rows.push_back(Json::Object{{"id",id},{"output",values}});
+  rows.push_back(Json::Object{{"id",key},{"output",values}});
  }
  std::ofstream out(argv[3]);out<<json::stringify(Json::Object{{"voter","cpp"},{"cases",rows}});return 0;
 }catch(const std::exception&e){std::cerr<<e.what()<<'\n';return 1;}}

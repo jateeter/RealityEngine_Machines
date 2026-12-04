@@ -15,7 +15,7 @@ object Probe {
   val raw=Files.readString(Paths.get(args(0)))
   val cases=parse(Files.readString(Paths.get(args(1)))).toOption.get.hcursor.get[Vector[Json]]("cases").toOption.get
   val rows=cases.map{fixture=>
-   val c=fixture.hcursor;val id=c.get[String]("id").toOption.get;var frame=c.get[Vector[Double]]("input").toOption.get;val held=c.get[Vector[Double]]("held").toOption.get
+   val c=fixture.hcursor;val key=c.get[String]("id").toOption.get;val id=c.get[String]("scenario").getOrElse(key);var frame=c.get[Vector[Double]]("input").toOption.get;val held=c.get[Vector[Double]]("held").toOption.get
    val ttl=if(id=="source-ttl-expired")50L else 30000L;val lease=if(id=="source-ttl-expired")20L else 100L
    var clock=100L;var owners=0;var callbacks=0
    val pe=new PerceptionEngine(98032);val re=new PerceptualSpaceRuntime(98032);val machine=MachineLoader.loadFromJson(raw,Some("test-only-voter-gate"));re.addMachine(machine)
@@ -44,7 +44,7 @@ object Probe {
    val first=gate.consume("epoch","revision")(()=>callbacks+=1);var second=false
    if(id=="repeat-live")second=gate.consume("epoch","revision")(()=>callbacks+=1)
    if(id=="fresh-after-expiry"){clock=201;gate.ingest("epoch","revision",frame);second=gate.consume("epoch","revision")(()=>callbacks+=1)}
-   Json.obj("id"->Json.fromString(id),"output"->Json.arr((Vector(ingested,first,second).map(b=>Json.fromInt(if(b)1 else 0))++Vector.fill(13)(Json.fromInt(0))):_*))
+   Json.obj("id"->Json.fromString(key),"output"->Json.arr((Vector(ingested,first,second).map(b=>Json.fromInt(if(b)1 else 0))++Vector.fill(13)(Json.fromInt(0))):_*))
   }
   Files.writeString(Paths.get(args(2)),Json.obj("voter"->Json.fromString("scala"),"cases"->Json.arr(rows:_*)).noSpaces);System.exit(0)
  }

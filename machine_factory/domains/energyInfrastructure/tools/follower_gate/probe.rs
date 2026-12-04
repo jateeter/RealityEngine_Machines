@@ -49,7 +49,7 @@ fn make_gate(native:Arc<RwLock<PerceptionEngine>>,pe:Router,re:Router,machine:St
 #[tokio::main]async fn main(){
  let a:Vec<String>=std::env::args().collect();assert_eq!(a.len(),4);let machine:Value=serde_json::from_str(&std::fs::read_to_string(&a[1]).unwrap()).unwrap();let fixtures:Value=serde_json::from_str(&std::fs::read_to_string(&a[2]).unwrap()).unwrap();let mut rows=Vec::new();
  for c in fixtures["cases"].as_array().unwrap(){
-  let id=c["id"].as_str().unwrap();let mut frame=nums(&c["input"]);let held=nums(&c["held"]);assert_eq!(frame.len(),32);assert_eq!(held.len(),32);
+  let id=c.get("scenario").and_then(|s|s.as_str()).unwrap_or(c["id"].as_str().unwrap());let mut frame=nums(&c["input"]);let held=nums(&c["held"]);assert_eq!(frame.len(),32);assert_eq!(held.len(),32);
   let native=Arc::new(RwLock::new(PerceptionEngine::new(98032)));let pe=energy_test_router(native.clone());let re=app(Engine::new(98032));call(&re,"POST","/api/machines",machine.clone()).await;
   let ttl=if id=="source-ttl-expired"{50}else{30000};let lease=if id=="source-ttl-expired"{20}else{100};call(&pe,"POST","/api/sources",source("energy.source","energy.sensor",ttl)).await;
   let mut callbacks=0;let mut callback=||{callbacks+=1;};let owners=Arc::new(AtomicUsize::new(0));let make=||make_gate(native.clone(),pe.clone(),re.clone(),machine["machine"]["id"].as_str().unwrap().to_string(),ttl,lease,id.to_string(),owners.clone());let mut g=make();
@@ -66,6 +66,6 @@ fn make_gate(native:Arc<RwLock<PerceptionEngine>>,pe:Router,re:Router,machine:St
   let first=g.consume("epoch","revision",&mut callback).await;let mut second=false;
   if id=="repeat-live"{second=g.consume("epoch","revision",&mut callback).await;}if id=="fresh-after-expiry"{g.clock=201;g.ingest("epoch","revision",frame).await;second=g.consume("epoch","revision",&mut callback).await;}
   let expected_callbacks=first as i32+second as i32+if id=="zero-after-eligible"{1}else{0};assert_eq!(callbacks,expected_callbacks);
-  let mut output=vec![ingested as i32,first as i32,second as i32];output.resize(16,0);rows.push(json!({"id":id,"output":output}));
+  let mut output=vec![ingested as i32,first as i32,second as i32];output.resize(16,0);rows.push(json!({"id":c["id"],"output":output}));
  }std::fs::write(&a[3],json!({"follower":"rust","cases":rows}).to_string()).unwrap();
 }

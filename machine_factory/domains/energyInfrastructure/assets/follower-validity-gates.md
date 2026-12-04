@@ -35,3 +35,21 @@ receipt, issue an operating grant or plant command, qualify full follower PE
 folding/ISRE/OSRE or deployed quorum, promote a follower, complete AC30 or admit
 the domain. Pinned-mTLS Rust/Go workers and the live durable-authority/command
 join remain open. The existing authenticated three-voter path is unchanged.
+
+## Historical signed-frame scenario replay
+
+`tools/run_shared_frame_validity.py --test-only` reconstructs the ten retained
+signed shared-plant frames using external report/inbox SHA256 commitments,
+historical signatures, receipts, member delivery and current projection dependency
+checks. Each exact reconstructed eligible frame is exercised under thirteen
+explicit local source/owner/lease scenarios (130 comparisons). Unique frame IDs
+remain distinct from the validated scenario selector, so branches do not depend
+on a coincidental frame name. The signed input values are preserved; the local
+scenario introduces expiry, pause/removal, owner denial/loss, restart, failed
+ingress, revocation or recovery. Results compare actual native callbacks.
+
+The replay uses historical source evidence and synthetic local clock/owner tests.
+It does not transport fresh authenticated observations, reauthenticate a peer,
+restore permission or issue a plant command. Only the original ten historical
+frames have source signatures; the 130 scenario decisions are new test results,
+not 130 newly signed observations. The original source report/inbox are unchanged.
