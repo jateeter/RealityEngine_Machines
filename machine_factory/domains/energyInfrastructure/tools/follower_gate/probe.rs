@@ -1,7 +1,7 @@
 // Native PE/RE cores under a project-local TEST_ONLY gate. No listener or authority.
 use axum::{body::{Body,to_bytes},http::Request,Router};
 use reality_engine::{Engine,app,pe::{PerceptionEngine,energy_test_router}};
-use serde_json::{Value,json};use tower::ServiceExt;use std::sync::{Arc,atomic::{AtomicUsize,Ordering}};use tokio::sync::RwLock;
+use serde_json::{Value,json};use tower::ServiceExt;use std::sync::{Arc,atomic::{AtomicUsize,Ordering},RwLock};
 async fn call(router:&Router,method:&str,path:&str,body:Value)->Value{
  let response=router.clone().oneshot(Request::builder().method(method).uri(path).header("content-type","application/json").body(Body::from(body.to_string())).unwrap()).await.unwrap();
  assert!(response.status().is_success(),"{} {}: {}",method,path,response.status());serde_json::from_slice(&to_bytes(response.into_body(),16777216).await.unwrap()).unwrap()
