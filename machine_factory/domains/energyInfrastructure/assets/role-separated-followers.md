@@ -189,3 +189,15 @@ command is never submitted or cleared. A second independently bound accounting
 projection verifies the actual recovery journal and its new command identity.
 This trusted TEST_ONLY known-rollback fixture cannot resume an ambiguous PENDING
 outcome, restore a capability or claim production admission.
+
+After recovery acknowledges, the private fixture reopens the original PENDING
+ledger. Re-reserving its original command, replacing it with a different command,
+and opening that ledger under the new writer scope must each be refused at the
+durable ledger boundary. Exact old/new intent records and the recovered plant
+journal remain unchanged. These are negative SQLite reservation probes with no
+gateway, native-command, adapter or STEP call; no PENDING command is executed.
+
+Held rollback snapshots are captured before recovery. The final shared plant
+database intentionally contains the later new recovery event; its predecessor
+binds to that unchanged rollback snapshot. The failed command never becomes an
+event, and its separate old intent stays PENDING.
