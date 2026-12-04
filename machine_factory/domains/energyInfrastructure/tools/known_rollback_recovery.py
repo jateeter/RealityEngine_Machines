@@ -42,6 +42,31 @@ def recovery_receipt(prior,plant,grant,ledger):
             'newCommandId':current['command']['id'],'oldOwnerActive':False,'newOwnerActive':True,
             'committedEventCount':len(journal['events']),'oldPendingResubmitted':False}
 
+def probe_pending_quarantine(prior,plant,new_ledger):
+    """Negative reservation probes only; never call gateway, adapter or STEP."""
+    old=CommandIntentStore(Path(prior['ledgerDirectory']),prior['grant'].revision())
+    old_before,old_command=old.inspect(),old.command();new_before=new_ledger.inspect();journal=plant.export()
+    if old_before['state']!='PENDING' or new_before['state']!='ACKNOWLEDGED' or prior['grant'].durable_active():
+        raise ValueError('Revoked PENDING origin and acknowledged recovery required')
+    changed=json.loads(json.dumps(old_command));changed['command']['id']='replacement-pending-attempt'
+    refused=[]
+    for label,command in [('same-command',old_command),('replacement-command',changed)]:
+        try:old.reserve(command)
+        except ValueError as error:
+            if str(error)!='Command slot consumed; reconcile before any new scope':raise
+            refused.append(label)
+        else:raise ValueError('Reopened PENDING slot reused')
+    try:CommandIntentStore(Path(prior['ledgerDirectory']),new_ledger.scope)
+    except ValueError as error:
+        if str(error)!='Command intent owner scope mismatch':raise
+        refused.append('new-scope-on-old-ledger')
+    else:raise ValueError('Old intent ledger accepted a new writer scope')
+    if old.inspect()!=old_before or old.command()!=old_command or new_ledger.inspect()!=new_before or plant.export()!=journal:
+        raise ValueError('Quarantine probe changed intent or plant')
+    return {'result':'PASS','refused':refused,'oldIntent':old.inspect(),'newIntent':new_ledger.inspect(),
+            'plantUnchanged':True,'gatewayCalls':0,'adapterCalls':0,'pendingCommandExecuted':False}
+
+
 def validate_recovery(report,trace,audits):
     case=report['cases'][RECOVERY_CASE];proof=case['recovery'];origin=report['cases'][proof['originCase']]
     if (origin['result']!='REFUSED' or origin['transactionAudit'][-1]['event']!='ROLLED_BACK' or not origin['plantUnchanged'] or origin['intent']!='PENDING'
@@ -54,6 +79,12 @@ def validate_recovery(report,trace,audits):
             or proof['committedEventCount']!=1 or proof['oldPendingResubmitted'] is not False
             or case['journal']['runId']!=origin['journal']['runId']):
         raise ValueError('Known rollback recovery evidence is not bound to both writer scopes and the same plant')
+    quarantine=case['pendingQuarantine']
+    if (quarantine['result']!='PASS' or quarantine['refused']!=['same-command','replacement-command','new-scope-on-old-ledger']
+            or quarantine['oldIntent']!=proof['oldIntent'] or quarantine['newIntent']!=proof['newIntent']
+            or not quarantine['plantUnchanged'] or quarantine['gatewayCalls']!=0 or quarantine['adapterCalls']!=0
+            or quarantine['pendingCommandExecuted'] is not False):
+        raise ValueError('Reopened PENDING quarantine is not preserved')
     history=audits[RECOVERY_CASE]
     if len(history)!=7 or any(e['result']!='AGREES' or e['followersVote'] is not False for e in history):
         raise ValueError('Recovery requires cold/expiry/fresh qualification and all three command comparisons')
