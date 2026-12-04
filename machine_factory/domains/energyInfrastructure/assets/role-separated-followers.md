@@ -36,3 +36,25 @@ probes each (44 total), independently of the healthy all-five comparison.
 This adds live observation/authority comparison, not shared plant command or
 deployed quorum qualification. Package bytes and original source heads remain
 fenced; old single-follower and voter profiles retain their explicit defaults.
+
+## Shared simulated-plant command comparison
+
+`tools/run_joint_plant_control.py --test-only` joins all five native members to
+the existing signed shared-plant/protection/accounting path. Six scenarios use
+fresh native workers and isolated durable inbox/enrollment scopes: healthy,
+signed late fault, tampered protection signature, replayed protection sample,
+actual Rust follower process loss, and a deliberately held Go follower state.
+The latter is an explicitly unsigned post-qualification test fault applied over
+the native pinned channel; it is not a replacement signed observation or a
+substituted native answer. The subsequent native attempt must expose the
+disagreement while preserving the three-voter decision.
+
+Follower failure must revoke the durable scope and all gates, deny regrant and
+capability replay, preserve PENDING intent and the exact plant journal, and make
+zero adapter/protection-source calls. Positive command uses retain the one-second
+command/native deadlines, protection recheck, durable intent/state fences and
+independent meter/accounting oracle. No failed command is retried. Per-case
+role proofs and actual member traces are retained separately.
+
+This is a bounded TEST_ONLY shared simulated command join, not deployed quorum,
+physical truth, full follower surface coverage, complete AC30 or domain admission.

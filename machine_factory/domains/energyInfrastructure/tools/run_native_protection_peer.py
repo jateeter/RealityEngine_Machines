@@ -30,15 +30,17 @@ from simulator_evidence import sign
 from writer_authority import WriterAuthority
 from shared_plant_stream import SharedPlantSnapshot, project_shared_journal
 from shared_control_failures import AUTHORITY_CASES
+from shared_follower_faults import FOLLOWER_CASES
 
 
 def clock(): return int(time.time()*1000)
 
 
-def run(cpp, ci, localai, initialized=False, output=None, shared_stream=False, core_factory=None, extra_cases=(), before_dispatch=None, warmup_qualification=False):
+def run(cpp, ci, localai, initialized=False, output=None, shared_stream=False, core_factory=None, extra_cases=(), before_dispatch=None, warmup_qualification=False, isolated_native_scopes=False):
+    if type(isolated_native_scopes) is not bool or isolated_native_scopes and (core_factory is None or not initialized or not shared_stream or extra_cases!=FOLLOWER_CASES):raise ValueError('Isolated follower command scopes require the explicit initialized shared profile')
     if type(warmup_qualification) is not bool or warmup_qualification and core_factory is None:
         raise ValueError('Qualification warmup requires an explicit native test factory')
-    if extra_cases not in [(),('native-worker-loss',),('native-worker-loss',)+AUTHORITY_CASES] or (extra_cases and (core_factory is None or not callable(before_dispatch))):
+    if extra_cases not in [(),('native-worker-loss',),('native-worker-loss',)+AUTHORITY_CASES,FOLLOWER_CASES] or (extra_cases and (core_factory is None or not callable(before_dispatch))):
         raise ValueError('Explicit trusted native command-boundary fixture required')
     if core_factory is not None and not callable(core_factory):
         raise ValueError("Trusted local core factory required")
@@ -91,6 +93,10 @@ def run(cpp, ci, localai, initialized=False, output=None, shared_stream=False, c
                         delivered=ingress.deliver(receipt['sequence'], sign(statement, meter['key']), Path(meter['cert']).read_text())
                         return {'receipt':stored_receipt,'signedStatement':statement,'delivery':delivered}
                     for case in ['healthy', 'signed-late-fault', 'tampered-signature', 'replayed-sample',*extra_cases]:
+                        if isolated_native_scopes:
+                            inbox=ObservationInbox.create(work/(case+'-inbox'),configuration(mp,30000,simulator_epoch='joint.'+case,reading_profile='REF01_STORAGE'))
+                            scope=WriterGrant.scope_for(inbox);bootstrap.admin().enroll_test_only(scope)
+                            grant=WriterGrant.issue_test_only(inbox,bootstrap.scoped_ingress(scope),lease_ms=1000)
                         selector = None
                         if initialized:
                             raw = (ROOT/'assets/storage-device-opening-profile.json').read_bytes()
@@ -166,7 +172,22 @@ def run(cpp, ci, localai, initialized=False, output=None, shared_stream=False, c
                                 failure.write_text(json.dumps(diagnostic,indent=2)+'\n');failure.chmod(0o600)
                                 raise
                             if plant.export()!=before or ledger.inspect()['state']!='PENDING': raise ValueError('Rejected sensor changed plant or acknowledgement')
-                            if case in AUTHORITY_CASES:
+                            if case in FOLLOWER_CASES:
+                                if gateway.adapter_calls!=0 or sequence[0]!=0 or not injected or not core._revoked or grant.durable_active():
+                                    raise ValueError('Follower fault did not refuse and durably revoke before plant entry')
+                                if case=='native-follower-loss' and injected.get('exitCode',0)==0:raise ValueError('Follower loss was not injected')
+                                if case=='native-follower-divergence' and (injected.get('signedObservation') is not False or injected['nativeResult']['simulationInvoked']):raise ValueError('Differing native source fixture mismatch')
+                                try:WriterGrant.issue_test_only(inbox,bootstrap.scoped_ingress(scope),lease_ms=1000)
+                                except ValueError:pass
+                                else:raise ValueError('Failed follower scope regranted')
+                                try:gateway.execute(gateway.capability())
+                                except ValueError:pass
+                                else:raise ValueError('Follower-fault capability replay accepted')
+                                if gateway.adapter_calls!=0 or plant.export()!=before or ledger.inspect()['state']!='PENDING':raise ValueError('Follower-fault replay changed plant or intent')
+                                outcomes[case]={'result':'REFUSED','plantUnchanged':True,'adapterCalls':0,'intent':'PENDING',
+                                                'injection':injected,'fanoutRevoked':True,'durableOwnerActive':False,
+                                                'regrant':'REFUSED','capabilityReplay':'REFUSED','commandRetried':False}
+                            elif case in AUTHORITY_CASES:
                                 if gateway.adapter_calls!=0 or sequence[0]!=0 or not injected:
                                     raise ValueError('Native authority fault reached plant adapter')
                                 if case=='native-owner-revoked-during-use':
