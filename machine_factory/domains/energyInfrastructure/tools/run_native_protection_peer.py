@@ -31,16 +31,17 @@ from writer_authority import WriterAuthority
 from shared_plant_stream import SharedPlantSnapshot, project_shared_journal
 from shared_control_failures import AUTHORITY_CASES
 from shared_follower_faults import FOLLOWER_CASES
+from joint_authority_faults import JOINT_EXTRA_CASES
 
 
 def clock(): return int(time.time()*1000)
 
 
 def run(cpp, ci, localai, initialized=False, output=None, shared_stream=False, core_factory=None, extra_cases=(), before_dispatch=None, warmup_qualification=False, isolated_native_scopes=False):
-    if type(isolated_native_scopes) is not bool or isolated_native_scopes and (core_factory is None or not initialized or not shared_stream or extra_cases!=FOLLOWER_CASES):raise ValueError('Isolated follower command scopes require the explicit initialized shared profile')
+    if type(isolated_native_scopes) is not bool or isolated_native_scopes and (core_factory is None or not initialized or not shared_stream or extra_cases not in (FOLLOWER_CASES,JOINT_EXTRA_CASES)):raise ValueError('Isolated follower command scopes require the explicit initialized shared profile')
     if type(warmup_qualification) is not bool or warmup_qualification and core_factory is None:
         raise ValueError('Qualification warmup requires an explicit native test factory')
-    if extra_cases not in [(),('native-worker-loss',),('native-worker-loss',)+AUTHORITY_CASES,FOLLOWER_CASES] or (extra_cases and (core_factory is None or not callable(before_dispatch))):
+    if extra_cases not in [(),('native-worker-loss',),('native-worker-loss',)+AUTHORITY_CASES,FOLLOWER_CASES,JOINT_EXTRA_CASES] or (extra_cases and (core_factory is None or not callable(before_dispatch))):
         raise ValueError('Explicit trusted native command-boundary fixture required')
     if core_factory is not None and not callable(core_factory):
         raise ValueError("Trusted local core factory required")

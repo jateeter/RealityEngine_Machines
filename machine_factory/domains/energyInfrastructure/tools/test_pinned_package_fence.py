@@ -42,6 +42,23 @@ class PackageFenceTests(unittest.TestCase):
         with self.assertRaises(ValueError):self.fence.snapshot({'nested/asset'})
     def test_unknown_subset_is_not_silently_ignored(self):
         with self.assertRaises(ValueError):self.fence.snapshot({'missing'})
+    def test_full_snapshot_waits_for_byte_workers(self):
+        from concurrent.futures import ThreadPoolExecutor
+        import threading
+        entered=threading.Event();release=threading.Event();original=self.fence._read
+        def blocked(directory,name,bound):
+            if name=='asset':
+                entered.set()
+                if not release.wait(5):raise ValueError('Test worker release missing')
+            return original(directory,name,bound)
+        self.fence._read=blocked
+        with ThreadPoolExecutor(max_workers=1) as executor:
+            future=executor.submit(self.fence.snapshot)
+            try:
+                self.assertTrue(entered.wait(5));self.assertFalse(future.done())
+            finally:release.set()
+            self.assertIn('nested/asset',future.result(timeout=5))
+
     def test_valid_pins_are_copied_and_close_is_terminal(self):
         pins=self.fence.snapshot();self.assertEqual(pins['nested/asset'],hashlib.sha256(b'original').hexdigest());pins.clear();self.assertTrue(self.fence.snapshot());self.fence.close()
         with self.assertRaises(ValueError):self.fence.snapshot()
