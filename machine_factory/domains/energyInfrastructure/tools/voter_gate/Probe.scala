@@ -16,12 +16,12 @@ object Probe {
   val cases=parse(Files.readString(Paths.get(args(1)))).toOption.get.hcursor.get[Vector[Json]]("cases").toOption.get
   val rows=cases.map{fixture=>
    val c=fixture.hcursor;val key=c.get[String]("id").toOption.get;val id=c.get[String]("scenario").getOrElse(key);var frame=c.get[Vector[Double]]("input").toOption.get;val held=c.get[Vector[Double]]("held").toOption.get
-   val ttl=if(id=="source-ttl-expired")50L else 30000L;val lease=if(id=="source-ttl-expired")20L else 100L
+   val ttl=if(id=="source-ttl-expired")50L else 30000L;val realClock=id.startsWith("real-");val lease=if(realClock)1000L else if(id=="source-ttl-expired")20L else 100L
    var clock=100L;var owners=0;var callbacks=0
    val pe=new PerceptionEngine(98032);val re=new PerceptualSpaceRuntime(98032);val machine=MachineLoader.loadFromJson(raw,Some("test-only-voter-gate"));re.addMachine(machine)
    pe.addSource(SensorSourceConfig("energy.source","energy.source",Region(97984,32),false,"energy.sensor",Vector.empty,None,ttl))
-   def owner():Boolean={owners+=1;id!="owner-denied"&&(id!="owner-lost-at-use"||owners==1)}
-   def create()=new ObservationGate(pe,re,machine.id,"epoch","revision",ttl,lease,()=>owner(),()=>clock)
+   def owner():Boolean={owners+=1;if(id=="real-owner-delay"&&owners==2)Thread.sleep(1050);id!="owner-denied"&&(id!="owner-lost-at-use"||owners==1)}
+   def create()=new ObservationGate(pe,re,machine.id,"epoch","revision",ttl,lease,()=>owner(),()=>if(realClock)System.nanoTime()/1000000L else clock)
    var gate=create()
    if(id=="revoked")gate.revoke();if(id=="short-frame")frame=frame.dropRight(1);if(id=="nonbinary")frame=frame.updated(17,0.5)
    var ingested=id!="never-fed"&&gate.ingest(if(id=="wrong-epoch")"wrong" else "epoch",if(id=="wrong-revision")"wrong" else "revision",frame)
@@ -41,9 +41,11 @@ object Probe {
    if(id=="bad-ingress-clears-lease")ingested=gate.ingest("wrong","revision",frame)
    if(id=="revoked-cannot-reingest"){gate.revoke();ingested=gate.ingest("epoch","revision",frame)}
    if(id=="source-ttl-expired")Thread.sleep(80)
+   if(Set("real-expired","real-fresh-recovery")(id))Thread.sleep(1050)
    val first=gate.consume("epoch","revision")(()=>callbacks+=1);var second=false
    if(id=="repeat-live")second=gate.consume("epoch","revision")(()=>callbacks+=1)
    if(id=="fresh-after-expiry"){clock=201;gate.ingest("epoch","revision",frame);second=gate.consume("epoch","revision")(()=>callbacks+=1)}
+   if(id=="real-fresh-recovery"){gate.ingest("epoch","revision",frame);second=gate.consume("epoch","revision")(()=>callbacks+=1)}
    Json.obj("id"->Json.fromString(key),"output"->Json.arr((Vector(ingested,first,second).map(b=>Json.fromInt(if(b)1 else 0))++Vector.fill(13)(Json.fromInt(0))):_*))
   }
   Files.writeString(Paths.get(args(2)),Json.obj("voter"->Json.fromString("scala"),"cases"->Json.arr(rows:_*)).noSpaces);System.exit(0)

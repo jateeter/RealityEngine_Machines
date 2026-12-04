@@ -67,6 +67,9 @@ def run_followers(args,work,voting):
     rust=work/'rust/examples/energy-probe.rs';rust.parent.mkdir(exist_ok=True);shutil.copy2(harness/'probe.rs',rust)
     go=work/'go/cmd/energy-probe/main.go';go.parent.mkdir();shutil.copy2(harness/'probe.go',go)
     if args.profile=='validity':
+        helper=work/'rust/examples/energy_gate';helper.mkdir()
+        shutil.copy2(harness/'gate.rs',helper/'gate.rs')
+        shutil.copy2(harness/'gate.go',go.parent/'gate.go')
         access_rust=harness/'access.rs';access_go=harness/'access.go'
         mod=work/'rust/src/pe/mod.rs'
         original=mod.read_bytes();mod.write_bytes(original+b'\n'+access_rust.read_bytes())
