@@ -45,15 +45,16 @@ def snapshot(repo,destination):
     return {'commit':commit,'archiveSHA256':hashlib.sha256(raw).hexdigest()}
 
 
-def run(args,fixtures=None):
+def run(args,fixtures=None,*,profile='classifier'):
+    args.profile=profile
     work=args.work_dir
     roots=[ROOT.parents[2],args.cpp_root,args.lsp_root,args.scala_root,args.rust_root,args.go_root]
     if work.exists() or any(work.is_relative_to(p) for p in roots):raise ValueError('New private work outside source required')
     work.mkdir(mode=0o700)
-    args.fixture_records=cases() if fixtures is None else fixtures
+    args.fixture_records=cases(profile) if fixtures is None else fixtures
     args.source_pins=source_snapshot()
     voting=run_voters(args.cpp_root,args.lsp_root,args.scala_root,args.scala_compiler,args.scala_library,
-        args.scala_reflect,args.scala_dependencies,args.quicklisp,work/'voters',fixture_records=args.fixture_records)
+        args.scala_reflect,args.scala_dependencies,args.quicklisp,work/'voters',fixture_records=args.fixture_records,profile=profile,scala_pe_uuid=getattr(args,'scala_pe_uuid',None))
     if voting['result']!='PASS':raise ValueError('Three voters did not agree')
     return run_followers(args,work,voting)
 
@@ -62,8 +63,9 @@ def run_followers(args,work,voting):
     provenance={};env={**os.environ,'RE_FREE_PORTS':'true','INSTANCE_CLOCK_DIR':str(work/'clocks'),'INSTANCE_KLINE_DIR':str(work/'klines'),
         'GOTOOLCHAIN':'local','GOPROXY':'off','GOSUMDB':'off','GOCACHE':str(work/'go-cache'),'CARGO_TARGET_DIR':str(work/'rust-target'),'CARGO_NET_OFFLINE':'true','RUSTC':str(args.cargo_bin.parent/'rustc')}
     for name,repo in [('rust',args.rust_root),('go',args.go_root)]:provenance[name]=snapshot(repo,work/name)
-    rust=work/'rust/examples/energy-probe.rs';rust.parent.mkdir(exist_ok=True);shutil.copy2(ROOT/'tools/follower_core/probe.rs',rust)
-    go=work/'go/cmd/energy-probe/main.go';go.parent.mkdir();shutil.copy2(ROOT/'tools/follower_core/probe.go',go)
+    harness=ROOT/'tools'/('follower_perception' if args.profile=='perception' else 'follower_core')
+    rust=work/'rust/examples/energy-probe.rs';rust.parent.mkdir(exist_ok=True);shutil.copy2(harness/'probe.rs',rust)
+    go=work/'go/cmd/energy-probe/main.go';go.parent.mkdir();shutil.copy2(harness/'probe.go',go)
     def command(label,argv,cwd):
         with (work/(label+'.log')).open('w') as stream:
             p=subprocess.run([str(a) for a in argv],cwd=cwd,env=env,stdout=stream,stderr=subprocess.STDOUT,timeout=600)
@@ -82,16 +84,17 @@ def run_followers(args,work,voting):
     for name,repo in [('rust',args.rust_root),('go',args.go_root)]:
         if output(['git','-C',str(repo),'rev-parse','HEAD'])!=provenance[name]['commit'] or output(['git','-C',str(repo),'status','--porcelain']):raise ValueError('Follower source changed during verification')
     if source_snapshot()!=args.source_pins:raise ValueError('Energy source package changed during follower comparison')
-    result.update({'kind':'TEST_ONLY_ENERGY_CLASSIFIER_FOLLOWER_COMPARISON','votingBuild':voting,'followerBuild':provenance,
+    result.update({'kind':'TEST_ONLY_ENERGY_PERCEPTION_SLICE_FOLLOWER_COMPARISON' if args.profile=='perception' else 'TEST_ONLY_ENERGY_CLASSIFIER_FOLLOWER_COMPARISON','votingBuild':voting,'followerBuild':provenance,
         'machinesCommit':output(['git','-C',str(ROOT),'rev-parse','HEAD']),
         'sourceManifestSHA256':hashlib.sha256((ROOT/'asset-manifest.json').read_bytes()).hexdigest(),
-        'casesCompared':len(args.fixture_records),'nativeControlFollowerParity':'NOT_RUN','peFollowerParity':'NOT_RUN',
+        'casesCompared':len(args.fixture_records),'nativeControlFollowerParity':'NOT_RUN','peFollowerParity':'BOUNDED_SOURCE_LIFECYCLE_SLICE' if args.profile=='perception' else 'NOT_RUN',
         'domainAdmission':False,'controlAction':'DENY'})
     (work/'report.json').write_text(json.dumps(result,indent=2)+'\n')
     return result
 
 def parser():
     p=argparse.ArgumentParser(description=__doc__);p.add_argument('--test-only',action='store_true',required=True)
+    p.add_argument('--scala-pe-uuid',type=lambda s:Path(s).resolve())
     for name in ['cpp-root','lsp-root','scala-root','rust-root','go-root','scala-compiler','scala-library','scala-reflect','scala-dependencies','quicklisp','go-bin','cargo-bin','work-dir']:
         p.add_argument('--'+name,type=lambda s:Path(s).resolve(),required=True)
     return p
