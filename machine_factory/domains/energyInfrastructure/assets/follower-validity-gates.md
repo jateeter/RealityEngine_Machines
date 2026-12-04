@@ -33,8 +33,8 @@ Raw observations, build logs and reports remain private evidence.
 This is a project-local gate prerequisite. It does not authenticate a peer or
 receipt, issue an operating grant or plant command, qualify full follower PE
 folding/ISRE/OSRE or deployed quorum, promote a follower, complete AC30 or admit
-the domain. Pinned-mTLS Rust/Go workers and the live durable-authority/command
-join remain open. The existing authenticated three-voter path is unchanged.
+the domain. The full multi-member authenticated command join remains open; the separate
+worker profiles below describe bounded transport verification. The existing authenticated three-voter path is unchanged.
 
 ## Historical signed-frame scenario replay
 
@@ -83,3 +83,20 @@ prerequisites do not make that live pair a deployed quorum or a three-voter
 authenticated comparison. No plant command, promotion, complete acceptance or
 admission is performed. Revocation checks at TLS startup do not implement live
 session CRL refresh; durable writer revocation is checked at use.
+
+## Rust authenticated worker
+
+The same authenticated follower runner also accepts `--worker rust`. It uses
+the native Rust lane TLS client (TLS 1.3, the allowed fallback groups, install
+CA, hostname and startup CRL checks), then checks the owner leaf pin before
+HELLO. Bounded length-prefixed messages, exact sequenced owner verdicts, actual
+monotonic gate timing and separate sample-age checks follow the same profile.
+The worker calls the shared native Rust PE/RE gate and never substitutes a
+controller verdict for classification. The full package is checked at every
+owner callback; original source state is checked again after the probe.
+
+This is separately measured C++/Rust authenticated agreement after fresh
+three-voter gate prerequisites. It is not simultaneous authenticated agreement
+of all three voters and both followers, a deployed quorum, a plant command,
+full follower PE qualification or domain admission. The two independently
+verified follower transports still need the shared command/authority join.
