@@ -33,6 +33,7 @@ from shared_control_failures import AUTHORITY_CASES
 from shared_follower_faults import FOLLOWER_CASES
 from joint_authority_faults import JOINT_EXTRA_CASES
 from joint_command_scope import CROSS_SCOPE_CASE,remember,borrow
+from held_command_faults import HELD_CASES,specification
 
 
 def clock(): return int(time.time()*1000)
@@ -194,6 +195,27 @@ def run(cpp, ci, localai, initialized=False, output=None, shared_stream=False, c
                                 outcomes[case]={'result':'REFUSED','plantUnchanged':True,'adapterCalls':0,'sensorReads':0,
                                                 'intent':'NOT_RESERVED','injection':injected,'fanoutRevoked':False,'durableOwnerActive':True,
                                                 'capabilityReplay':'REFUSED','ownCapabilityAfterRefusal':'REFUSED','commandRetried':False}
+                            elif case in HELD_CASES:
+                                _,trigger,reads=specification(case)
+                                if (gateway.adapter_calls!=1 or sequence[0]!=reads or source.inspect()['sequence']!=reads
+                                        or not injected or injected['ownerChecks']!=trigger or not injected['revocationPerformed']
+                                        or not core._revoked or grant.durable_active() or relay.snapshot()['position']!='CLOSED'):
+                                    raise ValueError('Held authority fault missed the protected native boundary')
+                                reopened_authority=WriterAuthority(authority.path.parent,authority.authority_id)
+                                if reopened_authority.is_active(grant.enrollment_id,grant.scope()):raise ValueError('Held revocation lost after plant rollback')
+                                try:WriterGrant.issue_test_only(inbox,bootstrap.scoped_ingress(scope),lease_ms=1000)
+                                except ValueError:pass
+                                else:raise ValueError('Held revoked scope regranted')
+                                try:gateway.execute(gateway.capability())
+                                except ValueError:pass
+                                else:raise ValueError('Held revoked command replay accepted')
+                                if gateway.adapter_calls!=1 or sequence[0]!=reads or plant.export()!=before or ledger.inspect()['state']!='PENDING':
+                                    raise ValueError('Held command replay changed plant or intent')
+                                outcomes[case]={'result':'REFUSED','plantUnchanged':True,'adapterCalls':1,'sensorReads':reads,
+                                                'acceptedSensorSequence':source.inspect()['sequence'],'intent':'PENDING','injection':injected,
+                                                'transactionAudit':adapter.transaction_audit,'breaker':relay.snapshot()['position'],
+                                                'fanoutRevoked':True,'durableOwnerActive':False,'reopenedOwnerActive':False,
+                                                'regrant':'REFUSED','capabilityReplay':'REFUSED','commandRetried':False}
                             elif case in FOLLOWER_CASES:
                                 if gateway.adapter_calls!=0 or sequence[0]!=0 or not injected or not core._revoked or grant.durable_active():
                                     raise ValueError('Follower fault did not refuse and durably revoke before plant entry')

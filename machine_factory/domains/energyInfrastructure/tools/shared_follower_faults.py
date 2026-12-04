@@ -4,6 +4,7 @@ from observation_inbox import encode
 from run_voter_core_parity import cases
 from native_observation_fanout import RequiredNativeFanout,FIELDS
 from role_separated_native import VOTERS,FOLLOWERS
+from held_command_faults import HELD_CASES
 FOLLOWER_CASES=('native-follower-loss','native-follower-divergence')
 
 def inject(case,core):
@@ -30,6 +31,9 @@ def validate_audits(report,audits,*,voter_refusal_cases=(),qualification_only_ca
         for event in events:
             if event['voters']!=list(VOTERS) or event['followers']!=list(FOLLOWERS) or event['followersVote'] is not False:
                 raise ValueError('Native roles changed')
+        if name in HELD_CASES:
+            if any(e['result']!='AGREES' for e in events[:-1]) or events[-1]['result']!='REFUSED':raise ValueError('Held native fault must retain prior role agreement')
+            continue
         if name in voter_refusal_cases:
             final=events[-1]
             if (any(e['result']!='AGREES' for e in events[:-1]) or final['result']!='REFUSED'

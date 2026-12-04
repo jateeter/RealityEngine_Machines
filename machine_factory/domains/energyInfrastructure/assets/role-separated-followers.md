@@ -142,3 +142,16 @@ bind the fault provenance without exposing tokens. Native traces must contain
 only cold/qualification/expiry/fresh-qualification operations for all five
 members, with no command attempt. This is a trusted local capability boundary,
 not external-principal authentication or operational command authority.
+
+### Held authority loss before speculative plant update
+
+The combined profile revokes the real writer on Lisp owner check four: after the
+command's initial five-member agreement, inside the first protected authority
+and plant transaction. One fresh signed protection read remains healthy. C++
+has a local callback, Lisp/Scala deny owner validity, and followers receive no
+protected attempt. The plant transaction begins and rolls back without UPDATE.
+The existing authority transaction commits revocation independently; a reopened
+authority must refuse the scope, regrant and command replay. Intent remains
+PENDING and the exact plant journal unchanged. Transaction audit records completed
+SQLite stages without adding an authorizer, retry or deadline extension. This is
+local fencing and simulated evidence, not cross-database atomicity or admission.

@@ -22,6 +22,7 @@ class PreparedProtectedStorageAdapter(ProtectedStorageAdapter):
         self._plan_lock = threading.Lock()
         self._prepared = None
         self._consumed = False
+        self.transaction_audit = []
 
     def prepare(self, command):
         with self._plan_lock:
@@ -67,6 +68,7 @@ class PreparedProtectedStorageAdapter(ProtectedStorageAdapter):
                 try:
                     self.store._configure(conn)
                     conn.execute('BEGIN IMMEDIATE')
+                    self.transaction_audit.append({'event':'BEGIN'})
                     rows = conn.execute('SELECT id,payload,digest FROM journal').fetchall()
                     if (len(rows)!=1 or rows[0][0]!=1 or rows[0][1]!=before
                             or rows[0][2]!=hashlib.sha256(before.encode()).hexdigest()):
@@ -75,11 +77,15 @@ class PreparedProtectedStorageAdapter(ProtectedStorageAdapter):
                         raise ValueError('Prepared source or authority refused before commit preparation')
                     conn.execute('UPDATE journal SET payload=?,digest=? WHERE id=1',
                                  (after,hashlib.sha256(after.encode()).hexdigest()))
+                    self.transaction_audit.append({'event':'CANDIDATE_UPDATED','candidateSHA256':hashlib.sha256(after.encode()).hexdigest()})
                     if source_snapshot()!=pins or not protected():
                         raise ValueError('Prepared source or authority refused before commit')
                     conn.commit()
+                    self.transaction_audit.append({'event':'COMMITTED'})
                 finally:
+                    pending=conn.in_transaction
                     conn.close()  # Any exception rolls back the speculative UPDATE.
+                    if pending:self.transaction_audit.append({'event':'ROLLED_BACK'})
         receipt = json.loads(receipt_bytes)
         return {'beforeStateSHA256':command['expectedStateSHA256'],
                 'receipt':receipt,'after':json.loads(receipt_bytes)['observation']}

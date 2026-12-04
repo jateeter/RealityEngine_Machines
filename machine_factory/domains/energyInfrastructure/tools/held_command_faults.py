@@ -1,0 +1,58 @@
+"""Explicit held-transaction native owner faults; no substituted native answer."""
+from role_failure_revocation import revoke_role_scope
+from writer_authority import _EXECUTION_FENCES
+from native_observation_fanout import RequiredNativeFanout,FIELDS
+from role_separated_native import VOTERS,FOLLOWERS
+HELD_CASES=('held-owner-loss-first-voter-check',)
+
+def specification(case):
+    if case not in HELD_CASES:raise ValueError('Unknown held command fault')
+    return 'lsp',4,1
+
+def inject_held_loss(case,core,grant):
+    member,trigger,reads=specification(case);worker=core._members[member].member;original=worker._owner
+    if not callable(original) or not grant.durable_active():raise ValueError('Live bound native owner required')
+    evidence={'kind':'TEST_ONLY_HELD_AUTHORITY_REVOCATION','targetMember':member,'triggerOwnerCheck':trigger,
+              'ownerChecks':0,'protectionReadsAtRefusal':reads,'revocationPerformed':False}
+    def owner():
+        evidence['ownerChecks']+=1
+        active=bool(original())
+        if evidence['ownerChecks']<=trigger and not active:raise ValueError('Owner expired before declared held fault')
+        if evidence['ownerChecks']==trigger:
+            authority=grant.authority._authority()
+            held=getattr(_EXECUTION_FENCES,'connections',{}).get((str(authority.path),authority.authority_id))
+            if held is None or not held.in_transaction:raise ValueError('Held authority transaction required')
+            evidence.update({'authorityFenceHeld':True,'heldConnectionInTransaction':True,'activeBeforeRevocation':active})
+            revoke_role_scope(grant);evidence['revocationPerformed']=True
+            evidence['activeInHeldAfterRevocation']=grant.durable_active()
+            return original()
+        return active
+    worker._owner=owner;return evidence
+
+def validate_held(report,trace,audits):
+    for case in HELD_CASES:
+        member,trigger,reads=specification(case);outcome=report['cases'][case];fault=outcome['injection']
+        if (fault['ownerChecks']!=trigger or fault['targetMember']!=member or not fault['authorityFenceHeld']
+                or not fault['heldConnectionInTransaction'] or not fault['activeBeforeRevocation']
+                or not fault['revocationPerformed'] or fault['activeInHeldAfterRevocation'] is not False):
+            raise ValueError('Declared held native revocation boundary missing')
+        if (outcome['adapterCalls']!=1 or outcome['sensorReads']!=reads or outcome['acceptedSensorSequence']!=reads
+                or outcome['intent']!='PENDING' or not outcome['plantUnchanged'] or not outcome['fanoutRevoked']
+                or outcome['durableOwnerActive'] or outcome['reopenedOwnerActive'] or outcome['breaker']!='CLOSED'
+                or outcome['regrant']!='REFUSED' or outcome['capabilityReplay']!='REFUSED'):
+            raise ValueError('Held revocation lacks durable rollback and command refusal')
+        if [e['event'] for e in outcome['transactionAudit']]!=['BEGIN','ROLLED_BACK']:
+            raise ValueError('First protected refusal must precede speculative plant update')
+        ordinal=list(report['cases']).index(case)+1
+        events=[e for e in trace if e.get('nativeScopeSequence')==ordinal and e['method']=='attempt_simulation']
+        terminal=events[-3:]
+        if [e['member'] for e in terminal]!=list(VOTERS):raise ValueError('Held voter fault must stop before followers')
+        baseline=outcome['qualification']['delivery']['nativeResult']['simulationCallbacks']
+        results=[RequiredNativeFanout.validate(e['result']) for e in terminal]
+        if (not results[0]['simulationInvoked'] or results[0]['simulationCallbacks']!=baseline+2
+                or any(v['simulationInvoked'] or v['simulationCallbacks']!=baseline+1 or v['reason']!='OWNER_INVALID_AT_USE' for v in results[1:])):
+            raise ValueError('Held native voter callback boundary differs')
+        final=audits[case][-1]
+        if final['result']!='REFUSED' or final['voterDecision'] is not None or final['followerResults']:
+            raise ValueError('Partial held voter result cannot authorize followers')
+    return {'cases':list(HELD_CASES),'plantRollback':True,'revocationSurvivesReopen':True,'followersVote':False}
