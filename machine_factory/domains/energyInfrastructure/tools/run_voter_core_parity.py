@@ -32,6 +32,22 @@ def cases(profile='classifier'):
     return records
 
 
+def validate_classifier_records(records):
+    if not isinstance(records,list) or not 1<=len(records)<=256:
+        raise ValueError('Bounded nonempty classifier records required')
+    seen=set()
+    for row in records:
+        if not isinstance(row,dict) or set(row)!={'id','input','seedOutput','expected'}:
+            raise ValueError('Unsupported classifier fixture shape')
+        if not isinstance(row['id'],str) or not 1<=len(row['id'])<=128 or row['id'] in seen:
+            raise ValueError('Classifier fixture identity mismatch')
+        seen.add(row['id'])
+        for name,size in [('input',32),('seedOutput',16),('expected',16)]:
+            values=row[name]
+            if not isinstance(values,list) or len(values)!=size or any(type(v) not in (int,float) or v not in (0,1) for v in values):
+                raise ValueError('Classifier fixture binary dimensions mismatch')
+
+
 def compare(replies, fixtures):
     if not fixtures:raise ValueError('Nonempty explicit case coverage required')
     if set(replies)!=set(VOTERS):raise ValueError('All three distinct voters required; no majority or substituted voter')
@@ -58,7 +74,7 @@ def manifest(repo):
     return hashlib.sha256(encode({str(p.relative_to(repo)):hashlib.sha256(p.read_bytes()).hexdigest() for p in files}).encode()).hexdigest()
 
 
-def run(cpp_root,lsp_root,scala_root,scala_compiler,scala_library,scala_reflect,scala_dependencies,quicklisp,work,*,profile='classifier',scala_pe_uuid=None):
+def run(cpp_root,lsp_root,scala_root,scala_compiler,scala_library,scala_reflect,scala_dependencies,quicklisp,work,*,profile='classifier',scala_pe_uuid=None,fixture_records=None):
     if profile=='validity' and scala_pe_uuid is None:raise ValueError('Explicit cached Scala PE UUID dependency required')
     repos={'cpp':cpp_root,'lsp':lsp_root,'scala':scala_root}
     if any(work.is_relative_to(p) for p in [ROOT.parents[2],*repos.values()]):raise ValueError('Work directory must be outside source repositories')
@@ -66,9 +82,12 @@ def run(cpp_root,lsp_root,scala_root,scala_compiler,scala_library,scala_reflect,
     before={v:manifest(p) for v,p in repos.items()}
     commits={v:output(['git','-C',str(p),'rev-parse','HEAD']) for v,p in repos.items()}
     if any(output(['git','-C',str(p),'status','--porcelain']) for p in repos.values()):raise ValueError('Clean voter source checkouts required')
-    fixture=cases(profile);case_file=work/'cases.json';case_file.write_text(encode({'cases':[{k:v for k,v in c.items() if k!='expected'} for c in fixture]}));case_file.chmod(0o600)
+    fixture=cases(profile) if fixture_records is None else fixture_records
+    validate_classifier_records(fixture) if profile=='classifier' else None
+    if fixture_records is not None and profile!='classifier':raise ValueError('Custom fixtures are classifier-only')
+    case_file=work/'cases.json';case_file.write_text(encode({'cases':[{k:v for k,v in c.items() if k!='expected'} for c in fixture]}));case_file.chmod(0o600)
     candidate=ROOT/'candidate-machines/ENI_EXT_ObservationQualification.json';harness=ROOT/'tools'/('voter_gate' if profile=='validity' else 'voter_core')
-    inputs=[Path(__file__).resolve(),ROOT/'tools/run_cpp_observation_candidate.py',ROOT/'tools/observation_inbox.py',candidate,*harness.iterdir(),scala_compiler,scala_library,scala_reflect,scala_dependencies]
+    inputs=[case_file,Path(__file__).resolve(),ROOT/'tools/run_cpp_observation_candidate.py',ROOT/'tools/observation_inbox.py',candidate,*harness.iterdir(),scala_compiler,scala_library,scala_reflect,scala_dependencies]
     if profile=='validity':inputs += [ROOT/'tools/voter_gate_cases.py',ROOT/'tools/observation_validity_gate.hpp',scala_pe_uuid]
     input_pins={str(p):hashlib.sha256(p.read_bytes()).hexdigest() for p in inputs}
     env=os.environ.copy();env.update({'INSTANCE_CLOCK_DIR':str(work/'clocks'),'INSTANCE_KLINE_DIR':str(work/'klines'),'ASDF_OUTPUT_TRANSLATIONS':f'(:output-translations (t ("{work}/fasl/" :implementation)) :ignore-inherited-configuration)'})

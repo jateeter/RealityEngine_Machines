@@ -19,7 +19,7 @@ def compare_followers(voter_replies,followers,fixtures):
     voters=compare(voter_replies,fixtures)
     if voters['result']!='PASS':
         return {'result':'VOTER_DISAGREEMENT','voters':voters,'followers':{k:'not-compared' for k in ['rust','go']}}
-    if set(followers)!={'rust','go'}:raise ValueError('Both distinct conformance followers required')
+    if not isinstance(followers,dict) or set(followers)!={'rust','go'}:raise ValueError('Both distinct conformance followers required')
     agreed=voter_replies['cpp']['cases'];verdicts={}
     for name,reply in followers.items():
         if not isinstance(reply,dict) or set(reply)!={'follower','cases'} or reply['follower']!=name:
@@ -45,14 +45,15 @@ def snapshot(repo,destination):
     return {'commit':commit,'archiveSHA256':hashlib.sha256(raw).hexdigest()}
 
 
-def run(args):
+def run(args,fixtures=None):
     work=args.work_dir
     roots=[ROOT.parents[2],args.cpp_root,args.lsp_root,args.scala_root,args.rust_root,args.go_root]
     if work.exists() or any(work.is_relative_to(p) for p in roots):raise ValueError('New private work outside source required')
     work.mkdir(mode=0o700)
+    args.fixture_records=cases() if fixtures is None else fixtures
     args.source_pins=source_snapshot()
     voting=run_voters(args.cpp_root,args.lsp_root,args.scala_root,args.scala_compiler,args.scala_library,
-        args.scala_reflect,args.scala_dependencies,args.quicklisp,work/'voters')
+        args.scala_reflect,args.scala_dependencies,args.quicklisp,work/'voters',fixture_records=args.fixture_records)
     if voting['result']!='PASS':raise ValueError('Three voters did not agree')
     return run_followers(args,work,voting)
 
@@ -77,20 +78,23 @@ def run_followers(args,work,voting):
         provenance[name]['binarySHA256']=hashlib.sha256(binary.read_bytes()).hexdigest()
     replies={v:json.loads((work/'voters'/(v+'.json')).read_text()) for v in ['cpp','lsp','scala']}
     followers={v:json.loads((work/(v+'.json')).read_text()) for v in ['rust','go']}
-    result=compare_followers(replies,followers,cases())
+    result=compare_followers(replies,followers,args.fixture_records)
     for name,repo in [('rust',args.rust_root),('go',args.go_root)]:
         if output(['git','-C',str(repo),'rev-parse','HEAD'])!=provenance[name]['commit'] or output(['git','-C',str(repo),'status','--porcelain']):raise ValueError('Follower source changed during verification')
     if source_snapshot()!=args.source_pins:raise ValueError('Energy source package changed during follower comparison')
     result.update({'kind':'TEST_ONLY_ENERGY_CLASSIFIER_FOLLOWER_COMPARISON','votingBuild':voting,'followerBuild':provenance,
         'machinesCommit':output(['git','-C',str(ROOT),'rev-parse','HEAD']),
         'sourceManifestSHA256':hashlib.sha256((ROOT/'asset-manifest.json').read_bytes()).hexdigest(),
-        'casesCompared':len(cases()),'nativeControlFollowerParity':'NOT_RUN','peFollowerParity':'NOT_RUN',
+        'casesCompared':len(args.fixture_records),'nativeControlFollowerParity':'NOT_RUN','peFollowerParity':'NOT_RUN',
         'domainAdmission':False,'controlAction':'DENY'})
     (work/'report.json').write_text(json.dumps(result,indent=2)+'\n')
     return result
 
-if __name__=='__main__':
+def parser():
     p=argparse.ArgumentParser(description=__doc__);p.add_argument('--test-only',action='store_true',required=True)
     for name in ['cpp-root','lsp-root','scala-root','rust-root','go-root','scala-compiler','scala-library','scala-reflect','scala-dependencies','quicklisp','go-bin','cargo-bin','work-dir']:
         p.add_argument('--'+name,type=lambda s:Path(s).resolve(),required=True)
-    a=p.parse_args();r=run(a);print(json.dumps({'result':r['result'],'followers':r['followers'],'casesCompared':r['casesCompared']}));raise SystemExit(r['result']!='PASS')
+    return p
+
+if __name__=='__main__':
+    a=parser().parse_args();r=run(a);print(json.dumps({'result':r['result'],'followers':r['followers'],'casesCompared':r['casesCompared']}));raise SystemExit(r['result']!='PASS')
