@@ -15,4 +15,9 @@ class FollowerSourceFence(unittest.TestCase):
         core._socket=WireSpy([{'kind':'RESULT','id':1,'result':RESULT}])
         with self.assertRaises(ValueError):core._exchange('ATTEMPT')
         self.assertTrue(core._closed)
+    def test_unknown_worker_profile_refused_before_any_build_or_network(self):
+        from run_authenticated_voter_workers import run
+        with patch('run_authenticated_voter_workers.build') as build:
+            with self.assertRaises(ValueError):run(*([None]*12),worker_names=('untrusted',))
+            build.assert_not_called()
 if __name__=='__main__':unittest.main()
