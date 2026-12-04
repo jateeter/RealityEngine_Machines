@@ -7,13 +7,18 @@ FIELDS={'ingested','simulationInvoked','reason','simulationCallbacks','nativePeC
 
 
 class RequiredNativeFanout:
-    def __init__(self, required_members, members):
+    def __init__(self, required_members, members, scope="LOCAL_CPP_ALL_REQUIRED_NOT_VOTING_QUORUM"):
         if (not isinstance(required_members,(list,tuple)) or not 2<=len(required_members)<=16 or
                 any(not isinstance(k,str) or not re.fullmatch(r'[A-Za-z0-9_.-]{1,80}',k) for k in required_members) or
                 len(set(required_members))!=len(required_members) or not isinstance(members,dict) or set(members)!=set(required_members)):
             raise ValueError('Explicit exact required-member set needed')
         if len({id(v) for v in members.values()})!=len(members):
             raise ValueError('Native member handles must be distinct')
+        if scope not in {'LOCAL_CPP_ALL_REQUIRED_NOT_VOTING_QUORUM','TEST_ONLY_THREE_RUNTIME_AGREEMENT_NOT_DEPLOYED_QUORUM'}:
+            raise ValueError('Unknown native fanout scope')
+        if scope=='TEST_ONLY_THREE_RUNTIME_AGREEMENT_NOT_DEPLOYED_QUORUM' and tuple(required_members)!=('cpp','lsp','scala'):
+            raise ValueError('Three-runtime scope requires the exact voting-runtime names/order')
+        self.scope=scope
         self.required_members=tuple(required_members)
         self._members=dict(members);self._lock=threading.RLock();self._revoked=False;self._bound=False
         first=self._members[self.required_members[0]]
@@ -52,6 +57,32 @@ class RequiredNativeFanout:
             raise ValueError('Native member authority/result mismatch')
         return result
 
+    @staticmethod
+    def validate_for_core(core,result):
+        if type(core) is not RequiredNativeFanout:
+            return RequiredNativeFanout.validate(result)
+        fields=FIELDS|{'requiredMembers','memberResults','fanoutScope'}
+        if not isinstance(result,dict) or set(result)!=fields or len(json.dumps(result))>65536:
+            raise ValueError('Invalid native fanout envelope')
+        if (result['requiredMembers']!=list(core.required_members) or result['fanoutScope']!=core.scope
+                or not isinstance(result['memberResults'],dict)
+                or set(result['memberResults'])!=set(core.required_members)):
+            raise ValueError('Native fanout scope/member coverage mismatch')
+        common={key:result[key] for key in FIELDS}
+        RequiredNativeFanout.validate(common)
+        for name in core.required_members:
+            if RequiredNativeFanout.validate(result['memberResults'][name])!=common:
+                raise ValueError('Native fanout member differs from command decision')
+        return result
+
+    def close(self):
+        self._revoked=True
+        failures=[]
+        for name in self.required_members:
+            try:self._members[name].close()
+            except BaseException:failures.append(name)
+        if failures:raise ValueError('Native member close failed: '+','.join(failures))
+
     def _invoke(self, method, *args):
         with self._lock:
             if self._revoked or not self._bound:raise ValueError('Fanout is revoked or unbound')
@@ -63,7 +94,7 @@ class RequiredNativeFanout:
                     results[key]=dict(result)
                 common=results[self.required_members[0]]
                 if any(result!=common for result in results.values()):raise ValueError('Required native member results disagree')
-                return {**common,'requiredMembers':list(self.required_members),'memberResults':results,'fanoutScope':'LOCAL_CPP_ALL_REQUIRED_NOT_VOTING_QUORUM'}
+                return {**common,'requiredMembers':list(self.required_members),'memberResults':results,'fanoutScope':self.scope}
             except BaseException:
                 self.revoke();raise
 

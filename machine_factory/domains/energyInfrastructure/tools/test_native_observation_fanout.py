@@ -52,3 +52,26 @@ class NativeFanoutTests(unittest.TestCase):
         with self.assertRaises(ValueError):group.revoke()
         self.assertEqual(members['a'].revocations,1);self.assertEqual(members['c'].revocations,1)
         self.assertFalse(members['a'].owner())
+
+
+class FanoutCommandBoundaryTests(unittest.TestCase):
+    group = NativeFanoutTests.group
+    def test_command_boundary_preserves_exact_member_evidence(self):
+        group,_=self.group();result=group.deliver([],0,0,0)
+        self.assertEqual(RequiredNativeFanout.validate_for_core(group,result),result)
+        variants=[]
+        x=deepcopy(result);x['memberResults'].pop('b');variants.append(x)
+        x=deepcopy(result);x['requiredMembers']=['a','b'];variants.append(x)
+        x=deepcopy(result);x['memberResults']['b']['simulationInvoked']=False;variants.append(x)
+        x=deepcopy(result);x['fanoutScope']='DEPLOYED_QUORUM';variants.append(x)
+        x=deepcopy(result);x['memberResults']['b']['controlAction']='ALLOW';variants.append(x)
+        for x in variants:
+            with self.assertRaises(ValueError):RequiredNativeFanout.validate_for_core(group,x)
+
+    def test_fanout_payload_cannot_be_substituted_for_single_core(self):
+        group,_=self.group();result=group.deliver([],0,0,0)
+        with self.assertRaises(ValueError):RequiredNativeFanout.validate_for_core(Member(),result)
+
+    def test_three_runtime_label_requires_exact_member_set(self):
+        with self.assertRaises(ValueError):RequiredNativeFanout(['a','b'],{'a':Member(),'b':Member()},
+            scope='TEST_ONLY_THREE_RUNTIME_AGREEMENT_NOT_DEPLOYED_QUORUM')
