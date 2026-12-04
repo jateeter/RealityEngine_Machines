@@ -210,3 +210,15 @@ Exact journal bytes, ACK and old PENDING records remain unchanged. This private
 component idempotency probe performs no native authorization or gateway dispatch
 and never presents the failed PENDING command. Independent recovery accounting
 must still bind the unchanged committed journal head.
+
+### Fresh-process durable reconciliation
+
+After the thirteen native scenarios, a separately spawned Python process imports
+the checked implementation and reopens the actual bootstrap, authority, old
+PENDING ledger, new ACK ledger and recovered plant. It derives both stable writer
+revisions from the stored scopes and source-pin order, verifies old revocation
+and the new enrollment, and compares the exact intents and committed journal to
+the native run. No WriterGrant, monotonic lease, capability or native handle is
+restored. Authority clock observations may persist; no plant/intent write or
+command dispatch occurs. This closes a fresh-process data-inspection gap, not
+full restarted-owner or deployed-quorum certification.

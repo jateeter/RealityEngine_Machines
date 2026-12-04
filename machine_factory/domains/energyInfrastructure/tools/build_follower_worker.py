@@ -26,7 +26,7 @@ def build_binary(args,work,voting):
         shutil.copy2(worker/'worker.go',target/'main.go');shutil.copy2(gate/'gate.go',target/'gate.go')
         shutil.copy2(gate/'access.go',source/'internal/pe/energy_test_access.go')
         if output([str(args.go_bin),'env','GOVERSION'])!='go'+(repo/'.go-version').read_text().strip():raise ValueError('Go version pin mismatch')
-        binary=work/'go-worker';command=[args.go_bin,'build','-trimpath','-o',binary,'./cmd/energy-worker']
+        binary=work/'go-worker';command=[args.go_bin,'build','-p=2','-trimpath','-o',binary,'./cmd/energy-worker']
         overlays=[worker/'worker.go',gate/'gate.go',gate/'access.go']
     elif name=='rust':
         target=source/'examples';target.mkdir(exist_ok=True);helper=target/'energy_gate';helper.mkdir()
@@ -35,12 +35,13 @@ def build_binary(args,work,voting):
         prov['originalPeModuleSHA256']=hashlib.sha256(original).hexdigest()
         prov['overlayPeModuleSHA256']=hashlib.sha256(module.read_bytes()).hexdigest()
         env.update({'CARGO_NET_OFFLINE':'true','CARGO_TARGET_DIR':str(work/'rust-target'),'RUSTC':str(args.cargo_bin.parent/'rustc')})
-        binary=work/'rust-target/release/examples/energy-worker';command=[args.cargo_bin,'build','--release','--offline','--locked','--example','energy-worker','--example','energy-probe']
+        binary=work/'rust-target/release/examples/energy-worker';command=[args.cargo_bin,'build','--jobs','2','--release','--offline','--locked','--example','energy-worker','--example','energy-probe']
         prov['buildProfile']='release'
         overlays=[worker/'worker.rs',gate/'gate.rs',gate/'access.rs',gate/'probe.rs']
     else:raise ValueError('Worker not implemented')
     with (work/'worker-build.log').open('w') as log:done=subprocess.run([str(p) for p in command],cwd=source,env=env,stdout=log,stderr=subprocess.STDOUT,timeout=600)
-    if done.returncode:raise ValueError('Follower build failed; retained log')
+    (work/'worker-build-exit.json').write_text(json.dumps({'returnCode':done.returncode,'command':[str(p) for p in command]},indent=2)+'\n')
+    if done.returncode:raise ValueError('Follower build failed with return code '+str(done.returncode)+'; retained log and exit receipt')
     if name=='rust':
         fixture=Path(next(p for p in voting['inputPins'] if Path(p).name=='cases.json'))
         if hashlib.sha256(fixture.read_bytes()).hexdigest()!=voting['inputPins'][str(fixture)]:raise ValueError('Fresh voter fixture bytes changed')
