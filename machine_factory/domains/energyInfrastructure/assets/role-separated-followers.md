@@ -201,3 +201,12 @@ Held rollback snapshots are captured before recovery. The final shared plant
 database intentionally contains the later new recovery event; its predecessor
 binds to that unchanged rollback snapshot. The failed command never becomes an
 event, and its separate old intent stays PENDING.
+
+The final recovery probe reopens the acknowledged recovery ledger and plant.
+Only the already acknowledged NEW command is presented to the storage component
+as an explicit duplicate: it must report replay without a second journal event.
+A conflicting payload with that identity and a receipt rewrite must be refused.
+Exact journal bytes, ACK and old PENDING records remain unchanged. This private
+component idempotency probe performs no native authorization or gateway dispatch
+and never presents the failed PENDING command. Independent recovery accounting
+must still bind the unchanged committed journal head.
