@@ -20,12 +20,13 @@ def inject(case,core):
                 'signedObservation':False,'inputSHA256':hashlib.sha256(encode(frame).encode()).hexdigest(),'nativeResult':result}
     raise ValueError('Unknown follower fault')
 
-def validate_audits(report,audits,*,voter_refusal_cases=()):
+def validate_audits(report,audits,*,voter_refusal_cases=(),qualification_only_cases=()):
     if voter_refusal_cases not in [(),('native-owner-revoked-during-use',)] or not set(voter_refusal_cases)<=set(audits):
         raise ValueError('Explicit owner-revocation audit scope required')
+    if qualification_only_cases not in [(),('cross-scope-command-capability',)] or not set(qualification_only_cases)<=set(audits):raise ValueError('Explicit cross-scope audit required')
     if set(audits)!=set(report['cases']):raise ValueError('Per-case role coverage mismatch')
     for name,events in audits.items():
-        if len(events)<5:raise ValueError('Incomplete native role history')
+        if len(events)<(4 if name in qualification_only_cases else 5):raise ValueError('Incomplete native role history')
         for event in events:
             if event['voters']!=list(VOTERS) or event['followers']!=list(FOLLOWERS) or event['followersVote'] is not False:
                 raise ValueError('Native roles changed')

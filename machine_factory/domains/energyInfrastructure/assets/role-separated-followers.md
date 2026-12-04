@@ -128,3 +128,17 @@ The role audit refuses without manufacturing a common voter decision. Durable
 scope revocation, refused regrant/capability replay, PENDING intent, zero adapter
 and protection reads, and the unchanged journal are required. Deadlines and
 existing voter-only profiles are unchanged.
+
+### Cross-writer one-use capability replay
+
+After a healthy command acknowledges once, the private fixture retains its
+capability only in trusted memory. A different freshly qualified writer receives
+that prior capability. It must fail before intent reservation, command-native
+evaluation, sensor reads or plant entry, consume the target command instance,
+and deny both foreign-capability replay and its own originally valid capability.
+The target writer remains active; its intent is absent (NOT_RESERVED), rather
+than PENDING. Source/target writer revisions and capability SHA256 commitments
+bind the fault provenance without exposing tokens. Native traces must contain
+only cold/qualification/expiry/fresh-qualification operations for all five
+members, with no command attempt. This is a trusted local capability boundary,
+not external-principal authentication or operational command authority.
