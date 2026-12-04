@@ -3,11 +3,11 @@ from role_failure_revocation import revoke_role_scope
 from writer_authority import _EXECUTION_FENCES
 from native_observation_fanout import RequiredNativeFanout,FIELDS
 from role_separated_native import VOTERS,FOLLOWERS
-HELD_CASES=('held-owner-loss-first-voter-check','held-owner-loss-final-voter-check')
+HELD_CASES=('held-owner-loss-first-voter-check','held-owner-loss-final-voter-check','held-owner-loss-final-follower-check')
 
 def specification(case):
     if case not in HELD_CASES:raise ValueError('Unknown held command fault')
-    return ('lsp',4,1) if case==HELD_CASES[0] else ('lsp',6,2)
+    return {HELD_CASES[0]:('lsp',4,1),HELD_CASES[1]:('lsp',6,2),HELD_CASES[2]:('go',6,2)}[case]
 
 def inject_held_loss(case,core,grant):
     member,trigger,reads=specification(case);worker=core._members[member].member;original=worker._owner
@@ -52,14 +52,30 @@ def validate_held(report,trace,audits):
                 raise ValueError('Actual speculative update readback missing')
         ordinal=list(report['cases']).index(case)+1
         events=[e for e in trace if e.get('nativeScopeSequence')==ordinal and e['method']=='attempt_simulation']
-        terminal=events[-3:]
-        if [e['member'] for e in terminal]!=list(VOTERS):raise ValueError('Held voter fault must stop before followers')
+        members=VOTERS+FOLLOWERS if member=='go' else VOTERS
+        terminal=events[-len(members):]
+        if [e['member'] for e in terminal]!=list(members):raise ValueError('Held native fault stopped at the wrong member boundary')
         baseline=outcome['qualification']['delivery']['nativeResult']['simulationCallbacks']
         results=[RequiredNativeFanout.validate(e['result']) for e in terminal]
-        if (not results[0]['simulationInvoked'] or results[0]['simulationCallbacks']!=baseline+reads+1
-                or any(v['simulationInvoked'] or v['simulationCallbacks']!=baseline+reads or v['reason']!='OWNER_INVALID_AT_USE' for v in results[1:])):
-            raise ValueError('Held native voter callback boundary differs')
         final=audits[case][-1]
-        if final['result']!='REFUSED' or final['voterDecision'] is not None or final['followerResults']:
-            raise ValueError('Partial held voter result cannot authorize followers')
+        if final['result']!='REFUSED' or final['followersVote'] is not False:raise ValueError('Held fault cannot authorize command use')
+        if member=='lsp':
+            if (not results[0]['simulationInvoked'] or results[0]['simulationCallbacks']!=baseline+reads+1
+                    or any(v['simulationInvoked'] or v['simulationCallbacks']!=baseline+reads or v['reason']!='OWNER_INVALID_AT_USE' for v in results[1:])):
+                raise ValueError('Held native voter callback boundary differs')
+            if final['voterDecision'] is not None or final['followerResults']:
+                raise ValueError('Partial held voter result cannot authorize followers')
+        else:
+            common=results[0];denied=results[-1]
+            if (not common['simulationInvoked'] or common['simulationCallbacks']!=baseline+reads+1
+                    or any(value!=common for value in results[:-1]) or denied['simulationInvoked']
+                    or denied['simulationCallbacks']!=baseline+reads or denied['reason']!='OWNER_INVALID_AT_USE'):
+                raise ValueError('Held follower refusal lost the original voter/Rust agreement')
+            decision=final['voterDecision'];followers=final['followerResults']
+            if (not decision or decision['requiredMembers']!=list(VOTERS) or set(decision['memberResults'])!=set(VOTERS)
+                    or {k:decision[k] for k in FIELDS}!=common
+                    or any(RequiredNativeFanout.validate(v)!=common for v in decision['memberResults'].values())
+                    or set(followers)!=set(FOLLOWERS) or RequiredNativeFanout.validate(followers['rust'])!=common
+                    or RequiredNativeFanout.validate(followers['go'])!=denied):
+                raise ValueError('Held follower audit must preserve voting and non-voting roles')
     return {'cases':list(HELD_CASES),'plantRollback':True,'revocationSurvivesReopen':True,'followersVote':False}
