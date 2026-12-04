@@ -68,7 +68,10 @@ def validate_validity_records(records):
     if not isinstance(records,list) or not 1<=len(records)<=256:raise ValueError('Bounded validity records required')
     seen=set()
     for row in records:
-        if not isinstance(row,dict) or set(row)!={'id','input','held','expected'}:raise ValueError('Validity fixture shape')
+        if not isinstance(row,dict) or set(row) not in ({'id','input','held','expected'},{'id','input','held','expected','scenario'}):raise ValueError('Validity fixture shape')
+        if 'scenario' in row:
+            from voter_gate_cases import cases as gate_cases
+            if not isinstance(row['scenario'],str) or row['scenario'] not in {r['id'] for r in gate_cases()}:raise ValueError('Unknown validity scenario')
         if not isinstance(row['id'],str) or not 1<=len(row['id'])<=128 or row['id'] in seen:raise ValueError('Validity fixture identity')
         seen.add(row['id'])
         for name,size in [('input',32),('held',32),('expected',16)]:

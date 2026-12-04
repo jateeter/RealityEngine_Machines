@@ -163,15 +163,19 @@ func main() {
 	check(err)
 	var input struct {
 		Cases []struct {
-			ID    string    `json:"id"`
-			Input []float64 `json:"input"`
-			Held  []float64 `json:"held"`
+			ID       string    `json:"id"`
+			Scenario string    `json:"scenario"`
+			Input    []float64 `json:"input"`
+			Held     []float64 `json:"held"`
 		} `json:"cases"`
 	}
 	check(json.Unmarshal(raw, &input))
 	rows := []any{}
 	for _, c := range input.Cases {
 		id := c.ID
+		if c.Scenario != "" {
+			id = c.Scenario
+		}
 		frame := append([]float64{}, c.Input...)
 		if len(frame) != 32 || len(c.Held) != 32 {
 			panic("fixture dimensions")
@@ -288,7 +292,7 @@ func main() {
 		output[0] = bit(ingested)
 		output[1] = bit(first)
 		output[2] = bit(second)
-		rows = append(rows, map[string]any{"id": id, "output": output})
+		rows = append(rows, map[string]any{"id": c.ID, "output": output})
 	}
 	raw, err = json.Marshal(map[string]any{"follower": "go", "cases": rows})
 	check(err)
