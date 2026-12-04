@@ -136,3 +136,5 @@ The identity checker verifies all 187 dispositions and current repository name/p
 [Native perception/follower slices](../assets/perception-follower-slices.md) describe the isolated eight-case lifecycle comparison and the historical signed-frame PE-to-RE handoff, with explicit qualification limits.
 
 [Native authority faults at command use](../assets/native-authority-command-boundary.md) add explicit elapsed native lease and live durable-owner revocation probes to the shared three-runtime simulated plant runner.
+
+[Native follower validity gates](../assets/follower-validity-gates.md) compare the local 26-case lease/owner/source gate profile, separately from authenticated follower ingress.

@@ -64,6 +64,17 @@ def validate_perception_records(records):
             if not isinstance(row[name],list) or len(row[name])!=size or any(type(v) not in (int,float) or v not in (0,1) for v in row[name]):raise ValueError('Perception binary dimensions')
 
 
+def validate_validity_records(records):
+    if not isinstance(records,list) or not 1<=len(records)<=256:raise ValueError('Bounded validity records required')
+    seen=set()
+    for row in records:
+        if not isinstance(row,dict) or set(row)!={'id','input','held','expected'}:raise ValueError('Validity fixture shape')
+        if not isinstance(row['id'],str) or not 1<=len(row['id'])<=128 or row['id'] in seen:raise ValueError('Validity fixture identity')
+        seen.add(row['id'])
+        for name,size in [('input',32),('held',32),('expected',16)]:
+            if not isinstance(row[name],list) or len(row[name])!=size or any(type(v) not in (int,float) or v not in (0,1) for v in row[name]):raise ValueError('Validity binary dimensions')
+
+
 def compare(replies, fixtures):
     if not fixtures:raise ValueError('Nonempty explicit case coverage required')
     if set(replies)!=set(VOTERS):raise ValueError('All three distinct voters required; no majority or substituted voter')
@@ -102,7 +113,7 @@ def run(cpp_root,lsp_root,scala_root,scala_compiler,scala_library,scala_reflect,
     fixture=cases(profile) if fixture_records is None else fixture_records
     validate_classifier_records(fixture) if profile=='classifier' else None
     if profile=='perception':validate_perception_records(fixture)
-    if fixture_records is not None and profile=='validity':raise ValueError('Custom validity fixtures unsupported')
+    if profile=='validity':validate_validity_records(fixture)
     case_file=work/'cases.json';case_file.write_text(encode({'cases':[{k:v for k,v in c.items() if k!='expected'} for c in fixture]}));case_file.chmod(0o600)
     candidate=ROOT/'candidate-machines/ENI_EXT_ObservationQualification.json';harness=ROOT/'tools'/{'validity':'voter_gate','classifier':'voter_core','perception':'voter_perception'}[profile]
     inputs=[case_file,Path(__file__).resolve(),ROOT/'tools/run_cpp_observation_candidate.py',ROOT/'tools/observation_inbox.py',candidate,*harness.iterdir(),scala_compiler,scala_library,scala_reflect,scala_dependencies]
