@@ -79,3 +79,12 @@ plant transaction. The standalone authenticated observation profiles retain full
 per-owner checks. Source selections are explicit and cannot claim unchecked
 assets. This removes redundant cold-document reads from the lease-critical RPC
 path without bypassing the full-package command/commit fences.
+
+The Rust worker uses an offline source-built release profile for the bounded
+control path. The same optimized native gate is independently compared on all
+30 cases against the fresh three-voter oracle before the worker is used. This
+changes compilation, not lease duration or decision logic. Role failure during
+a held authority execution fence revokes its own enrollment on that existing
+same-thread transaction; the fence commits the revocation when plant work
+rolls back. Other-thread SQLITE_BUSY still surfaces and is never queued or
+acknowledged. This remains local fencing, not distributed atomic transactions.

@@ -10,6 +10,7 @@ from run_shared_voter_control import TracedNativeMember
 from native_observation_core import NativeObservationCore
 from native_observation_fanout import RequiredNativeFanout
 from role_separated_native import RoleSeparatedNative,VOTERS,FOLLOWERS
+from role_failure_revocation import revoke_role_scope
 from shared_follower_faults import FOLLOWER_CASES,inject,validate_audits
 from run_sunspec_peer_probe import context
 from run_voter_core_parity import output,manifest
@@ -33,7 +34,7 @@ def execute(args):
                     directory/('native-'+name+'-'+str(ordinal)),commands[name],env,control_fence=True)
                 members[name]=TracedNativeMember(name,actual,trace,ordinal);transports.append(actual.transport)
             voting=RequiredNativeFanout(VOTERS,{k:members[k] for k in VOTERS},scope='TEST_ONLY_THREE_RUNTIME_AGREEMENT_NOT_DEPLOYED_QUORUM')
-            group=RoleSeparatedNative(voting,{k:members[k] for k in FOLLOWERS},lambda:grant.authority.revoke(grant.enrollment_id,'INGRESS_FAILURE'))
+            group=RoleSeparatedNative(voting,{k:members[k] for k in FOLLOWERS},lambda:revoke_role_scope(grant))
             groups.append(group);return group
         except BaseException:
             for member in members.values():member.close()
