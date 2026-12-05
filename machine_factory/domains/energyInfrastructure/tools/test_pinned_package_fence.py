@@ -59,6 +59,45 @@ class PackageFenceTests(unittest.TestCase):
             finally:release.set()
             self.assertIn('nested/asset',future.result(timeout=5))
 
+    def test_identical_leaf_replacement_is_refused_with_retained_descriptors(self):
+        self.fence._reuse_descriptors=True;self.fence.snapshot()
+        replacement=self.root/'replacement';replacement.write_bytes(b'original');os.replace(replacement,self.asset)
+        with self.assertRaisesRegex(ValueError,'leaf replaced'):self.fence.snapshot()
+
+    def test_replacement_during_pread_is_refused(self):
+        from unittest.mock import patch
+        self.fence._reuse_descriptors=True;self.fence.snapshot();original=os.pread
+        target=self.fence._handles[(('nested',),'asset')][0]
+        def swapping(fd,size,offset):
+            data=original(fd,size,offset)
+            if fd==target:
+                replacement=self.root/'replacement';replacement.write_bytes(b'original');os.replace(replacement,self.asset)
+            return data
+        with patch('pinned_package_fence.os.pread',side_effect=swapping):
+            with self.assertRaisesRegex(ValueError,'leaf replaced'):self.fence.snapshot()
+
+    def test_small_descriptor_budget_falls_back_without_changing_limits(self):
+        from unittest.mock import patch
+        import resource
+        with patch('pinned_package_fence.resource.getrlimit',return_value=(256,1024)):
+            with patch('resource.setrlimit') as set_limit:
+                other=PinnedPackageFence(self.root)
+                try:
+                    self.assertFalse(other._reuse_descriptors);self.assertFalse(other._handles)
+                    self.assertEqual(other.snapshot(),self.fence.snapshot())
+                    set_limit.assert_not_called()
+                finally:other.close()
+
+    def test_short_pread_is_completed_and_retained_handles_close(self):
+        from unittest.mock import patch
+        self.fence._reuse_descriptors=True;self.fence.snapshot();original=os.pread
+        fds=[fd for fd,_ in self.fence._handles.values()]
+        with patch('pinned_package_fence.os.pread',side_effect=lambda fd,n,offset:original(fd,min(n,2),offset)):
+            self.assertEqual(self.fence.snapshot()['nested/asset'],hashlib.sha256(b'original').hexdigest())
+        self.fence.close()
+        for fd in fds:
+            with self.assertRaises(OSError):os.fstat(fd)
+
     def test_valid_pins_are_copied_and_close_is_terminal(self):
         pins=self.fence.snapshot();self.assertEqual(pins['nested/asset'],hashlib.sha256(b'original').hexdigest());pins.clear();self.assertTrue(self.fence.snapshot());self.fence.close()
         with self.assertRaises(ValueError):self.fence.snapshot()

@@ -169,6 +169,15 @@ def run(cpp, ci, localai, initialized=False, output=None, shared_stream=False, c
                         if case==CROSS_SCOPE_CASE:presented,injected=borrow(prior_command,gateway,grant)
                         try: result = gateway.execute(presented)
                         except (OSError,ValueError):
+                            diagnostic={'kind':'TEST_ONLY_REFUSED_COMMAND_TIMING','case':case,
+                                'commandDeadlineExpired':time.monotonic()>=gateway._deadline,
+                                'grantExpired':time.monotonic()>=grant.expires_monotonic,
+                                'atMonotonicNs':time.monotonic_ns(),
+                                'commandTiming':getattr(adapter,'command_timing',None),
+                                'boundaryTiming':getattr(adapter,'boundary_timing',[]),
+                                'transactionAudit':getattr(adapter,'transaction_audit',[])}
+                            path=work/(case+'-command-diagnostic.json')
+                            path.write_text(json.dumps(diagnostic,indent=2)+'\n');path.chmod(0o600)
                             if case in ('healthy',RECOVERY_CASE):
                                 try:after_refusal=core.attempt_simulation()
                                 except (OSError,ValueError) as error:after_refusal={'refused':True,'errorType':type(error).__name__}

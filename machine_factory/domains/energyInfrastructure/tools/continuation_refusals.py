@@ -20,6 +20,12 @@ from writer_authority import WriterAuthority,_EXECUTION_FENCES
 
 CASES=('held-required-follower-loss','held-required-follower-divergence','held-owner-revocation','native-lease-expiry')
 
+def refusal_epoch(case,namespace):
+    if case not in CASES or namespace not in ('continuation','protection'):
+        raise ValueError('Explicit refusal case and fixture namespace required')
+    return namespace+'.refusal.'+case
+
+
 def execute_refusal(plan,core,grant,request,context):
     case=request['refusalCase'];adapter=plan['adapter'];ledger=plan['ledger'];plant=adapter.store
     if case not in CASES or not context:raise ValueError('Explicit qualified continuation refusal required')
@@ -168,7 +174,11 @@ def inspect_refusal(request):
         'pendingCommandRetried':False,'acknowledgementWritten':False,'reconciliationExecutedStep':False,
         'nativeLeaseRestored':False,'capabilityMinted':False}
 
-def run_refusals(report,run,work,commands,args):
+def run_refusals(report,run,work,commands,args,*,selected_cases=CASES,namespace="continuation"):
+    if (type(selected_cases) is not tuple or not selected_cases or len(set(selected_cases))!=len(selected_cases)
+            or any(case not in CASES for case in selected_cases)):
+        raise ValueError("Explicit unique native refusal cases required")
+    for case in selected_cases:refusal_epoch(case,namespace)
     from restarted_owner_qualification import spawn_owner
     from restarted_continuation import accounting
     run,work=Path(run),Path(work);work.mkdir(mode=0o700);durable=build_request(report,run)
@@ -180,10 +190,10 @@ def run_refusals(report,run,work,commands,args):
     pki=module('refusal_pki',args.ci_root/'scripts/lib/re_pki.py');tls=module('refusal_tls',args.localai_root/'services/api/core/lane_tls.py');cases={}
     with environment({'RE_PKI_DIR':str(run/'pki')}):
         pki.issue('refusal-collector','client',[],[],None);pki.issue('refusal-sensor','server',[],['127.0.0.1'],None)
-        for case in CASES:
+        for case in selected_cases:
             directory=work/case;directory.mkdir(mode=0o700);fork=clone_committed_plant(original,directory/'plant')
             request={**common,'directory':str(directory/'owner'),'plantDirectory':str(fork.path.parent),'refusalCase':case,
-                'epoch':'continuation.refusal.'+case,'journalSHA256':journal_sha(before),'stateSHA256':fork.state_token()['expectedStateSHA256']}
+                'epoch':refusal_epoch(case,namespace),'journalSHA256':journal_sha(before),'stateSHA256':fork.state_token()['expectedStateSHA256']}
             owner=spawn_owner(request);proof=owner['continuation'];validate_native_refusal(proof)
             inspection={'owner':owner,'authorityDirectory':common['authorityDirectory'],'authorityId':authority.authority_id,
                 'plantDirectory':str(fork.path.parent),'runId':fork.run_id,'beforeJournal':before}
@@ -202,6 +212,7 @@ def run_refusals(report,run,work,commands,args):
         if CommandIntentStore(Path(entry['ledgerDirectory']),entry['writerRevision']).inspect()!=entry['intent']:
             raise ValueError('Refusal matrix changed original intent records')
     result={'result':'PASS','kind':'TEST_ONLY_NATIVE_CONTINUATION_REFUSALS','cases':cases,
+        'fixtureNamespace':namespace,'selectedCases':list(selected_cases),'completeMatrix':selected_cases==CASES,
         'originalPlantUnchanged':True,'originalIntentsPreserved':True,'followersVote':False,'domainAdmission':False}
     (work/'report.json').write_text(json.dumps(result,indent=2)+'\n');return result
 

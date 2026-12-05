@@ -3,6 +3,7 @@ import copy
 import threading
 from native_observation_fanout import RequiredNativeFanout,FIELDS
 from prepared_storage_adapter import source_snapshot
+from native_boundary_timing import span
 
 VOTERS=('cpp','lsp','scala')
 FOLLOWERS=('rust','go')
@@ -65,18 +66,22 @@ class RoleSeparatedNative:
         with self._lock:
             if not self._bound or self._revoked:raise ValueError('Role-separated native group revoked or unbound')
             event={'sequence':len(self._audit)+1,'method':method,'voters':list(VOTERS),'followers':list(FOLLOWERS),
-                   'followersVote':False,'voterDecision':None,'followerResults':{},'result':'REFUSED'}
+                   'followersVote':False,'voterDecision':None,'followerResults':{},'result':'REFUSED','timing':[]}
             try:
-                if source_snapshot()!=self._pins:raise ValueError('Role-separated source package changed')
-                voted=getattr(self._voters,method)(*args)
+                with span(event['timing'],'source-before'):
+                    if source_snapshot()!=self._pins:raise ValueError('Role-separated source package changed')
+                with span(event['timing'],'voters'):
+                    voted=getattr(self._voters,method)(*args)
                 RequiredNativeFanout.validate_for_core(self._voters,voted)
                 common={key:voted[key] for key in FIELDS}
                 event['voterDecision']=copy.deepcopy(voted)
                 for name in FOLLOWERS:
-                    result=RequiredNativeFanout.validate(getattr(self._followers[name],method)(*args))
+                    with span(event['timing'],name):
+                        result=RequiredNativeFanout.validate(getattr(self._followers[name],method)(*args))
                     event['followerResults'][name]=copy.deepcopy(result)
                     if result!=common:raise ValueError('Non-voting follower differs: '+name)
-                if source_snapshot()!=self._pins:raise ValueError('Source package changed during native comparison')
+                with span(event['timing'],'source-after'):
+                    if source_snapshot()!=self._pins:raise ValueError('Source package changed during native comparison')
                 event['result']='AGREES';self._audit.append(event)
                 return dict(common)
             except BaseException as error:
