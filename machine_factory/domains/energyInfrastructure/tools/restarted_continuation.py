@@ -20,7 +20,7 @@ from signed_protection_source import SignedProtectionSource
 from simulator_evidence import sign
 from writer_authority import WriterAuthority
 
-STAGES=('reserve','stale','commit','crash')
+STAGES=('reserve','stale','commit','crash','refusal')
 
 def prepare_owner(request,plant,snapshot,grant,work,pki,tls,collector,*,before_exit=None):
     stage=request['continuationStage']
@@ -29,7 +29,11 @@ def prepare_owner(request,plant,snapshot,grant,work,pki,tls,collector,*,before_e
         from native_continuation_crashes import execute_crashing_command
         if request.get('crashMode') not in ('before-commit','after-commit-before-ack') or not callable(before_exit):
             raise ValueError('Explicit native continuation crash mode and auxiliary shutdown required')
-    binding=plant_binding(plant);sensor=pki.paths('native-crash-sensor' if stage=='crash' else 'continuation-sensor');sp,cp=pin(sensor['cert']),pin(collector['cert'])
+    if stage=='refusal':
+        from continuation_refusals import CASES,execute_refusal
+        if request.get('refusalCase') not in CASES:raise ValueError('Explicit continuation refusal case required')
+    sensor_name={'crash':'native-crash-sensor','refusal':'refusal-sensor'}.get(stage,'continuation-sensor')
+    binding=plant_binding(plant);sensor=pki.paths(sensor_name);sp,cp=pin(sensor['cert']),pin(collector['cert'])
     server,client=context(tls,sensor,True),context(tls,collector)
     relay=DurableProtection.create(work/'relay',binding)
     source=SignedProtectionSource.create(work/'source',sp,binding,request['epoch'])
@@ -52,6 +56,7 @@ def prepare_owner(request,plant,snapshot,grant,work,pki,tls,collector,*,before_e
     plan={'adapter':adapter,'profile':profile,'ledger':CommandIntentStore.create(work/'intent',grant.revision()),
         'sequence':sequence,'transports':traces,'before':plant.export(),'work':work,'beforeExit':before_exit}
     if stage=='crash':plan['executeCrash']=execute_crashing_command
+    if stage=='refusal':plan['executeRefusal']=execute_refusal
     return plan
 
 def read_capability(path):
@@ -65,6 +70,7 @@ def read_capability(path):
 
 def complete_owner(plan,core,grant,request,*,context=None):
     stage=request['continuationStage'];adapter=plan['adapter'];ledger=plan['ledger'];plant=adapter.store
+    if stage=='refusal':return plan['executeRefusal'](plan,core,grant,request,context)
     gate=ScopedSimulationCommand(core,grant,plan['profile'].state_sha256,intent_store=ledger,
         persistent_adapter=adapter,command_profile=plan['profile'])
     if stage=='crash':
