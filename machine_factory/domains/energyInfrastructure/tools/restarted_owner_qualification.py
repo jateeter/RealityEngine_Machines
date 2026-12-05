@@ -33,7 +33,7 @@ def owner(request):
     tls=module('restart_tls',Path(request['localaiRoot'])/'services/api/core/lane_tls.py')
     trace=[];members={};group=None
     with ExitStack() as stack,environment({'RE_PKI_DIR':request['pkiDirectory']}),build_native_library(Path(request['cppRoot'])) as (library,provenance):
-        meter,collector,server=[pki.paths(n) for n in ('meter','collector','native-owner')]
+        meter,collector,server=[pki.paths(n) for n in ('meter','restart-collector','native-owner')]
         mp,cp=pin(meter['cert']),pin(collector['cert']);certificate=Path(meter['cert']).read_text()
         profile=json.loads((Path(request['ciRoot'])/'config/transport-profile.json').read_text())
         stack.enter_context(session(pki.paths('projection'),collector,profile))
@@ -161,6 +161,10 @@ def run_restart_qualification(report,run,work,commands,args):
     common={k:durable[k] for k in ('plantDirectory','runId','journalSHA256','bootstrapPath','bootstrapSHA256','authorityDirectory')}
     common.update({'stateSHA256':plant.state_token()['expectedStateSHA256'],'commands':commands,
         'cppRoot':str(args.cpp_root),'ciRoot':str(args.ci_root),'localaiRoot':str(args.localai_root),'pkiDirectory':str(run/'pki')})
+    # The preceding negative transport suite intentionally revoked collector.
+    # Keep that CRL intact and issue a separate task-owned restart identity.
+    pki=module('restart_supervisor_pki',args.ci_root/'scripts/lib/re_pki.py')
+    with environment({'RE_PKI_DIR':str(run/'pki')}):pki.issue('restart-collector','client',[],[],None)
     first=spawn_owner({**common,'directory':str(work/'before-death'),'epoch':'restart.before-death','die':True})
     wait_workers_dead(first['workerPids']);authority.revoke(first['enrollmentId'])
     negative=spawn_owner({**common,'directory':str(work/'stale-frame'),'epoch':'restart.stale-frame','die':False,'prior':first})

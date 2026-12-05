@@ -8,7 +8,9 @@ workers must terminate after their owner connection disappears. The supervisor
 explicitly revokes the dead owner's durable enrollment before any new owner starts.
 This is explicit quarantine, not automatic failure detection or a restored lease.
 
-A separate owner with fresh native workers exercises stale signed-frame refusal
+A separate restart collector certificate preserves the preceding transport suite's
+intentional collector revocation. A separate owner with fresh native workers
+exercises stale signed-frame refusal
 through authenticated ingress. Its negative-test enrollment must be durably revoked.
 A third owner uses a new enrollment, new inbox/epoch and five new native handles.
 Its cold gate must refuse before a fresh signed observation acquired over pinned
