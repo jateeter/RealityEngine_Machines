@@ -1,7 +1,7 @@
 """TEST_ONLY recovery negatives: actual signed mTLS reads and held SQL rollback.
 
-One separately refused lineage is reused only after exact unchanged readback and
-explicit retirement. The genuine electrical trip is LAST; no command follows it.
+Four separately refused lineages each retain exact unchanged readback and
+explicit retirement. Each genuine electrical trip is LAST on its own lineage.
 """
 from copy import deepcopy
 import hashlib,json,os,subprocess,sys,time
@@ -11,7 +11,7 @@ from continuation_refusals import CASES as REFUSALS,run_refusals,assert_pending_
 from durable_storage import DurableStorageStore
 from durable_protection import DurableProtection
 from fenced_storage_adapter import plant_binding
-from process_reconciliation import journal_sha,revision
+from process_reconciliation import build_request,journal_sha,revision
 from run_sunspec_peer_probe import module,environment
 from scoped_simulation_command import ScopedSimulationCommand
 from signed_protection_source import SignedProtectionSource
@@ -22,6 +22,52 @@ CASES=('tampered-signature','replayed-sample','stale-timestamp','incorrect-state
 ERRORS={CASES[0]:'Simulator signature operation failed',CASES[1]:'Sensor replay, clock regression or stale evidence',
     CASES[2]:'Sensor replay, clock regression or stale evidence',CASES[3]:'Prepared source or authority refused before commit',
     CASES[4]:'Prepared source or authority refused before commit'}
+
+
+def recovery_identity(origin_case,case):
+    """Fixed matrix identities; the origin ordinal is stable in REFUSALS."""
+    if origin_case not in REFUSALS or case not in CASES:
+        raise ValueError('Explicit refusal origin and protection fault required')
+    index=REFUSALS.index(origin_case)
+    command='scoped-protection-recovery-'+(('o'+str(index)+'-') if index else '')+case
+    epoch='protection.recovery.o'+str(index)+'.'+case
+    return command,epoch
+
+
+def validate_matrix_coverage(lineages):
+    if set(lineages)!=set(REFUSALS):raise ValueError('All four refusal origins required')
+    bindings=[];commands=[];epochs=[];writers=[];inboxes=[]
+    for origin in REFUSALS:
+        row=lineages[origin]
+        if (row['result']!='PASS' or set(row['cases'])!=set(CASES) or not row['tripExecutedLast']
+                or row['commandsAfterTrip']!=0 or row['pendingOwnersPreserved']!=6):
+            raise ValueError('Complete five-case trip-last lineage required')
+        bindings.append(row['plantBindingSHA256'])
+        for case in CASES:
+            entry=row['cases'][case]
+            command,epoch=recovery_identity(origin,case)
+            if (entry['result']!='PASS' or entry['refusal']['originCase']!=origin
+                    or entry['refusal']['command']['id']!=command or entry['scope']['epoch']!=epoch):
+                raise ValueError('Origin/protection matrix identity differs')
+            commands.append(command);epochs.append(epoch);writers.append(entry['writerRevision']);inboxes.append(entry['scope']['inboxId'])
+    if len(set(bindings))!=4 or any(len(set(values))!=20 for values in (commands,epochs,writers,inboxes)):
+        raise ValueError('Protection matrix reused plant, command or owner scope')
+    return {'origins':4,'combinations':20,'additionalCombinations':15,'uniquePlantBindings':4,
+        'uniqueCommands':20,'uniqueEpochs':20,'uniqueWriterRevisions':20,'uniqueInboxes':20}
+
+
+def assert_completed_unchanged(completed):
+    """Read only after a trip; a later lineage may never erase its state."""
+    for plant,journal,pending,relays,authority in completed:
+        if plant.export()!=journal:raise ValueError('Completed protection lineage changed')
+        for owner in pending:
+            ledger=CommandIntentStore(Path(owner['ledgerDirectory']),owner['writerRevision'])
+            if (authority.is_active(owner['enrollmentId'],owner['scope']) or ledger.inspect()!=owner['intent']
+                    or ledger.inspect()['state']!='PENDING'):
+                raise ValueError('Completed lineage lost retired pending intent')
+        for directory,binding,snapshot in relays:
+            if DurableProtection(directory,binding).snapshot()!=snapshot:
+                raise ValueError('Completed lineage relay changed after trip')
 
 class Fault:
     """Deliberate simulator fault; consumer receives the unchanged wire evidence."""
@@ -54,13 +100,13 @@ class Fault:
 
 
 def validate_fault(proof):
-    case=proof['case'];expected_sequence=2 if case in CASES[3:] else 1
+    case=proof['case'];command_id,_=recovery_identity(proof['originCase'],case);expected_sequence=2 if case in CASES[3:] else 1
     results=proof['protectionResults'];trip=case==CASES[-1]
     if (case not in CASES or proof['error']!=ERRORS[case] or proof['commandDeadlineExpired'] or proof['grantExpired']
             or not proof['ownerActiveAtRefusal'] or proof['adapterCalls']!=1 or proof['sensorReads']!=2
             or proof['sourceReadback']['sequence']!=expected_sequence or proof['beforeJournalSHA256']!=proof['afterJournalSHA256']
             or proof['oldIntent']['state']!='PENDING' or proof['newIntent']['state']!='PENDING'
-            or proof['command']['id']!='scoped-protection-recovery-'+case
+            or proof['command']['id']!=command_id
             or [e['event'] for e in proof['transactionAudit']]!=['BEGIN','CANDIDATE_UPDATED','ROLLED_BACK']
             or not proof['transactionAudit'][1]['transactionReadbackMatched'] or len(proof['nativeAudit'])!=4
             or any(e['result']!='AGREES' or e['followersVote'] is not False for e in proof['nativeAudit'])
@@ -101,7 +147,7 @@ def finish_fault(plan,core,grant,request,context):
     old=CommandIntentStore(Path(origin['ledgerDirectory']),origin['writerRevision'])
     assert_pending_prefix(plant,ledger,plan['before'],gate._intent_record())
     if old.inspect()!=origin['intent']:raise ValueError('Fault changed original pending intent')
-    proof={'result':'REFUSED','case':request['protectionFault'],**failure,'ownerActiveAtRefusal':grant.durable_active(),
+    proof={'result':'REFUSED','originCase':origin['continuation']['case'],'originWriterRevision':origin['writerRevision'],'case':request['protectionFault'],**failure,'ownerActiveAtRefusal':grant.durable_active(),
         'command':plan['profile'].command(),'oldIntent':old.inspect(),'newIntent':ledger.inspect(),
         'adapterCalls':gate.adapter_calls,'sensorReads':plan['sequence'][0],'sourceReadback':plan['source'].inspect(),
         'relayReadback':adapter.relay.snapshot(),'protectionResults':adapter.protection_results,
@@ -115,6 +161,9 @@ def finish_fault(plan,core,grant,request,context):
 
 def inspect_fault(request):
     owner=request['owner'];proof=owner['continuation'];validate_fault(proof)
+    if (proof['originCase']!=request['originCase'] or proof['originWriterRevision']!=request['pendingOwners'][0]['writerRevision']
+            or proof['oldIntent']!=request['pendingOwners'][0]['intent']):
+        raise ValueError('Fresh inspector refusal origin differs')
     plant=DurableStorageStore(Path(request['plantDirectory']),request['runId']);before=plant.export()
     authority=WriterAuthority(Path(request['authorityDirectory']),request['authorityId'])
     for entry in request['pendingOwners']:
@@ -135,55 +184,82 @@ def inspect_fault(request):
         'pendingCommandRetried':False,'acknowledgementWritten':False,'nativeLeaseRestored':False,'capabilityMinted':False}
 
 
-def run_faults(report,run,work,commands,args):
+def run_lineage(origin_case,origin,plant,run,work,commands,args,pki,tls,completed):
     from restarted_owner_qualification import spawn_owner
     from restarted_continuation import accounting
     from run_sunspec_peer_probe import pin
-    run,work=Path(run),Path(work);work.mkdir(mode=0o700)
-    origin_case=REFUSALS[0]
-    refusal=run_refusals(report,run,work/'origin',commands,args,selected_cases=(origin_case,),namespace="protection")
-    origin=json.loads((work/'origin'/origin_case/'owner/result.json').read_text())
-    plant=DurableStorageStore(work/'origin'/origin_case/'plant',origin['snapshot']['runId']);before=plant.export()
-    boot=run/'bootstrap.json';authority=WriterAuthority(run/'authority',json.loads(boot.read_text())['authorityId'])
-    pki=module('protection_fault_pki',args.ci_root/'scripts/lib/re_pki.py');tls=module('protection_fault_tls',args.localai_root/'services/api/core/lane_tls.py')
+    work.mkdir(mode=0o700);before=plant.export();boot=run/'bootstrap.json'
+    authority=WriterAuthority(run/'authority',json.loads(boot.read_text())['authorityId'])
     pending=[origin];cases={};seen_ids={origin['continuation']['record']['command']['id']}
+    for case in CASES:
+        assert_completed_unchanged(completed)
+        # Verify real durable records before minting another scope. Historical
+        # proof alone is insufficient to justify a fresh negative attempt.
+        if plant.export()!=before:raise ValueError('Recovery plant changed before next fault')
+        for prior in pending:
+            intent=CommandIntentStore(Path(prior['ledgerDirectory']),prior['writerRevision'])
+            if (authority.is_active(prior['enrollmentId'],prior['scope'])
+                    or intent.inspect()!=prior['intent'] or intent.inspect()['state']!='PENDING'
+                    or DurableProtection(Path(prior['ledgerDirectory']).parent/'relay',plant_binding(plant)).snapshot()['tripLatched']):
+                raise ValueError('Never recover with changed pending origin, active owner or trip')
+        request={'directory':str(work/case),'plantDirectory':str(plant.path.parent),'runId':plant.run_id,
+            'journalSHA256':journal_sha(before),'stateSHA256':plant.state_token()['expectedStateSHA256'],
+            'bootstrapPath':str(boot),'bootstrapSHA256':hashlib.sha256(boot.read_bytes()).hexdigest(),
+            'authorityDirectory':str(run/'authority'),'pkiDirectory':str(run/'pki'),'commands':commands,
+            'cppRoot':str(args.cpp_root),'ciRoot':str(args.ci_root),'localaiRoot':str(args.localai_root),
+            'epoch':recovery_identity(origin_case,case)[1],'die':False,'continuationStage':'protection-fault','protectionFault':case,'recoveryOrigin':origin}
+        fresh=spawn_owner(request);proof=fresh['continuation'];validate_fault(proof)
+        if (plant.export()!=before or proof['command']['id'] in seen_ids
+                or any(fresh['writerRevision']==e['writerRevision'] or fresh['scope']['inboxId']==e['scope']['inboxId']
+                    or fresh['scope']['epoch']==e['scope']['epoch'] for e in pending)):
+            raise ValueError('Fault recovery reused pending scope or changed plant')
+        seen_ids.add(proof['command']['id']);authority.revoke(fresh['enrollmentId']);pending.append(fresh)
+        inspection={'owner':fresh,'originCase':origin_case,'pendingOwners':[{k:e[k] for k in ('ledgerDirectory','writerRevision','intent','enrollmentId','scope')} for e in pending],
+            'plantDirectory':str(plant.path.parent),'runId':plant.run_id,'authorityDirectory':str(run/'authority'),
+            'authorityId':authority.authority_id,'sensorPin':pin(pki.paths('protection-fault-sensor')['cert'])}
+        child=subprocess.run([sys.executable,str(Path(__file__).resolve()),'--inspect'],input=json.dumps(inspection),capture_output=True,text=True,timeout=30)
+        if child.returncode:raise ValueError('Fresh protection recovery inspection failed: '+child.stderr[-1500:])
+        inspected=json.loads(child.stdout)
+        if inspected['pid'] in (os.getpid(),fresh['pid']) or inspected['parentPid']!=os.getpid():raise ValueError('Fresh inspector identity missing')
+        allocated=accounting(before,pki,tls,steps=1,collector_name='protection-fault-collector')
+        if plant.export()!=before:raise ValueError('Read-only fault accounting changed plant')
+        cases[case]={'result':'PASS','originCase':origin_case,'writerRevision':fresh['writerRevision'],'scope':fresh['scope'],'refusal':proof,'freshProcessReconciliation':inspected,'accounting':allocated}
+        (work/case/'fault-report.json').write_text(json.dumps(cases[case],indent=2)+'\n')
+    relays=[(Path(owner['ledgerDirectory']).parent/'relay',plant_binding(plant),
+        DurableProtection(Path(owner['ledgerDirectory']).parent/'relay',plant_binding(plant)).snapshot()) for owner in pending]
+    completed.append((plant,before,pending,relays,authority))
+    assert_completed_unchanged(completed)
+    result={'result':'PASS','originCase':origin_case,'cases':cases,'plantBindingSHA256':plant_binding(plant),
+        'sameRefusedPlant':True,'tripExecutedLast':True,'commandsAfterTrip':0,'pendingOwnersPreserved':len(pending),
+        'pendingCommandRetried':False,'previousLineagesUnchanged':True,'followersVote':False}
+    (work/'report.json').write_text(json.dumps(result,indent=2)+'\n');return result
+
+
+def run_faults(report,run,work,commands,args):
+    run,work=Path(run),Path(work);work.mkdir(mode=0o700)
+    durable=build_request(report,run);primary=DurableStorageStore(Path(durable['plantDirectory']),durable['runId'])
+    primary_before=primary.export()
+    refusal=run_refusals(report,run,work/'origin',commands,args,selected_cases=REFUSALS,namespace='protection')
+    pki=module('protection_fault_pki',args.ci_root/'scripts/lib/re_pki.py')
+    tls=module('protection_fault_tls',args.localai_root/'services/api/core/lane_tls.py')
+    lineages={};completed=[]
     with environment({'RE_PKI_DIR':str(run/'pki')}):
-        pki.issue('protection-fault-collector','client',[],[],None);pki.issue('protection-fault-sensor','server',[],['127.0.0.1'],None)
-        for case in CASES:
-            # Verify real durable records before minting another scope. Historical
-            # proof alone is insufficient to justify a fresh negative attempt.
-            if plant.export()!=before:raise ValueError('Recovery plant changed before next fault')
-            for prior in pending:
-                intent=CommandIntentStore(Path(prior['ledgerDirectory']),prior['writerRevision'])
-                if (authority.is_active(prior['enrollmentId'],prior['scope'])
-                        or intent.inspect()!=prior['intent'] or intent.inspect()['state']!='PENDING'
-                        or DurableProtection(Path(prior['ledgerDirectory']).parent/'relay',plant_binding(plant)).snapshot()['tripLatched']):
-                    raise ValueError('Never recover with changed pending origin, active owner or trip')
-            request={'directory':str(work/case),'plantDirectory':str(plant.path.parent),'runId':plant.run_id,
-                'journalSHA256':journal_sha(before),'stateSHA256':plant.state_token()['expectedStateSHA256'],
-                'bootstrapPath':str(boot),'bootstrapSHA256':hashlib.sha256(boot.read_bytes()).hexdigest(),
-                'authorityDirectory':str(run/'authority'),'pkiDirectory':str(run/'pki'),'commands':commands,
-                'cppRoot':str(args.cpp_root),'ciRoot':str(args.ci_root),'localaiRoot':str(args.localai_root),
-                'epoch':'protection.recovery.'+case,'die':False,'continuationStage':'protection-fault','protectionFault':case,'recoveryOrigin':origin}
-            fresh=spawn_owner(request);proof=fresh['continuation'];validate_fault(proof)
-            if (plant.export()!=before or proof['command']['id'] in seen_ids
-                    or any(fresh['writerRevision']==e['writerRevision'] or fresh['scope']['inboxId']==e['scope']['inboxId']
-                        or fresh['scope']['epoch']==e['scope']['epoch'] for e in pending)):
-                raise ValueError('Fault recovery reused pending scope or changed plant')
-            seen_ids.add(proof['command']['id']);authority.revoke(fresh['enrollmentId']);pending.append(fresh)
-            inspection={'owner':fresh,'pendingOwners':[{k:e[k] for k in ('ledgerDirectory','writerRevision','intent','enrollmentId','scope')} for e in pending],
-                'plantDirectory':str(plant.path.parent),'runId':plant.run_id,'authorityDirectory':str(run/'authority'),
-                'authorityId':authority.authority_id,'sensorPin':pin(pki.paths('protection-fault-sensor')['cert'])}
-            child=subprocess.run([sys.executable,str(Path(__file__).resolve()),'--inspect'],input=json.dumps(inspection),capture_output=True,text=True,timeout=30)
-            if child.returncode:raise ValueError('Fresh protection recovery inspection failed: '+child.stderr[-1500:])
-            inspected=json.loads(child.stdout)
-            if inspected['pid'] in (os.getpid(),fresh['pid']) or inspected['parentPid']!=os.getpid():raise ValueError('Fresh inspector identity missing')
-            allocated=accounting(before,pki,tls,steps=1,collector_name='protection-fault-collector')
-            if plant.export()!=before:raise ValueError('Read-only fault accounting changed plant')
-            cases[case]={'result':'PASS','refusal':proof,'freshProcessReconciliation':inspected,'accounting':allocated}
-            (work/case/'fault-report.json').write_text(json.dumps(cases[case],indent=2)+'\n')
-    result={'result':'PASS','kind':'TEST_ONLY_FIVE_RECOVERY_PROTECTION_FAULTS','origin':refusal,'cases':cases,
-        'sameRefusedPlant':True,'tripExecutedLast':True,'commandsAfterTrip':0,'pendingCommandRetried':False,
+        pki.issue('protection-fault-collector','client',[],[],None)
+        pki.issue('protection-fault-sensor','server',[],['127.0.0.1'],None)
+        for origin_case in REFUSALS:
+            origin=json.loads((work/'origin'/origin_case/'owner/result.json').read_text())
+            if origin['continuation']!=refusal['cases'][origin_case]['refusal']:
+                raise ValueError('Actual refused origin differs from native report')
+            plant=DurableStorageStore(work/'origin'/origin_case/'plant',origin['snapshot']['runId'])
+            lineages[origin_case]=run_lineage(origin_case,origin,plant,run,work/origin_case,commands,args,pki,tls,completed)
+    coverage=validate_matrix_coverage(lineages);assert_completed_unchanged(completed)
+    if primary.export()!=primary_before:raise ValueError('Protection matrix changed separate original plant')
+    for entry in (durable['old'],durable['new']):
+        if CommandIntentStore(Path(entry['ledgerDirectory']),entry['writerRevision']).inspect()!=entry['intent']:
+            raise ValueError('Protection matrix changed original intent records')
+    result={'result':'PASS','kind':'TEST_ONLY_FOUR_ORIGIN_RECOVERY_PROTECTION_MATRIX','origin':refusal,
+        'lineages':lineages,'coverage':coverage,'originalPlantUnchanged':True,'originalIntentsPreserved':True,
+        'crossLineageIsolation':True,'commandsAfterTrip':0,'pendingCommandRetried':False,
         'domainAdmission':False,'deployedQuorumQualified':False,'followersVote':False}
     (work/'report.json').write_text(json.dumps(result,indent=2)+'\n');return result
 

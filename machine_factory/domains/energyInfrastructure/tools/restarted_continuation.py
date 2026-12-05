@@ -62,7 +62,7 @@ def prepare_owner(request,plant,snapshot,grant,work,pki,tls,collector,*,before_e
     adapter=PreparedProtectedStorageAdapter(plant,relay,source.provider(supplier,Path(sensor['cert']).read_text(),clock),clock,
         lambda:grant.authority.execution_fence(grant.enrollment_id,grant.scope()))
     state,sha=snapshot.body['stateSHA256'],request['journalSHA256']
-    if fault:profile=prepare_protection_recovery(adapter,state,sha,request['protectionFault'])
+    if fault:profile=prepare_protection_recovery(adapter,state,sha,request['protectionFault'],recovery_origin['continuation']['case'])
     elif stage=='refusal-recovery':profile=prepare_refusal_recovery(adapter,state,sha)
     else:profile=prepare_committed_continuation(adapter,state,sha,pending=stage in ('reserve','stale'))
     adapter.prepare(profile.command())
