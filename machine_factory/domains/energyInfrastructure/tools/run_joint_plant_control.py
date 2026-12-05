@@ -20,6 +20,7 @@ from known_rollback_recovery import validate_recovery
 from process_reconciliation import run_reconciliation
 from process_crash_boundaries import run_crash_boundaries
 from restarted_owner_qualification import run_restart_qualification
+from restarted_continuation import run_continuation
 from run_sunspec_peer_probe import context
 from run_voter_core_parity import output,manifest
 
@@ -72,6 +73,7 @@ def execute(args):
     report['processReconciliation']=run_reconciliation(report,work/'run',work/'process-reconciliation')
     report['processCrashBoundaries']=run_crash_boundaries(work/'process-crashes')
     report['restartedOwnerQualification']=run_restart_qualification(report,work/'run',work/'restarted-owner',commands,args)
+    report['restartedContinuation']=run_continuation(report,work/'run',work/'restarted-continuation',commands,args)
     if source_snapshot()!=pins:raise ValueError('Source changed during fresh-process recovery probes')
     (work/'joint-plant-report.json').write_text(json.dumps(report,indent=2)+'\n');return report
 if __name__=='__main__':
