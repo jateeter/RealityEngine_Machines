@@ -1,0 +1,135 @@
+#!/usr/bin/env python3
+"""Run a real native AC01 partial profile; unqualified complete-case criteria block."""
+import hashlib,json,os,subprocess,sys,time
+from fractions import Fraction as F
+from pathlib import Path
+from ac01_dispatch import load_scenario,oracle,criterion_report,SCENARIO
+from authority_bootstrap import AuthorityBootstrap
+from build_role_workers import build
+from durable_protection import DurableProtection
+from durable_storage import ROOT,DurableStorageStore
+from fenced_storage_adapter import plant_binding
+from pinned_package_fence import source_snapshot
+from process_reconciliation import journal_sha
+from protection_tls_peer import pair as sensor_pair
+from restarted_owner_qualification import spawn_owner,wait_workers_dead
+from run_authenticated_joint import arguments,check_work,check_followers
+from run_sunspec_peer_probe import module,environment,context,pin
+from shared_plant_stream import CommittedPlantSnapshot
+from signed_protection_source import SignedProtectionSource
+from simulator_evidence import sign
+from writer_authority import WriterAuthority
+from run_voter_core_parity import manifest,output
+from command_intent_store import CommandIntentStore
+
+def write(path,value):path.write_text(json.dumps(value,indent=2)+'\n')
+def fraction(value):return {'numerator':value.numerator,'denominator':value.denominator}
+
+def meter(observation):
+    """Independent big-endian read of selected pinned model fields, no JS decoder."""
+    raw=bytes.fromhex(observation['blockHex'])
+    profile=json.loads((ROOT/'assets/sunspec-power-profile.json').read_text());p=next(x for x in profile['models'] if x['modelId']==203)
+    energy=json.loads((ROOT/'assets/meter-energy-profile.json').read_text())
+    if len(raw)!=p['registerCount']*2 or int.from_bytes(raw[:2],'big')!=203 or int.from_bytes(raw[2:4],'big')!=p['registerCount']-2:raise ValueError('AC01 meter frame differs')
+    word=lambda at,signed=False:int.from_bytes(raw[at*2:at*2+2],'big',signed=signed)
+    watts,scale=word(p['powerOffset'],True),word(p['scaleOffset'],True)
+    sf=word(energy['points']['TotWh_SF']['offset'],True)
+    if watts==-32768 or not -10<=scale<=10 or not -10<=sf<=10:raise ValueError('AC01 unknown or excessive meter scale')
+    power=watts*F(10)**scale/1000
+    def counter(name):
+        at=energy['points'][name]['offset']*2
+        value=int.from_bytes(raw[at:at+4],'big')
+        if value==0:raise ValueError('AC01 unknown accumulated meter value')
+        return value*F(10)**sf/1000
+    return {'pccKw':power,'importedKWh':counter('TotWhImp'),'exportedKWh':counter('TotWhExp')}
+
+def trip_after_workers_stop(plant,relay,owners,work,pki,tls):
+    for owner in owners:wait_workers_dead(owner['workerPids'])
+    before=plant.export();before_relay=relay.snapshot()
+    if before_relay['position']!='CLOSED' or before_relay['tripLatched']:raise ValueError('AC01 pre-trip relay not healthy')
+    snap=CommittedPlantSnapshot.capture(plant,expected_journal_sha256=journal_sha(before),expected_state_sha256=plant.state_token()['expectedStateSHA256'])
+    sensor,collector=pki.paths('ac01-sensor'),pki.paths('ac01-collector');sp,cp=pin(sensor['cert']),pin(collector['cert'])
+    source=SignedProtectionSource.create(work/'loss-source',sp,plant_binding(plant),'ac01.independent.trip')
+    clock=lambda:int(time.time()*1000)
+    def producer():
+        sample=snap.protection_sample(clock());sample.update({'frequencyHz':'61','controllerAvailable':False,'communicationsAvailable':False})
+        body={'schemaVersion':'1.0.0','kind':'SIGNED_TEST_ONLY_PROTECTION_SAMPLE','plantBindingSHA256':plant_binding(plant),
+            'epoch':'ac01.independent.trip','sequence':1,'profileSHA256':source.config['sourcePins']['assets/generic-protection-profile.json'],
+            'calibrationRevision':source.config['calibrationRevision'],'clockUncertaintyMs':10,'sample':sample}
+        return sign(body,sensor['key'])
+    received,served=sensor_pair(context(tls,sensor,True),context(tls,collector),sp,cp,producer)
+    accepted=source.accept(received['evidence'],Path(sensor['cert']).read_text(),clock())
+    result=relay.evaluate(accepted,{'id':'ac01.independent.trip.denied','storagePowerKw':'0','expectedStateSHA256':snap.body['stateSHA256']},clock())
+    reopened=DurableProtection(work/'relay',plant_binding(plant)).snapshot()
+    if (result['allowSimulatedDispatch'] or 'FREQUENCY_OUT_OF_RANGE' not in reopened['tripReasons'] or reopened['position']!='OPEN'
+            or not served['readServed'] or served['writeApplied'] or plant.export()!=before):raise ValueError('AC01 independent relay loss/trip observation differs')
+    return {'result':'PARTIAL_RELAY_OBSERVATION_PASS','workersStopped':True,'controllerLossDeclaration':'SIMULATED_CONTROL_PATH_UNAVAILABLE; protection channel remains separate',
+        'transport':{'client':received['transport'],'server':served['transport']},'beforeRelay':before_relay,'relay':reopened,'source':source.inspect(),
+        'commandsAfterTrip':0,'electricalActuationOrServiceContinuityInferred':False,'plantUnchanged':True}
+
+def execute(args):
+    s,sha=load_scenario();check_work(args);work=args.work_dir;work.mkdir(mode=0o700);pins=source_snapshot()
+    preflight=criterion_report();preflight.update({'nativeWorkersStarted':0,'adapterCalls':0});write(work/'preflight.json',preflight)
+    repositories={'cpp':args.cpp_root,'lsp':args.lsp_root,'scala':args.scala_root}
+    source_before={name:manifest(path) for name,path in repositories.items()}
+    try:
+        commands,provenance=build(args,work/'build')
+        pki=module('ac01_pki',args.ci_root/'scripts/lib/re_pki.py');tls=module('ac01_tls',args.localai_root/'services/api/core/lane_tls.py')
+        with environment({'RE_PKI_DIR':str(work/'pki')}):
+            pki.init()
+            for name,role in [('meter','server'),('projection','server'),('native-owner','server'),('ac01-sensor','server'),('ac01-collector','client'),('lsp','client'),('scala','client'),('rust','client'),('go','client')]:
+                pki.issue(name,role,[],['127.0.0.1'] if role=='server' else [],None)
+            authority=WriterAuthority.create_test_only(work/'authority');boot=work/'bootstrap.json';bootsha=AuthorityBootstrap.provision_test_only(boot,authority)
+            opening=ROOT/'assets/storage-device-opening-profile.json'
+            plant=DurableStorageStore.create(work/'plant','ac01.native.utility',{'kind':'TEST_ONLY_REPLAY_BOUND_INITIALIZATION',
+                'profilePath':'assets/storage-device-opening-profile.json','profileSHA256':hashlib.sha256(opening.read_bytes()).hexdigest()})
+            relay=DurableProtection.create(work/'relay',plant_binding(plant));baseline=meter(plant.observe());expected=oracle(s);owners=[];observations=[]
+            for step in range(5):
+                if relay.snapshot()['tripLatched']:raise ValueError('No AC01 command may follow an independent trip')
+                request={'directory':str(work/('owner-'+str(step))),'plantDirectory':str(work/'plant'),'runId':plant.run_id,
+                    'journalSHA256':journal_sha(plant.export()),'stateSHA256':plant.state_token()['expectedStateSHA256'],
+                    'bootstrapPath':str(boot),'bootstrapSHA256':bootsha,'authorityDirectory':str(work/'authority'),
+                    'pkiDirectory':str(work/'pki'),'commands':commands,'cppRoot':str(args.cpp_root),'ciRoot':str(args.ci_root),
+                    'localaiRoot':str(args.localai_root),'epoch':'ac01.dispatch.'+str(step),'die':False,'continuationStage':'ac01-dispatch',
+                    'ac01Step':step,'ac01ScenarioSHA256':sha,'ac01RelayDirectory':str(work/'relay')}
+                owner=spawn_owner(request);owners.append(owner);proof=owner['continuation']
+                if proof['result']!='PARTIAL_PROFILE_STEP_PASS' or len(owner['trace'])!=25:raise ValueError('AC01 actual native trace missing')
+                authority.revoke(owner['enrollmentId'])
+                actual=plant.observe();decoded=meter(actual);target=expected[step]
+                checks={'storedEnergy':F(actual['storedEnergyKWh'])==target['storedKWh'],'pccTarget':decoded['pccKw']==target['pccKw'],
+                    'importCounter':decoded['importedKWh']-baseline['importedKWh']==target['importedKWh'],
+                    'exportCounter':decoded['exportedKWh']-baseline['exportedKWh']==target['exportedKWh'],
+                    'importExportLimits':-2<=decoded['pccKw']<=6,'reserveCapacity':3<=F(actual['storedEnergyKWh'])<=10,
+                    'journalPrefix':len(plant.export()['events'])==step+1,'ownerRetired':not authority.is_active(owner['enrollmentId'],owner['scope'])}
+                if not all(checks.values()):raise ValueError('AC01 independent meter/energy oracle mismatch')
+                observations.append({'step':step,'checks':checks,'command':proof['command'],
+                    'meter':{k:fraction(v) for k,v in decoded.items()},'observation':actual,'writerRevision':owner['writerRevision']})
+            for owner in owners:
+                if CommandIntentStore(Path(owner['ledgerDirectory']),owner['writerRevision']).inspect()!=owner['intent']:
+                    raise ValueError('AC01 durable ACK changed after worker close')
+            loss=trip_after_workers_stop(plant,relay,owners,work,pki,tls)
+            if len({o['writerRevision'] for o in owners})!=5 or len({o['scope']['inboxId'] for o in owners})!=5:raise ValueError('AC01 fresh scopes reused')
+            check_followers(args,provenance)
+            for name,path in repositories.items():
+                if (manifest(path)!=source_before[name] or output(['git','-C',str(path),'rev-parse','HEAD'])!=provenance['voters']['gatePrerequisite']['voterCommits'][name]):
+                    raise ValueError('AC01 voter sources changed')
+            if source_snapshot()!=pins:raise ValueError('AC01 sources changed during execution')
+            report=criterion_report(True);report.update({'partialExecutionStatus':'EXECUTED_PASS','observations':observations,
+                'nativeBuild':provenance,'independentProtection':loss,'journalSHA256':journal_sha(plant.export()),
+                'sourceCommit':subprocess.check_output(['git','-C',str(ROOT),'rev-parse','HEAD'],text=True).strip(),
+                'sourceManifestSHA256':hashlib.sha256((ROOT/'asset-manifest.json').read_bytes()).hexdigest(),
+                'adapterCalls':5,'nativeWorkersStarted':20,'inProcessCppCores':5,'freshCommandOwnerScopes':5,'followersVote':False,
+                'completeAcceptancePassesAdded':0,'caseBaselineUpdated':False})
+            write(work/'ac01-partial-result.json',report);return report
+    except BaseException as error:
+        write(work/'ac01-partial-failure.json',{'result':'PARTIAL_EXECUTION_FAILED','errorType':type(error).__name__,
+            'error':str(error),'completeCaseExecuted':False,'domainAdmission':False,'commandRetried':False})
+        raise
+
+def main():
+    if sys.argv[1:]==['--preflight']:
+        result=criterion_report();result.update({'nativeWorkersStarted':0,'adapterCalls':0});print(json.dumps(result,indent=2));return 2
+    parser=arguments();parser.add_argument('--run-partial',action='store_true',required=True)
+    result=execute(parser.parse_args());print(json.dumps({'partialExecutionStatus':result['partialExecutionStatus'],'executionStatus':result['executionStatus'],'completeCaseExecuted':False,'domainAdmission':False}))
+    return 2 # Full case remains blocked; partial success cannot be a release PASS.
+if __name__=='__main__':raise SystemExit(main())

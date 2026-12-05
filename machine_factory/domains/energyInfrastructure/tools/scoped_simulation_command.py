@@ -125,7 +125,8 @@ class ScopedSimulationCommand:
             raise ValueError('Command intent/native scope mismatch')
         if persistent_adapter is not None and (not isinstance(persistent_adapter, FencedStorageAdapter) or intent_store is None):
             raise ValueError('Durable simulator dispatch requires explicit intent and adapter')
-        initialized_ramp = type(command_profile) in (_PreparedInitializedRamp,_PreparedCommittedContinuation)
+        from ac01_dispatch import _PreparedAC01Dispatch
+        initialized_ramp = type(command_profile) in (_PreparedInitializedRamp,_PreparedCommittedContinuation,_PreparedAC01Dispatch)
         if initialized_ramp:
             if (persistent_adapter is None or command_profile.state_sha256 != expected_state
                     or command_profile.plant_binding != persistent_adapter.identity()):
