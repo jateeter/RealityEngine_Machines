@@ -162,5 +162,6 @@ def control_snapshot():
             'tools/independent_protection.py', 'tools/signed_protection_source.py',
             'tools/protection_tls_peer.py', 'tools/simulator_evidence.py',
             'tools/observation_inbox.py', 'tools/sunspec_tls_peer.py',
-            'assets/generic-protection-profile.json'}
+            'assets/generic-protection-profile.json','tools/ac01_dispatch.py',
+            'assets/ac01-dispatch-scenario.json'}
         return _fence.snapshot(selected)

@@ -26,8 +26,13 @@ OWNER_EXIT=79
 def owner(request):
     work=Path(request['directory']);work.mkdir(mode=0o700)
     plant=DurableStorageStore(Path(request['plantDirectory']),request['runId'])
-    snapshot=CommittedPlantSnapshot.capture(plant,expected_journal_sha256=request['journalSHA256'],
-        expected_state_sha256=request['stateSHA256']);before=plant.export()
+    if request.get('continuationStage')=='ac01-dispatch':
+        from ac01_dispatch import capture_snapshot
+        snapshot=capture_snapshot(request,plant)
+    else:
+        snapshot=CommittedPlantSnapshot.capture(plant,expected_journal_sha256=request['journalSHA256'],
+            expected_state_sha256=request['stateSHA256'])
+    before=plant.export()
     boot=AuthorityBootstrap(Path(request['bootstrapPath']),request['bootstrapSHA256'],Path(request['authorityDirectory']))
     pki=module('restart_pki',Path(request['ciRoot'])/'scripts/lib/re_pki.py')
     tls=module('restart_tls',Path(request['localaiRoot'])/'services/api/core/lane_tls.py')
@@ -38,6 +43,7 @@ def owner(request):
         if request.get('continuationStage')=='refusal':collector_name='refusal-collector'
         if request.get('continuationStage')=='refusal-recovery':collector_name='refusal-recovery-collector'
         if request.get('continuationStage')=='protection-fault':collector_name='protection-fault-collector'
+        if request.get('continuationStage')=='ac01-dispatch':collector_name='ac01-collector'
         meter,collector,server=[pki.paths(n) for n in ('meter',collector_name,'native-owner')]
         mp,cp=pin(meter['cert']),pin(collector['cert']);certificate=Path(meter['cert']).read_text()
         profile=json.loads((Path(request['ciRoot'])/'config/transport-profile.json').read_text())
@@ -139,7 +145,7 @@ def owner(request):
                     'commandDispatched':bool(continuation and continuation['commandDispatched']),
                     'capabilityMinted':bool(continuation and continuation['capabilityMinted']),
                     'continuation':continuation,'followersVote':False}
-            if request.get('continuationStage') not in ('commit','refusal-recovery') and plant.export()!=before:
+            if request.get('continuationStage') not in ('commit','refusal-recovery','ac01-dispatch') and plant.export()!=before:
                 raise ValueError('Observation-only restart mutated plant')
             path=work/'result.json';path.write_text(json.dumps(result,indent=2)+'\n');path.chmod(0o600)
             if request['die']:

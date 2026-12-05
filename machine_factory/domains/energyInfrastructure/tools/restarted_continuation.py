@@ -20,7 +20,7 @@ from signed_protection_source import SignedProtectionSource
 from simulator_evidence import sign
 from writer_authority import WriterAuthority
 
-STAGES=('reserve','stale','commit','crash','refusal','refusal-recovery','protection-fault')
+STAGES=('reserve','stale','commit','crash','refusal','refusal-recovery','protection-fault','ac01-dispatch')
 
 def prepare_owner(request,plant,snapshot,grant,work,pki,tls,collector,*,before_exit=None):
     stage=request['continuationStage']
@@ -41,10 +41,17 @@ def prepare_owner(request,plant,snapshot,grant,work,pki,tls,collector,*,before_e
         from recovery_protection_faults import Fault,finish_fault
         from scoped_simulation_command import prepare_protection_recovery
         fault=Fault(request['protectionFault'])
-    sensor_name={'protection-fault':'protection-fault-sensor','crash':'native-crash-sensor','refusal':'refusal-sensor','refusal-recovery':'refusal-recovery-sensor'}.get(stage,'continuation-sensor')
+    if stage=='ac01-dispatch':
+        from ac01_dispatch import prepare_profile,finish
+    sensor_name={'ac01-dispatch':'ac01-sensor','protection-fault':'protection-fault-sensor','crash':'native-crash-sensor','refusal':'refusal-sensor','refusal-recovery':'refusal-recovery-sensor'}.get(stage,'continuation-sensor')
     binding=plant_binding(plant);sensor=pki.paths(sensor_name);sp,cp=pin(sensor['cert']),pin(collector['cert'])
     server,client=context(tls,sensor,True),context(tls,collector)
-    relay=DurableProtection.create(work/'relay',binding)
+    if stage=='ac01-dispatch':
+        relay_directory=Path(request['ac01RelayDirectory'])
+        if relay_directory.resolve()!=plant.path.parent.parent/'relay':raise ValueError('AC01 persistent relay path differs')
+        relay=DurableProtection(relay_directory,binding)
+        if relay.snapshot()['tripLatched']:raise ValueError('AC01 cannot dispatch after a trip')
+    else:relay=DurableProtection.create(work/'relay',binding)
     source=SignedProtectionSource.create(work/'source',sp,binding,request['epoch'])
     sequence=[0];traces=[];clock=lambda:int(time.time()*1000)
     def producer():
@@ -62,12 +69,14 @@ def prepare_owner(request,plant,snapshot,grant,work,pki,tls,collector,*,before_e
     adapter=PreparedProtectedStorageAdapter(plant,relay,source.provider(supplier,Path(sensor['cert']).read_text(),clock),clock,
         lambda:grant.authority.execution_fence(grant.enrollment_id,grant.scope()))
     state,sha=snapshot.body['stateSHA256'],request['journalSHA256']
-    if fault:profile=prepare_protection_recovery(adapter,state,sha,request['protectionFault'],recovery_origin['continuation']['case'])
+    if stage=='ac01-dispatch':profile=prepare_profile(adapter,state,sha,request)
+    elif fault:profile=prepare_protection_recovery(adapter,state,sha,request['protectionFault'],recovery_origin['continuation']['case'])
     elif stage=='refusal-recovery':profile=prepare_refusal_recovery(adapter,state,sha)
     else:profile=prepare_committed_continuation(adapter,state,sha,pending=stage in ('reserve','stale'))
     adapter.prepare(profile.command())
     plan={'adapter':adapter,'profile':profile,'ledger':CommandIntentStore.create(work/'intent',grant.revision()),
         'sequence':sequence,'transports':traces,'before':plant.export(),'work':work,'beforeExit':before_exit}
+    if stage=='ac01-dispatch':plan.update({'finishAC01':finish,'source':source})
     if fault:plan.update({'fault':fault,'source':source,'recoveryOrigin':recovery_origin,'finishFault':finish_fault})
     if stage=='crash':plan['executeCrash']=execute_crashing_command
     if stage=='refusal':plan['executeRefusal']=execute_refusal
@@ -85,6 +94,7 @@ def read_capability(path):
 
 def complete_owner(plan,core,grant,request,*,context=None):
     stage=request['continuationStage'];adapter=plan['adapter'];ledger=plan['ledger'];plant=adapter.store
+    if stage=='ac01-dispatch':return plan['finishAC01'](plan,core,grant,request)
     if stage=='protection-fault':return plan['finishFault'](plan,core,grant,request,context)
     if stage=='refusal':return plan['executeRefusal'](plan,core,grant,request,context)
     if stage=='refusal-recovery':return plan['finishRecovery'](plan,core,grant,request)

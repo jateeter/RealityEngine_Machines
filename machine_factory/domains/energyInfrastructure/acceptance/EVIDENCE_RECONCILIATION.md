@@ -138,3 +138,14 @@ python3 machine_factory/domains/energyInfrastructure/tools/report_acceptance_gap
 ```
 
 The normal diagnostic does not check local archive availability. The explicit local check fails when a required retained artifact is absent or changed. Both commands grant no operating authority or admission. Changes to the original case/issue/history/coverage inputs require an explicit refresh of this reconciliation; do not silently relabel old probes as new case passes.
+
+## AC01 implementation follow-through
+
+The [criterion manifest and partial native path](../assets/ac01-dispatch.md) now
+implement the immediate preparation step. It executes a bounded utility schedule
+through actual native qualification/protection/durable readback, while full AC01
+remains blocked by generic review, continuous ramp/electrical fidelity and complete
+Source/action/service integration. Partial profile success adds zero complete AC
+passes and exits nonzero for the complete-case gate. The JSON case/workstream
+entries reflect this supplement; the original indexed five/38 disposition stays
+unchanged.

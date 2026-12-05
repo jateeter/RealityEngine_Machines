@@ -1,0 +1,140 @@
+{
+  "schemaVersion": "1.0.0",
+  "kind": "TEST_ONLY_AC01_HELD_INTERVAL_DISPATCH_PROFILE",
+  "caseId": "AC01",
+  "hardwareMode": "SIMULATED_REQUIRED_HARDWARE",
+  "genericAssetsAllowed": true,
+  "engineeringReview": "PENDING",
+  "completeCaseExecuted": false,
+  "operationallyAuthorized": false,
+  "controlAction": "DENY",
+  "sourcePins": {
+    "acceptance/cases.json": "dc68b1bf92f4247f3536df85f3e237e75c16c1018db78e9ea942b23f5c174be9",
+    "assets/generic-storage-screen-profile.json": "640428e3acb6851054b8cdafecc3f0e20c5349ff64dac76b611c1467dd92467a",
+    "assets/generic-protection-profile.json": "e2d263d5f3c3d1b6cec77480fde194bdf8ebaf156c6d0497eb00f5de7a8a0b5e",
+    "assets/storage-device-opening-profile.json": "541a6d3d5271aebe19392c3d4ff6841390c4ff82ddbf3672876b09a65e53fc60"
+  },
+  "scope": "Actual scoped native utility-request dispatch with a held-power storage surrogate; not full AC01, operating authority, physical truth or admission.",
+  "parameters": {
+    "powerUnit": "kW",
+    "energyUnit": "kWh",
+    "intervalUnit": "h",
+    "intervalHours": "0.25",
+    "openingStoredKWh": "3.6",
+    "criticalDemandKw": "2",
+    "otherDemandKw": "1",
+    "pvGenerationKw": "1",
+    "previousStorageKw": "-4",
+    "chargeEfficiency": "0.9",
+    "dischargeEfficiency": "0.8",
+    "maxCommandLifetimeMs": 1000
+  },
+  "schedule": [
+    {
+      "id": "ac01.utility.0",
+      "storagePowerKw": "-4",
+      "utilityPccTargetKw": "6",
+      "expectedStoredKWh": "4.5"
+    },
+    {
+      "id": "ac01.utility.1",
+      "storagePowerKw": "-1",
+      "utilityPccTargetKw": "3",
+      "expectedStoredKWh": "4.725"
+    },
+    {
+      "id": "ac01.utility.2",
+      "storagePowerKw": "2",
+      "utilityPccTargetKw": "0",
+      "expectedStoredKWh": "4.1"
+    },
+    {
+      "id": "ac01.utility.3",
+      "storagePowerKw": "3",
+      "utilityPccTargetKw": "-1",
+      "expectedStoredKWh": "3.1625"
+    },
+    {
+      "id": "ac01.utility.4",
+      "storagePowerKw": "0",
+      "utilityPccTargetKw": "2",
+      "expectedStoredKWh": "3.1625"
+    }
+  ],
+  "expectedTotals": {
+    "importedKWh": "2.75",
+    "exportedKWh": "0.25",
+    "chargedInputKWh": "1.25",
+    "dischargedOutputKWh": "1.25",
+    "conversionLossKWh": "0.4375",
+    "closingStoredKWh": "3.1625"
+  },
+  "criteria": [
+    {
+      "id": "PRE01",
+      "requirement": "Pinned actual software, candidate, fixtures and parameter provenance",
+      "partialExecutionObservation": true,
+      "blocker": null
+    },
+    {
+      "id": "PRE02",
+      "requirement": "Predeclared generic schedule, units, time basis and independent oracle",
+      "partialExecutionObservation": true,
+      "blocker": null
+    },
+    {
+      "id": "PRE03",
+      "requirement": "Reviewed generic engineering scope, parameter and fidelity approval",
+      "partialExecutionObservation": false,
+      "blocker": "Engineering review is pending; no reviewer identity is invented."
+    },
+    {
+      "id": "AC01_SCHEDULE",
+      "requirement": "Track utility PCC schedules through actual native command and simulated readback",
+      "partialExecutionObservation": true,
+      "blocker": null
+    },
+    {
+      "id": "AC01_PCC",
+      "requirement": "Observe import/export limits and energy reserve with independent meter/energy arithmetic",
+      "partialExecutionObservation": true,
+      "blocker": null
+    },
+    {
+      "id": "AC01_RAMP",
+      "requirement": "Track reviewed continuous ramp/response tolerances",
+      "partialExecutionObservation": false,
+      "blocker": "Held power steps and max step size do not model continuous ramp dynamics."
+    },
+    {
+      "id": "AC01_PROTECTION",
+      "requirement": "Independent simulated relay remains available after command workers stop",
+      "partialExecutionObservation": true,
+      "blocker": null
+    },
+    {
+      "id": "AC01_ELECTRICAL",
+      "requirement": "Qualify electrical effects, stability and breaker coupling for the reference model",
+      "partialExecutionObservation": false,
+      "blocker": "The surrogate has no transient electrical model or breaker-to-PCC electrical coupling."
+    },
+    {
+      "id": "AC01_SERVICE",
+      "requirement": "Bind final operating candidate Source/action and authenticated utility service workflow",
+      "partialExecutionObservation": false,
+      "blocker": "Only the factory observation qualification candidate and trusted local test owner are joined."
+    },
+    {
+      "id": "EVIDENCE_ORACLE",
+      "requirement": "Retain actual measured software traces and independent expected readback",
+      "partialExecutionObservation": true,
+      "blocker": null
+    }
+  ],
+  "limitations": [
+    "Load/PV and voltage/frequency are explicit fixed generic assertions, not physical measurements. Utility requests originate in this pinned fixture, not a qualified utility peer.",
+    "Simulation intervals are 15 minutes; native authorization uses current host time with the original one-second bound. These clocks are not interchangeable.",
+    "The post-sequence independent relay trip is a simulated latch operation; no electrical actuation or service continuity is inferred.",
+    "Partial profile execution cannot change cases.json, indexed case statuses or independent admission review."
+  ]
+}
