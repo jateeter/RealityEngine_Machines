@@ -1,0 +1,183 @@
+"""TEST_ONLY owner death/restart, committed observations, never continuation dispatch."""
+from contextlib import ExitStack
+import hashlib,json,os,subprocess,sys,time
+from pathlib import Path
+from authenticated_observation_ingress import AuthenticatedObservationIngress,WriterGrant
+from authority_bootstrap import AuthorityBootstrap
+from build_role_workers import worker_type
+from command_intent_store import CommandIntentStore
+from durable_storage import DurableStorageStore,encode
+from fenced_storage_adapter import plant_binding
+from native_observation_core import NativeObservationCore,build_native_library
+from native_observation_fanout import RequiredNativeFanout
+from observation_inbox import ObservationInbox,configuration,now
+from process_reconciliation import build_request,journal_sha
+from projection_tls import session
+from role_failure_revocation import revoke_role_scope
+from role_separated_native import RoleSeparatedNative,VOTERS,FOLLOWERS
+from run_shared_voter_control import TracedNativeMember
+from run_sunspec_peer_probe import module,environment,context,pin,pair
+from shared_plant_stream import CommittedPlantSnapshot
+from simulator_evidence import sign
+from writer_authority import WriterAuthority
+
+OWNER_EXIT=79
+
+def owner(request):
+    work=Path(request['directory']);work.mkdir(mode=0o700)
+    plant=DurableStorageStore(Path(request['plantDirectory']),request['runId'])
+    snapshot=CommittedPlantSnapshot.capture(plant,expected_journal_sha256=request['journalSHA256'],
+        expected_state_sha256=request['stateSHA256']);before=plant.export()
+    boot=AuthorityBootstrap(Path(request['bootstrapPath']),request['bootstrapSHA256'],Path(request['authorityDirectory']))
+    pki=module('restart_pki',Path(request['ciRoot'])/'scripts/lib/re_pki.py')
+    tls=module('restart_tls',Path(request['localaiRoot'])/'services/api/core/lane_tls.py')
+    trace=[];members={};group=None
+    with ExitStack() as stack,environment({'RE_PKI_DIR':request['pkiDirectory']}),build_native_library(Path(request['cppRoot'])) as (library,provenance):
+        meter,collector,server=[pki.paths(n) for n in ('meter','collector','native-owner')]
+        mp,cp=pin(meter['cert']),pin(collector['cert']);certificate=Path(meter['cert']).read_text()
+        inbox=ObservationInbox.create(work/'inbox',configuration(mp,30000,simulator_epoch=request['epoch'],reading_profile='REF01_STORAGE'))
+        scope=WriterGrant.scope_for(inbox);boot.admin().enroll_test_only(scope)
+        grant=WriterGrant.issue_test_only(inbox,boot.scoped_ingress(scope),lease_ms=1000)
+        profile=json.loads((Path(request['ciRoot'])/'config/transport-profile.json').read_text())
+        stack.enter_context(session(pki.paths('projection'),collector,profile))
+        try:
+            members['cpp']=TracedNativeMember('cpp',NativeObservationCore(library,grant),trace)
+            for name in ('lsp','scala','rust','go'):
+                material=pki.paths(name)
+                env={**os.environ,'RE_FREE_PORTS':'true','RE_TLS_CERT':str(material['cert']),
+                    'RE_TLS_KEY':str(material['key']),'RE_TLS_CA':str(material['ca']),'RE_TLS_CRL':str(material['crl']),
+                    'ASDF_OUTPUT_TRANSLATIONS':f'(:output-translations (t ("{work}/fasl/" :implementation)) :ignore-inherited-configuration)'}
+                actual=worker_type(name,grant,server,material,context(tls,server,True),profile,
+                    work/('native-'+name),request['commands'][name],env,control_fence=True)
+                members[name]=TracedNativeMember(name,actual,trace)
+            group=RoleSeparatedNative(RequiredNativeFanout(VOTERS,{k:members[k] for k in VOTERS},
+                scope='TEST_ONLY_THREE_RUNTIME_AGREEMENT_NOT_DEPLOYED_QUORUM'),
+                {k:members[k] for k in FOLLOWERS},lambda:revoke_role_scope(grant))
+            ingress=AuthenticatedObservationIngress(inbox,grant,group)
+            cold=group.attempt_simulation()
+            if cold['simulationInvoked'] or cold['simulationCallbacks']!=0:raise ValueError('Restart restored native permission')
+            block=bytes.fromhex(snapshot.body['qualificationBlockHex'])
+            received,served,error,server_error=pair(context(tls,meter,True),context(tls,collector),mp,cp,block,
+                lambda port:inbox.poll(port,context(tls,collector)))
+            if error or server_error or not served['readServed'] or served['writeApplied']:raise ValueError('Restart acquisition failed')
+            sequence=received['sequence'];snapshot.verify_meter(inbox.receipt(sequence)['readback']['blockHex'])
+            statement={'schemaVersion':'1.0.0','kind':'SIGNED_TEST_ONLY_SIMULATOR_SAMPLE',
+                'configurationSHA256':inbox.config_digest,'serverCertificateSHA256':mp,'epoch':grant.epoch,
+                'sequence':sequence,'observedAt':now(),'quality':'GOOD','clockUncertaintyMs':10,
+                'clockAuthority':'SIMULATED_CLOCK','calibrationRevision':'GENERIC_SIMULATED_CALIBRATION_V1',
+                'blockSHA256':hashlib.sha256(block).hexdigest()}
+            evidence=sign(statement,meter['key'])
+            stale=None
+            if request.get('prior'):
+                prior=request['prior'];old=CommandIntentStore(Path(prior['ledgerDirectory']),prior['writerRevision'])
+                authority=WriterAuthority(Path(request['authorityDirectory']),boot.authority_id)
+                if authority.is_active(prior['enrollmentId'],prior['scope']):raise ValueError('Dead owner not quarantined')
+                old_inbox=ObservationInbox(Path(prior['inboxDirectory']),prior['inboxConfiguration'])
+                try:WriterGrant.issue_test_only(old_inbox,boot.scoped_ingress(prior['scope']),lease_ms=1000)
+                except ValueError:pass
+                else:raise ValueError('Dead owner scope regranted')
+                # Exercise the authenticated ingress, then permanently retire this
+                # negative-test enrollment. A rejected frame must never qualify it.
+                try:ingress.deliver(sequence,prior['evidence'],certificate)
+                except ValueError:pass
+                else:raise ValueError('Old signed frame qualified the restarted owner')
+                if grant.durable_active() or not group._revoked:raise ValueError('Stale ingress did not revoke')
+                if old.inspect()!=prior['intent']:raise ValueError('Old pending command changed')
+                stale={'oldFrame':'REFUSED','oldEnrollment':'REFUSED','oldIntent':old.inspect(),'negativeScopeRevoked':True}
+                result={'result':'PASS','pid':os.getpid(),'negative':stale,'journalSHA256':journal_sha(plant.export())}
+            else:
+                delivery=ingress.deliver(sequence,evidence,certificate)
+                decision=delivery['nativeResult']
+                if not decision['simulationInvoked'] or decision['simulationCallbacks']!=1:raise ValueError('Fresh native qualification refused')
+                ledger=CommandIntentStore.create(work/'intent',grant.revision())
+                record={'plantBindingSHA256':plant_binding(plant),'command':{'id':'restart-observation-pending',
+                    'storagePowerKw':'-1','expectedStateSHA256':snapshot.body['stateSHA256']}}
+                if request['die']:ledger.reserve(record)
+                if request.get('quarantine'):
+                    prior=request['quarantine'];old=CommandIntentStore(Path(prior['ledgerDirectory']),prior['writerRevision'])
+                    if old.inspect()!=prior['intent'] or old.inspect()['state']!='PENDING':raise ValueError('Pending intent lost')
+                    for candidate in (old.command(),record):
+                        try:old.reserve(candidate)
+                        except ValueError:pass
+                        else:raise ValueError('Old pending slot reused')
+                    try:CommandIntentStore(Path(prior['ledgerDirectory']),grant.revision())
+                    except ValueError:pass
+                    else:raise ValueError('Old intent accepted new owner')
+                result={'result':'PASS','pid':os.getpid(),'parentPid':os.getppid(),'cold':cold,'delivery':delivery,
+                    'snapshot':snapshot.body,'snapshotSHA256':snapshot.digest,'scope':scope,'enrollmentId':grant.enrollment_id,
+                    'writerRevision':grant.revision(),'inboxDirectory':str(work/'inbox'),'inboxConfiguration':inbox.config,'evidence':evidence,
+                    'ledgerDirectory':str(work/'intent'),'intent':ledger.inspect(),'trace':trace,'audit':group.audit,
+                    'workerPids':{n:members[n]._process.pid for n in ('lsp','scala','rust','go')},
+                    'nativeBuild':provenance,'journalSHA256':journal_sha(plant.export()),
+                    'commandDispatched':False,'capabilityMinted':False,'followersVote':False}
+            if plant.export()!=before:raise ValueError('Observation-only restart mutated plant')
+            path=work/'result.json';path.write_text(json.dumps(result,indent=2)+'\n');path.chmod(0o600)
+            if request['die']:
+                # No Python cleanup: native handles and sockets die with the owner.
+                os._exit(OWNER_EXIT)
+            return result
+        finally:
+            if group is not None:group.close()
+            else:
+                for member in members.values():member.close()
+
+def spawn_owner(request):
+    work=Path(request['directory']);log=work.parent/(work.name+'.log')
+    with log.open('w') as stream:
+        child=subprocess.run([sys.executable,str(Path(__file__).resolve()),'--owner'],input=json.dumps(request),
+            stdout=stream,stderr=subprocess.STDOUT,text=True,timeout=240)
+    expected=OWNER_EXIT if request['die'] else 0
+    if child.returncode!=expected:raise ValueError('Restart owner failed; inspect '+str(log))
+    result=json.loads((work/'result.json').read_text())
+    if result['pid']==os.getpid():raise ValueError('Fresh owner process missing')
+    return result
+
+def wait_workers_dead(pids):
+    for _ in range(100):
+        alive=[]
+        for pid in pids.values():
+            check=subprocess.run(['/bin/ps','-p',str(pid),'-o','stat='],capture_output=True,text=True)
+            if check.returncode==0 and not check.stdout.strip().startswith('Z'):alive.append(pid)
+        if not alive:return
+        time.sleep(.1)
+    raise ValueError('Dead owner workers did not terminate on connection loss')
+
+def run_restart_qualification(report,run,work,commands,args):
+    run,work=Path(run),Path(work);work.mkdir(mode=0o700)
+    durable=build_request(report,run)
+    plant=DurableStorageStore(Path(durable['plantDirectory']),durable['runId']);before=plant.export()
+    # The earlier completed owner is explicitly retired; persistence is not a lease.
+    authority=WriterAuthority(Path(durable['authorityDirectory']),json.loads((run/'bootstrap.json').read_text())['authorityId'])
+    authority.revoke(durable['new']['enrollmentId'])
+    common={k:durable[k] for k in ('plantDirectory','runId','journalSHA256','bootstrapPath','bootstrapSHA256','authorityDirectory')}
+    common.update({'stateSHA256':plant.state_token()['expectedStateSHA256'],'commands':commands,
+        'cppRoot':str(args.cpp_root),'ciRoot':str(args.ci_root),'localaiRoot':str(args.localai_root),'pkiDirectory':str(run/'pki')})
+    first=spawn_owner({**common,'directory':str(work/'before-death'),'epoch':'restart.before-death','die':True})
+    wait_workers_dead(first['workerPids']);authority.revoke(first['enrollmentId'])
+    negative=spawn_owner({**common,'directory':str(work/'stale-frame'),'epoch':'restart.stale-frame','die':False,'prior':first})
+    fresh=spawn_owner({**common,'directory':str(work/'fresh-owner'),'epoch':'restart.fresh-owner','die':False,'quarantine':first})
+    if (len({first['pid'],negative['pid'],fresh['pid'],os.getpid()})!=4
+            or first['writerRevision']==fresh['writerRevision'] or set(first['workerPids'].values())&set(fresh['workerPids'].values())
+            or any(e['result']!='AGREES' for e in fresh['audit']) or len(fresh['audit'])!=2
+            or plant.export()!=before or fresh['journalSHA256']!=common['journalSHA256']):
+        raise ValueError('Restart native scope, parity or read-only state differs')
+    for label in ('old','new'):
+        entry=durable[label]
+        if CommandIntentStore(Path(entry['ledgerDirectory']),entry['writerRevision']).inspect()!=entry['intent']:
+            raise ValueError('Restart changed a previously reconciled intent')
+    authority.revoke(fresh['enrollmentId'])
+    result={'result':'PASS','kind':'TEST_ONLY_COMMITTED_PLANT_RESTART_OBSERVATION_QUALIFICATION',
+        'ownerExitCode':OWNER_EXIT,'deadOwnerPid':first['pid'],'freshOwnerPid':fresh['pid'],
+        'deadWorkersTerminated':True,'freshWorkerPids':fresh['workerPids'],'freshColdDecision':fresh['cold'],
+        'freshDelivery':fresh['delivery'],'staleScopeChecks':negative['negative'],'journalSHA256':common['journalSHA256'],
+        'snapshotSHA256':fresh['snapshotSHA256'],'plantUnchanged':True,'oldPendingPreserved':True,
+        'voters':list(VOTERS),'followers':list(FOLLOWERS),'followersVote':False,
+        'freshNativeObservationQualified':True,'fullRestartedOwnerControlQualified':False,
+        'nativeLeaseRestored':False,'capabilityRestored':False,'commandDispatched':False,'domainAdmission':False}
+    (work/'report.json').write_text(json.dumps(result,indent=2)+'\n');return result
+
+if __name__=='__main__':
+    if sys.argv[1:]!=['--owner']:raise ValueError('Explicit TEST_ONLY owner mode required')
+    raw=sys.stdin.buffer.read(262145)
+    if len(raw)>262144:raise ValueError('Restart owner request exceeds bound')
+    owner(json.loads(raw))
