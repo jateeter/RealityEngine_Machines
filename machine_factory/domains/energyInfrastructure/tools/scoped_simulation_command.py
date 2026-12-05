@@ -89,6 +89,13 @@ def prepare_committed_continuation(persistent_adapter, expected_state, expected_
     return _PreparedCommittedContinuation(expected_state,persistent_adapter.identity(),identity,expected_journal_sha256)
 
 
+def prepare_refusal_recovery(persistent_adapter, expected_state, expected_journal_sha256):
+    """New intent on a proven unchanged first charge; never reuse the refused ID."""
+    prepared=prepare_committed_continuation(persistent_adapter,expected_state,expected_journal_sha256)
+    return _PreparedCommittedContinuation(prepared.state_sha256,prepared.plant_binding,
+        'scoped-restart-refusal-recovery-charge',prepared.journal_sha256)
+
+
 class ScopedSimulationCommand:
     """Private trusted process object; caller flags cannot grant native validity.
 
