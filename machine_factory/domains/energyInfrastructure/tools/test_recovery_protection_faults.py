@@ -7,7 +7,7 @@ from durable_protection import DurableProtection
 from fenced_storage_adapter import plant_binding
 from prepared_storage_adapter import PreparedProtectedStorageAdapter
 from process_reconciliation import journal_sha
-from recovery_protection_faults import CASES,ERRORS,Fault
+from recovery_protection_faults import CASES,ERRORS,REFUSALS,Fault,recovery_identity,validate_matrix_coverage,assert_completed_unchanged
 from scoped_simulation_command import prepare_protection_recovery
 from shared_plant_stream import CommittedPlantSnapshot
 from signed_protection_source import SignedProtectionSource
@@ -73,6 +73,73 @@ class RecoveryProtectionTests(SensorKeyFixture,unittest.TestCase):
             fresh={**scope,'inboxId':str(uuid.uuid4()),'epoch':refusal_epoch(origins[0],'protection')}
             identity=authority.enroll_test_only(fresh)
             self.assertTrue(authority.is_active(identity,fresh));self.assertFalse(authority.is_active(first,scope))
+
+    def test_matrix_profiles_and_epochs_are_unique_for_all_four_origins(self):
+        from authenticated_observation_ingress import source_pins
+        from writer_authority import WriterAuthority
+        import uuid
+        with tempfile.TemporaryDirectory() as td:
+            root=Path(td);profile=ROOT/'assets/storage-device-opening-profile.json'
+            plant=DurableStorageStore.create(root/'plant','matrix.identity.component',{
+                'kind':'TEST_ONLY_REPLAY_BOUND_INITIALIZATION','profilePath':'assets/storage-device-opening-profile.json',
+                'profileSHA256':hashlib.sha256(profile.read_bytes()).hexdigest()})
+            plant.step({'id':'scoped-recovery-charge','storagePowerKw':'-1','expectedStateSHA256':plant.state_token()['expectedStateSHA256']})
+            before=plant.export();state=plant.state_token()['expectedStateSHA256'];binding=plant_binding(plant)
+            adapter=PreparedProtectedStorageAdapter(plant,DurableProtection.create(root/'relay',binding),
+                lambda: (_ for _ in ()).throw(AssertionError('Preparation must not read a sensor')),lambda:0)
+            authority=WriterAuthority.create_test_only(root/'authority');commands=set();epochs=set()
+            for origin in REFUSALS:
+                for case in CASES:
+                    command,epoch=recovery_identity(origin,case)
+                    prepared=prepare_protection_recovery(adapter,state,journal_sha(before),case,origin)
+                    self.assertEqual(prepared.command()['id'],command)
+                    self.assertNotIn(command,commands);self.assertNotIn(epoch,epochs)
+                    commands.add(command);epochs.add(epoch)
+                    scope={'inboxId':str(uuid.uuid4()),'configurationSHA256':'b'*64,'certificateSHA256':self.pin,
+                        'epoch':epoch,'sourcePins':dict(source_pins())}
+                    identity=authority.enroll_test_only(scope);authority.revoke(identity)
+                    self.assertFalse(authority.is_active(identity,scope))
+            self.assertEqual(len(commands),20);self.assertEqual(len(epochs),20)
+            self.assertEqual(plant.export(),before)
+            for origin,case in [('unknown',CASES[0]),(REFUSALS[0],'unknown')]:
+                with self.assertRaises(ValueError):prepare_protection_recovery(adapter,state,journal_sha(before),case,origin)
+
+    def test_matrix_coverage_cannot_accept_missing_origins(self):
+        with self.assertRaisesRegex(ValueError,'All four refusal origins'):
+            validate_matrix_coverage({})
+        with self.assertRaisesRegex(ValueError,'All four refusal origins'):
+            validate_matrix_coverage({origin:{} for origin in REFUSALS[:-1]})
+
+    def test_completed_lineage_guard_detects_real_latch_reset_or_pending_change(self):
+        from authenticated_observation_ingress import source_pins
+        from command_intent_store import CommandIntentStore
+        from writer_authority import WriterAuthority
+        import uuid
+        with tempfile.TemporaryDirectory() as td:
+            root=Path(td);profile=ROOT/'assets/storage-device-opening-profile.json'
+            plant=DurableStorageStore.create(root/'plant','matrix.completed.component',{
+                'kind':'TEST_ONLY_REPLAY_BOUND_INITIALIZATION','profilePath':'assets/storage-device-opening-profile.json',
+                'profileSHA256':hashlib.sha256(profile.read_bytes()).hexdigest()})
+            before=plant.export();binding=plant_binding(plant);relay=DurableProtection.create(root/'relay',binding)
+            authority=WriterAuthority.create_test_only(root/'authority')
+            scope={'inboxId':str(uuid.uuid4()),'configurationSHA256':'b'*64,'certificateSHA256':self.pin,
+                'epoch':'completed.lineage','sourcePins':dict(source_pins())}
+            identity=authority.enroll_test_only(scope);authority.revoke(identity)
+            ledger=CommandIntentStore.create(root/'intent','c'*64)
+            record={'plantBindingSHA256':binding,'command':{'id':'never-retry','storagePowerKw':'-1','expectedStateSHA256':plant.state_token()['expectedStateSHA256']}}
+            ledger.reserve(record)
+            owner={'scope':scope,'enrollmentId':identity,'ledgerDirectory':str(ledger.path.parent),'writerRevision':ledger.scope,'intent':ledger.inspect()}
+            complete=[(plant,before,[owner],[(root/'relay',binding,relay.snapshot())],authority)]
+            assert_completed_unchanged(complete)
+            # A real persisted relay mutation must be detected, even when plant
+            # bytes and pending intent are unchanged. No command is executed.
+            from test_independent_protection import sample
+            relay.evaluate(sample(stateSHA256=record['command']['expectedStateSHA256'],frequencyHz='61'),record['command'],0)
+            with self.assertRaisesRegex(ValueError,'relay changed'):assert_completed_unchanged(complete)
+            complete[0][3][0]=(root/'relay',binding,relay.snapshot())
+            assert_completed_unchanged(complete)
+            ledger.acknowledge(record,{'kind':'COMPONENT_ONLY_NOT_NATIVE'})
+            with self.assertRaisesRegex(ValueError,'pending intent'):assert_completed_unchanged(complete)
 
     def test_unknown_fault_cannot_create_fixture(self):
         for case in ('',None,'arbitrary-command'):

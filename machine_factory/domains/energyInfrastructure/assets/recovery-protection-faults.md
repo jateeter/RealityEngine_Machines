@@ -1,14 +1,21 @@
-# Five protection refusals during explicit recovery
+# Twenty protection refusals across four recovery origins
 
 The dedicated origin uses the fixed `protection.refusal.*` epoch namespace; the
 earlier regression matrix retains `continuation.refusal.*`. Authority rejection
 of duplicate certificate/epoch enrollment remains mandatory.
 
-This TEST_ONLY extension uses a dedicated plant fork with a genuine native
-held-follower refusal. Its original owner is explicitly retired. Five subsequent
-operator-directed attempts use distinct fixed command IDs, intent ledgers,
-enrollments, inboxes and epochs on that exact unchanged sim.1 plant. Earlier
-PENDING intents are retained and never submitted, acknowledged or rebound.
+This TEST_ONLY extension uses four dedicated native-refused plant forks: held
+required-follower loss, held follower divergence, held owner revocation and native
+lease expiry. Every original owner is explicitly retired, including the lease-only
+origin. Five subsequent attempts on each unchanged sim.1 fork produce 20 total
+combinations, adding 15 beyond the original follower-loss lineage.
+
+The fixed identity map uses stable origin ordinals o0..o3 for recovery epochs and
+origin-specific command IDs (the original o0 command IDs remain unchanged). All
+20 command IDs, epochs, writer revisions and inboxes must be distinct; four plant
+bindings must differ. The native-refusal origin, not a caller-selected label,
+determines the prepared profile. Earlier PENDING intents are retained and never
+submitted, acknowledged or rebound.
 
 Each attempt cold-refuses, qualifies a new signed meter observation through three
 native voters and mandatory non-voting Rust/Go followers, then acquires two signed
@@ -42,8 +49,19 @@ values per case: 3.825 kWh stored, 425 g carried emissions and 0.75 kWh PCC impo
 Missing the original factor must refuse. These are alternative histories, never
 additive facility totals.
 
-The genuine frequency trip runs LAST. No command or recovery is allowed afterward;
+The genuine frequency trip runs LAST on EACH lineage. No command or recovery is allowed on that lineage afterward;
 its persisted OPEN latch is inspected read-only and is never automatically reset.
 The separate original continuation/recovery suites remain regressions. This is
 bounded generic simulated evidence, not physical equipment certification, domain
 admission, deployed quorum qualification or automatic failover.
+
+Each completed lineage is checked read-only before later fault attempts: its exact
+journal, all six retired PENDING owners and all relay snapshots (including its OPEN
+trip) must remain unchanged. All four lineages are rechecked at completion. Exact
+four-by-five coverage is required; a missing origin, missing fault or reused plant,
+command, epoch, writer revision or inbox cannot be reported as a complete matrix.
+All 260 accounting checks and 20 missing-factor refusals are required (195 checks
+and 15 missing-factor refusals belong to the newly added combinations). The separate
+original plant and its reconciled intents must remain unchanged. These are four
+alternative synthetic histories, never additive facility accounts or standards
+class completeness evidence.

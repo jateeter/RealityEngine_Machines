@@ -97,13 +97,13 @@ def prepare_refusal_recovery(persistent_adapter, expected_state, expected_journa
         'scoped-restart-refusal-recovery-charge',prepared.journal_sha256)
 
 
-def prepare_protection_recovery(persistent_adapter,expected_state,expected_journal_sha256,case):
+def prepare_protection_recovery(persistent_adapter,expected_state,expected_journal_sha256,case,origin_case=None):
     """Explicit negative-fixture command, distinct from every quarantined intent."""
-    from recovery_protection_faults import CASES
-    if case not in CASES:raise ValueError('Explicit recovery protection fault required')
+    from recovery_protection_faults import REFUSALS,recovery_identity
+    command_id,_=recovery_identity(REFUSALS[0] if origin_case is None else origin_case,case)
     prepared=prepare_refusal_recovery(persistent_adapter,expected_state,expected_journal_sha256)
     return _PreparedCommittedContinuation(prepared.state_sha256,prepared.plant_binding,
-        'scoped-protection-recovery-'+case,prepared.journal_sha256)
+        command_id,prepared.journal_sha256)
 
 
 class ScopedSimulationCommand:
