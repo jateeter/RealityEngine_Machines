@@ -227,7 +227,7 @@
         "outputAlphabetTop": {
           "type": "integer",
           "minimum": 1,
-          "description": "k, the top of the ordered chain {0..k} this machine's cells range over \u2014 absolute truth in the Lukasiewicz sense. Optional, and no machine in the corpus declares it today. Required only when outputMergeTransformation is strong-disjunction or strong-conjunction, which are undefined without it. Deliberately distinct from bitsPerElement, which gives the REPRESENTABLE range rather than the alphabet: FallDetection declares 4 bits (representable 0..15) and ranges over {0..4}, and folding that ladder at k=15 makes the truncated sum yield 14, outside the machine's alphabet entirely. The two are co-located because that is the point at which they are confused."
+          "description": "k, the top of the ordered chain {0..k} this machine's cells range over — absolute truth in the Lukasiewicz sense. Optional, and no machine in the corpus declares it today. Required only when outputMergeTransformation is strong-disjunction or strong-conjunction, which are undefined without it. Deliberately distinct from bitsPerElement, which gives the REPRESENTABLE range rather than the alphabet: FallDetection declares 4 bits (representable 0..15) and ranges over {0..4}, and folding that ladder at k=15 makes the truncated sum yield 14, outside the machine's alphabet entirely. The two are co-located because that is the point at which they are confused."
         }
       },
       "additionalProperties": true
@@ -278,6 +278,11 @@
           "items": {
             "$ref": "#/$defs/vectorState"
           }
+        },
+        "bus": {
+          "description": "The id of one of the machine's mutation-bus interconnections: the CES reads its busInputRegion and presents on its busOutputRegion instead of the machine's perceptualMapping.",
+          "type": "string",
+          "minLength": 1
         }
       },
       "additionalProperties": true,
@@ -603,6 +608,9 @@
         },
         {
           "$ref": "#/$defs/documentWorkflowHandoff"
+        },
+        {
+          "$ref": "#/$defs/mutationBusInterconnection"
         }
       ]
     },
@@ -755,7 +763,10 @@
       "not": {
         "properties": {
           "type": {
-            "const": "document-workflow-handoff"
+            "enum": [
+              "document-workflow-handoff",
+              "mutation-bus"
+            ]
           }
         },
         "required": [
@@ -807,6 +818,37 @@
           "const": false
         }
       }
+    },
+    "mutationBusInterconnection": {
+      "description": "A machine's own notification cell (role `notification`) or another granular mutation bus it reads (RealityEngine_CI SURFACE_SPEC 'Re-deployment'). A CES binds to it with `bus`.",
+      "type": "object",
+      "required": [
+        "id",
+        "type",
+        "role",
+        "busInputRegion",
+        "busOutputRegion"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "type": {
+          "const": "mutation-bus"
+        },
+        "role": {
+          "type": "string",
+          "minLength": 1
+        },
+        "busInputRegion": {
+          "$ref": "#/$defs/region"
+        },
+        "busOutputRegion": {
+          "$ref": "#/$defs/region"
+        }
+      },
+      "additionalProperties": true
     }
   }
 }
