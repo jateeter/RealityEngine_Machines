@@ -119,6 +119,8 @@ def report(root=ROOT):
     if len(role_templates) != len(roles) or {t['referenceRoleId'] for t in role_templates} != {r['id'] for r in roles}:
         raise ValueError('Missing/duplicate reference role template')
     executions=execution_history(root,expected_cases)
+    from report_acceptance_gaps import report as reconcile_evidence
+    reconciliation=reconcile_evidence(root)
     return {'verificationType': 'EI_COMPLETION_DIAGNOSTICS_NOT_ADMISSION',
             'planIntegrity': 'PASS', 'targetReleaseMilestone': plan['targetReleaseMilestone'],
             'plannedDomainVersion': plan['targetDomainVersion'], 'issueStateObservedAt': plan['issueStateObservation']['at'],
@@ -134,6 +136,17 @@ def report(root=ROOT):
             'hardwareCoveragePendingCaseIds': sorted(r['caseId'] for r in hardware if not r.get('fulfillmentReceipt')),
             'unboundRoleTemplateIds': sorted(t['templateId'] for t in role_templates if not t.get('simulatorVersion')),
             'officialFsgimModelState': read('assets/fsgim-source-receipt.json')['officialModelArchive']['state'],
+            'evidenceReconciliation':{
+                'path':'acceptance/evidence-reconciliation.json','integrity':reconciliation['integrity'],
+                'issueObservationClientDate':reconciliation['issueObservationClientDate'],
+                'observedClosedIssueIds':reconciliation['observedClosedIssueIds'],
+                'observedOpenIssueIds':reconciliation['observedOpenIssueIds'],
+                'candidateCounts':reconciliation['candidateCounts'],
+                'additionalCompleteCasePassesFromSupportingProbes':0,
+                'independentlyAdmittedCaseCount':0,
+                'formalDependencyRoot':reconciliation['formalDependencyRoot'],
+                'immediateExecutableNextStep':reconciliation['immediateExecutableNextStep'],
+                'localEvidence':reconciliation['localEvidence']},
             'authenticAdmissionVerified': False,
             'limitation': 'Dated forge states and source catalogs are diagnostics. Only the official tested-head admission workflow can verify acceptance; this report grants no authority.'}
 

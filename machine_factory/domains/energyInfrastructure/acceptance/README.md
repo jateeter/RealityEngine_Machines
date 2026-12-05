@@ -5,3 +5,13 @@
 [cases.json](cases.json) contains 43 proposed cases, all NOT_RUN with null result receipts; [workplan.json](workplan.json) contains ten ordered phases. Actual software execution, independent simulation oracles and authentic native/admission results remain required. Physical procurement, customer site data, CHIL/PHIL laboratories and physical commissioning are not corpus-admission gates.
 
 [The complete workplan](../WORKPLAN.md) retains official tooling, prerequisites, runtime-reset authorization and first-admission versus deployment sequencing. [Verification summary](../verification-summary.json) is package consistency only.
+
+## Current evidence reconciliation
+
+[The full reconciliation](EVIDENCE_RECONCILIATION.md) maps all 43 cases and every
+EI01-EI24 criterion to recorded support and remaining requirements. The indexed
+history contains five historical candidate passes pending review and 38 blocked
+cases; the original planning baseline is preserved. The 20 native recovery
+protection combinations add supporting evidence, not 20 complete AC passes. The
+formal dependency remains EI04; the next executable work is a criterion-bound
+AC01 runner under EI06/EI16/EI20.
