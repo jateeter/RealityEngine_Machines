@@ -2,7 +2,8 @@
 
 The TEST_ONLY joint plant runner additionally terminates an actual owner process
 with exit 79 after fresh five-runtime qualification and a reserved PENDING intent.
-No Python cleanup runs in that owner. Its C++ handle dies with it; four external
+The auxiliary projection listener is stopped first; no native cleanup runs. Its
+C++ handle dies with it; four external
 workers must terminate after their owner connection disappears. The supervisor
 explicitly revokes the dead owner's durable enrollment before any new owner starts.
 This is explicit quarantine, not automatic failure detection or a restored lease.

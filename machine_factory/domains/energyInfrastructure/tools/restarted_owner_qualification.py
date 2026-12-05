@@ -35,11 +35,11 @@ def owner(request):
     with ExitStack() as stack,environment({'RE_PKI_DIR':request['pkiDirectory']}),build_native_library(Path(request['cppRoot'])) as (library,provenance):
         meter,collector,server=[pki.paths(n) for n in ('meter','collector','native-owner')]
         mp,cp=pin(meter['cert']),pin(collector['cert']);certificate=Path(meter['cert']).read_text()
+        profile=json.loads((Path(request['ciRoot'])/'config/transport-profile.json').read_text())
+        stack.enter_context(session(pki.paths('projection'),collector,profile))
         inbox=ObservationInbox.create(work/'inbox',configuration(mp,30000,simulator_epoch=request['epoch'],reading_profile='REF01_STORAGE'))
         scope=WriterGrant.scope_for(inbox);boot.admin().enroll_test_only(scope)
         grant=WriterGrant.issue_test_only(inbox,boot.scoped_ingress(scope),lease_ms=1000)
-        profile=json.loads((Path(request['ciRoot'])/'config/transport-profile.json').read_text())
-        stack.enter_context(session(pki.paths('projection'),collector,profile))
         try:
             members['cpp']=TracedNativeMember('cpp',NativeObservationCore(library,grant),trace)
             for name in ('lsp','scala','rust','go'):
@@ -120,7 +120,9 @@ def owner(request):
             if plant.export()!=before:raise ValueError('Observation-only restart mutated plant')
             path=work/'result.json';path.write_text(json.dumps(result,indent=2)+'\n');path.chmod(0o600)
             if request['die']:
-                # No Python cleanup: native handles and sockets die with the owner.
+                # Stop the auxiliary projection listener, which is not an owner
+                # connection worker. Native handles/sockets get no cleanup.
+                stack.close()
                 os._exit(OWNER_EXIT)
             return result
         finally:
