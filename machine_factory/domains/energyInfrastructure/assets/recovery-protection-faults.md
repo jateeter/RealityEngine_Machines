@@ -1,5 +1,9 @@
 # Five protection refusals during explicit recovery
 
+The dedicated origin uses the fixed `protection.refusal.*` epoch namespace; the
+earlier regression matrix retains `continuation.refusal.*`. Authority rejection
+of duplicate certificate/epoch enrollment remains mandatory.
+
 This TEST_ONLY extension uses a dedicated plant fork with a genuine native
 held-follower refusal. Its original owner is explicitly retired. Five subsequent
 operator-directed attempts use distinct fixed command IDs, intent ledgers,

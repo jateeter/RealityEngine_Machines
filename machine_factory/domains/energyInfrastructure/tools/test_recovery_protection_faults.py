@@ -58,6 +58,22 @@ class RecoveryProtectionTests(SensorKeyFixture,unittest.TestCase):
     def test_stale_signed_timestamp_rolls_back_candidate(self):self.run_fault(CASES[2])
     def test_wrong_signed_state_reaches_independent_relay_and_rolls_back(self):self.run_fault(CASES[3])
     def test_late_signed_frequency_trip_persists_open_across_reopen(self):self.run_fault(CASES[4])
+    def test_origin_namespace_prevents_certificate_epoch_reactivation(self):
+        from authenticated_observation_ingress import source_pins
+        from continuation_refusals import CASES as origins,refusal_epoch
+        from writer_authority import WriterAuthority
+        import uuid
+        with tempfile.TemporaryDirectory() as td:
+            authority=WriterAuthority.create_test_only(Path(td)/'authority')
+            scope={'inboxId':str(uuid.uuid4()),'configurationSHA256':'b'*64,'certificateSHA256':self.pin,
+                'epoch':refusal_epoch(origins[0],'continuation'),'sourcePins':dict(source_pins())}
+            first=authority.enroll_test_only(scope);authority.revoke(first)
+            with self.assertRaisesRegex(ValueError,'Writer epoch already enrolled'):
+                authority.enroll_test_only({**scope,'inboxId':str(uuid.uuid4())})
+            fresh={**scope,'inboxId':str(uuid.uuid4()),'epoch':refusal_epoch(origins[0],'protection')}
+            identity=authority.enroll_test_only(fresh)
+            self.assertTrue(authority.is_active(identity,fresh));self.assertFalse(authority.is_active(first,scope))
+
     def test_unknown_fault_cannot_create_fixture(self):
         for case in ('',None,'arbitrary-command'):
             with self.assertRaises(ValueError):Fault(case)

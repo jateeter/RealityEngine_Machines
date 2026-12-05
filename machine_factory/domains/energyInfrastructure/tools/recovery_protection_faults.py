@@ -141,7 +141,7 @@ def run_faults(report,run,work,commands,args):
     from run_sunspec_peer_probe import pin
     run,work=Path(run),Path(work);work.mkdir(mode=0o700)
     origin_case=REFUSALS[0]
-    refusal=run_refusals(report,run,work/'origin',commands,args,selected_cases=(origin_case,))
+    refusal=run_refusals(report,run,work/'origin',commands,args,selected_cases=(origin_case,),namespace="protection")
     origin=json.loads((work/'origin'/origin_case/'owner/result.json').read_text())
     plant=DurableStorageStore(work/'origin'/origin_case/'plant',origin['snapshot']['runId']);before=plant.export()
     boot=run/'bootstrap.json';authority=WriterAuthority(run/'authority',json.loads(boot.read_text())['authorityId'])
