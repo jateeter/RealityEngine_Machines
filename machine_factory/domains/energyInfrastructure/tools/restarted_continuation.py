@@ -20,12 +20,16 @@ from signed_protection_source import SignedProtectionSource
 from simulator_evidence import sign
 from writer_authority import WriterAuthority
 
-STAGES=('reserve','stale','commit')
+STAGES=('reserve','stale','commit','crash')
 
-def prepare_owner(request,plant,snapshot,grant,work,pki,tls,collector):
+def prepare_owner(request,plant,snapshot,grant,work,pki,tls,collector,*,before_exit=None):
     stage=request['continuationStage']
     if stage not in STAGES or request['die']!=(stage=='reserve'):raise ValueError('Explicit continuation stage required')
-    binding=plant_binding(plant);sensor=pki.paths('continuation-sensor');sp,cp=pin(sensor['cert']),pin(collector['cert'])
+    if stage=='crash':
+        from native_continuation_crashes import execute_crashing_command
+        if request.get('crashMode') not in ('before-commit','after-commit-before-ack') or not callable(before_exit):
+            raise ValueError('Explicit native continuation crash mode and auxiliary shutdown required')
+    binding=plant_binding(plant);sensor=pki.paths('native-crash-sensor' if stage=='crash' else 'continuation-sensor');sp,cp=pin(sensor['cert']),pin(collector['cert'])
     server,client=context(tls,sensor,True),context(tls,collector)
     relay=DurableProtection.create(work/'relay',binding)
     source=SignedProtectionSource.create(work/'source',sp,binding,request['epoch'])
@@ -45,8 +49,10 @@ def prepare_owner(request,plant,snapshot,grant,work,pki,tls,collector):
         lambda:grant.authority.execution_fence(grant.enrollment_id,grant.scope()))
     profile=prepare_committed_continuation(adapter,snapshot.body['stateSHA256'],request['journalSHA256'],pending=stage in ('reserve','stale'))
     adapter.prepare(profile.command())
-    return {'adapter':adapter,'profile':profile,'ledger':CommandIntentStore.create(work/'intent',grant.revision()),
-        'sequence':sequence,'transports':traces,'before':plant.export(),'work':work}
+    plan={'adapter':adapter,'profile':profile,'ledger':CommandIntentStore.create(work/'intent',grant.revision()),
+        'sequence':sequence,'transports':traces,'before':plant.export(),'work':work,'beforeExit':before_exit}
+    if stage=='crash':plan['executeCrash']=execute_crashing_command
+    return plan
 
 def read_capability(path):
     AuthorityBootstrap._directory(Path(path).parent)
@@ -57,10 +63,12 @@ def read_capability(path):
             or stat.S_IMODE(info.st_mode)!=0o600 or len(raw)>4096):raise ValueError('Unsafe old capability handoff')
     return json.loads(raw)
 
-def complete_owner(plan,core,grant,request):
+def complete_owner(plan,core,grant,request,*,context=None):
     stage=request['continuationStage'];adapter=plan['adapter'];ledger=plan['ledger'];plant=adapter.store
     gate=ScopedSimulationCommand(core,grant,plan['profile'].state_sha256,intent_store=ledger,
         persistent_adapter=adapter,command_profile=plan['profile'])
+    if stage=='crash':
+        return plan['executeCrash'](plan,gate,core,grant,request,context)
     if stage=='reserve':
         ledger.reserve(gate._intent_record())
         path=plan['work']/'old.capability'
@@ -142,16 +150,17 @@ def inspect_continuation(request):
         'events':2,'oldPendingPreserved':True,'componentDuplicateReplayed':True,'conflictingCommand':'REFUSED',
         'acknowledgementRewrite':'REFUSED','newCommandDispatched':False,'nativeLeaseRestored':False,'capabilityMinted':False}
 
-def accounting(journal,pki,tls):
+def accounting(journal,pki,tls,*,steps=2,collector_name='continuation-collector'):
+    if type(steps) is not int or steps not in (1,2):raise ValueError('One or two committed charge steps required')
     built=worker('BUILD_INITIALIZED',journal=journal)
     if not built['ok']:raise ValueError('Continuation accounting build refused')
     original=built['input'];payload={'factors':original['carbonLedger']['factors']}
-    server,client=pki.paths('factor'),pki.paths('continuation-collector')
+    server,client=pki.paths('factor'),pki.paths(collector_name)
     received,transport,body_sha=provider_read(payload,context(tls,server,True),context(tls,client),pin(server['cert']),pin(client['cert']))
     evaluated=evaluate_received(original,received)
     if not evaluated['ok']:raise ValueError('Continuation accounting provider refused')
     refusals=[]
-    for missing in range(2):
+    for missing in range(steps):
         changed=deepcopy(payload);changed['factors'].pop(missing)
         supplied,trace,body=provider_read(changed,context(tls,server,True),context(tls,client),pin(server['cert']),pin(client['cert']))
         negative=evaluate_received(original,supplied)
@@ -159,17 +168,17 @@ def accounting(journal,pki,tls):
         refusals.append({'missingEvent':journal['events'][missing]['eventSHA256'],'refused':True,
             'reason':negative.get('error'),'transport':trace,'bodySHA256':body})
     a=evaluated['result'];q=lambda x:F(int(x['numerator']),int(x['denominator']))
-    checks={'openingEnergy':q(a['openingStoredKWh'])==F('3.6'),'closingEnergy':q(a['lastAppliedStoredKWh'])==F('4.05'),
-        'chargeInput':q(a['chargedInputAcKWh'])==F('.5'),'conversionLoss':q(a['chargeConversionLossKWh'])==F('.05'),
-        'openingCarbon':q(a['openingCarriedGCO2e'])==400,'newChargeCarbon':q(a['newChargeAllocatedGCO2e'])==50,
-        'closingCarbon':q(a['remainingCarriedGCO2e'])==450,'pccImports':q(a['sourceImportAccounting']['importedKWh'])==F('1.5'),
-        'sourceEmissions':q(a['sourceImportAccounting']['allocatedEmissionsGCO2e'])==150,
+    checks={'openingEnergy':q(a['openingStoredKWh'])==F('3.6'),'closingEnergy':q(a['lastAppliedStoredKWh'])==F('3.6')+steps*F('.225'),
+        'chargeInput':q(a['chargedInputAcKWh'])==steps*F('.25'),'conversionLoss':q(a['chargeConversionLossKWh'])==steps*F('.025'),
+        'openingCarbon':q(a['openingCarriedGCO2e'])==400,'newChargeCarbon':q(a['newChargeAllocatedGCO2e'])==steps*25,
+        'closingCarbon':q(a['remainingCarriedGCO2e'])==400+steps*25,'pccImports':q(a['sourceImportAccounting']['importedKWh'])==steps*F('.75'),
+        'sourceEmissions':q(a['sourceImportAccounting']['allocatedEmissionsGCO2e'])==steps*75,
         'intensity':q(a['sourceImportAccounting']['intensityGCO2ePerKWh'])==100,
-        'journalHeadBound':a['journalHeadSHA256']==journal['headSHA256'],'twoSteps':len(a['steps'])==2,
+        'journalHeadBound':a['journalHeadSHA256']==journal['headSHA256'],('twoSteps' if steps==2 else 'oneStep'):len(a['steps'])==steps,
         'noAuthority':a['controlAction']=='DENY' and a['domainAdmission'] is False}
     if not all(checks.values()):raise ValueError('Continuation independent Fraction accounting differs')
     return {'result':'PASS','checks':checks,'allocation':a,'factorTransport':transport,'factorBodySHA256':body_sha,'factorRefusals':refusals,
-        'oracle':'Independent Python Fraction: two quarter-hour 1 kW charge steps, 90 percent charge efficiency and 100 gCO2e/kWh import factor'}
+        'oracle':f'Independent Python Fraction: {steps} quarter-hour 1 kW charge steps, 90 percent charge efficiency and 100 gCO2e/kWh import factor'}
 
 def run_continuation(report,run,work,commands,args):
     from restarted_owner_qualification import spawn_owner,wait_workers_dead
