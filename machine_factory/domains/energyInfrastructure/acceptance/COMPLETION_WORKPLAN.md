@@ -25,7 +25,12 @@ The source-derived catalogs contain 112 SunSpec models, 58 OPC UA DI types,
 57 STIX schema types and 11 TAXII resources/supporting records. They do not
 establish complete normative class coverage. All 47 standards still require
 completed coverage receipts, all 19 generic role templates lack complete simulator
-bindings, and all 43 integrated cases remain NOT_RUN.
+bindings, and the original 43-case planning baseline retains NOT_RUN. The separate indexed
+candidate history records five historical passes pending review and 38 blocked
+cases. [The current reconciliation](EVIDENCE_RECONCILIATION.md) preserves both
+views and maps recent native evidence without promoting partial probes to case
+acceptance. GitHub readback on client date 2026-12-05 confirms EI01-EI03 closed and
+EI04-EI24 open; the older dated observations below remain historical.
 
 ## Authoritative umbrella while sources are acquired
 
