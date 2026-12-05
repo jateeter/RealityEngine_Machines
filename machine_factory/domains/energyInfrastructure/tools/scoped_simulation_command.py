@@ -65,6 +65,30 @@ def prepare_recovery_ramp(persistent_adapter,expected_state):
     return _PreparedInitializedRamp(opening.state_sha256,opening.plant_binding,'scoped-recovery-charge')
 
 
+@dataclass(frozen=True)
+class _PreparedCommittedContinuation(_PreparedInitializedRamp):
+    journal_sha256: str = ''
+
+
+def prepare_committed_continuation(persistent_adapter, expected_state, expected_journal_sha256, *, pending=False):
+    """One bounded sim.1 -> sim.2 charge; never reopen an ambiguous command."""
+    from durable_storage import encode
+    if type(persistent_adapter) is not PreparedProtectedStorageAdapter or type(pending) is not bool:
+        raise ValueError('Continuation requires an explicit prepared protected plant')
+    store=persistent_adapter.store;journal=store.export();observation=store.observe()
+    if (hashlib.sha256(encode(journal).encode()).hexdigest()!=expected_journal_sha256
+            or journal['schemaVersion']!='1.1.0' or len(journal['events'])!=1
+            or journal['events'][0]['operation']!='STEP'
+            or journal['events'][0]['payload']['id'] not in {'scoped-ramp-charge','scoped-recovery-charge'}
+            or journal['events'][0]['payload']['storagePowerKw']!='-1'
+            or observation['stateRevision']!='sim.1' or observation['storedEnergyKWh']!='3.825000'
+            or observation['power']['rawValue']!=3000
+            or store.state_token()['expectedStateSHA256']!=expected_state):
+        raise ValueError('Continuation requires the exact committed first charge')
+    identity='scoped-restart-pending-charge' if pending else 'scoped-restart-continuation-charge'
+    return _PreparedCommittedContinuation(expected_state,persistent_adapter.identity(),identity,expected_journal_sha256)
+
+
 class ScopedSimulationCommand:
     """Private trusted process object; caller flags cannot grant native validity.
 
@@ -84,7 +108,7 @@ class ScopedSimulationCommand:
             raise ValueError('Command intent/native scope mismatch')
         if persistent_adapter is not None and (not isinstance(persistent_adapter, FencedStorageAdapter) or intent_store is None):
             raise ValueError('Durable simulator dispatch requires explicit intent and adapter')
-        initialized_ramp = type(command_profile) is _PreparedInitializedRamp
+        initialized_ramp = type(command_profile) in (_PreparedInitializedRamp,_PreparedCommittedContinuation)
         if initialized_ramp:
             if (persistent_adapter is None or command_profile.state_sha256 != expected_state
                     or command_profile.plant_binding != persistent_adapter.identity()):

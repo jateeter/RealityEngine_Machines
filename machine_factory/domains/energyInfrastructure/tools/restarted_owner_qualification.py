@@ -33,7 +33,8 @@ def owner(request):
     tls=module('restart_tls',Path(request['localaiRoot'])/'services/api/core/lane_tls.py')
     trace=[];members={};group=None
     with ExitStack() as stack,environment({'RE_PKI_DIR':request['pkiDirectory']}),build_native_library(Path(request['cppRoot'])) as (library,provenance):
-        meter,collector,server=[pki.paths(n) for n in ('meter','restart-collector','native-owner')]
+        collector_name='continuation-collector' if request.get('continuationStage') else 'restart-collector'
+        meter,collector,server=[pki.paths(n) for n in ('meter',collector_name,'native-owner')]
         mp,cp=pin(meter['cert']),pin(collector['cert']);certificate=Path(meter['cert']).read_text()
         profile=json.loads((Path(request['ciRoot'])/'config/transport-profile.json').read_text())
         stack.enter_context(session(pki.paths('projection'),collector,profile))
@@ -56,6 +57,11 @@ def owner(request):
             ingress=AuthenticatedObservationIngress(inbox,grant,group)
             cold=group.attempt_simulation()
             if cold['simulationInvoked'] or cold['simulationCallbacks']!=0:raise ValueError('Restart restored native permission')
+            continuation_plan=None;continuation=None
+            if request.get('continuationStage'):
+                if request.get('prior') or request.get('quarantine'):raise ValueError('Continuation requires its separate explicit origin')
+                from restarted_continuation import prepare_owner,complete_owner
+                continuation_plan=prepare_owner(request,plant,snapshot,grant,work,pki,tls,collector)
             block=bytes.fromhex(snapshot.body['qualificationBlockHex'])
             observed=now()
             received,served,error,server_error=pair(context(tls,meter,True),context(tls,collector),mp,cp,block,
@@ -96,10 +102,13 @@ def owner(request):
                 delivery=ingress.deliver(sequence,evidence,certificate)
                 decision=delivery['nativeResult']
                 if not decision['simulationInvoked'] or decision['simulationCallbacks']!=1:raise ValueError('Fresh native qualification refused')
-                ledger=CommandIntentStore.create(work/'intent',grant.revision())
-                record={'plantBindingSHA256':plant_binding(plant),'command':{'id':'restart-observation-pending',
-                    'storagePowerKw':'-1','expectedStateSHA256':snapshot.body['stateSHA256']}}
-                if request['die']:ledger.reserve(record)
+                if continuation_plan is not None:
+                    continuation=complete_owner(continuation_plan,group,grant,request);ledger=continuation_plan['ledger']
+                else:
+                    ledger=CommandIntentStore.create(work/'intent',grant.revision())
+                    record={'plantBindingSHA256':plant_binding(plant),'command':{'id':'restart-observation-pending',
+                        'storagePowerKw':'-1','expectedStateSHA256':snapshot.body['stateSHA256']}}
+                    if request['die']:ledger.reserve(record)
                 if request.get('quarantine'):
                     prior=request['quarantine'];old=CommandIntentStore(Path(prior['ledgerDirectory']),prior['writerRevision'])
                     if old.inspect()!=prior['intent'] or old.inspect()['state']!='PENDING':raise ValueError('Pending intent lost')
@@ -116,8 +125,11 @@ def owner(request):
                     'ledgerDirectory':str(work/'intent'),'intent':ledger.inspect(),'trace':trace,'audit':group.audit,
                     'workerPids':{n:members[n]._process.pid for n in ('lsp','scala','rust','go')},
                     'nativeBuild':provenance,'journalSHA256':journal_sha(plant.export()),
-                    'commandDispatched':False,'capabilityMinted':False,'followersVote':False}
-            if plant.export()!=before:raise ValueError('Observation-only restart mutated plant')
+                    'commandDispatched':bool(continuation and continuation['commandDispatched']),
+                    'capabilityMinted':bool(continuation and continuation['capabilityMinted']),
+                    'continuation':continuation,'followersVote':False}
+            if request.get('continuationStage')!='commit' and plant.export()!=before:
+                raise ValueError('Observation-only restart mutated plant')
             path=work/'result.json';path.write_text(json.dumps(result,indent=2)+'\n');path.chmod(0o600)
             if request['die']:
                 # Stop the auxiliary projection listener, which is not an owner
