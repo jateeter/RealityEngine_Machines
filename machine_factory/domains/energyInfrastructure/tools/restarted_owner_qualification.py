@@ -57,13 +57,14 @@ def owner(request):
             cold=group.attempt_simulation()
             if cold['simulationInvoked'] or cold['simulationCallbacks']!=0:raise ValueError('Restart restored native permission')
             block=bytes.fromhex(snapshot.body['qualificationBlockHex'])
+            observed=now()
             received,served,error,server_error=pair(context(tls,meter,True),context(tls,collector),mp,cp,block,
                 lambda port:inbox.poll(port,context(tls,collector)))
             if error or server_error or not served['readServed'] or served['writeApplied']:raise ValueError('Restart acquisition failed')
             sequence=received['sequence'];snapshot.verify_meter(inbox.receipt(sequence)['readback']['blockHex'])
             statement={'schemaVersion':'1.0.0','kind':'SIGNED_TEST_ONLY_SIMULATOR_SAMPLE',
                 'configurationSHA256':inbox.config_digest,'serverCertificateSHA256':mp,'epoch':grant.epoch,
-                'sequence':sequence,'observedAt':now(),'quality':'GOOD','clockUncertaintyMs':10,
+                'sequence':sequence,'observedAt':observed,'quality':'GOOD','clockUncertaintyMs':10,
                 'clockAuthority':'SIMULATED_CLOCK','calibrationRevision':'GENERIC_SIMULATED_CALIBRATION_V1',
                 'blockSHA256':hashlib.sha256(block).hexdigest()}
             evidence=sign(statement,meter['key'])
@@ -74,17 +75,23 @@ def owner(request):
                 if authority.is_active(prior['enrollmentId'],prior['scope']):raise ValueError('Dead owner not quarantined')
                 old_inbox=ObservationInbox(Path(prior['inboxDirectory']),prior['inboxConfiguration'])
                 try:WriterGrant.issue_test_only(old_inbox,boot.scoped_ingress(prior['scope']),lease_ms=1000)
-                except ValueError:pass
+                except ValueError as error:old_enrollment_reason=str(error)
                 else:raise ValueError('Dead owner scope regranted')
                 # Exercise the authenticated ingress, then permanently retire this
                 # negative-test enrollment. A rejected frame must never qualify it.
+                if not grant.durable_active() or time.monotonic()>=grant.expires_monotonic:
+                    raise ValueError('Fresh negative-test grant expired before stale-frame probe')
                 try:ingress.deliver(sequence,prior['evidence'],certificate)
-                except ValueError:pass
+                except ValueError as error:old_frame_reason=str(error)
                 else:raise ValueError('Old signed frame qualified the restarted owner')
+                if old_frame_reason!='Simulator statement identity/configuration mismatch':
+                    raise ValueError('Stale-frame refusal was not the epoch/configuration boundary')
                 if grant.durable_active() or not group._revoked:raise ValueError('Stale ingress did not revoke')
                 if old.inspect()!=prior['intent']:raise ValueError('Old pending command changed')
-                stale={'oldFrame':'REFUSED','oldEnrollment':'REFUSED','oldIntent':old.inspect(),'negativeScopeRevoked':True}
-                result={'result':'PASS','pid':os.getpid(),'negative':stale,'journalSHA256':journal_sha(plant.export())}
+                stale={'oldFrame':'REFUSED','oldFrameReason':old_frame_reason,'oldEnrollment':'REFUSED',
+                    'oldEnrollmentReason':old_enrollment_reason,'oldIntent':old.inspect(),'negativeScopeRevoked':True}
+                result={'result':'PASS','pid':os.getpid(),'negative':stale,'trace':trace,'audit':group.audit,
+                    'journalSHA256':journal_sha(plant.export())}
             else:
                 delivery=ingress.deliver(sequence,evidence,certificate)
                 decision=delivery['nativeResult']
@@ -159,6 +166,7 @@ def run_restart_qualification(report,run,work,commands,args):
     if (len({first['pid'],negative['pid'],fresh['pid'],os.getpid()})!=4
             or first['writerRevision']==fresh['writerRevision'] or set(first['workerPids'].values())&set(fresh['workerPids'].values())
             or any(e['result']!='AGREES' for e in fresh['audit']) or len(fresh['audit'])!=2
+            or first['intent']['state']!='PENDING' or fresh['intent'] is not None
             or plant.export()!=before or fresh['journalSHA256']!=common['journalSHA256']):
         raise ValueError('Restart native scope, parity or read-only state differs')
     for label in ('old','new'):
