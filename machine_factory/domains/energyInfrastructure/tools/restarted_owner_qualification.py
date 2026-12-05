@@ -36,6 +36,7 @@ def owner(request):
         collector_name='continuation-collector' if request.get('continuationStage') else 'restart-collector'
         if request.get('continuationStage')=='crash':collector_name='native-crash-collector'
         if request.get('continuationStage')=='refusal':collector_name='refusal-collector'
+        if request.get('continuationStage')=='refusal-recovery':collector_name='refusal-recovery-collector'
         meter,collector,server=[pki.paths(n) for n in ('meter',collector_name,'native-owner')]
         mp,cp=pin(meter['cert']),pin(collector['cert']);certificate=Path(meter['cert']).read_text()
         profile=json.loads((Path(request['ciRoot'])/'config/transport-profile.json').read_text())
@@ -136,7 +137,7 @@ def owner(request):
                     'commandDispatched':bool(continuation and continuation['commandDispatched']),
                     'capabilityMinted':bool(continuation and continuation['capabilityMinted']),
                     'continuation':continuation,'followersVote':False}
-            if request.get('continuationStage')!='commit' and plant.export()!=before:
+            if request.get('continuationStage') not in ('commit','refusal-recovery') and plant.export()!=before:
                 raise ValueError('Observation-only restart mutated plant')
             path=work/'result.json';path.write_text(json.dumps(result,indent=2)+'\n');path.chmod(0o600)
             if request['die']:
