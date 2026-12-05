@@ -20,6 +20,11 @@ class SharedPlantSnapshot:
         observation=evaluate(store.run_id,'OBSERVE',journal)['result']
         if journal['schemaVersion']!='1.1.0' or journal['events']:
             raise ValueError('Shared stream requires the initial replay-bound plant')
+        return cls._from_capture(store.run_id, captured, observation)
+
+    @classmethod
+    def _from_capture(cls, run_id, captured, observation):
+        journal=captured['journal']
         raw=bytearray.fromhex(observation['blockHex'])
         nominal=bytes.fromhex(json.loads((ROOT/'assets/electrical-meter-reading.json').read_text())['blockHex'])
         binding=json.loads((ROOT/'assets/bedes-electrical-binding.json').read_text())
@@ -28,7 +33,7 @@ class SharedPlantSnapshot:
                 at=entry[field]['offset']*2;raw[at:at+2]=nominal[at:at+2]
         return cls(encode({'qualificationBlockHex':raw.hex(),
                            'electricalFieldOrigin':'PINNED_GENERIC_FIXTURE_NOT_PLANT_DYNAMICS',
-                           'runId':store.run_id,'journalHeadSHA256':journal['headSHA256'],
+                           'runId':run_id,'journalHeadSHA256':journal['headSHA256'],
                            'initialization':journal['initialization'],
                            'stateSHA256':captured['result']['expectedStateSHA256'],
                            'observation':observation}))
@@ -82,6 +87,32 @@ class SharedPlantSnapshot:
             raise ValueError('Accounting start differs from raw plant snapshot')
         if r['meterInterval']['input']['end']['blockHex']!=r['observation']['blockHex']:
             raise ValueError('Accounting endpoint differs from committed readback')
+
+
+class CommittedPlantSnapshot(SharedPlantSnapshot):
+    """Read-only restart observation; caller commitments never grant authority."""
+    @classmethod
+    def capture(cls, store, *, expected_journal_sha256, expected_state_sha256):
+        captured=store._operation('STATE_TOKEN');journal=captured['journal']
+        # The Node restore path replays and validates history, not just its hash.
+        replay=evaluate(store.run_id,'STATE_TOKEN',journal)
+        observation=evaluate(store.run_id,'OBSERVE',journal)
+        if (journal['schemaVersion']!='1.1.0' or not journal['events']
+                or hashlib.sha256(encode(journal).encode()).hexdigest()!=expected_journal_sha256
+                or captured['result']['expectedStateSHA256']!=expected_state_sha256
+                or replay!=captured or observation['journal']!=journal):
+            raise ValueError('Committed restart snapshot differs from replayed state')
+        snapshot=cls._from_capture(store.run_id,captured,observation['result'])
+        body=snapshot.body
+        body.update({'snapshotKind':'TEST_ONLY_COMMITTED_STATE_RESTART_OBSERVATION',
+                     'journalSHA256':expected_journal_sha256,'journalEventCount':len(journal['events']),
+                     'controlAction':'DENY','domainAdmission':False})
+        result=cls(encode(body))
+        if store.export()!=journal:raise ValueError('Plant changed during restart snapshot')
+        return result
+
+    def verify_journal(self, journal, **kwargs):
+        raise ValueError('Restart observation does not authorize a continuation command')
 
 
 def project_shared_journal(snapshot,journal,server,client,server_pin,client_pin,*,command_id="scoped-ramp-charge"):
