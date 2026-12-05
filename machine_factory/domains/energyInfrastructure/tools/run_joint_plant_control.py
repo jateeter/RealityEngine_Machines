@@ -79,6 +79,8 @@ def execute(args):
     report['nativeContinuationCrashes']=run_native_crashes(report,work/'run',work/'native-continuation-crashes',commands,args)
     report['continuationRefusals']=run_refusals(report,work/'run',work/'continuation-refusals',commands,args)
     report['continuationRefusalRecoveries']=run_recoveries(report,work/'run',work/'continuation-refusals',work/'refusal-recoveries',commands,args)
+    from recovery_protection_faults import run_faults
+    report['recoveryProtectionFaults']=run_faults(report,work/'run',work/'recovery-protection-faults',commands,args)
     report['restartedContinuation']=run_continuation(report,work/'run',work/'restarted-continuation',commands,args)
     if source_snapshot()!=pins:raise ValueError('Source changed during fresh-process recovery probes')
     (work/'joint-plant-report.json').write_text(json.dumps(report,indent=2)+'\n');return report

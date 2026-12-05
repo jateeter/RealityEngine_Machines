@@ -20,7 +20,7 @@ from signed_protection_source import SignedProtectionSource
 from simulator_evidence import sign
 from writer_authority import WriterAuthority
 
-STAGES=('reserve','stale','commit','crash','refusal','refusal-recovery')
+STAGES=('reserve','stale','commit','crash','refusal','refusal-recovery','protection-fault')
 
 def prepare_owner(request,plant,snapshot,grant,work,pki,tls,collector,*,before_exit=None):
     stage=request['continuationStage']
@@ -32,11 +32,16 @@ def prepare_owner(request,plant,snapshot,grant,work,pki,tls,collector,*,before_e
     if stage=='refusal':
         from continuation_refusals import CASES,execute_refusal
         if request.get('refusalCase') not in CASES:raise ValueError('Explicit continuation refusal case required')
-    if stage=='refusal-recovery':
+    if stage in ('refusal-recovery','protection-fault'):
         from continuation_refusal_recoveries import validate_origin,finish_recovery
         from scoped_simulation_command import prepare_refusal_recovery
         recovery_origin=validate_origin(request,plant,snapshot,grant)
-    sensor_name={'crash':'native-crash-sensor','refusal':'refusal-sensor','refusal-recovery':'refusal-recovery-sensor'}.get(stage,'continuation-sensor')
+    fault=None
+    if stage=='protection-fault':
+        from recovery_protection_faults import Fault,finish_fault
+        from scoped_simulation_command import prepare_protection_recovery
+        fault=Fault(request['protectionFault'])
+    sensor_name={'protection-fault':'protection-fault-sensor','crash':'native-crash-sensor','refusal':'refusal-sensor','refusal-recovery':'refusal-recovery-sensor'}.get(stage,'continuation-sensor')
     binding=plant_binding(plant);sensor=pki.paths(sensor_name);sp,cp=pin(sensor['cert']),pin(collector['cert'])
     server,client=context(tls,sensor,True),context(tls,collector)
     relay=DurableProtection.create(work/'relay',binding)
@@ -47,19 +52,23 @@ def prepare_owner(request,plant,snapshot,grant,work,pki,tls,collector,*,before_e
         statement={'schemaVersion':'1.0.0','kind':'SIGNED_TEST_ONLY_PROTECTION_SAMPLE','plantBindingSHA256':binding,
             'epoch':request['epoch'],'sequence':sequence[0],'profileSHA256':source.config['sourcePins']['assets/generic-protection-profile.json'],
             'calibrationRevision':source.config['calibrationRevision'],'clockUncertaintyMs':10,'sample':sample}
-        return sign(statement,sensor['key'])
+        return fault.produce(statement,sensor['key']) if fault else sign(statement,sensor['key'])
     def supplier():
         received,served=protection_pair(server,client,sp,cp,producer)
         if not served['readServed'] or served['writeApplied']:raise ValueError('Continuation sensor wrote state')
-        snapshot.verify_protection(received['evidence']['statement']['sample'])
+        if fault:fault.verify_diagnostic(snapshot,received['evidence'])
+        else:snapshot.verify_protection(received['evidence']['statement']['sample'])
         traces.append({'client':received['transport'],'server':served['transport']});return received['evidence']
     adapter=PreparedProtectedStorageAdapter(plant,relay,source.provider(supplier,Path(sensor['cert']).read_text(),clock),clock,
         lambda:grant.authority.execution_fence(grant.enrollment_id,grant.scope()))
-    profile=(prepare_refusal_recovery(adapter,snapshot.body['stateSHA256'],request['journalSHA256']) if stage=='refusal-recovery'
-        else prepare_committed_continuation(adapter,snapshot.body['stateSHA256'],request['journalSHA256'],pending=stage in ('reserve','stale')))
+    state,sha=snapshot.body['stateSHA256'],request['journalSHA256']
+    if fault:profile=prepare_protection_recovery(adapter,state,sha,request['protectionFault'])
+    elif stage=='refusal-recovery':profile=prepare_refusal_recovery(adapter,state,sha)
+    else:profile=prepare_committed_continuation(adapter,state,sha,pending=stage in ('reserve','stale'))
     adapter.prepare(profile.command())
     plan={'adapter':adapter,'profile':profile,'ledger':CommandIntentStore.create(work/'intent',grant.revision()),
         'sequence':sequence,'transports':traces,'before':plant.export(),'work':work,'beforeExit':before_exit}
+    if fault:plan.update({'fault':fault,'source':source,'recoveryOrigin':recovery_origin,'finishFault':finish_fault})
     if stage=='crash':plan['executeCrash']=execute_crashing_command
     if stage=='refusal':plan['executeRefusal']=execute_refusal
     if stage=='refusal-recovery':plan.update({'recoveryOrigin':recovery_origin,'finishRecovery':finish_recovery})
@@ -76,6 +85,7 @@ def read_capability(path):
 
 def complete_owner(plan,core,grant,request,*,context=None):
     stage=request['continuationStage'];adapter=plan['adapter'];ledger=plan['ledger'];plant=adapter.store
+    if stage=='protection-fault':return plan['finishFault'](plan,core,grant,request,context)
     if stage=='refusal':return plan['executeRefusal'](plan,core,grant,request,context)
     if stage=='refusal-recovery':return plan['finishRecovery'](plan,core,grant,request)
     gate=ScopedSimulationCommand(core,grant,plan['profile'].state_sha256,intent_store=ledger,

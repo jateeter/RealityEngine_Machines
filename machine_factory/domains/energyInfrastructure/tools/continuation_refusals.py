@@ -168,7 +168,10 @@ def inspect_refusal(request):
         'pendingCommandRetried':False,'acknowledgementWritten':False,'reconciliationExecutedStep':False,
         'nativeLeaseRestored':False,'capabilityMinted':False}
 
-def run_refusals(report,run,work,commands,args):
+def run_refusals(report,run,work,commands,args,*,selected_cases=CASES):
+    if (type(selected_cases) is not tuple or not selected_cases or len(set(selected_cases))!=len(selected_cases)
+            or any(case not in CASES for case in selected_cases)):
+        raise ValueError("Explicit unique native refusal cases required")
     from restarted_owner_qualification import spawn_owner
     from restarted_continuation import accounting
     run,work=Path(run),Path(work);work.mkdir(mode=0o700);durable=build_request(report,run)
@@ -180,7 +183,7 @@ def run_refusals(report,run,work,commands,args):
     pki=module('refusal_pki',args.ci_root/'scripts/lib/re_pki.py');tls=module('refusal_tls',args.localai_root/'services/api/core/lane_tls.py');cases={}
     with environment({'RE_PKI_DIR':str(run/'pki')}):
         pki.issue('refusal-collector','client',[],[],None);pki.issue('refusal-sensor','server',[],['127.0.0.1'],None)
-        for case in CASES:
+        for case in selected_cases:
             directory=work/case;directory.mkdir(mode=0o700);fork=clone_committed_plant(original,directory/'plant')
             request={**common,'directory':str(directory/'owner'),'plantDirectory':str(fork.path.parent),'refusalCase':case,
                 'epoch':'continuation.refusal.'+case,'journalSHA256':journal_sha(before),'stateSHA256':fork.state_token()['expectedStateSHA256']}
@@ -202,6 +205,7 @@ def run_refusals(report,run,work,commands,args):
         if CommandIntentStore(Path(entry['ledgerDirectory']),entry['writerRevision']).inspect()!=entry['intent']:
             raise ValueError('Refusal matrix changed original intent records')
     result={'result':'PASS','kind':'TEST_ONLY_NATIVE_CONTINUATION_REFUSALS','cases':cases,
+        'selectedCases':list(selected_cases),'completeMatrix':selected_cases==CASES,
         'originalPlantUnchanged':True,'originalIntentsPreserved':True,'followersVote':False,'domainAdmission':False}
     (work/'report.json').write_text(json.dumps(result,indent=2)+'\n');return result
 
