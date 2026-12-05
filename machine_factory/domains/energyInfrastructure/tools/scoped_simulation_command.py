@@ -8,6 +8,7 @@ import secrets
 import subprocess
 import threading
 import time
+from native_boundary_timing import span
 from authenticated_observation_ingress import PINS, source_pins
 from native_observation_fanout import RequiredNativeFanout
 from command_intent_store import CommandIntentStore
@@ -140,6 +141,10 @@ class ScopedSimulationCommand:
         self._prepared_source_fence = type(persistent_adapter) is PreparedProtectedStorageAdapter
         self._pins = None if self._prepared_source_fence else pins()
         self._deadline = time.monotonic() + lifetime_ms/1000
+        self.boundary_timing=[]
+        if self._prepared_source_fence:
+            persistent_adapter.command_timing={'deadlineMonotonicNs':int(self._deadline*1000000000),
+                'events':self.boundary_timing}
         self._command = command_profile.command() if initialized_ramp else {'id':'scoped-discharge','storagePowerKw':'2','expectedStateSHA256':expected_state}
         self._token = secrets.token_hex(32)
         self._lock = threading.Lock()
@@ -164,7 +169,8 @@ class ScopedSimulationCommand:
     def _qualified(self):
         if not self._active():
             return False
-        result = RequiredNativeFanout.validate_for_core(self._core,self._core.attempt_simulation())
+        with span(self.boundary_timing,'protected-native-command'):
+            result = RequiredNativeFanout.validate_for_core(self._core,self._core.attempt_simulation())
         return result['simulationInvoked'] and self._active()
 
     def execute(self, capability):
@@ -182,7 +188,8 @@ class ScopedSimulationCommand:
                 self._intent_store.reserve(self._intent_record())
             if not self._active():
                 raise ValueError('Command owner expired, revoked or source changed')
-            result = RequiredNativeFanout.validate_for_core(self._core,self._core.attempt_simulation())
+            with span(self.boundary_timing,'initial-native-command'):
+                result = RequiredNativeFanout.validate_for_core(self._core,self._core.attempt_simulation())
             if not result['simulationInvoked'] or not self._active():
                 raise ValueError('Native qualification denied command')
             # Only the exact internal command enters the fixed test adapter.

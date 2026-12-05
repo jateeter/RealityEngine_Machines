@@ -19,15 +19,22 @@ class TracedNativeMember:
     """Record real member calls; never replay answers or alter decisions."""
     def __init__(self,name,member,trace,scope_sequence=None):
         self.name,self.member,self.trace,self.scope_sequence=name,member,trace,scope_sequence
+        self._delivery_bounds=None
     def __getattr__(self,key):return getattr(self.member,key)
     def _call(self,method,*args):
         started=time.monotonic_ns()
-        event={'sequence':len(self.trace)+1,'member':self.name,'method':method}
+        event={'sequence':len(self.trace)+1,'member':self.name,'method':method,'startedMonotonicNs':started}
+        if method=='attempt_simulation' and self._delivery_bounds is not None:
+            first,last=self._delivery_bounds
+            event['qualificationAgeLowerMs']=(started-last)/1000000
+            event['qualificationAgeUpperMs']=(started-first)/1000000
         if self.scope_sequence is not None:event['nativeScopeSequence']=self.scope_sequence
         try:result=getattr(self.member,method)(*args)
         except (OSError,ValueError) as error:
             self.trace.append({**event,'errorType':type(error).__name__,'durationMs':(time.monotonic_ns()-started)/1000000});raise
-        self.trace.append({**event,'result':json.loads(json.dumps(result)),'durationMs':(time.monotonic_ns()-started)/1000000})
+        finished=time.monotonic_ns()
+        if method=='deliver' and result.get('ingested'):self._delivery_bounds=(started,finished)
+        self.trace.append({**event,'result':json.loads(json.dumps(result)),'finishedMonotonicNs':finished,'durationMs':(finished-started)/1000000})
         return result
     def deliver(self,*args):return self._call('deliver',*args)
     def attempt_simulation(self):return self._call('attempt_simulation')

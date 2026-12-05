@@ -9,6 +9,7 @@ from protected_storage_adapter import ProtectedStorageAdapter
 
 
 from pinned_package_fence import source_snapshot
+from native_boundary_timing import span
 
 
 class PreparedProtectedStorageAdapter(ProtectedStorageAdapter):
@@ -23,6 +24,7 @@ class PreparedProtectedStorageAdapter(ProtectedStorageAdapter):
         self._prepared = None
         self._consumed = False
         self.transaction_audit = []
+        self.boundary_timing = []
 
     def prepare(self, command):
         with self._plan_lock:
@@ -56,9 +58,14 @@ class PreparedProtectedStorageAdapter(ProtectedStorageAdapter):
             raise ValueError('Prepared command differs; no retry')
         self.protection_results = []
         def protected():
-            result = self.relay.evaluate(self._samples(), command, self._clock())
+            with span(self.boundary_timing,'signed-source'):
+                sample=self._samples()
+            with span(self.boundary_timing,'relay'):
+                result = self.relay.evaluate(sample, command, self._clock())
             self.protection_results.append(result)
-            return result['allowSimulatedDispatch'] and authorize() is True
+            if not result['allowSimulatedDispatch']:return False
+            with span(self.boundary_timing,'native-authorization'):
+                return authorize() is True
         interlock = getattr(self.relay, 'execution_interlock', None)
         with nullcontext() if interlock is None else interlock():
             with nullcontext() if self._authority_fence is None else self._authority_fence():

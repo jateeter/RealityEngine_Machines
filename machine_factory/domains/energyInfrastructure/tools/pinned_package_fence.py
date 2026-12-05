@@ -1,6 +1,8 @@
 """Pinned directory descriptors, fresh byte hashes; never metadata-only source approval."""
 from concurrent.futures import ThreadPoolExecutor
 import atexit
+import errno
+import resource
 import hashlib
 import json
 import os
@@ -14,7 +16,7 @@ ROOT=Path(__file__).resolve().parents[1]
 class PinnedPackageFence:
     def __init__(self,root):
         self.root=Path(root).resolve(strict=True);self._lock=threading.RLock();self._closed=False;self._invalid=False
-        self._dirs={};self._links=[]
+        self._dirs={};self._links=[];self._handles={};self._reuse_descriptors=False
         self._pool=ThreadPoolExecutor(max_workers=4,thread_name_prefix="ei-source-bytes")
         try:
             self._dirs[()]=os.open(self.root,os.O_RDONLY|os.O_DIRECTORY|os.O_NOFOLLOW)
@@ -39,18 +41,45 @@ class PinnedPackageFence:
             for entry in sorted(self._entries,key=lambda e:e[3],reverse=True):
                 index=min(range(4),key=lambda i:weights[i]);self._batches[index].append(entry);weights[index]+=entry[3]+32768
             self._pins={'asset-manifest.json':self._manifest_sha,**{name:sha for name,_,_,_,sha in self._entries}}
+            limit=resource.getrlimit(resource.RLIMIT_NOFILE)[0]
+            # Leave ample descriptors for native sockets/SQLite; never raise limits.
+            self._reuse_descriptors=limit==resource.RLIM_INFINITY or limit>=len(self._entries)+1024
             self.snapshot()
         except BaseException:
             self.close();raise
     @staticmethod
     def _identity(info):return (info.st_dev,info.st_ino)
     def _read(self,directory,name,bound):
-        fd=os.open(name,os.O_RDONLY|os.O_NOFOLLOW|os.O_NONBLOCK,dir_fd=self._dirs[directory])
-        with os.fdopen(fd,'rb') as stream:
-            if not stat.S_ISREG(os.fstat(stream.fileno()).st_mode):raise ValueError('Pinned package asset is not regular')
-            data=stream.read(bound+1)
-        if len(data)>bound:raise ValueError('Pinned package byte bound exceeded')
-        return data
+        key=(directory,name)
+        retained=self._reuse_descriptors
+        if retained and key in self._handles:
+            fd,identity=self._handles[key]
+        else:
+            fd=os.open(name,os.O_RDONLY|os.O_NOFOLLOW|os.O_NONBLOCK,dir_fd=self._dirs[directory])
+            info=os.fstat(fd)
+            if not stat.S_ISREG(info.st_mode):
+                os.close(fd);raise ValueError('Pinned package asset is not regular')
+            identity=self._identity(info)
+            if retained:self._handles[key]=(fd,identity)
+        try:
+            def check():
+                info=os.stat(name,dir_fd=self._dirs[directory],follow_symlinks=False)
+                if stat.S_ISLNK(info.st_mode):raise OSError(errno.ELOOP,'Pinned package leaf became a symlink')
+                if not stat.S_ISREG(info.st_mode) or self._identity(info)!=identity:
+                    raise ValueError('Pinned package leaf replaced')
+                if info.st_size>bound:raise ValueError('Pinned package byte bound exceeded')
+                return info.st_size
+            size=check();data=os.pread(fd,bound+1,0)
+            # Regular files can return short reads. Every call reads current bytes;
+            # handles, never bytes or validation verdicts, are retained.
+            while len(data)<size:
+                chunk=os.pread(fd,size-len(data),len(data))
+                if not chunk:break
+                data+=chunk
+            if check()!=size or len(data)!=size:raise ValueError('Pinned package asset changed during read')
+            return data
+        finally:
+            if not retained:os.close(fd)
     def _verify_entry(self,entry):
         path,directory,name,size,sha=entry
         raw=self._read(directory,name,size)
@@ -93,6 +122,8 @@ class PinnedPackageFence:
             if self._closed:return
             self._closed=True
             self._pool.shutdown(wait=True,cancel_futures=True)
+            for fd,_ in self._handles.values():os.close(fd)
+            self._handles.clear()
             for fd in reversed(list(self._dirs.values())):os.close(fd)
 
 _lock=threading.RLock()

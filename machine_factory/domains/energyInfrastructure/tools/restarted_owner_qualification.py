@@ -45,6 +45,7 @@ def owner(request):
         inbox=ObservationInbox.create(work/'inbox',configuration(mp,30000,simulator_epoch=request['epoch'],reading_profile='REF01_STORAGE'))
         scope=WriterGrant.scope_for(inbox);boot.admin().enroll_test_only(scope)
         grant=WriterGrant.issue_test_only(inbox,boot.scoped_ingress(scope),lease_ms=1000)
+        continuation_plan=None
         try:
             members['cpp']=TracedNativeMember('cpp',NativeObservationCore(library,grant),trace)
             for name in ('lsp','scala','rust','go'):
@@ -147,6 +148,18 @@ def owner(request):
                 stack.close()
                 os._exit(OWNER_EXIT)
             return result
+        except BaseException as error:
+            # Retain actual decisions before cleanup, including failed checkpoints.
+            # No capability, key material, signed frame or retry instruction.
+            diagnostic={'kind':'TEST_ONLY_NATIVE_BOUNDARY_FAILURE','errorType':type(error).__name__,
+                'error':str(error),'atMonotonicNs':time.monotonic_ns(),'grantExpired':time.monotonic()>=grant.expires_monotonic,
+                'trace':trace,'audit':[] if group is None else group.audit}
+            if continuation_plan is not None:
+                diagnostic['transactionAudit']=continuation_plan['adapter'].transaction_audit
+                diagnostic['boundaryTiming']=continuation_plan['adapter'].boundary_timing
+                diagnostic['commandTiming']=getattr(continuation_plan['adapter'],'command_timing',None)
+            path=work/'failure-timing.json';path.write_text(json.dumps(diagnostic,indent=2)+'\n');path.chmod(0o600)
+            raise
         finally:
             if group is not None:group.close()
             else:
