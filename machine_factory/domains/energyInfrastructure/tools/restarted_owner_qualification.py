@@ -34,6 +34,7 @@ def owner(request):
     trace=[];members={};group=None
     with ExitStack() as stack,environment({'RE_PKI_DIR':request['pkiDirectory']}),build_native_library(Path(request['cppRoot'])) as (library,provenance):
         collector_name='continuation-collector' if request.get('continuationStage') else 'restart-collector'
+        if request.get('continuationStage')=='crash':collector_name='native-crash-collector'
         meter,collector,server=[pki.paths(n) for n in ('meter',collector_name,'native-owner')]
         mp,cp=pin(meter['cert']),pin(collector['cert']);certificate=Path(meter['cert']).read_text()
         profile=json.loads((Path(request['ciRoot'])/'config/transport-profile.json').read_text())
@@ -61,7 +62,7 @@ def owner(request):
             if request.get('continuationStage'):
                 if request.get('prior') or request.get('quarantine'):raise ValueError('Continuation requires its separate explicit origin')
                 from restarted_continuation import prepare_owner,complete_owner
-                continuation_plan=prepare_owner(request,plant,snapshot,grant,work,pki,tls,collector)
+                continuation_plan=prepare_owner(request,plant,snapshot,grant,work,pki,tls,collector,before_exit=stack.close)
             block=bytes.fromhex(snapshot.body['qualificationBlockHex'])
             observed=now()
             received,served,error,server_error=pair(context(tls,meter,True),context(tls,collector),mp,cp,block,
@@ -103,7 +104,12 @@ def owner(request):
                 decision=delivery['nativeResult']
                 if not decision['simulationInvoked'] or decision['simulationCallbacks']!=1:raise ValueError('Fresh native qualification refused')
                 if continuation_plan is not None:
-                    continuation=complete_owner(continuation_plan,group,grant,request);ledger=continuation_plan['ledger']
+                    crash_context=None
+                    if request.get('continuationStage')=='crash':
+                        crash_context={'cold':cold,'qualification':delivery,'signedEvidence':evidence,'certificate':certificate,
+                            'meterReceipt':inbox.receipt(sequence),'snapshot':snapshot.body,'trace':trace,
+                            'workerPids':{n:members[n]._process.pid for n in ('lsp','scala','rust','go')}}
+                    continuation=complete_owner(continuation_plan,group,grant,request,context=crash_context);ledger=continuation_plan['ledger']
                 else:
                     ledger=CommandIntentStore.create(work/'intent',grant.revision())
                     record={'plantBindingSHA256':plant_binding(plant),'command':{'id':'restart-observation-pending',
