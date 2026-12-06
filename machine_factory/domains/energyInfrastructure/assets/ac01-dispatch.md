@@ -51,8 +51,10 @@ is not modeled as electrical breaker/PCC actuation or service continuity.
 ## Complete-case blockers remain explicit
 
 - Generic engineering/fidelity review is pending; no reviewer identity is invented.
-- Held steps and maximum step size do not model continuous ramp dynamics or
-  reviewed dynamic response/settling tolerances.
+- The commanded plant still uses held steps. The separate
+  [time-domain ramp component](ac01-ramp.md) now models continuous slew and settling
+  with an independent oracle; engineering review and integration of its state
+  into the actual commanded plant remain unqualified.
 - There is no transient electrical model or breaker-to-PCC electrical coupling.
 - The factory observation candidate and trusted local test owner now consume
   authenticated synthetic utility requests, but the complete operating-domain
