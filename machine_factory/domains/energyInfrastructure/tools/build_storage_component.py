@@ -7,7 +7,8 @@ from pathlib import Path
 ROOT=Path(__file__).resolve().parents[1]
 def build(root):
     paths=['tools/simulate_storage_component.mjs','assets/storage-proposal-screen.json','assets/generic-storage-screen-profile.json','assets/function-bindings/ref01_connected.json','assets/sunspec-power-profile.json','assets/meter-energy-profile.json','tools/evaluate_meter_interval.mjs','tools/storage_execution_journal.mjs','tools/assess_risk.mjs','assets/risk-assessment-fixture.json','tools/resolve_storage_opening.mjs','assets/storage-device-opening-profile.json','assets/storage-device-opening-history.json','assets/storage-device-opening-source-ledger.json','assets/storage-device-opening-meter-interval.json']
-    return {'storage-component-catalog.json':{
+    paths+=['tools/durable_ramp_simulator.mjs','tools/simulate_ac01_ramp.mjs','assets/ac01-ramp-profile.json','assets/ac01-dispatch-scenario.json']
+    result={'storage-component-catalog.json':{
         'schemaVersion':'1.0.0','kind':'PARTIAL_SIMULATED_REQUIRED_HARDWARE_COMPONENT',
         'version':'energy-storage-component/0.6.0','status':'COMPONENT_ONLY_NOT_DOMAIN_ACCEPTANCE',
         'ownerIssueId':'EI18','referenceScenarioId':'REF01_CONNECTED',
@@ -26,6 +27,16 @@ def build(root):
                        'Plant clock advances only on accepted held intervals; evaluation-only advances add no plant dynamics',
                        'Source-bound journal reconstruction and private SQLite checkpoint persistence available; no authenticated distributed delivery guarantee',
                        'No authenticated risk clearance, engineering approval or native admission']}}
+    catalog=result['storage-component-catalog.json']
+    catalog['dynamicResponse']={'version':'energy-durable-ramp/1.0.0','journalSchemaVersion':'1.2.0',
+        'selectorKind':'TEST_ONLY_DURABLE_AC01_RAMP_INITIALIZATION',
+        'responseProfilePath':'assets/ac01-ramp-profile.json',
+        'responseProfileSHA256':hashlib.sha256((root/'assets/ac01-ramp-profile.json').read_bytes()).hexdigest(),
+        'openingSelectorKind':'TEST_ONLY_REPLAY_BOUND_INITIALIZATION','exactEnergyTicksPerKWh':'7200000000',
+        'meterQuantization':'FLOOR_CUMULATIVE_0.01_WH','energyDisplayQuantization':'FLOOR_0.000001_KWH',
+        'engineeringReview':'PENDING','controlAction':'DENY','completeCaseExecuted':False}
+    catalog['limitations'][1]='Plant clock advances only on accepted held intervals or explicit dynamic trajectory commits; evaluation-only advances add no plant dynamics'
+    return result
 def check(root):
     try:return ['Storage component catalog drift: '+n for n,d in build(root).items() if not (root/'assets'/n).is_file() or json.loads((root/'assets'/n).read_text())!=d]
     except (OSError,ValueError,KeyError,TypeError) as e:return [str(e)]

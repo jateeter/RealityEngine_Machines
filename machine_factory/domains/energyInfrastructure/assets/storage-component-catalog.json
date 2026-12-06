@@ -73,7 +73,7 @@
     },
     {
       "path": "tools/storage_execution_journal.mjs",
-      "sha256": "0eb0b33fa00c60b9dae6967f247a4577945082d5526e73d925c0f70520347e63"
+      "sha256": "a2212e9499a54b39b63cb7948dbacc56efa03f50079924523d819e51dd537e4e"
     },
     {
       "path": "tools/assess_risk.mjs",
@@ -102,6 +102,22 @@
     {
       "path": "assets/storage-device-opening-meter-interval.json",
       "sha256": "1e82f7aeddfeed0147ce1dddce4e70984aabd863f9abcc7eb3a36c6ac99782ee"
+    },
+    {
+      "path": "tools/durable_ramp_simulator.mjs",
+      "sha256": "89e4a5b280b977b6f01674ba61483bd6738772ff7eb87d7705896eb25214a90b"
+    },
+    {
+      "path": "tools/simulate_ac01_ramp.mjs",
+      "sha256": "b779b6c3052131548c60e785b47d429f28a18c3db39a9e869b3c2e40f278578f"
+    },
+    {
+      "path": "assets/ac01-ramp-profile.json",
+      "sha256": "a6a42c0055f5a515ca6c3169e583d96a98b71a3a15aaf76a52f736eb294810d3"
+    },
+    {
+      "path": "assets/ac01-dispatch-scenario.json",
+      "sha256": "6833c04f891b5a5489bcc88e3a989d27fc602c131a4f787720285bfa313c62f4"
     }
   ],
   "simulationOnly": true,
@@ -114,8 +130,22 @@
   "engineeringReview": "PENDING",
   "limitations": [
     "No wire peer, full hardware coverage or physical solver",
-    "Plant clock advances only on accepted held intervals; evaluation-only advances add no plant dynamics",
+    "Plant clock advances only on accepted held intervals or explicit dynamic trajectory commits; evaluation-only advances add no plant dynamics",
     "Source-bound journal reconstruction and private SQLite checkpoint persistence available; no authenticated distributed delivery guarantee",
     "No authenticated risk clearance, engineering approval or native admission"
-  ]
+  ],
+  "dynamicResponse": {
+    "version": "energy-durable-ramp/1.0.0",
+    "journalSchemaVersion": "1.2.0",
+    "selectorKind": "TEST_ONLY_DURABLE_AC01_RAMP_INITIALIZATION",
+    "responseProfilePath": "assets/ac01-ramp-profile.json",
+    "responseProfileSHA256": "a6a42c0055f5a515ca6c3169e583d96a98b71a3a15aaf76a52f736eb294810d3",
+    "openingSelectorKind": "TEST_ONLY_REPLAY_BOUND_INITIALIZATION",
+    "exactEnergyTicksPerKWh": "7200000000",
+    "meterQuantization": "FLOOR_CUMULATIVE_0.01_WH",
+    "energyDisplayQuantization": "FLOOR_0.000001_KWH",
+    "engineeringReview": "PENDING",
+    "controlAction": "DENY",
+    "completeCaseExecuted": false
+  }
 }
