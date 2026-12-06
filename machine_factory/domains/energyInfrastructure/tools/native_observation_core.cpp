@@ -15,10 +15,11 @@ struct Core {
   std::unique_ptr<energy::ObservationValidityGate> gate;
   std::string epoch,revision,result;
   long leaseMs;
+  std::string sourceId;
   int callbacks=0;
   long long observed=0;long uncertainty=0,maxAge=0;
   bool sampleFresh()const{const auto n=wall_ms();return n>=observed&&n-observed+uncertainty<=maxAge;}
-  Core(const char* path,const char* writer,const char* rev,long lease):epoch(writer),revision(rev),leaseMs(lease){
+  Core(const char* path,const char* writer,const char* rev,long lease,bool operating=false):epoch(writer),revision(rev),leaseMs(lease){
     std::ifstream file(path);if(!file)throw std::runtime_error("Candidate unavailable");
     std::string bytes{std::istreambuf_iterator<char>(file),std::istreambuf_iterator<char>()};
     if(bytes.size()>1048576)throw std::runtime_error("Candidate bound exceeded");
@@ -28,9 +29,9 @@ struct Core {
     const auto map=*machine.perceptualMapping;
     if(map.input.offset!=97984||map.input.length!=32||map.output.offset!=98016||map.output.length!=16)throw std::runtime_error("Candidate mapping mismatch");
     re.add_machine(machine);
-    SourceConfig s;s.id="test-only-authenticated-observation";s.name="TEST_ONLY authenticated observation";
-    s.kind="sensor";s.sensorId="test-only-authenticated-writer";s.region=map.input;s.ttlMs=30000;pe.add_source(s);
-    gate=std::make_unique<energy::ObservationValidityGate>(pe,re,energy::ObservationBinding{s.id,s.sensorId,epoch,revision,machine.id,map.input,30000},leaseMs);
+    SourceConfig s;s.id=operating?"energy-infrastructure.REF01.observation."+revision.substr(0,12):"test-only-authenticated-observation";s.name=operating?"TEST_ONLY operating-service candidate observation":"TEST_ONLY authenticated observation";
+    s.kind="sensor";s.sensorId="test-only-authenticated-writer";s.region=map.input;s.ttlMs=operating?1000:30000;pe.add_source(s);sourceId=s.id;
+    gate=std::make_unique<energy::ObservationValidityGate>(pe,re,energy::ObservationBinding{s.id,s.sensorId,epoch,revision,machine.id,map.input,s.ttlMs},leaseMs);
   }
   const char* reply(bool ingested,bool invoked,const std::string& reason){
     result=json::stringify(Json::Object{{"ingested",ingested},{"simulationInvoked",invoked},{"reason",reason},{"simulationCallbacks",callbacks},
@@ -40,6 +41,19 @@ struct Core {
 };
 }
 extern "C" {
+void* energy_core_create_service(const char* candidate,const char* epoch,const char* revision,long leaseMs){
+  try{if(!candidate||!epoch||!revision||std::string(epoch).size()>80||std::string(revision).size()!=64||leaseMs!=1000)return nullptr;return new Core(candidate,epoch,revision,leaseMs,true);}catch(...){return nullptr;}
+}
+const char* energy_core_source_state(void* handle,int retire){
+  if(!handle)return nullptr;auto& c=*static_cast<Core*>(handle);std::lock_guard<std::mutex> lock(c.mutex);
+  try{
+    if(retire){c.gate->revoke();c.pe.deactivate_source(c.sourceId);c.pe.remove_source(c.sourceId);}
+    auto source=c.pe.get_source(c.sourceId);
+    c.result=json::stringify(Json::Object{{"sourceId",c.sourceId},{"registered",bool(source)},
+      {"source",source?to_json(*source):Json(nullptr)},{"controlAction","DENY"},
+      {"acceptedDomainSourceActivationPerformed",false},{"behavioralCasesRun",0}});return c.result.c_str();
+  }catch(...){return nullptr;}
+}
 void* energy_core_create(const char* candidate,const char* epoch,const char* revision,long leaseMs){
   try{if(!candidate||!epoch||!revision||std::string(epoch).size()>80||std::string(revision).size()!=64)return nullptr;return new Core(candidate,epoch,revision,leaseMs);}catch(...){return nullptr;}
 }

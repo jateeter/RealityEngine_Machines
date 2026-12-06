@@ -8,6 +8,7 @@ ROOT=Path(__file__).resolve().parents[1]
 def build(root):
     paths=['tools/simulate_storage_component.mjs','assets/storage-proposal-screen.json','assets/generic-storage-screen-profile.json','assets/function-bindings/ref01_connected.json','assets/sunspec-power-profile.json','assets/meter-energy-profile.json','tools/evaluate_meter_interval.mjs','tools/storage_execution_journal.mjs','tools/assess_risk.mjs','assets/risk-assessment-fixture.json','tools/resolve_storage_opening.mjs','assets/storage-device-opening-profile.json','assets/storage-device-opening-history.json','assets/storage-device-opening-source-ledger.json','assets/storage-device-opening-meter-interval.json']
     paths+=['tools/durable_ramp_simulator.mjs','tools/simulate_ac01_ramp.mjs','assets/ac01-ramp-profile.json','assets/ac01-dispatch-scenario.json']
+    paths+=['tools/electrical_network.mjs','assets/ac01-electrical-profile.json']
     result={'storage-component-catalog.json':{
         'schemaVersion':'1.0.0','kind':'PARTIAL_SIMULATED_REQUIRED_HARDWARE_COMPONENT',
         'version':'energy-storage-component/0.6.0','status':'COMPONENT_ONLY_NOT_DOMAIN_ACCEPTANCE',
@@ -36,6 +37,9 @@ def build(root):
         'meterQuantization':'FLOOR_CUMULATIVE_0.01_WH','energyDisplayQuantization':'FLOOR_0.000001_KWH',
         'engineeringReview':'PENDING','controlAction':'DENY','completeCaseExecuted':False}
     catalog['limitations'][1]='Plant clock advances only on accepted held intervals or explicit dynamic trajectory commits; evaluation-only advances add no plant dynamics'
+    catalog['electricalCoupling']={'journalSchemaVersion':'1.3.0','selectorKind':'TEST_ONLY_DURABLE_AC01_COUPLED_INITIALIZATION',
+        'model':'BALANCED_RMS_RC_NETWORK_AND_PLL','engineeringReview':'PENDING','physicalCertification':False,
+        'profileSHA256':hashlib.sha256((root/'assets/ac01-electrical-profile.json').read_bytes()).hexdigest()}
     return result
 def check(root):
     try:return ['Storage component catalog drift: '+n for n,d in build(root).items() if not (root/'assets'/n).is_file() or json.loads((root/'assets'/n).read_text())!=d]

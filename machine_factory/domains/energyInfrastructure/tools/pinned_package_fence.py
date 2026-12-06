@@ -166,5 +166,8 @@ def control_snapshot():
             'assets/ac01-dispatch-scenario.json','tools/ac01_utility_source.py',
             'tools/utility_tls_peer.py','candidate-machines/ENI_EXT_ObservationQualification.json',
             'tools/durable_ramp_simulator.mjs','tools/simulate_ac01_ramp.mjs',
-            'tools/ac01_dynamic.py','tools/ac01_ramp.py','assets/ac01-ramp-profile.json'}
+            'tools/ac01_dynamic.py','tools/ac01_ramp.py','assets/ac01-ramp-profile.json',
+            'tools/electrical_network.mjs','tools/ac01_electrical.py','assets/ac01-electrical-profile.json',
+            'tools/operating_service.py','assets/ac01-operating-service.json',
+            'tools/build_coupled_observation_oracle.py','assets/coupled-observation-oracle.json'}
         return _fence.snapshot(selected)
