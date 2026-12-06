@@ -71,3 +71,7 @@ Owner acceptance is the final review authority. CTS CS01 has its own semantic/fa
 ## W02 contract reconciliation
 
 [The distribution/pending-event review](oasis-w02-contract-reconciliation.md) compares authoritative PDF clauses, schema field cardinalities, actual WSDL inputs and retained historical committee dispositions. Seven rows cover 21 planned, unexecuted binding lanes. OF03/OF04 remain OPEN; W04 now explicitly assesses the normative XSD 1.1 reference.
+
+## W04 validator candidate
+
+[The XSD 1.1 assessment](oasis-w04-validator-assessment.md) pins a candidate and prepares a bounded offline resolver/probe. Twelve boundary tests and eleven actual synthetic XSD 1.1 cases pass after approved isolated installation. The calendar extension compiles; the other three entry points stop at the exact missing UNECE currency import. No full validator or WSDL qualification is promoted.
