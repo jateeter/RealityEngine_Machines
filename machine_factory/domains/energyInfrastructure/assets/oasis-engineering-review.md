@@ -67,3 +67,7 @@ Owner acceptance is the final review authority. CTS CS01 has its own semantic/fa
 ## Calendar clarification
 
 [The W06 calendar crosswalk](oasis-calendar-crosswalk.md) compares the IETF iCalendar/xCal foundation, EI streams, OpenADR 2.0 profiles and OpenADE/ESPI measurement intervals. It specifies ten conversion/semantic test groups; no bridge or profile qualification is asserted.
+
+## W02 contract reconciliation
+
+[The distribution/pending-event review](oasis-w02-contract-reconciliation.md) compares authoritative PDF clauses, schema field cardinalities, actual WSDL inputs and retained historical committee dispositions. Seven rows cover 21 planned, unexecuted binding lanes. OF03/OF04 remain OPEN; W04 now explicitly assesses the normative XSD 1.1 reference.
