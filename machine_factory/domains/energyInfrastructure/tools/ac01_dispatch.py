@@ -58,12 +58,20 @@ def prefix(store,step,s):
     if type(step) is not int or not 0<=step<5:raise ValueError('Explicit AC01 step ordinal required')
     journal=store.export();observation=store.observe()
     initialization={'kind':'TEST_ONLY_REPLAY_BOUND_INITIALIZATION','profilePath':'assets/storage-device-opening-profile.json','profileSHA256':s['sourcePins']['assets/storage-device-opening-profile.json']}
+    dynamic=journal['schemaVersion']=='1.2.0'
+    if dynamic:
+        from ac01_dynamic import initialization as dynamic_initialization
+        initialization=dynamic_initialization()
     if journal.get('initialization')!=initialization:raise ValueError('AC01 exact opening lineage required')
-    if journal['schemaVersion']!='1.1.0' or len(journal['events'])!=step:raise ValueError('AC01 exact journal prefix required; no command retry')
+    if journal['schemaVersion'] not in ('1.1.0','1.2.0') or len(journal['events'])!=step:raise ValueError('AC01 exact journal prefix required; no command retry')
     for event,row in zip(journal['events'],s['schedule']):
         if (event['operation']!='STEP' or event['payload']['id']!=row['id'] or event['payload']['storagePowerKw']!=row['storagePowerKw']
                 or not event['receipt']['applied'] or event['receipt']['replayed']):raise ValueError('AC01 prefix differs from fixed schedule')
     energy=s['parameters']['openingStoredKWh'] if step==0 else s['schedule'][step-1]['expectedStoredKWh']
+    if dynamic and step:
+        from ac01_dynamic import verify_observation
+        verify_observation(observation,step-1)
+        energy=observation['storedEnergyKWh']
     pcc='6' if step==0 else s['schedule'][step-1]['utilityPccTargetKw']
     if (observation['stateRevision']!='sim.'+str(step) or F(observation['storedEnergyKWh'])!=F(energy)
             or F(observation['power']['rawValue'],1000)!=F(pcc)):
@@ -74,6 +82,8 @@ def prefix(store,step,s):
 def capture_snapshot(request,store):
     s,sha=load_scenario();step=request['ac01Step'];journal=prefix(store,step,s)
     state=store.state_token()['expectedStateSHA256']
+    if request.get('ac01DynamicRamp',False) is not (journal['schemaVersion']=='1.2.0'):
+        raise ValueError('AC01 held/dynamic mode substitution refused')
     if request['ac01ScenarioSHA256']!=sha or request['journalSHA256']!=journal_sha(journal) or request['stateSHA256']!=state:
         raise ValueError('AC01 request source/state commitment differs')
     return SharedPlantSnapshot.capture(store) if step==0 else CommittedPlantSnapshot.capture(store,expected_journal_sha256=journal_sha(journal),expected_state_sha256=state)
@@ -94,6 +104,8 @@ def prepare_profile(adapter,state,sha,request):
     if type(adapter.relay) is not DurableProtection or adapter.relay.snapshot()['tripLatched']:
         raise ValueError('AC01 persistent protection is missing or tripped')
     s,scenario_sha=load_scenario();step=request['ac01Step'];journal=prefix(adapter.store,step,s)
+    if request.get('ac01DynamicRamp',False) is not (journal['schemaVersion']=='1.2.0'):
+        raise ValueError('AC01 held/dynamic mode substitution refused')
     if (request['ac01ScenarioSHA256']!=scenario_sha or journal_sha(journal)!=sha
             or adapter.store.state_token()['expectedStateSHA256']!=state):raise ValueError('AC01 prepared state/source differs')
     row=s['schedule'][step]
@@ -116,9 +128,13 @@ def finish(plan,core,grant,request):
         if str(error)!='Command capability already consumed':raise
     else:raise ValueError('AC01 gateway replay accepted')
     journal=adapter.store.export();s,_=load_scenario();row=s['schedule'][profile.step];o=adapter.store.observe()
+    expected_energy=F(row['expectedStoredKWh'])
+    if journal['schemaVersion']=='1.2.0':
+        from ac01_dynamic import verify_observation
+        verify_observation(o,profile.step);expected_energy=F(o['storedEnergyKWh'])
     if (journal['events'][:-1]!=plan['before']['events'] or len(journal['events'])!=profile.step+1
             or journal['events'][-1]['payload']!=profile.command() or ledger.inspect()['state']!='ACKNOWLEDGED'
-            or F(o['storedEnergyKWh'])!=F(row['expectedStoredKWh']) or F(o['power']['rawValue'],1000)!=F(row['utilityPccTargetKw'])
+            or F(o['storedEnergyKWh'])!=expected_energy or F(o['power']['rawValue'],1000)!=F(row['utilityPccTargetKw'])
             or gate.adapter_calls!=1 or plan['sequence'][0]!=2 or len(adapter.protection_results)!=2
             or any(not x['allowSimulatedDispatch'] for x in adapter.protection_results)
             or [x['event'] for x in adapter.transaction_audit]!=['BEGIN','CANDIDATE_UPDATED','COMMITTED']

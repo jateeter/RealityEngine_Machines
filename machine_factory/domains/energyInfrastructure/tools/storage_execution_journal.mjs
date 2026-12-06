@@ -6,6 +6,7 @@ import {fileURLToPath} from 'node:url';
 import {createHash} from 'node:crypto';
 import {isDeepStrictEqual} from 'node:util';
 import {StorageComponentSimulator} from './simulate_storage_component.mjs';
+import {DurableRampSimulator} from './durable_ramp_simulator.mjs';
 const ROOT=resolve(dirname(fileURLToPath(import.meta.url)),'..');
 const MAX_BYTES=1048576,MAX_EVENTS=128;
 const require=(ok,msg)=>{if(!ok)throw Error(msg);};
@@ -36,8 +37,9 @@ export class StorageExecutionJournal {
  constructor(runId,root=ROOT,initialization=null){
   this.#root=root;
   require(typeof runId==='string'&&/^[a-zA-Z0-9_.-]{1,80}$/.test(runId),'Invalid synthetic run ID');
-  this.#header={schemaVersion:initialization===null?'1.0.0':'1.1.0',kind:'SYNTHETIC_STORAGE_EXECUTION_JOURNAL',runId,...(initialization===null?{}:{initialization:structuredClone(initialization)}),sourcePins:sourcePins(root),simulationOnly:true,controlAction:'DENY',behavioralCasesRun:0};
-  this.#head=digest(this.#header);this.#sim=new StorageComponentSimulator(root,runId,initialization);
+  const dynamic=initialization?.kind==='TEST_ONLY_DURABLE_AC01_RAMP_INITIALIZATION';
+  this.#header={schemaVersion:dynamic?'1.2.0':initialization===null?'1.0.0':'1.1.0',kind:'SYNTHETIC_STORAGE_EXECUTION_JOURNAL',runId,...(initialization===null?{}:{initialization:structuredClone(initialization)}),sourcePins:sourcePins(root),simulationOnly:true,controlAction:'DENY',behavioralCasesRun:0};
+  this.#head=digest(this.#header);this.#sim=dynamic?new DurableRampSimulator(root,runId,initialization):new StorageComponentSimulator(root,runId,initialization);
  }
  observe(){return this.#sim.observe();}
  stateToken(){require(isDeepStrictEqual(sourcePins(this.#root),this.#header.sourcePins),'Journal source package changed');return this.#sim.stateToken();}
@@ -56,7 +58,7 @@ export class StorageExecutionJournal {
  applyRiskAssessment(input){return this.#append('RISK_ASSESSMENT',input);}
  export(){return {...structuredClone(this.#header),events:structuredClone(this.#events),headSHA256:this.#head};}
  static restore(input,root=ROOT){
-  const initialized=input?.schemaVersion==='1.1.0';
+  const initialized=['1.1.0','1.2.0'].includes(input?.schemaVersion);
   require(keys(input,'schemaVersion kind runId sourcePins simulationOnly controlAction behavioralCasesRun events headSHA256'+(initialized?' initialization':'')),'Unsupported journal fields');
   require((input.schemaVersion==='1.0.0'||initialized)&&input.kind==='SYNTHETIC_STORAGE_EXECUTION_JOURNAL'&&input.simulationOnly===true&&input.controlAction==='DENY'&&input.behavioralCasesRun===0,'Unsupported journal claims');
   require(Array.isArray(input.events)&&input.events.length<=MAX_EVENTS&&Buffer.byteLength(JSON.stringify(input))<=MAX_BYTES,'Oversized journal');

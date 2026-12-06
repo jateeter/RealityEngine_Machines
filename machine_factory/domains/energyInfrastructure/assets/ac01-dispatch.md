@@ -51,10 +51,11 @@ is not modeled as electrical breaker/PCC actuation or service continuity.
 ## Complete-case blockers remain explicit
 
 - Generic engineering/fidelity review is pending; no reviewer identity is invented.
-- The commanded plant still uses held steps. The separate
-  [time-domain ramp component](ac01-ramp.md) now models continuous slew and settling
-  with an independent oracle; engineering review and integration of its state
-  into the actual commanded plant remain unqualified.
+- The default mode uses held steps; explicit
+  [durable ramp mode](ac01-durable-ramp.md) integrates the time-domain response into
+  the commanded plant. Engineering review of its generic response/settling
+  assumptions and tolerances remains pending. The standalone
+  [ramp runner](ac01-ramp.md) remains offline target replay.
 - There is no transient electrical model or breaker-to-PCC electrical coupling.
 - The factory observation candidate and trusted local test owner now consume
   authenticated synthetic utility requests, but the complete operating-domain
