@@ -69,12 +69,12 @@ the case baseline, promote AC01_RAMP, invent engineering approval or admit a dom
 
 ## Remaining integration and qualification
 
-The time-domain state must next replace the held-power evolution in the commanded
-plant, including durable state representation, independent meter quantization,
-source observations and protection inputs. This must preserve one-use utility
-intake, command authority, one-second native leases, rollback and recovery rules.
-Only then can a fresh actual native run establish end-to-end dynamic response.
-The profile and tracking/settling tolerances still need engineering review.
+The [durable ramp mode](ac01-durable-ramp.md) now integrates time-domain evolution,
+exact state, quantized meters, source observations and protection inputs into the
+actual prepared command path. Select `--dynamic-ramp` for fresh native dynamic
+execution. This standalone runner remains offline target replay and cannot claim
+that execution itself. The profile and tracking/settling tolerances still need
+engineering review.
 
 Electrical network dynamics, voltage/frequency transients, breaker/PCC coupling
 and final operating-domain Source/action/service qualification remain separate

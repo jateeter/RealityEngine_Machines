@@ -164,5 +164,7 @@ def control_snapshot():
             'tools/observation_inbox.py', 'tools/sunspec_tls_peer.py',
             'assets/generic-protection-profile.json','tools/ac01_dispatch.py',
             'assets/ac01-dispatch-scenario.json','tools/ac01_utility_source.py',
-            'tools/utility_tls_peer.py','candidate-machines/ENI_EXT_ObservationQualification.json'}
+            'tools/utility_tls_peer.py','candidate-machines/ENI_EXT_ObservationQualification.json',
+            'tools/durable_ramp_simulator.mjs','tools/simulate_ac01_ramp.mjs',
+            'tools/ac01_dynamic.py','tools/ac01_ramp.py','assets/ac01-ramp-profile.json'}
         return _fence.snapshot(selected)

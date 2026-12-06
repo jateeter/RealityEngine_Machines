@@ -18,7 +18,7 @@ class SharedPlantSnapshot:
         captured=store._operation('STATE_TOKEN')
         journal=captured['journal']
         observation=evaluate(store.run_id,'OBSERVE',journal)['result']
-        if journal['schemaVersion']!='1.1.0' or journal['events']:
+        if journal['schemaVersion'] not in ('1.1.0','1.2.0') or journal['events']:
             raise ValueError('Shared stream requires the initial replay-bound plant')
         return cls._from_capture(store.run_id, captured, observation)
 
@@ -97,7 +97,7 @@ class CommittedPlantSnapshot(SharedPlantSnapshot):
         # The Node restore path replays and validates history, not just its hash.
         replay=evaluate(store.run_id,'STATE_TOKEN',journal)
         observation=evaluate(store.run_id,'OBSERVE',journal)
-        if (journal['schemaVersion']!='1.1.0' or not journal['events']
+        if (journal['schemaVersion'] not in ('1.1.0','1.2.0') or not journal['events']
                 or hashlib.sha256(encode(journal).encode()).hexdigest()!=expected_journal_sha256
                 or captured['result']['expectedStateSHA256']!=expected_state_sha256
                 or replay!=captured or observation['journal']!=journal):

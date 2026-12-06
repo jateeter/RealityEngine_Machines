@@ -83,9 +83,15 @@ def execute(args):
                 pki.issue(name,role,[],['127.0.0.1'] if role=='server' else [],None)
             authority=WriterAuthority.create_test_only(work/'authority');boot=work/'bootstrap.json';bootsha=AuthorityBootstrap.provision_test_only(boot,authority)
             opening=ROOT/'assets/storage-device-opening-profile.json'
-            plant=DurableStorageStore.create(work/'plant','ac01.native.utility',{'kind':'TEST_ONLY_REPLAY_BOUND_INITIALIZATION',
-                'profilePath':'assets/storage-device-opening-profile.json','profileSHA256':hashlib.sha256(opening.read_bytes()).hexdigest()})
+            selector={'kind':'TEST_ONLY_REPLAY_BOUND_INITIALIZATION',
+                'profilePath':'assets/storage-device-opening-profile.json','profileSHA256':hashlib.sha256(opening.read_bytes()).hexdigest()}
+            dynamic=getattr(args,'dynamic_ramp',False)
+            if dynamic:
+                from ac01_dynamic import initialization,expectations
+                selector=initialization()
+            plant=DurableStorageStore.create(work/'plant','ac01.native.utility',selector)
             relay=DurableProtection.create(work/'relay',plant_binding(plant));baseline=meter(plant.observe());expected=oracle(s);owners=[];observations=[]
+            if dynamic:expected=expectations()
             utility,consumer=pki.paths('ac01-utility'),pki.paths('ac01-utility-client')
             utility_pin,consumer_pin=pin(utility['cert']),pin(consumer['cert'])
             utility_source=UtilityRequestSource.create(work/'utility-source',utility_pin,plant_binding(plant))
@@ -99,16 +105,21 @@ def execute(args):
                     'bootstrapPath':str(boot),'bootstrapSHA256':bootsha,'authorityDirectory':str(work/'authority'),
                     'pkiDirectory':str(work/'pki'),'commands':commands,'cppRoot':str(args.cpp_root),'ciRoot':str(args.ci_root),
                     'localaiRoot':str(args.localai_root),'epoch':'ac01.dispatch.'+str(step),'die':False,'continuationStage':'ac01-dispatch',
-                    'ac01Step':step,'ac01ScenarioSHA256':sha,'ac01RelayDirectory':str(work/'relay'),
+                    'ac01Step':step,'ac01ScenarioSHA256':sha,'ac01RelayDirectory':str(work/'relay'),'ac01DynamicRamp':dynamic,
                     'ac01UtilityDirectory':str(work/'utility-source'),'ac01UtilitySignerSHA256':utility_pin,
                     'ac01UtilityCertificate':Path(utility['cert']).read_text(),'ac01UtilityEvidence':utility_read['evidence']}
                 owner=spawn_owner(request);owners.append(owner);proof=owner['continuation']
                 if proof['result']!='PARTIAL_PROFILE_STEP_PASS' or len(owner['trace'])!=25:raise ValueError('AC01 actual native trace missing')
                 authority.revoke(owner['enrollmentId'])
                 actual=plant.observe();decoded=meter(actual);target=expected[step]
-                checks={'storedEnergy':F(actual['storedEnergyKWh'])==target['storedKWh'],'pccTarget':decoded['pccKw']==target['pccKw'],
-                    'importCounter':decoded['importedKWh']-baseline['importedKWh']==target['importedKWh'],
-                    'exportCounter':decoded['exportedKWh']-baseline['exportedKWh']==target['exportedKWh'],
+                stored=F(actual['storedEnergyKWh']);imported=target['importedKWh'];exported=target['exportedKWh']
+                if dynamic:
+                    from ac01_dynamic import q,floor_to
+                    stored=q(actual['exactDynamicState']['storedEnergyKWh'])
+                    imported=floor_to(imported,100000);exported=floor_to(exported,100000)
+                checks={'storedEnergy':stored==target['storedKWh'],'pccTarget':decoded['pccKw']==target['pccKw'],
+                    'importCounter':decoded['importedKWh']-baseline['importedKWh']==imported,
+                    'exportCounter':decoded['exportedKWh']-baseline['exportedKWh']==exported,
                     'importExportLimits':-2<=decoded['pccKw']<=6,'reserveCapacity':3<=F(actual['storedEnergyKWh'])<=10,
                     'journalPrefix':len(plant.export()['events'])==step+1,'ownerRetired':not authority.is_active(owner['enrollmentId'],owner['scope']),
                     'utilityConsumed':utility_source.inspect()['nextStep']==step+1 and proof['utilityRequest']==utility_source.inspect()['lastReceipt']}
@@ -120,6 +131,10 @@ def execute(args):
                 if CommandIntentStore(Path(owner['ledgerDirectory']),owner['writerRevision']).inspect()!=owner['intent']:
                     raise ValueError('AC01 durable ACK changed after worker close')
             loss=trip_after_workers_stop(plant,relay,owners,work,pki,tls)
+            dynamic_report=None
+            if dynamic:
+                from ac01_dynamic import verify_journal
+                dynamic_report=verify_journal(plant.export())
             if len({o['writerRevision'] for o in owners})!=5 or len({o['scope']['inboxId'] for o in owners})!=5:raise ValueError('AC01 fresh scopes reused')
             check_followers(args,provenance)
             for name,path in repositories.items():
@@ -127,11 +142,16 @@ def execute(args):
                     raise ValueError('AC01 voter sources changed')
             if source_snapshot()!=pins:raise ValueError('AC01 sources changed during execution')
             report=criterion_report(True);report.update({'partialExecutionStatus':'EXECUTED_PASS','observations':observations,
+                'dynamicRampExecuted':dynamic,'dynamicRamp':dynamic_report,
                 'nativeBuild':provenance,'independentProtection':loss,'journalSHA256':journal_sha(plant.export()),
                 'sourceCommit':subprocess.check_output(['git','-C',str(ROOT),'rev-parse','HEAD'],text=True).strip(),
                 'sourceManifestSHA256':hashlib.sha256((ROOT/'asset-manifest.json').read_bytes()).hexdigest(),
                 'adapterCalls':5,'nativeWorkersStarted':20,'inProcessCppCores':5,'freshCommandOwnerScopes':5,'followersVote':False,
                 'completeAcceptancePassesAdded':0,'caseBaselineUpdated':False})
+            if dynamic:
+                for c in report['criteria']:
+                    if c['id']=='AC01_RAMP':
+                        c['detail']='Actual durable dynamic dispatch and independent oracles observed; engineering approval of response/settling assumptions and tolerances is pending.'
             write(work/'ac01-partial-result.json',report);return report
     except BaseException as error:
         write(work/'ac01-partial-failure.json',{'result':'PARTIAL_EXECUTION_FAILED','errorType':type(error).__name__,
@@ -142,6 +162,7 @@ def main():
     if sys.argv[1:]==['--preflight']:
         result=criterion_report();result.update({'nativeWorkersStarted':0,'adapterCalls':0});print(json.dumps(result,indent=2));return 2
     parser=arguments();parser.add_argument('--run-partial',action='store_true',required=True)
+    parser.add_argument('--dynamic-ramp',action='store_true')
     result=execute(parser.parse_args());print(json.dumps({'partialExecutionStatus':result['partialExecutionStatus'],'executionStatus':result['executionStatus'],'completeCaseExecuted':False,'domainAdmission':False}))
     return 2 # Full case remains blocked; partial success cannot be a release PASS.
 if __name__=='__main__':raise SystemExit(main())
