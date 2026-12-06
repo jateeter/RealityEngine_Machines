@@ -1,5 +1,7 @@
 # EI04 TAXII resource templates
 
+**Current delivery/compliance boundary (owner decision, 2026-12-06):** [MCP/A2A specialist-agent integration](../documents/workflow/standards-compliance.md) governs this document. Standards capabilities, including SOAP/WSDL when required by a selected peer, are integrated through existing specialist agents; a general-purpose standards toolchain is not a domain deliverable. Agent availability is owner-confirmed; concrete binding and compliance remain subject to independent integration evidence. Historical analyses and probes below do not override this boundary.
+
 The [resource catalog](taxii-resource-catalog.json) covers all eleven property tables in the retained [TAXII 2.1 OASIS Standard HTML](https://docs.oasis-open.org/cti/taxii/v2.1/os/taxii-v2.1-os.html), dated 10 June 2021: nine resources and two supporting record types. These are cyber-information resources, not physical equipment classes. OASIS marks the corresponding DOCX as authoritative; this increment parses the official HTML rendition and does not claim full prose or errata review.
 
 | Resource or record | Section | Kind |

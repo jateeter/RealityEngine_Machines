@@ -1,6 +1,8 @@
-# Full OASIS EI engineering review
+# OASIS EI specialist-agent integration review
 
-Target: Energy Interoperation 1.0 OS (11 June 2014), full conformance under §15.1.2. Milestone: release-v0.0.4. Approval authority: owner acceptance. Status: **initial review implemented; wire qualification blocked**.
+**Current delivery/compliance boundary (owner decision, 2026-12-06):** [MCP/A2A specialist-agent integration](../documents/workflow/standards-compliance.md) governs this document. Standards capabilities, including SOAP/WSDL when required by a selected peer, are integrated through existing specialist agents; a general-purpose standards toolchain is not a domain deliverable. Agent availability is owner-confirmed; concrete binding and compliance remain subject to independent integration evidence. Historical analyses and probes below do not override this boundary.
+
+Target: Energy Interoperation 1.0 OS (11 June 2014), alternate interoperation under §15.1.5 through governed MCP/A2A integrations. Supported scope and conformance remain unverified. Milestone: release-v0.0.4. Approval authority: owner acceptance.
 
 ## Executed review
 
@@ -30,21 +32,21 @@ Upstream bytes remain unchanged. OF03/OF04 require a documented standards interp
 | Step | Task | Dependencies | Current status |
 | --- | --- | --- | --- |
 | W01 | [Freeze the review baseline](https://github.com/jateeter/RealityEngine_Machines/issues/472) | None | IN_PROGRESS |
-| W02 | [Establish complete requirements coverage](https://github.com/jateeter/RealityEngine_Machines/issues/473) | W01 | IN_PROGRESS |
-| W03 | [Close authoritative dependencies](https://github.com/jateeter/RealityEngine_Machines/issues/416) | W02 | IN_PROGRESS |
-| W04 | [Qualify XML and WSDL tooling](https://github.com/jateeter/RealityEngine_Machines/issues/474) | W03 | IN_PROGRESS |
-| W05 | [Specify the complete wire contract](https://github.com/jateeter/RealityEngine_Machines/issues/475) | W04 | NOT_STARTED |
+| W02 | [Map applicable requirements to integrated capabilities](https://github.com/jateeter/RealityEngine_Machines/issues/473) | W01 | IN_PROGRESS |
+| W03 | [Close applicable source and integration dependencies](https://github.com/jateeter/RealityEngine_Machines/issues/416) | W02 | IN_PROGRESS |
+| W04 | [Verify specialist XML/WSDL validation integration](https://github.com/jateeter/RealityEngine_Machines/issues/474) | W03 | IN_PROGRESS |
+| W05 | [Specify MCP/A2A contracts and conditional wire integrations](https://github.com/jateeter/RealityEngine_Machines/issues/475) | W04 | NOT_STARTED |
 | W06 | [Review semantic mappings](https://github.com/jateeter/RealityEngine_Machines/issues/476) | W02 | IN_PROGRESS |
-| W07 | [Complete participation and event services](https://github.com/jateeter/RealityEngine_Machines/issues/477) | W05, W06 | NOT_STARTED |
-| W08 | [Complete market and reporting services](https://github.com/jateeter/RealityEngine_Machines/issues/478) | W05, W06 | NOT_STARTED |
+| W07 | [Integrate participation and event capabilities](https://github.com/jateeter/RealityEngine_Machines/issues/477) | W05, W06 | NOT_STARTED |
+| W08 | [Integrate market and reporting capabilities](https://github.com/jateeter/RealityEngine_Machines/issues/478) | W05, W06 | NOT_STARTED |
 | W09 | [Review security and failure behavior](https://github.com/jateeter/RealityEngine_Machines/issues/479) | W02 | NOT_STARTED |
-| W10 | [Demonstrate independent peer interoperability](https://github.com/jateeter/RealityEngine_Machines/issues/480) | W07, W08, W09 | NOT_STARTED |
-| W11 | [Join the wire lane to native acceptance](https://github.com/jateeter/RealityEngine_Machines/issues/481) | W10 | NOT_STARTED |
-| W12 | [Review and accept exact release candidate](https://github.com/jateeter/RealityEngine_Machines/issues/482) | W11 | NOT_STARTED |
+| W10 | [Demonstrate independent specialist-agent interoperability](https://github.com/jateeter/RealityEngine_Machines/issues/480) | W07, W08, W09 | NOT_STARTED |
+| W11 | [Join agent integrations to native acceptance](https://github.com/jateeter/RealityEngine_Machines/issues/481) | W10 | NOT_STARTED |
+| W12 | [Review and accept exact integration release candidate](https://github.com/jateeter/RealityEngine_Machines/issues/482) | W11 | NOT_STARTED |
 
 The executable workplan is `acceptance/oasis-engineering-review.json`. Existing R01/EI04/EI05 remain open; W03 reuses #416. Each task requires source PRs, independent expected results, actual outputs and retained adverse evidence before closure. Named assignees and completion dates are not fabricated.
 
-W01/W02 have a published baseline and artifact matrix but remain in progress: authentic review and clause-by-clause prose coverage are incomplete. W03 is blocked externally; W04 diagnostics have executed but its acceptance remains blocked. The service, security, independent-peer and full native joins are not claimed to have run. All 43 integrated acceptance dispositions remain unchanged.
+W01/W02 have a published baseline and artifact matrix but remain in progress: authentic review and clause-by-clause prose coverage are incomplete. W03/W04 now require applicable source and specialist-integration evidence; prior tooling diagnostics remain retained component evidence. The service, security, independent-peer and full native joins are not claimed to have run. All 43 integrated acceptance dispositions remain unchanged.
 
 ## Reproduction
 
@@ -60,7 +62,7 @@ python3 tools/verify_package.py
 
 The inventory requires the exact source hashes, complete official artifact set and bounded regular files. Tests exercise scoped QNames, the implicit XML namespace, missing types, duplicate symbols, unmapped messages, digest tampering, traversal, symlinks and DTD refusal. Package checks verify the published matrix and initial-review claims; passing them does not grant wire qualification.
 
-Full qualification subsequently requires all EI services, XML artifacts and applicable WSDL interoperability, independently implemented software peers, deployment-security tests and fresh native acceptance joins. HTTP binding identifiers in the artifacts are not permission for plaintext deployment: actual endpoint transport remains HTTPS/mTLS. SOAP 1.2, SOAP 1.1 and HTTP alternatives must be explicitly dispositioned against WSDL and normative requirements; do not infer that every optional binding is mandatory, or advertise an untested binding.
+Current qualification requires independently verified supported services, artifact/semantic mappings and governed MCP/A2A integration, deployment-security tests and native acceptance joins. SOAP/WSDL peer qualification is conditional on the selected specialist integration. HTTP binding identifiers in the artifacts are not permission for plaintext deployment: actual endpoint transport remains HTTPS/mTLS. SOAP 1.2, SOAP 1.1 and HTTP alternatives must be explicitly dispositioned against WSDL and normative requirements; do not infer that every optional binding is mandatory, or advertise an untested binding.
 
 Owner acceptance is the final review authority. CTS CS01 has its own semantic/facet declarations and no standardized serialization in the pinned edition; this review does not recast it as an official conformance test suite. Carbon accounting, physical certification and production domain admission remain separate. Required hardware stays simulated, generic templates remain allowed and UCEF/HLA is not a prerequisite.
 

@@ -1,5 +1,7 @@
 # Package status and remaining decisions
 
+**Current delivery/compliance boundary (owner decision, 2026-12-06):** [MCP/A2A specialist-agent integration](documents/workflow/standards-compliance.md) governs this document. Standards capabilities, including SOAP/WSDL when required by a selected peer, are integrated through existing specialist agents; a general-purpose standards toolchain is not a domain deliverable. Agent availability is owner-confirmed; concrete binding and compliance remain subject to independent integration evidence. Historical analyses and probes below do not override this boundary.
+
 ## Latest actual execution — 2 December 2026
 
 [Execution results](acceptance/EXECUTION_RESULTS.md): **3 candidate passes, 1 failure, 39 blocked**. Historical NOT_RUN and no-execution statements below describe the original planning baseline, not current execution history. Independent admission remains pending. AC33 revision authorization failed and is tracked in [#401](https://github.com/jateeter/RealityEngine_Machines/issues/401). Fresh native/protection supporting integration passed but adds no complete acceptance cases.

@@ -1,5 +1,7 @@
 # Energy Infrastructure factory domain
 
+**Current delivery/compliance boundary (owner decision, 2026-12-06):** [MCP/A2A specialist-agent integration](documents/workflow/standards-compliance.md) governs this document. Standards capabilities, including SOAP/WSDL when required by a selected peer, are integrated through existing specialist agents; a general-purpose standards toolchain is not a domain deliverable. Agent availability is owner-confirmed; concrete binding and compliance remain subject to independent integration evidence. Historical analyses and probes below do not override this boundary.
+
 Current release milestone: **release-v0.0.4** for umbrella #264 and unfinished
 EI04–EI24, per the [owner scope ruling](https://github.com/jateeter/RealityEngine_CI/pull/952#issuecomment-7353384086).
 EI01–EI03 remain closed on the previous milestone. Domain/package/source version
@@ -23,7 +25,7 @@ This package defines the standards, security, model/RAG integration and evidence
 | Asset | Purpose |
 |---|---|
 | [Report](<reports/Secure microgrid interoperability.md>) | NIST-guided synthesis and decisions |
-| [Standards inventory](standards-inventory.json) | 47 standards/framework entries with applicability, editions, owner sources and gaps |
+| [Standards inventory](standards-inventory.json) | 49 standards/framework entries with applicability, editions, owner sources and gaps |
 | [Implementation inventory](implementation-inventory.json) | 29 public implementation candidates with license/scope/maintenance limits |
 | [Architecture](documents/workflow/architecture.md) | Interfaces, sensing and connected/island/black-start/reconnect lifecycle |
 | [Security and dynamic risk](documents/workflow/security-and-dynamic-risk.md) | Zones/conduits, threat reassessment and deterministic command gate |
@@ -53,7 +55,7 @@ The verifier checks checksums, JSON structure/identities/references, clone prese
 
 ## Published issue backlog
 
-[Umbrella #264](https://github.com/jateeter/RealityEngine_Machines/issues/264) tracks the 24 workstreams [#265–#288](https://github.com/jateeter/RealityEngine_Machines/issues?q=is%3Aissue%20%22energyInfrastructure%22). [Issue index](acceptance/issues.json) records exact bodies, dependencies, primary case ownership and successful readback of all 25 published issues. [Coverage requirements](acceptance/coverage-requirements.json) enumerate obligations for all 46 standard entries and 43 cases; template/class and simulated-hardware fulfillment remain future work. No cases have run and the domain remains unadmitted.
+[Umbrella #264](https://github.com/jateeter/RealityEngine_Machines/issues/264) tracks the 24 workstreams [#265–#288](https://github.com/jateeter/RealityEngine_Machines/issues?q=is%3Aissue%20%22energyInfrastructure%22). [Issue index](acceptance/issues.json) records exact bodies, dependencies, primary case ownership and successful readback of all 25 published issues. [Coverage requirements](acceptance/coverage-requirements.json) enumerate obligations for all 49 standard entries and 43 cases; template/class and simulated-hardware fulfillment remain future work. No cases have run and the domain remains unadmitted.
 
 ## Source implementation progress
 

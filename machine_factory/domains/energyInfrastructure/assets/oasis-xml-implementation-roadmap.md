@@ -1,5 +1,7 @@
 # Authoritative Energy Interoperation XML implementation
 
+**Current delivery/compliance boundary (owner decision, 2026-12-06):** [MCP/A2A specialist-agent integration](../documents/workflow/standards-compliance.md) governs this document. Standards capabilities, including SOAP/WSDL when required by a selected peer, are integrated through existing specialist agents; a general-purpose standards toolchain is not a domain deliverable. Agent availability is owner-confirmed; concrete binding and compliance remain subject to independent integration evidence. Historical analyses and probes below do not override this boundary.
+
 The official OASIS Energy Interoperation 1.0 OS archive (11 June 2014) is available at <https://docs.oasis-open.org/energyinterop/ei/v1.0/os/energyinterop-v1.0-os.zip>. The reproducible artifact audit is in `acceptance/oasis-archive-audit.json`; regenerate it using `python3 tools/audit_oasis_archive.py /path/to/private/archive.zip`. The archive SHA256 is pinned in the tool. This inventory supplies metadata only; it grants neither redistribution rights nor conformance.
 
 ## Verified gaps
@@ -39,4 +41,4 @@ The current catalog builder takes legacy import identifiers directly from hashed
 
 ## Full-conformance engineering review
 
-The approved target is now full EI 1.0 OS conformance, with owner acceptance, tracked as W01–W12 in `acceptance/oasis-engineering-review.json` for release-v0.0.4. See [the executed initial review](oasis-engineering-review.md), its 71-operation/510-XML-declaration inventory and six open qualification findings. This supersedes the earlier subset-first target; staged implementation remains useful but cannot satisfy full conformance until all obligations pass. The existing subset roadmap and failed acquisition/compiler evidence remain retained. No wire or admission status is promoted.
+The earlier full-stack EI target is superseded by the owner decision of 2026-12-06: governed MCP/A2A specialist-agent integration with alternate-interoperation §15.1.5 applicability. W01–W12 now track that delivery boundary. Retained XML/WSDL inventories and probes provide integration reference evidence, not a mandatory domain toolchain. Supported semantics, applicable artifacts, security and end-to-end acceptance still require independent evidence.
