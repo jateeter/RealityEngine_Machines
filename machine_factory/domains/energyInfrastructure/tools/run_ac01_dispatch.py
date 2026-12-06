@@ -21,6 +21,8 @@ from simulator_evidence import sign
 from writer_authority import WriterAuthority
 from run_voter_core_parity import manifest,output
 from command_intent_store import CommandIntentStore
+from ac01_utility_source import UtilityRequestSource, statement as utility_statement
+from utility_tls_peer import pair as utility_pair
 
 def write(path,value):path.write_text(json.dumps(value,indent=2)+'\n')
 def fraction(value):return {'numerator':value.numerator,'denominator':value.denominator}
@@ -77,21 +79,29 @@ def execute(args):
         pki=module('ac01_pki',args.ci_root/'scripts/lib/re_pki.py');tls=module('ac01_tls',args.localai_root/'services/api/core/lane_tls.py')
         with environment({'RE_PKI_DIR':str(work/'pki')}):
             pki.init()
-            for name,role in [('meter','server'),('projection','server'),('native-owner','server'),('ac01-sensor','server'),('ac01-collector','client'),('lsp','client'),('scala','client'),('rust','client'),('go','client')]:
+            for name,role in [('meter','server'),('projection','server'),('native-owner','server'),('ac01-utility','server'),('ac01-utility-client','client'),('ac01-sensor','server'),('ac01-collector','client'),('lsp','client'),('scala','client'),('rust','client'),('go','client')]:
                 pki.issue(name,role,[],['127.0.0.1'] if role=='server' else [],None)
             authority=WriterAuthority.create_test_only(work/'authority');boot=work/'bootstrap.json';bootsha=AuthorityBootstrap.provision_test_only(boot,authority)
             opening=ROOT/'assets/storage-device-opening-profile.json'
             plant=DurableStorageStore.create(work/'plant','ac01.native.utility',{'kind':'TEST_ONLY_REPLAY_BOUND_INITIALIZATION',
                 'profilePath':'assets/storage-device-opening-profile.json','profileSHA256':hashlib.sha256(opening.read_bytes()).hexdigest()})
             relay=DurableProtection.create(work/'relay',plant_binding(plant));baseline=meter(plant.observe());expected=oracle(s);owners=[];observations=[]
+            utility,consumer=pki.paths('ac01-utility'),pki.paths('ac01-utility-client')
+            utility_pin,consumer_pin=pin(utility['cert']),pin(consumer['cert'])
+            utility_source=UtilityRequestSource.create(work/'utility-source',utility_pin,plant_binding(plant))
             for step in range(5):
                 if relay.snapshot()['tripLatched']:raise ValueError('No AC01 command may follow an independent trip')
+                body=utility_statement(plant_binding(plant),plant.state_token()['expectedStateSHA256'],journal_sha(plant.export()),step,int(time.time()*1000))
+                utility_read,utility_served=utility_pair(context(tls,utility,True),context(tls,consumer),utility_pin,consumer_pin,lambda:sign(body,utility['key']))
+                if not utility_served['readServed'] or utility_served['writeApplied']:raise ValueError('Utility service read differs')
                 request={'directory':str(work/('owner-'+str(step))),'plantDirectory':str(work/'plant'),'runId':plant.run_id,
                     'journalSHA256':journal_sha(plant.export()),'stateSHA256':plant.state_token()['expectedStateSHA256'],
                     'bootstrapPath':str(boot),'bootstrapSHA256':bootsha,'authorityDirectory':str(work/'authority'),
                     'pkiDirectory':str(work/'pki'),'commands':commands,'cppRoot':str(args.cpp_root),'ciRoot':str(args.ci_root),
                     'localaiRoot':str(args.localai_root),'epoch':'ac01.dispatch.'+str(step),'die':False,'continuationStage':'ac01-dispatch',
-                    'ac01Step':step,'ac01ScenarioSHA256':sha,'ac01RelayDirectory':str(work/'relay')}
+                    'ac01Step':step,'ac01ScenarioSHA256':sha,'ac01RelayDirectory':str(work/'relay'),
+                    'ac01UtilityDirectory':str(work/'utility-source'),'ac01UtilitySignerSHA256':utility_pin,
+                    'ac01UtilityCertificate':Path(utility['cert']).read_text(),'ac01UtilityEvidence':utility_read['evidence']}
                 owner=spawn_owner(request);owners.append(owner);proof=owner['continuation']
                 if proof['result']!='PARTIAL_PROFILE_STEP_PASS' or len(owner['trace'])!=25:raise ValueError('AC01 actual native trace missing')
                 authority.revoke(owner['enrollmentId'])
@@ -100,10 +110,12 @@ def execute(args):
                     'importCounter':decoded['importedKWh']-baseline['importedKWh']==target['importedKWh'],
                     'exportCounter':decoded['exportedKWh']-baseline['exportedKWh']==target['exportedKWh'],
                     'importExportLimits':-2<=decoded['pccKw']<=6,'reserveCapacity':3<=F(actual['storedEnergyKWh'])<=10,
-                    'journalPrefix':len(plant.export()['events'])==step+1,'ownerRetired':not authority.is_active(owner['enrollmentId'],owner['scope'])}
+                    'journalPrefix':len(plant.export()['events'])==step+1,'ownerRetired':not authority.is_active(owner['enrollmentId'],owner['scope']),
+                    'utilityConsumed':utility_source.inspect()['nextStep']==step+1 and proof['utilityRequest']==utility_source.inspect()['lastReceipt']}
                 if not all(checks.values()):raise ValueError('AC01 independent meter/energy oracle mismatch')
                 observations.append({'step':step,'checks':checks,'command':proof['command'],
-                    'meter':{k:fraction(v) for k,v in decoded.items()},'observation':actual,'writerRevision':owner['writerRevision']})
+                    'meter':{k:fraction(v) for k,v in decoded.items()},'observation':actual,'writerRevision':owner['writerRevision'],
+                    'utilityRequest':proof['utilityRequest'],'utilityTransport':{'client':utility_read['transport'],'server':utility_served['transport']}})
             for owner in owners:
                 if CommandIntentStore(Path(owner['ledgerDirectory']),owner['writerRevision']).inspect()!=owner['intent']:
                     raise ValueError('AC01 durable ACK changed after worker close')

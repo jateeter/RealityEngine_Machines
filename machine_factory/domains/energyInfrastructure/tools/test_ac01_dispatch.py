@@ -1,7 +1,7 @@
 """Actual component/profile checks; real native execution is retained separately."""
 from copy import deepcopy
 from fractions import Fraction as F
-import hashlib,json,shutil,subprocess,sys,tempfile,unittest
+import hashlib,json,shutil,subprocess,sys,tempfile,time,unittest
 from pathlib import Path
 from ac01_dispatch import ROOT,SCENARIO,load_scenario,oracle,prepare_profile,criterion_report
 from durable_storage import DurableStorageStore
@@ -14,6 +14,7 @@ from shared_plant_stream import SharedPlantSnapshot,CommittedPlantSnapshot
 from signed_protection_source import SignedProtectionSource
 from test_signed_protection_source import SensorKeyFixture
 from simulator_evidence import sign
+from ac01_utility_source import UtilityRequestSource,statement
 
 class AC01Tests(SensorKeyFixture,unittest.TestCase):
     def setUp(self):
@@ -23,8 +24,15 @@ class AC01Tests(SensorKeyFixture,unittest.TestCase):
             'profilePath':'assets/storage-device-opening-profile.json','profileSHA256':hashlib.sha256(opening.read_bytes()).hexdigest()})
         self.scenario,self.sha=load_scenario();self.binding=plant_binding(self.plant)
         self.relay=DurableProtection.create(self.root/'relay',self.binding)
+        self.utility=UtilityRequestSource.create(self.root/'utility',self.pin,self.binding)
 
-    def request(self,step):return {'ac01Step':step,'ac01ScenarioSHA256':self.sha}
+    def request(self,step):
+        request={'ac01Step':step,'ac01ScenarioSHA256':self.sha}
+        if type(step) is int and 0<=step<5:
+            body=statement(self.binding,self.plant.state_token()['expectedStateSHA256'],journal_sha(self.plant.export()),step,int(time.time()*1000))
+            request.update(ac01UtilityDirectory=str(self.root/'utility'),ac01UtilitySignerSHA256=self.pin,
+                           ac01UtilityCertificate=self.certificate,ac01UtilityEvidence=sign(body,self.key))
+        return request
 
     def test_fixed_utility_schedule_executes_real_protected_transactions_and_raw_meter_oracle(self):
         source=SignedProtectionSource.create(self.root/'source',self.pin,self.binding,'ac01.component');sequence=[0]
@@ -67,6 +75,16 @@ class AC01Tests(SensorKeyFixture,unittest.TestCase):
         adapter=PreparedProtectedStorageAdapter(self.plant,self.relay,lambda:None,lambda:0)
         with self.assertRaisesRegex(ValueError,'tripped'):prepare_profile(adapter,state,journal_sha(self.plant.export()),self.request(0))
         self.assertEqual(self.relay.snapshot()['position'],'OPEN');self.assertEqual(len(self.plant.export()['events']),0)
+
+    def test_missing_or_substituted_utility_request_refuses_without_plant_mutation(self):
+        adapter=PreparedProtectedStorageAdapter(self.plant,self.relay,lambda:None,lambda:0)
+        state=self.plant.state_token()['expectedStateSHA256'];sha=journal_sha(self.plant.export())
+        for request in ({'ac01Step':0,'ac01ScenarioSHA256':self.sha},self.request(0)):
+            if 'ac01UtilityEvidence' in request:
+                request['ac01UtilityEvidence']['statement']['storagePowerKw']='4'
+            with self.assertRaises(ValueError):prepare_profile(adapter,state,sha,request)
+            self.assertEqual(self.utility.inspect()['nextStep'],0)
+            self.assertEqual(len(self.plant.export()['events']),0)
 
     def test_independent_raw_decoder_rejects_unknown_or_malformed_wire_values(self):
         observation=self.plant.observe();profile=json.loads((ROOT/'assets/sunspec-power-profile.json').read_text());point=next(p for p in profile['models'] if p['modelId']==203)
