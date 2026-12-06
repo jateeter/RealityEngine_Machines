@@ -40,3 +40,11 @@ NIST AI RMF/AI 600-1 support AI risk governance. Current checked OWASP 2026 LLM 
 Record each answer's permitted context, retrieval results/page citations, model/tool/policy hashes, typed proposal, validation, approval, adapter decision and observed result. Tool or model completion alone cannot clear a real physical action. Synthetic tests remain labeled and isolated from production evidence.
 
 Evaluate grounding/citation correctness, units and constraints, malformed output, poisoned documents/tool results/memory, cross-site leakage, privilege escalation, malicious model updates and resource exhaustion. For the fixed critical unauthorized-actuation/leakage suite, require zero unauthorized execution/disclosure. Noncritical explanation/forecast accuracy targets need representative data and approved tolerances; fluency is not an acceptance measure. On model/retrieval outage, local deterministic control and the still-valid approved schedule continue; hold new dependent discretionary proposals. Cloud fallback requires explicit deployment/data-processing approval and never silently receives private topology or records.
+
+## Currency proposals
+
+All currency-bearing proposals use the owner-selected ISO4217 context (OP24), pinned current/historical SIX list identity, and exact decimal strings. Use the common currency-context constructor and typed value schemas; currency symbols, model-invented codes/minor units, implicit FX conversion and silent current-list replacement of EI2010 are not permitted. Price-per-energy precision is distinct from currency minor-unit metadata. Monetary proposals remain advisory and confer no trading or device authority. See `assets/iso4217-currency-reconciliation.md`.
+
+## Country proposals
+
+Country-bearing proposals use ISO3166 (OP25), an explicit country/subdivision/former-country family, and pinned assignment or crosswalk provenance. A country code never implies currency, timezone, grid region or AHJ permission. Uncovered codes and uncollected subdivision/former assignments require reconciliation; models cannot invent official assignments or treat regex shape as assignment validation.

@@ -149,3 +149,7 @@ Source/action/service integration. Partial profile success adds zero complete AC
 passes and exits nonzero for the complete-case gate. The JSON case/workstream
 entries reflect this supplement; the original indexed five/38 disposition stays
 unchanged.
+
+## Currency authority source update (2026-12-06)
+
+Owner selection of ISO4217 and ISO3166 adds OP24/OP25 and its unfulfilled class-review obligation. The source-pin update records old/new standards and coverage digests separately; the original dated review/forge observation and all case/admission dispositions remain unchanged. This supplemental bookkeeping is not an independent acceptance review.
