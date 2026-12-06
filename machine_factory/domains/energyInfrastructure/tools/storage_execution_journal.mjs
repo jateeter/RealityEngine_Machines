@@ -20,7 +20,7 @@ const digest=x=>hash(canonical(x));
 const keys=(o,list)=>o&&typeof o==='object'&&!Array.isArray(o)&&isDeepStrictEqual(Object.keys(o).sort(),list.split(' ').sort());
 function sourcePins(root){
  const bytes=readFileSync(resolve(root,'asset-manifest.json')),m=JSON.parse(bytes),base=realpathSync(root);
- require(m.domain==='energyInfrastructure'&&Array.isArray(m.files)&&m.files.length>0&&m.files.length<=1000,'Invalid package asset manifest');
+ require(m.domain==='energyInfrastructure'&&Array.isArray(m.files)&&m.files.length>0&&m.files.length<=2048,'Invalid package asset manifest');
  const seen=new Set();
  for(const f of m.files){
   require(typeof f.path==='string'&&!seen.has(f.path),'Invalid/duplicate package path');seen.add(f.path);

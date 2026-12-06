@@ -89,3 +89,10 @@ test('fresh process CLI reconstructs a saved journal file',()=>{
   writeFileSync(file,' '.repeat(1048577));const c=spawnSync(process.execPath,[script,'--replay',file],{encoding:'utf8'});assert.notEqual(c.status,0);assert.equal(c.stdout,'');
  }finally{rmSync(temp,{recursive:true,force:true});}
 });
+
+test('oversized package manifest is refused before reading any source',()=>{
+ const temp=mkdtempSync(resolve(tmpdir(),'energy-journal-bound-'));try{
+  writeFileSync(resolve(temp,'asset-manifest.json'),JSON.stringify({domain:'energyInfrastructure',files:Array(2049).fill({path:'absent'})}));
+  assert.throws(()=>new StorageExecutionJournal('oversized',temp),/Invalid package asset manifest/);
+ }finally{rmSync(temp,{recursive:true,force:true});}
+});
