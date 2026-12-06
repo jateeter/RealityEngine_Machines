@@ -1,5 +1,7 @@
 # ISO 4217 currency authority and OASIS EI reconciliation
 
+**Current delivery/compliance boundary (owner decision, 2026-12-06):** [MCP/A2A specialist-agent integration](../documents/workflow/standards-compliance.md) governs this document. Standards capabilities, including SOAP/WSDL when required by a selected peer, are integrated through existing specialist agents; a general-purpose standards toolchain is not a domain deliverable. Agent availability is owner-confirmed; concrete binding and compliance remain subject to independent integration evidence. Historical analyses and probes below do not override this boundary.
+
 Owner direction: ISO 4217 governs **all currency representations in energy-infrastructure**. OP24 records that authority. This is a domain-wide identity/value contract and offline component implementation; it does not implement EI/CTS market peers or grant financial/device authority.
 
 ## Sources and where the schema search looked

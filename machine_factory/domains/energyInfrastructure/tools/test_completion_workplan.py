@@ -27,7 +27,7 @@ class CompletionWorkplanTests(unittest.TestCase):
         d = report()
         self.assertEqual(d['closedIssueIdsAtObservation'], ['EI01', 'EI02', 'EI03'])
         self.assertEqual(len(d['openIssueIdsAtObservation']), 21)
-        self.assertEqual(len(d['normativeReviewPendingStandardIds']), 47)
+        self.assertEqual(len(d['normativeReviewPendingStandardIds']), 49)
         self.assertEqual(len(d['unrunCaseIds']), 38)
         self.assertEqual(len(d['planningBaselineNotRunCaseIds']),43)
         self.assertFalse(d['authenticAdmissionVerified'])

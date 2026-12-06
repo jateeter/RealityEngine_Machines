@@ -1,5 +1,7 @@
 # Calendar and interval engineering crosswalk
 
+**Current delivery/compliance boundary (owner decision, 2026-12-06):** [MCP/A2A specialist-agent integration](../documents/workflow/standards-compliance.md) governs this document. Standards capabilities, including SOAP/WSDL when required by a selected peer, are integrated through existing specialist agents; a general-purpose standards toolchain is not a domain deliverable. Agent availability is owner-confirmed; concrete binding and compliance remain subject to independent integration evidence. Historical analyses and probes below do not override this boundary.
+
 W06, issue #476. Status: **review specification, not implemented conversion or profile qualification**. Owner clarified that both OpenADR and OpenADE belong in this comparison.
 
 ## Standards relationship

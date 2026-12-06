@@ -1,5 +1,7 @@
 # Workplan for simulation-based verified domain admission
 
+**Current delivery/compliance boundary (owner decision, 2026-12-06):** [MCP/A2A specialist-agent integration](documents/workflow/standards-compliance.md) governs this document. Standards capabilities, including SOAP/WSDL when required by a selected peer, are integrated through existing specialist agents; a general-purpose standards toolchain is not a domain deliverable. Agent availability is owner-confirmed; concrete binding and compliance remain subject to independent integration evidence. Historical analyses and probes below do not override this boundary.
+
 Current release milestone: **release-v0.0.4** for umbrella #264 and unfinished
 EI04–EI24, per the [owner scope ruling](https://github.com/jateeter/RealityEngine_CI/pull/952#issuecomment-7353384086).
 EI01–EI03 remain closed on the previous milestone. Domain/package/source version

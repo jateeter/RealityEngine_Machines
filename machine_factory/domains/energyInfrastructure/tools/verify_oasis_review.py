@@ -46,7 +46,8 @@ def check(root=ROOT):
     for name, step in steps.items():
         require(all(d in steps and d != name for d in step['dependsOn']), 'Invalid workstep dependency')
     require(plan['approval'] == 'OWNER_ACCEPTANCE' and plan['ownerAcceptance'] == 'PENDING', 'Owner acceptance must remain pending')
-    require(plan['conformanceTarget'] == 'EI_1_0_OS_2014_FULL_15_1_2', 'Full EI target changed')
+    require(plan['conformanceTarget'] == 'EI_1_0_OS_2014_ALTERNATE_INTEROP_15_1_5_INTEGRATION', 'Owner-selected integration conformance target changed')
+    require(plan['standardsCompliancePolicy'] == 'standards-compliance.json', 'Missing owner integration boundary')
     require(plan['milestone'] == 'release-v0.0.4', 'Milestone changed')
     for obj in [inventory, plan, baseline, findings]:
         require(obj['fullConformance'] is False and obj['domainAdmission'] is False, 'Initial review cannot grant conformance/admission')

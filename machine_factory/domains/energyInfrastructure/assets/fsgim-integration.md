@@ -1,5 +1,7 @@
 # ASHRAE 201 as the energy-asset integration context
 
+**Current delivery/compliance boundary (owner decision, 2026-12-06):** [MCP/A2A specialist-agent integration](../documents/workflow/standards-compliance.md) governs this document. Standards capabilities, including SOAP/WSDL when required by a selected peer, are integrated through existing specialist agents; a general-purpose standards toolchain is not a domain deliverable. Agent availability is owner-confirmed; concrete binding and compliance remain subject to independent integration evidence. Historical analyses and probes below do not override this boundary.
+
 The owner selected ANSI/ASHRAE/NEMA Standard 201-2016 (RA2026), Facility Smart Grid Information Model (FSGIM), as the integration context for all appropriate energy-related assets, including the OPC Foundation Device Integration NodeSet. It is recorded as OP23 in the [standards inventory](../standards-inventory.json), bringing the current inventory to 47 entries. ASHRAE's [2026 publication notice](https://www.ashrae.org/file%20library/technical%20resources/standards%20and%20guidelines/standards%20actions/sa-feb_6_2026.pdf) confirms the reaffirmation. The original 46-entry issue/research snapshots remain historical publication evidence.
 
 ## Integration contract

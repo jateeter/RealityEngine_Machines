@@ -153,3 +153,5 @@ unchanged.
 ## Currency authority source update (2026-12-06)
 
 Owner selection of ISO4217 and ISO3166 adds OP24/OP25 and its unfulfilled class-review obligation. The source-pin update records old/new standards and coverage digests separately; the original dated review/forge observation and all case/admission dispositions remain unchanged. This supplemental bookkeeping is not an independent acceptance review.
+
+Owner scope update (2026-12-06): every standards statement now references the MCP/A2A specialist-agent integration boundary in `standards-compliance.json`. The source pin reflects that declaration only; historical execution and admission dispositions are unchanged.

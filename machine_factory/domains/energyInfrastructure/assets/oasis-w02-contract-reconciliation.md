@@ -1,6 +1,8 @@
 # W02: distribution and pending-event contract reconciliation
 
-Target: full EI 1.0 OS (11 June 2014), §15.1.2. Tracking: [W02 #473](https://github.com/jateeter/RealityEngine_Machines/issues/473). This is a documented local interpretation and executable structural matrix, **not an upstream correction, wire qualification, or owner acceptance**.
+**Current delivery/compliance boundary (owner decision, 2026-12-06):** [MCP/A2A specialist-agent integration](../documents/workflow/standards-compliance.md) governs this document. Standards capabilities, including SOAP/WSDL when required by a selected peer, are integrated through existing specialist agents; a general-purpose standards toolchain is not a domain deliverable. Agent availability is owner-confirmed; concrete binding and compliance remain subject to independent integration evidence. Historical analyses and probes below do not override this boundary.
+
+Current target: EI 1.0 OS (11 June 2014), alternate interoperation §15.1.5 through MCP/A2A specialist integration; retained matrix was derived during the earlier §15.1.2 review. Tracking: [W02 #473](https://github.com/jateeter/RealityEngine_Machines/issues/473). This is a documented local interpretation and executable structural matrix, **not an upstream correction, wire qualification, or owner acceptance**.
 
 ## Source basis
 
@@ -33,7 +35,7 @@ The JSON stores full QNames, source paths, actual binding names, message pattern
 5. **Do not infer a future-only query from the operation name.** Final §9.2 describes the compact versus full reply distinction; Table 9-2 and request filters govern selection. Earlier committee proposals or schema comments must not replace the final filter semantics. Any resulting ambiguity remains a separate semantic-review item.
 6. **Hold normative claims and ambiguous implementations.** There is no approved normative repair in this increment. Preserve upstream bytes and maintain OF03/OF04 as OPEN. Future experiment-only bindings or compatibility aliases must be separately declared and must not promote full conformance. This document defines that implementation policy; it does not install a runtime handler or alter existing project dispatch.
 
-Owner acceptance cannot turn an unresolved mismatch into satisfied normative coverage. A later disposition must identify applicable official errata, a defensible compatible interpretation, or an explicitly different conformance target approved by the owner. The approved target remains full EI; it has not been reduced here.
+Owner acceptance cannot turn an unresolved mismatch into satisfied normative coverage. A later disposition must identify applicable official errata, a defensible compatible interpretation, or an explicitly different conformance target approved by the owner. The earlier full-EI target is superseded by the owner-selected integration boundary; applicable semantic discrepancies and honest unsupported-operation reporting remain required.
 
 ## Test matrix and evidence boundaries
 

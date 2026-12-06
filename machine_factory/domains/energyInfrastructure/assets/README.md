@@ -1,5 +1,7 @@
 # EI04 public-model template delivery
 
+**Current delivery/compliance boundary (owner decision, 2026-12-06):** [MCP/A2A specialist-agent integration](../documents/workflow/standards-compliance.md) governs this document. Standards capabilities, including SOAP/WSDL when required by a selected peer, are integrated through existing specialist agents; a general-purpose standards toolchain is not a domain deliverable. Agent availability is owner-confirmed; concrete binding and compliance remain subject to independent integration evidence. Historical analyses and probes below do not override this boundary.
+
 This is a partial, reproducible asset-template library. It contains all 112 JSON models in the [SunSpec models snapshot](https://github.com/sunspec/models/tree/90b4a331dcca1d6eac69c1bead952fddcc5852e0), retained under [Apache-2.0](../intake/public-models/sunspec/LICENSE). Original JSON and its schema remain unmodified. The [source receipt](source-receipt.json) records hashes and the exact commit; the [catalog](asset-class-catalog.json) contains generated templates and dispositions for all 46 standards/framework entries.
 
 A SunSpec information model can describe a function, measurement group or vendor extension. It is not necessarily a physical asset class. OP08 public snapshot coverage is complete; normative SunSpec, IEEE and IEC class coverage is not established. Upstream IEEE point annotations are preserved as related references, never promoted to normative equivalence or compliance.

@@ -1,5 +1,9 @@
 # W04 XSD 1.1 validator assessment
 
+**Current delivery/compliance boundary (owner decision, 2026-12-06):** [MCP/A2A specialist-agent integration](../documents/workflow/standards-compliance.md) governs this document. Standards capabilities, including SOAP/WSDL when required by a selected peer, are integrated through existing specialist agents; a general-purpose standards toolchain is not a domain deliverable. Agent availability is owner-confirmed; concrete binding and compliance remain subject to independent integration evidence. Historical analyses and probes below do not override this boundary.
+
+## Retained component assessment (historical tool evaluation)
+
 Target: [W04 #474](https://github.com/jateeter/RealityEngine_Machines/issues/474), release-v0.0.4. Status: **approved isolated candidate executed; bounded component pass, complete EI closure blocked**. This does not qualify a validator, compile the complete EI schema graph, implement WSDL 2.0 services or grant domain admission.
 
 ## Selection and inspected environment

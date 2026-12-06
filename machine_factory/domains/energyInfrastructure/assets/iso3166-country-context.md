@@ -1,5 +1,7 @@
 # ISO 3166 country context
 
+**Current delivery/compliance boundary (owner decision, 2026-12-06):** [MCP/A2A specialist-agent integration](../documents/workflow/standards-compliance.md) governs this document. Standards capabilities, including SOAP/WSDL when required by a selected peer, are integrated through existing specialist agents; a general-purpose standards toolchain is not a domain deliverable. Agent availability is owner-confirmed; concrete binding and compliance remain subject to independent integration evidence. Historical analyses and probes below do not override this boundary.
+
 [ISO 3166](https://www.iso.org/iso-3166-country-codes.html) is the country-code authority (OP25). Part 1 covers country alpha-2, alpha-3 and numeric-3 codes; Part 2 covers subdivisions; Part 3 covers former country names. Assignments and updates must be reconciled with the ISO Maintenance Agency and [Online Browsing Platform](https://www.iso.org/obp/ui/).
 
 The pinned public [UN M49 crosswalk](https://unstats.un.org/unsd/methodology/m49/overview/) supplies 248 country/area triples, collected 2026-12-06. It is a UN-published crosswalk, not the full official ISO collection or a statement of geopolitical status. Unknown entries require reconciliation; they are not universally invalid ISO codes. Subdivision and former-country assignments have not been collected. Those lookups fail explicitly. Reserved and user-assigned classes must not be treated as assigned countries.
