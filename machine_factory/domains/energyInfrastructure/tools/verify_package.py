@@ -34,6 +34,8 @@ from verify_transactive_release import check as check_transactive_release
 from verify_oasis_review import check as check_oasis_review
 from reconcile_oasis_contract import check as check_oasis_reconciliation
 from probe_xsd11 import check as check_xsd11_probe
+from currency_context import check as check_currency_context
+from country_context import check as check_country_context
 from verify_fsgim_authority import check as check_fsgim_authority
 from audit_bedes_mappings import check as check_bedes_mappings
 from build_bedes_power_binding import check as check_bedes_power_binding
@@ -45,7 +47,7 @@ from build_observation_sources import check as check_observation_sources
 from build_observation_candidate import check as check_observation_candidate
 
 EXCLUDED = {'asset-manifest.json', 'verification-summary.json'}
-EXPECTED_COUNTS = {'standards': 47, 'implementations': 29, 'sources': 19,
+EXPECTED_COUNTS = {'standards': 49, 'implementations': 29, 'sources': 19,
                    'carbonProviders': 7, 'risks': 20, 'cases': 43, 'phases': 10}
 PDF_HASH = 'c1e6193af8f94b3f4fc48725a2e3c6eea497d9999cb968ecec2cb6be5d429c86'
 
@@ -70,6 +72,8 @@ def check(root: Path) -> dict:
     require(not check_oasis_review(root), 'OASIS initial engineering review inventory drift')
     require(not check_oasis_reconciliation(root), 'OASIS W02 operation/payload reconciliation drift')
     require(not check_xsd11_probe(root), 'OASIS bounded XSD 1.1 component result drift')
+    require(not check_currency_context(root), 'ISO4217 authority/catalog/profile mismatch')
+    require(not check_country_context(root), 'ISO3166 authority/crosswalk/profile mismatch')
     require(not check_asset_templates(root), 'Public-model template/source coverage mismatch')
     require(not check_reference_instances(root), 'Reference topology fixture/source mismatch')
     require(not check_threat_templates(root), 'Threat class catalog/source mismatch')
@@ -251,7 +255,7 @@ def check(root: Path) -> dict:
     coverage=read('acceptance/coverage-requirements.json')
     require(coverage['status']=='REQUIREMENTS_ONLY_NOT_FULFILLED','Fabricated template/simulator coverage')
     class_rows=coverage['standardClassCoverage']
-    require(len(class_rows)==47 and {r['standardId'] for r in class_rows}==ids['standards'],'Missing standard asset-class coverage obligation')
+    require(len(class_rows)==EXPECTED_COUNTS['standards'] and {r['standardId'] for r in class_rows}==ids['standards'],'Missing standard asset-class coverage obligation')
     for row in class_rows:
         expected_disposition={'SC16':'PARTIAL_STIX_TAXII_CLASS_REVIEW_INTEGRATION_PENDING','OP17':'PARTIAL_OPCUA_DI_TYPES_CORE_MQTT_PENDING','OP23':'OWNER_SELECTED_FSGIM_CONTEXT_NORMATIVE_MAPPING_PENDING'}.get(row['standardId'],'NOT_REVIEWED')
         require(row['ownerIssueId']=='EI04' and row['taxonomyDisposition']==expected_disposition and row['fulfillmentReceipt'] is None,'Fabricated/misowned template coverage')

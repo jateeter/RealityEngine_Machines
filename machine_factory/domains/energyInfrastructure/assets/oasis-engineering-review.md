@@ -31,8 +31,8 @@ Upstream bytes remain unchanged. OF03/OF04 require a documented standards interp
 | --- | --- | --- | --- |
 | W01 | [Freeze the review baseline](https://github.com/jateeter/RealityEngine_Machines/issues/472) | None | IN_PROGRESS |
 | W02 | [Establish complete requirements coverage](https://github.com/jateeter/RealityEngine_Machines/issues/473) | W01 | IN_PROGRESS |
-| W03 | [Close authoritative dependencies](https://github.com/jateeter/RealityEngine_Machines/issues/416) | W02 | BLOCKED |
-| W04 | [Qualify XML and WSDL tooling](https://github.com/jateeter/RealityEngine_Machines/issues/474) | W03 | BLOCKED |
+| W03 | [Close authoritative dependencies](https://github.com/jateeter/RealityEngine_Machines/issues/416) | W02 | IN_PROGRESS |
+| W04 | [Qualify XML and WSDL tooling](https://github.com/jateeter/RealityEngine_Machines/issues/474) | W03 | IN_PROGRESS |
 | W05 | [Specify the complete wire contract](https://github.com/jateeter/RealityEngine_Machines/issues/475) | W04 | NOT_STARTED |
 | W06 | [Review semantic mappings](https://github.com/jateeter/RealityEngine_Machines/issues/476) | W02 | IN_PROGRESS |
 | W07 | [Complete participation and event services](https://github.com/jateeter/RealityEngine_Machines/issues/477) | W05, W06 | NOT_STARTED |
@@ -75,3 +75,7 @@ Owner acceptance is the final review authority. CTS CS01 has its own semantic/fa
 ## W04 validator candidate
 
 [The XSD 1.1 assessment](oasis-w04-validator-assessment.md) pins a candidate and prepares a bounded offline resolver/probe. Twelve boundary tests and eleven actual synthetic XSD 1.1 cases pass after approved isolated installation. The calendar extension compiles; the other three entry points stop at the exact missing UNECE currency import. No full validator or WSDL qualification is promoted.
+
+## ISO4217 and recovered currency candidate
+
+[The owner-selected currency authority/reconciliation](iso4217-currency-reconciliation.md) adds OP24, pinned SIX code facts, exact decimal value contracts and explicit EI2010 compatibility. A historical implementation copy enables a separate90-artifact experimental catalog to compile all four entry points. The accepted89-artifact baseline and full qualification/admission statuses remain unchanged.

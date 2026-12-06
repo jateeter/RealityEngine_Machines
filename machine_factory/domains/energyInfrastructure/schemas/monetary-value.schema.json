@@ -1,0 +1,77 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:realityengine:energy-infrastructure:monetary-value:1.0",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "kind",
+    "decimal",
+    "currency",
+    "perUnit",
+    "minorUnitCompatible",
+    "rounded",
+    "fxConversionPerformed"
+  ],
+  "properties": {
+    "kind": {
+      "enum": [
+        "AMOUNT",
+        "UNIT_PRICE"
+      ]
+    },
+    "decimal": {
+      "type": "string",
+      "maxLength": 200,
+      "pattern": "^-?(0|[1-9][0-9]*)(\\.[0-9]+)?$"
+    },
+    "currency": {
+      "$ref": "urn:realityengine:energy-infrastructure:iso4217-currency-identity:1.0"
+    },
+    "perUnit": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "minLength": 1,
+      "maxLength": 64,
+      "pattern": "^[^\\r\\n]+$"
+    },
+    "minorUnitCompatible": {
+      "type": [
+        "boolean",
+        "null"
+      ]
+    },
+    "rounded": {
+      "const": false
+    },
+    "fxConversionPerformed": {
+      "const": false
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "kind": {
+            "const": "UNIT_PRICE"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "perUnit": {
+            "type": "string"
+          }
+        }
+      },
+      "else": {
+        "properties": {
+          "perUnit": {
+            "type": "null"
+          }
+        }
+      }
+    }
+  ]
+}
