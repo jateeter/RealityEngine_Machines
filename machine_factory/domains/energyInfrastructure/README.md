@@ -25,8 +25,8 @@ This package defines the standards, security, model/RAG integration and evidence
 | Asset | Purpose |
 |---|---|
 | [Report](<reports/Secure microgrid interoperability.md>) | NIST-guided synthesis and decisions |
-| [Standards inventory](standards-inventory.json) | 49 standards/framework entries with applicability, editions, owner sources and gaps |
-| [Implementation inventory](implementation-inventory.json) | 29 public implementation candidates with license/scope/maintenance limits |
+| [Standards inventory](standards-inventory.json) | 50 standards/framework entries with applicability, editions, owner sources and gaps |
+| [Implementation inventory](implementation-inventory.json) | 30 public implementation candidates with license/scope/maintenance limits |
 | [Architecture](documents/workflow/architecture.md) | Interfaces, sensing and connected/island/black-start/reconnect lifecycle |
 | [Security and dynamic risk](documents/workflow/security-and-dynamic-risk.md) | Zones/conduits, threat reassessment and deterministic command gate |
 | [Agent/model contract](documents/workflow/agent-model-integration.md) | Scoped tools, local service boundaries and independent authorization |
@@ -55,7 +55,7 @@ The verifier checks checksums, JSON structure/identities/references, clone prese
 
 ## Published issue backlog
 
-[Umbrella #264](https://github.com/jateeter/RealityEngine_Machines/issues/264) tracks the 24 workstreams [#265–#288](https://github.com/jateeter/RealityEngine_Machines/issues?q=is%3Aissue%20%22energyInfrastructure%22). [Issue index](acceptance/issues.json) records exact bodies, dependencies, primary case ownership and successful readback of all 25 published issues. [Coverage requirements](acceptance/coverage-requirements.json) enumerate obligations for all 49 standard entries and 43 cases; template/class and simulated-hardware fulfillment remain future work. No cases have run and the domain remains unadmitted.
+[Umbrella #264](https://github.com/jateeter/RealityEngine_Machines/issues/264) tracks the 24 workstreams [#265–#288](https://github.com/jateeter/RealityEngine_Machines/issues?q=is%3Aissue%20%22energyInfrastructure%22). [Issue index](acceptance/issues.json) records exact bodies, dependencies, primary case ownership and successful readback of all 25 published issues. [Coverage requirements](acceptance/coverage-requirements.json) enumerate obligations for all 50 standard entries and 43 cases; template/class and simulated-hardware fulfillment remain future work. No cases have run and the domain remains unadmitted.
 
 ## Source implementation progress
 
@@ -165,3 +165,7 @@ EI12/EI17 partial model boundary: [strict model-proposal simulation review](asse
 ## V0.0.3 transactive addition
 
 The [consolidated release plan](TRANSACTIVE_RELEASE.md) adopts the OASIS EI/CTS and NIST TN 2384/2387 findings. Local participant projection checks are implemented; complete wire semantics, actual PE expiry and integrated acceptance remain pending. The owner deferred running the NIST reference stack to a possible later Intel Mac; reference reproduction does not gate V0.0.3. No operating authority or admission is granted.
+
+## BACnet behind-the-meter provider
+
+The owner selected [localBACnetStack](assets/bacnet-btm-integration.json), whose actual fork is `jateeter/localBACnetSstack`, as the full behind-the-meter simulated plant/Source provider. BACnet observations feed RealityEngine; governed MCP/A2A agentic dispatch drives operational actuation, followed by BACnet readback. Initial native SC component evidence is separate from full asset coverage, native PE ingestion, live agent dispatch and domain admission.
