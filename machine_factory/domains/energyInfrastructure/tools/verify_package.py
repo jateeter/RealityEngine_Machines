@@ -33,6 +33,7 @@ from report_completion import check as check_completion_workplan
 from verify_transactive_release import check as check_transactive_release
 from verify_oasis_review import check as check_oasis_review
 from reconcile_oasis_contract import check as check_oasis_reconciliation
+from probe_xsd11 import check as check_xsd11_probe
 from verify_fsgim_authority import check as check_fsgim_authority
 from audit_bedes_mappings import check as check_bedes_mappings
 from build_bedes_power_binding import check as check_bedes_power_binding
@@ -68,6 +69,7 @@ def check(root: Path) -> dict:
     require(not check_transactive_release(root), 'Transactive release baseline mismatch')
     require(not check_oasis_review(root), 'OASIS initial engineering review inventory drift')
     require(not check_oasis_reconciliation(root), 'OASIS W02 operation/payload reconciliation drift')
+    require(not check_xsd11_probe(root), 'OASIS bounded XSD 1.1 component result drift')
     require(not check_asset_templates(root), 'Public-model template/source coverage mismatch')
     require(not check_reference_instances(root), 'Reference topology fixture/source mismatch')
     require(not check_threat_templates(root), 'Threat class catalog/source mismatch')
