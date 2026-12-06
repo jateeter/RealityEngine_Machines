@@ -48,7 +48,7 @@ from build_observation_sources import check as check_observation_sources
 from build_observation_candidate import check as check_observation_candidate
 
 EXCLUDED = {'asset-manifest.json', 'verification-summary.json'}
-EXPECTED_COUNTS = {'standards': 49, 'implementations': 29, 'sources': 19,
+EXPECTED_COUNTS = {'standards': 50, 'implementations': 30, 'sources': 19,
                    'carbonProviders': 7, 'risks': 20, 'cases': 43, 'phases': 10}
 PDF_HASH = 'c1e6193af8f94b3f4fc48725a2e3c6eea497d9999cb968ecec2cb6be5d429c86'
 
