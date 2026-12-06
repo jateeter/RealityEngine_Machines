@@ -48,13 +48,19 @@ def meter(observation):
 def trip_after_workers_stop(plant,relay,owners,work,pki,tls):
     for owner in owners:wait_workers_dead(owner['workerPids'])
     before=plant.export();before_relay=relay.snapshot()
+    coupled=before['schemaVersion']=='1.3.0'
+    if coupled:
+        plant._operation('ELECTRICAL_FAULT',{'durationMs':100,'gridHz':61})
+        sensor_journal=plant.export()
+    else:sensor_journal=before
     if before_relay['position']!='CLOSED' or before_relay['tripLatched']:raise ValueError('AC01 pre-trip relay not healthy')
-    snap=CommittedPlantSnapshot.capture(plant,expected_journal_sha256=journal_sha(before),expected_state_sha256=plant.state_token()['expectedStateSHA256'])
+    snap=CommittedPlantSnapshot.capture(plant,expected_journal_sha256=journal_sha(sensor_journal),expected_state_sha256=plant.state_token()['expectedStateSHA256'])
     sensor,collector=pki.paths('ac01-sensor'),pki.paths('ac01-collector');sp,cp=pin(sensor['cert']),pin(collector['cert'])
     source=SignedProtectionSource.create(work/'loss-source',sp,plant_binding(plant),'ac01.independent.trip')
     clock=lambda:int(time.time()*1000)
     def producer():
-        sample=snap.protection_sample(clock());sample.update({'frequencyHz':'61','controllerAvailable':False,'communicationsAvailable':False})
+        sample=snap.protection_sample(clock());sample.update({'controllerAvailable':False,'communicationsAvailable':False})
+        if not coupled:sample['frequencyHz']='61'
         body={'schemaVersion':'1.0.0','kind':'SIGNED_TEST_ONLY_PROTECTION_SAMPLE','plantBindingSHA256':plant_binding(plant),
             'epoch':'ac01.independent.trip','sequence':1,'profileSHA256':source.config['sourcePins']['assets/generic-protection-profile.json'],
             'calibrationRevision':source.config['calibrationRevision'],'clockUncertaintyMs':10,'sample':sample}
@@ -63,13 +69,21 @@ def trip_after_workers_stop(plant,relay,owners,work,pki,tls):
     accepted=source.accept(received['evidence'],Path(sensor['cert']).read_text(),clock())
     result=relay.evaluate(accepted,{'id':'ac01.independent.trip.denied','storagePowerKw':'0','expectedStateSHA256':snap.body['stateSHA256']},clock())
     reopened=DurableProtection(work/'relay',plant_binding(plant)).snapshot()
+    electrical_trip=None
+    if coupled:
+        electrical_trip=plant._operation('ELECTRICAL_TRIP',{'relaySnapshotSHA256':hashlib.sha256(json.dumps(reopened,sort_keys=True).encode()).hexdigest(),'stuckClosed':False})['result']
+        if electrical_trip['final']['pccPowerW']!=0 or electrical_trip['final']['pccPosition']!='OPEN':raise ValueError('Electrical PCC isolation failed')
     if (result['allowSimulatedDispatch'] or 'FREQUENCY_OUT_OF_RANGE' not in reopened['tripReasons'] or reopened['position']!='OPEN'
-            or not served['readServed'] or served['writeApplied'] or plant.export()!=before):raise ValueError('AC01 independent relay loss/trip observation differs')
+            or not served['readServed'] or served['writeApplied'] or (not coupled and plant.export()!=before)):raise ValueError('AC01 independent relay loss/trip observation differs')
     return {'result':'PARTIAL_RELAY_OBSERVATION_PASS','workersStopped':True,'controllerLossDeclaration':'SIMULATED_CONTROL_PATH_UNAVAILABLE; protection channel remains separate',
         'transport':{'client':received['transport'],'server':served['transport']},'beforeRelay':before_relay,'relay':reopened,'source':source.inspect(),
-        'commandsAfterTrip':0,'electricalActuationOrServiceContinuityInferred':False,'plantUnchanged':True}
+        'commandsAfterTrip':0,'electricalActuationOrServiceContinuityInferred':False,'plantUnchanged':not coupled,
+        'modeledElectricalTrip':electrical_trip,'faultReadback':snap.body['observation'] if coupled else None,
+        'physicalActuationPerformed':False}
 
 def execute(args):
+    dynamic=getattr(args,'dynamic_ramp',False);coupled=getattr(args,'electrical_coupling',False);operating=getattr(args,'operating_service',False)
+    if (coupled and not dynamic) or (operating and not coupled):raise ValueError('Operating service requires explicit coupled dynamic mode')
     s,sha=load_scenario();check_work(args);work=args.work_dir;work.mkdir(mode=0o700);pins=source_snapshot()
     preflight=criterion_report();preflight.update({'nativeWorkersStarted':0,'adapterCalls':0});write(work/'preflight.json',preflight)
     repositories={'cpp':args.cpp_root,'lsp':args.lsp_root,'scala':args.scala_root}
@@ -85,13 +99,18 @@ def execute(args):
             opening=ROOT/'assets/storage-device-opening-profile.json'
             selector={'kind':'TEST_ONLY_REPLAY_BOUND_INITIALIZATION',
                 'profilePath':'assets/storage-device-opening-profile.json','profileSHA256':hashlib.sha256(opening.read_bytes()).hexdigest()}
-            dynamic=getattr(args,'dynamic_ramp',False)
             if dynamic:
                 from ac01_dynamic import initialization,expectations
+                selector=initialization()
+            if coupled:
+                from ac01_electrical import initialization,expectations
                 selector=initialization()
             plant=DurableStorageStore.create(work/'plant','ac01.native.utility',selector)
             relay=DurableProtection.create(work/'relay',plant_binding(plant));baseline=meter(plant.observe());expected=oracle(s);owners=[];observations=[]
             if dynamic:expected=expectations()
+            if operating:
+                from operating_service import create as create_service
+                create_service(work/'operating-service',plant_binding(plant))
             utility,consumer=pki.paths('ac01-utility'),pki.paths('ac01-utility-client')
             utility_pin,consumer_pin=pin(utility['cert']),pin(consumer['cert'])
             utility_source=UtilityRequestSource.create(work/'utility-source',utility_pin,plant_binding(plant))
@@ -106,6 +125,7 @@ def execute(args):
                     'pkiDirectory':str(work/'pki'),'commands':commands,'cppRoot':str(args.cpp_root),'ciRoot':str(args.ci_root),
                     'localaiRoot':str(args.localai_root),'epoch':'ac01.dispatch.'+str(step),'die':False,'continuationStage':'ac01-dispatch',
                     'ac01Step':step,'ac01ScenarioSHA256':sha,'ac01RelayDirectory':str(work/'relay'),'ac01DynamicRamp':dynamic,
+                    'ac01ElectricalCoupling':coupled,'ac01OperatingService':operating,'ac01OperatingServiceDirectory':str(work/'operating-service'),
                     'ac01UtilityDirectory':str(work/'utility-source'),'ac01UtilitySignerSHA256':utility_pin,
                     'ac01UtilityCertificate':Path(utility['cert']).read_text(),'ac01UtilityEvidence':utility_read['evidence']}
                 owner=spawn_owner(request);owners.append(owner);proof=owner['continuation']
@@ -117,6 +137,9 @@ def execute(args):
                     from ac01_dynamic import q,floor_to
                     stored=q(actual['exactDynamicState']['storedEnergyKWh'])
                     imported=floor_to(imported,100000);exported=floor_to(exported,100000)
+                    if coupled:
+                        from ac01_electrical import quantize_raw
+                        imported=F(quantize_raw(float(target['importedKWh'])*100000),100000);exported=F(quantize_raw(float(target['exportedKWh'])*100000),100000)
                 checks={'storedEnergy':stored==target['storedKWh'],'pccTarget':decoded['pccKw']==target['pccKw'],
                     'importCounter':decoded['importedKWh']-baseline['importedKWh']==imported,
                     'exportCounter':decoded['exportedKWh']-baseline['exportedKWh']==exported,
@@ -130,11 +153,18 @@ def execute(args):
             for owner in owners:
                 if CommandIntentStore(Path(owner['ledgerDirectory']),owner['writerRevision']).inspect()!=owner['intent']:
                     raise ValueError('AC01 durable ACK changed after worker close')
-            loss=trip_after_workers_stop(plant,relay,owners,work,pki,tls)
             dynamic_report=None
             if dynamic:
                 from ac01_dynamic import verify_journal
+                if coupled:
+                    from ac01_electrical import verify_journal
                 dynamic_report=verify_journal(plant.export())
+            loss=trip_after_workers_stop(plant,relay,owners,work,pki,tls)
+            service_report=None
+            if operating:
+                from operating_service import inspect as inspect_service
+                service_report=inspect_service(work/'operating-service')
+                if len(service_report)!=5 or any(x['stage']!='RETIRED' for x in service_report):raise ValueError('Operating Source/action lifecycle incomplete')
             if len({o['writerRevision'] for o in owners})!=5 or len({o['scope']['inboxId'] for o in owners})!=5:raise ValueError('AC01 fresh scopes reused')
             check_followers(args,provenance)
             for name,path in repositories.items():
@@ -142,7 +172,8 @@ def execute(args):
                     raise ValueError('AC01 voter sources changed')
             if source_snapshot()!=pins:raise ValueError('AC01 sources changed during execution')
             report=criterion_report(True);report.update({'partialExecutionStatus':'EXECUTED_PASS','observations':observations,
-                'dynamicRampExecuted':dynamic,'dynamicRamp':dynamic_report,
+                'dynamicRampExecuted':dynamic,'dynamicRamp':dynamic_report,'electricalCouplingExecuted':coupled,
+                'operatingServiceExecuted':operating,'operatingService':service_report,
                 'nativeBuild':provenance,'independentProtection':loss,'journalSHA256':journal_sha(plant.export()),
                 'sourceCommit':subprocess.check_output(['git','-C',str(ROOT),'rev-parse','HEAD'],text=True).strip(),
                 'sourceManifestSHA256':hashlib.sha256((ROOT/'asset-manifest.json').read_bytes()).hexdigest(),
@@ -152,6 +183,8 @@ def execute(args):
                 for c in report['criteria']:
                     if c['id']=='AC01_RAMP':
                         c['detail']='Actual durable dynamic dispatch and independent oracles observed; engineering approval of response/settling assumptions and tolerances is pending.'
+                    if coupled and c['id']=='AC01_ELECTRICAL':c['detail']='Actual reduced RMS RC network, meter and breaker coupling observed; engineering fidelity review remains pending.'
+                    if operating and c['id']=='AC01_SERVICE':c['detail']='Actual operating-candidate Source/action/utility lifecycle observed; production/corpus admission and independent review remain separate.'
             write(work/'ac01-partial-result.json',report);return report
     except BaseException as error:
         write(work/'ac01-partial-failure.json',{'result':'PARTIAL_EXECUTION_FAILED','errorType':type(error).__name__,
@@ -163,6 +196,7 @@ def main():
         result=criterion_report();result.update({'nativeWorkersStarted':0,'adapterCalls':0});print(json.dumps(result,indent=2));return 2
     parser=arguments();parser.add_argument('--run-partial',action='store_true',required=True)
     parser.add_argument('--dynamic-ramp',action='store_true')
+    parser.add_argument('--electrical-coupling',action='store_true');parser.add_argument('--operating-service',action='store_true')
     result=execute(parser.parse_args());print(json.dumps({'partialExecutionStatus':result['partialExecutionStatus'],'executionStatus':result['executionStatus'],'completeCaseExecuted':False,'domainAdmission':False}))
     return 2 # Full case remains blocked; partial success cannot be a release PASS.
 if __name__=='__main__':raise SystemExit(main())

@@ -5,11 +5,18 @@ from pathlib import Path
 from build_observation_sources import render
 ROOT=Path(__file__).resolve().parents[1]
 
-def draft(observations,verified,plausibility,root=ROOT):
+def draft(observations,verified,plausibility,root=ROOT,*,reading_profile='DEFAULT'):
     raw=(root/'assets/observation-source-bindings.json').read_bytes();profile=json.loads(raw)
     if profile!=render(root):raise ValueError('Observation Source binding/allocation drift')
     if type(verified) is not bool or observations.get('simulationOnly') is not True or observations.get('nativeSourceWritten') is not False or observations.get('controlAction')!='DENY' or observations.get('meterAssetId')!='fixture.meter' or observations.get('boundaryId')!='FACILITY_PCC' or observations.get('functionProjectionId')!='projection.fixture.meter.Meter':raise ValueError('Source draft observation scope mismatch')
-    if plausibility.get('kind')!='INDEPENDENT_SYNTHETIC_OBSERVATION_SCREEN' or plausibility.get('profileSHA256')!=profile['oracleSHA256'] or plausibility.get('controlAction')!='DENY' or plausibility.get('physicalTruthVerified') is not False:raise ValueError('Source draft oracle binding mismatch')
+    oracle_sha=profile['oracleSHA256']
+    if reading_profile=='REF01_COUPLED':
+        from build_coupled_observation_oracle import render as coupled_render
+        oracle=(root/'assets/coupled-observation-oracle.json').read_bytes()
+        if json.loads(oracle)!=coupled_render(root):raise ValueError('Coupled Source oracle drift')
+        oracle_sha=hashlib.sha256(oracle).hexdigest()
+    elif reading_profile not in ('DEFAULT','REF01_STORAGE'):raise ValueError('Unknown Source oracle selection')
+    if plausibility.get('kind')!='INDEPENDENT_SYNTHETIC_OBSERVATION_SCREEN' or plausibility.get('profileSHA256')!=oracle_sha or plausibility.get('controlAction')!='DENY' or plausibility.get('physicalTruthVerified') is not False:raise ValueError('Source draft oracle binding mismatch')
     points=observations.get('observations')
     if not isinstance(points,list) or [p.get('pointName') for p in points]!=['A','PhV','PPV','Hz']:raise ValueError('Source draft point inventory mismatch')
     states={}

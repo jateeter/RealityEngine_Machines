@@ -56,10 +56,8 @@ is not modeled as electrical breaker/PCC actuation or service continuity.
   the commanded plant. Engineering review of its generic response/settling
   assumptions and tolerances remains pending. The standalone
   [ramp runner](ac01-ramp.md) remains offline target replay.
-- There is no transient electrical model or breaker-to-PCC electrical coupling.
-- The factory observation candidate and trusted local test owner now consume
-  authenticated synthetic utility requests, but the complete operating-domain
-  Source/action lifecycle and its final service integration remain unqualified.
+- The explicit [electrical/service mode](ac01-electrical-service.md) now provides a reduced RMS RC network and breaker-to-PCC coupling; engineering fidelity review remains pending.
+- The explicit [operating-service candidate](ac01-electrical-service.md) joins actual native PE Source provisioning, activation/expiry/retirement, signed utility intake and durable action completion. Production activation, full protocol qualification and corpus admission remain separate.
 
 ## Authenticated synthetic utility intake
 

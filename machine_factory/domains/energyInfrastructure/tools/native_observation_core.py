@@ -13,7 +13,7 @@ from run_cpp_observation_candidate import output, source_inventory
 OWNER_VALID = ctypes.CFUNCTYPE(ctypes.c_int)
 
 class NativeObservationCore:
-    def __init__(self, library, grant):
+    def __init__(self, library, grant, *, operating_service=False):
         self._lib = library
         self._lock = threading.RLock()
         self._owner_callback = None
@@ -25,7 +25,10 @@ class NativeObservationCore:
         library.energy_core_attempt.argtypes=[ctypes.c_void_p,OWNER_VALID];library.energy_core_attempt.restype=ctypes.c_char_p
         library.energy_core_revoke.argtypes=[ctypes.c_void_p];library.energy_core_revoke.restype=None
         library.energy_core_destroy.argtypes=[ctypes.c_void_p];library.energy_core_destroy.restype=None
-        self._handle=library.energy_core_create(str(ROOT/'candidate-machines/ENI_EXT_ObservationQualification.json').encode(),self.epoch.encode(),self.revision.encode(),self.lease_ms)
+        create=library.energy_core_create_service if operating_service else library.energy_core_create
+        create.argtypes=library.energy_core_create.argtypes;create.restype=ctypes.c_void_p
+        library.energy_core_source_state.argtypes=[ctypes.c_void_p,ctypes.c_int];library.energy_core_source_state.restype=ctypes.c_char_p
+        self._handle=create(str(ROOT/'candidate-machines/ENI_EXT_ObservationQualification.json').encode(),self.epoch.encode(),self.revision.encode(),self.lease_ms)
         if not self._handle:raise ValueError('Native core initialization failed')
     def bind_owner(self,validator):
         with self._lock:
@@ -56,6 +59,10 @@ class NativeObservationCore:
     def revoke(self):
         with self._lock:
             if self._handle:self._lib.energy_core_revoke(self._handle)
+    def source_state(self, *, retire=False):
+        with self._lock:
+            self._open()
+            return self._result(self._lib.energy_core_source_state(self._handle,int(retire)))
     def close(self):
         with self._lock:
             if self._handle:self._lib.energy_core_destroy(self._handle);self._handle=None;self._owner_callback=None

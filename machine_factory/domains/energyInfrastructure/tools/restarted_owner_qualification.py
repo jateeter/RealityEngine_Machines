@@ -48,12 +48,21 @@ def owner(request):
         mp,cp=pin(meter['cert']),pin(collector['cert']);certificate=Path(meter['cert']).read_text()
         profile=json.loads((Path(request['ciRoot'])/'config/transport-profile.json').read_text())
         stack.enter_context(session(pki.paths('projection'),collector,profile))
-        inbox=ObservationInbox.create(work/'inbox',configuration(mp,30000,simulator_epoch=request['epoch'],reading_profile='REF01_STORAGE'))
+        inbox=ObservationInbox.create(work/'inbox',configuration(mp,30000,simulator_epoch=request['epoch'],reading_profile='REF01_COUPLED' if request.get('ac01ElectricalCoupling') else 'REF01_STORAGE'))
         scope=WriterGrant.scope_for(inbox);boot.admin().enroll_test_only(scope)
         grant=WriterGrant.issue_test_only(inbox,boot.scoped_ingress(scope),lease_ms=1000)
         continuation_plan=None
         try:
-            members['cpp']=TracedNativeMember('cpp',NativeObservationCore(library,grant),trace)
+            cpp_core=NativeObservationCore(library,grant,operating_service=request.get('ac01OperatingService',False))
+            members['cpp']=TracedNativeMember('cpp',cpp_core,trace)
+            service=None;service_proof=None
+            if request.get('ac01OperatingService'):
+                from operating_service import OperatingServiceSession
+                service=OperatingServiceSession(Path(request['ac01OperatingServiceDirectory']),cpp_core,grant,plant_binding(plant))
+                try:service.require_active()
+                except ValueError as error:
+                    if str(error)!='Operating Source is not active':raise
+                else:raise ValueError('Operating Source was active before authenticated ingress')
             for name in ('lsp','scala','rust','go'):
                 material=pki.paths(name)
                 env={**os.environ,'RE_FREE_PORTS':'true','RE_TLS_CERT':str(material['cert']),
@@ -120,7 +129,10 @@ def owner(request):
                             'meterReceipt':inbox.receipt(sequence),'snapshot':snapshot.body,'trace':trace,
                             'workerPids':{n:members[n]._process.pid for n in ('lsp','scala','rust','go')},
                             'inboxDirectory':str(inbox.path.parent),'inboxConfiguration':inbox.config}
+                    if service:service.begin(continuation_plan['profile'])
                     continuation=complete_owner(continuation_plan,group,grant,request,context=crash_context);ledger=continuation_plan['ledger']
+                    if service:
+                        service.complete(continuation_plan['profile'],plant,ledger);service_proof=service.retire()
                 else:
                     ledger=CommandIntentStore.create(work/'intent',grant.revision())
                     record={'plantBindingSHA256':plant_binding(plant),'command':{'id':'restart-observation-pending',
@@ -144,7 +156,7 @@ def owner(request):
                     'nativeBuild':provenance,'journalSHA256':journal_sha(plant.export()),
                     'commandDispatched':bool(continuation and continuation['commandDispatched']),
                     'capabilityMinted':bool(continuation and continuation['capabilityMinted']),
-                    'continuation':continuation,'followersVote':False}
+                    'continuation':continuation,'followersVote':False,'operatingService':service_proof}
             if request.get('continuationStage') not in ('commit','refusal-recovery','ac01-dispatch') and plant.export()!=before:
                 raise ValueError('Observation-only restart mutated plant')
             path=work/'result.json';path.write_text(json.dumps(result,indent=2)+'\n');path.chmod(0o600)

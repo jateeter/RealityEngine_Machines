@@ -37,8 +37,9 @@ export class StorageExecutionJournal {
  constructor(runId,root=ROOT,initialization=null){
   this.#root=root;
   require(typeof runId==='string'&&/^[a-zA-Z0-9_.-]{1,80}$/.test(runId),'Invalid synthetic run ID');
-  const dynamic=initialization?.kind==='TEST_ONLY_DURABLE_AC01_RAMP_INITIALIZATION';
-  this.#header={schemaVersion:dynamic?'1.2.0':initialization===null?'1.0.0':'1.1.0',kind:'SYNTHETIC_STORAGE_EXECUTION_JOURNAL',runId,...(initialization===null?{}:{initialization:structuredClone(initialization)}),sourcePins:sourcePins(root),simulationOnly:true,controlAction:'DENY',behavioralCasesRun:0};
+  const coupled=initialization?.kind==='TEST_ONLY_DURABLE_AC01_COUPLED_INITIALIZATION';
+  const dynamic=coupled||initialization?.kind==='TEST_ONLY_DURABLE_AC01_RAMP_INITIALIZATION';
+  this.#header={schemaVersion:coupled?'1.3.0':dynamic?'1.2.0':initialization===null?'1.0.0':'1.1.0',kind:'SYNTHETIC_STORAGE_EXECUTION_JOURNAL',runId,...(initialization===null?{}:{initialization:structuredClone(initialization)}),sourcePins:sourcePins(root),simulationOnly:true,controlAction:'DENY',behavioralCasesRun:0};
   this.#head=digest(this.#header);this.#sim=dynamic?new DurableRampSimulator(root,runId,initialization):new StorageComponentSimulator(root,runId,initialization);
  }
  observe(){return this.#sim.observe();}
@@ -48,7 +49,7 @@ export class StorageExecutionJournal {
   if(operation==='STEP'&&payload&&Object.hasOwn(payload,'expectedStateSHA256'))this.stateToken();
   // Reserve space before mutating the simulator. Caller-controlled receipts are never accepted.
   require(Buffer.byteLength(JSON.stringify(this.export()))+Buffer.byteLength(JSON.stringify(payload))+20000<MAX_BYTES,'Journal byte limit reached');
-  const receipt=operation==='STEP'?this.#sim.step(payload):operation==='RISK_ASSESSMENT'?this.#sim.applyRiskAssessment(payload):operation==='EVALUATION_CLOCK_ADVANCE'?this.#sim.advanceEvaluationClock(payload):this.#sim.injectFault(payload);
+  const receipt=operation==='ELECTRICAL_FREQUENCY_STEP'?this.#sim.electricalFault(payload):operation==='PCC_PROTECTION_TRIP'?this.#sim.electricalTrip(payload):operation==='STEP'?this.#sim.step(payload):operation==='RISK_ASSESSMENT'?this.#sim.applyRiskAssessment(payload):operation==='EVALUATION_CLOCK_ADVANCE'?this.#sim.advanceEvaluationClock(payload):this.#sim.injectFault(payload);
   const body={sequence:this.#events.length+1,previousSHA256:this.#head,operation,payload:structuredClone(payload),receipt:structuredClone(receipt)};
   const event={...body,eventSHA256:digest(body)};this.#events.push(event);this.#head=event.eventSHA256;return structuredClone(receipt);
  }
@@ -56,9 +57,11 @@ export class StorageExecutionJournal {
  injectFault(fault){return this.#append('FAULT',fault);}
  advanceEvaluationClock(deltaMs){return this.#append('EVALUATION_CLOCK_ADVANCE',deltaMs);}
  applyRiskAssessment(input){return this.#append('RISK_ASSESSMENT',input);}
+ electricalFault(input){return this.#append('ELECTRICAL_FREQUENCY_STEP',input);}
+ electricalTrip(input){return this.#append('PCC_PROTECTION_TRIP',input);}
  export(){return {...structuredClone(this.#header),events:structuredClone(this.#events),headSHA256:this.#head};}
  static restore(input,root=ROOT){
-  const initialized=['1.1.0','1.2.0'].includes(input?.schemaVersion);
+  const initialized=['1.1.0','1.2.0','1.3.0'].includes(input?.schemaVersion);
   require(keys(input,'schemaVersion kind runId sourcePins simulationOnly controlAction behavioralCasesRun events headSHA256'+(initialized?' initialization':'')),'Unsupported journal fields');
   require((input.schemaVersion==='1.0.0'||initialized)&&input.kind==='SYNTHETIC_STORAGE_EXECUTION_JOURNAL'&&input.simulationOnly===true&&input.controlAction==='DENY'&&input.behavioralCasesRun===0,'Unsupported journal claims');
   require(Array.isArray(input.events)&&input.events.length<=MAX_EVENTS&&Buffer.byteLength(JSON.stringify(input))<=MAX_BYTES,'Oversized journal');
@@ -68,7 +71,7 @@ export class StorageExecutionJournal {
   require(isDeepStrictEqual(header,restored.#header),'Journal initialization/header differs from reconstruction');
   require(isDeepStrictEqual(input.sourcePins,restored.#header.sourcePins),'Journal source pins changed');
   for(const e of input.events){
-   require(keys(e,'sequence previousSHA256 operation payload receipt eventSHA256')&&['STEP','FAULT','RISK_ASSESSMENT','EVALUATION_CLOCK_ADVANCE'].includes(e.operation),'Invalid journal event');
+   require(keys(e,'sequence previousSHA256 operation payload receipt eventSHA256')&&['STEP','FAULT','RISK_ASSESSMENT','EVALUATION_CLOCK_ADVANCE','ELECTRICAL_FREQUENCY_STEP','PCC_PROTECTION_TRIP'].includes(e.operation),'Invalid journal event');
    const {eventSHA256,...body}=e;
    require(e.sequence===restored.#events.length+1&&e.previousSHA256===restored.#head&&eventSHA256===digest(body),'Journal sequence/hash mismatch');
    const actual=restored.#append(e.operation,e.payload);

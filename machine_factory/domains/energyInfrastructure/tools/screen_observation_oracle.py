@@ -8,9 +8,15 @@ import re
 from build_observation_oracle import render
 ROOT=Path(__file__).resolve().parents[1]
 
-def screen(observations,root=ROOT):
-    raw=(root/'assets/independent-observation-oracle.json').read_bytes();profile=json.loads(raw)
-    if profile!=render(root):raise ValueError('Independent observation oracle/profile drift')
+def screen(observations,root=ROOT,*,reading_profile='DEFAULT'):
+    if reading_profile=='REF01_COUPLED':
+        from build_coupled_observation_oracle import render as selected_render
+        path='assets/coupled-observation-oracle.json'
+    elif reading_profile in ('DEFAULT','REF01_STORAGE'):
+        selected_render=render;path='assets/independent-observation-oracle.json'
+    else:raise ValueError('Unknown independent reading profile')
+    raw=(root/path).read_bytes();profile=json.loads(raw)
+    if profile!=selected_render(root):raise ValueError('Independent observation oracle/profile drift')
     # The caller first runs the strict source-bound BEDES decoder. Recheck context at this boundary.
     if (observations.get('kind')!='SYNTHETIC_BEDES_ELECTRICAL_OBSERVATIONS' or observations.get('meterAssetId')!=profile['meterAssetId'] or observations.get('functionProjectionId')!=profile['functionProjectionId'] or observations.get('boundaryId')!=profile['boundaryId'] or observations.get('bindingProfileSHA256')!=profile['bindingProfileSHA256'] or observations.get('simulationOnly') is not True or observations.get('controlAction')!='DENY' or observations.get('nativeSourceWritten') is not False):raise ValueError('Oracle asset/context binding mismatch')
     items=observations.get('observations')

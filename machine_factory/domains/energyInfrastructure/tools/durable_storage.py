@@ -34,6 +34,8 @@ switch(x.operation){
  case 'FAULT':result=j.injectFault(x.payload);break;
  case 'CLOCK':result=j.advanceEvaluationClock(x.payload);break;
  case 'RISK':result=j.applyRiskAssessment(x.payload);break;
+ case 'ELECTRICAL_FAULT':result=j.electricalFault(x.payload);break;
+ case 'ELECTRICAL_TRIP':result=j.electricalTrip(x.payload);break;
  default:throw Error('Unsupported durable simulation operation');
 }
 // Replays return the original durable history; no duplicate journal append.
@@ -56,7 +58,7 @@ def encode(value):
 
 
 def evaluate(run_id, operation, journal=None, payload=None, initialization=None):
-    if operation not in ['CREATE', 'OBSERVE', 'STATE_TOKEN', 'STEP', 'FAULT', 'CLOCK', 'RISK']:
+    if operation not in ['CREATE', 'OBSERVE', 'STATE_TOKEN', 'STEP', 'FAULT', 'CLOCK', 'RISK','ELECTRICAL_FAULT','ELECTRICAL_TRIP']:
         raise ValueError('Unsupported durable simulation operation')
     body = encode({'runId': run_id, 'operation': operation, 'journal': journal, 'payload': payload, 'initialization': initialization})
     if len(body.encode()) > MAX_BYTES + 16384:

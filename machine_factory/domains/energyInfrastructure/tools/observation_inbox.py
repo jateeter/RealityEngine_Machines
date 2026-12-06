@@ -42,15 +42,16 @@ def configuration(server_pin,max_age_ms=2000,*,simulator_epoch=None,reading_prof
     if simulator_epoch is not None and (not isinstance(simulator_epoch,str) or not re.fullmatch(r'[a-zA-Z0-9_.-]{1,80}',simulator_epoch)):raise ValueError('Invalid configured simulator epoch')
     from projection_tls import scope
     projection_scope=scope()
-    if reading_profile not in {'DEFAULT','REF01_STORAGE'}:
+    if reading_profile not in {'DEFAULT','REF01_STORAGE','REF01_COUPLED'}:
         raise ValueError('Unknown configured reading profile')
     template=json.loads((ROOT/'assets/electrical-meter-reading.json').read_text())
     extra=[]
-    if reading_profile=='REF01_STORAGE':
+    if reading_profile in {'REF01_STORAGE','REF01_COUPLED'}:
         path='assets/storage-device-opening-meter-interval.json'
         interval=json.loads((ROOT/path).read_text())
         template={**interval,'sourceIdentity':interval['end']['sourceIdentity']}
         extra=[path,'assets/function-bindings/ref01_connected.json']
+        if reading_profile=='REF01_COUPLED':extra+=['assets/coupled-observation-oracle.json','tools/build_coupled_observation_oracle.py','assets/ac01-electrical-profile.json']
     keys=['sourceProjection','sourceProjectionSHA256','meterAssetId','boundaryId','modelId','sourceIdentity']
     return {'schemaVersion':'1.0.0','kind':'TEST_ONLY_COLLECTOR_CONFIGURATION','serverCertificateSHA256':server_pin,'maxAgeMs':max_age_ms,'readingContext':{k:template[k] for k in keys},'simulatorEpoch':simulator_epoch,'projectionScope':projection_scope,
         **({} if reading_profile=='DEFAULT' else {'readingProfile':reading_profile}),
@@ -164,9 +165,9 @@ class ObservationInbox:
             # A valid authenticated transport cannot promote unqualified sensor quality to GOOD.
             observations=project(reading)
             from screen_observation_oracle import screen
-            observations,plausibility=screen(observations)
+            observations,plausibility=screen(observations,reading_profile=self.config.get('readingProfile','DEFAULT'))
             from draft_observation_sources import draft
-            native_draft=draft(observations,statement is not None,plausibility)
+            native_draft=draft(observations,statement is not None,plausibility,reading_profile=self.config.get('readingProfile','DEFAULT'))
             if statement is not None:
                 proof={'evidence':evidence,'certificate':certificate,'plausibility':plausibility,'nativeSourceDraft':native_draft};c.execute('INSERT INTO simulator_evidence VALUES(?,?,?)',(sequence,encode(proof),digest(proof)))
             c.execute('UPDATE metadata SET consumed=?,evaluation=? WHERE id=1',(sequence,evaluation));c.commit()

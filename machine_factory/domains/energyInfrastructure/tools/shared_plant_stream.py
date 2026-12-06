@@ -18,7 +18,7 @@ class SharedPlantSnapshot:
         captured=store._operation('STATE_TOKEN')
         journal=captured['journal']
         observation=evaluate(store.run_id,'OBSERVE',journal)['result']
-        if journal['schemaVersion'] not in ('1.1.0','1.2.0') or journal['events']:
+        if journal['schemaVersion'] not in ('1.1.0','1.2.0','1.3.0') or journal['events']:
             raise ValueError('Shared stream requires the initial replay-bound plant')
         return cls._from_capture(store.run_id, captured, observation)
 
@@ -28,11 +28,13 @@ class SharedPlantSnapshot:
         raw=bytearray.fromhex(observation['blockHex'])
         nominal=bytes.fromhex(json.loads((ROOT/'assets/electrical-meter-reading.json').read_text())['blockHex'])
         binding=json.loads((ROOT/'assets/bedes-electrical-binding.json').read_text())
-        for entry in binding['points']:
-            for field in ['point','scale']:
-                at=entry[field]['offset']*2;raw[at:at+2]=nominal[at:at+2]
+        coupled=observation.get('responseModel')=='TEST_ONLY_RC_ELECTRICAL_COUPLED_SLEW'
+        if not coupled:
+            for entry in binding['points']:
+                for field in ['point','scale']:
+                    at=entry[field]['offset']*2;raw[at:at+2]=nominal[at:at+2]
         return cls(encode({'qualificationBlockHex':raw.hex(),
-                           'electricalFieldOrigin':'PINNED_GENERIC_FIXTURE_NOT_PLANT_DYNAMICS',
+                           'electricalFieldOrigin':'SIMULATED_ELECTRICAL_NETWORK_NOT_PHYSICAL' if coupled else 'PINNED_GENERIC_FIXTURE_NOT_PLANT_DYNAMICS',
                            'runId':run_id,'journalHeadSHA256':journal['headSHA256'],
                            'initialization':journal['initialization'],
                            'stateSHA256':captured['result']['expectedStateSHA256'],
@@ -54,12 +56,17 @@ class SharedPlantSnapshot:
         binding=json.loads((ROOT/'assets/bedes-electrical-binding.json').read_text())
         def electrical(name):
             entry=next(e for e in binding['points'] if e['point']['definition']['name']==name)
+            at=2*entry['point']['offset'];sf_at=2*entry['scale']['offset']
+            if block[at:at+2]==b'\x80\x00' or block[sf_at:sf_at+2]==b'\x80\x00':return None
             n=int.from_bytes(block[2*entry['point']['offset']:2*entry['point']['offset']+2],'big',signed=True)
             sf=int.from_bytes(block[2*entry['scale']['offset']:2*entry['scale']['offset']+2],'big',signed=True)
             return str(Decimal(n)*Decimal(10)**sf)
-        return {'observedAtMs':observed_ms,'stateSHA256':b['stateSHA256'],'quality':'GOOD',
-                'voltageV':electrical('PhV'),'frequencyHz':electrical('Hz'),'storedEnergyKWh':o['storedEnergyKWh'],
-                'storagePowerKw':str(Decimal('2')-pcc),'pccImportKw':str(pcc),
+        storage_power=str(Decimal('2')-pcc)
+        if 'electricalState' in o:storage_power=str(Decimal(str(o['electricalState']['storagePowerW']))/1000)
+        voltage,frequency=electrical('PhV'),electrical('Hz')
+        return {'observedAtMs':observed_ms,'stateSHA256':b['stateSHA256'],'quality':'GOOD' if voltage is not None and frequency is not None else 'UNKNOWN',
+                'voltageV':voltage,'frequencyHz':frequency,'storedEnergyKWh':o['storedEnergyKWh'],
+                'storagePowerKw':storage_power,'pccImportKw':str(pcc),
                 'controllerAvailable':True,'communicationsAvailable':True}
 
     def verify_protection(self, sample):
@@ -97,7 +104,7 @@ class CommittedPlantSnapshot(SharedPlantSnapshot):
         # The Node restore path replays and validates history, not just its hash.
         replay=evaluate(store.run_id,'STATE_TOKEN',journal)
         observation=evaluate(store.run_id,'OBSERVE',journal)
-        if (journal['schemaVersion'] not in ('1.1.0','1.2.0') or not journal['events']
+        if (journal['schemaVersion'] not in ('1.1.0','1.2.0','1.3.0') or not journal['events']
                 or hashlib.sha256(encode(journal).encode()).hexdigest()!=expected_journal_sha256
                 or captured['result']['expectedStateSHA256']!=expected_state_sha256
                 or replay!=captured or observation['journal']!=journal):
