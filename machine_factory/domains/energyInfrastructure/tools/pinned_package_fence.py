@@ -163,5 +163,6 @@ def control_snapshot():
             'tools/protection_tls_peer.py', 'tools/simulator_evidence.py',
             'tools/observation_inbox.py', 'tools/sunspec_tls_peer.py',
             'assets/generic-protection-profile.json','tools/ac01_dispatch.py',
-            'assets/ac01-dispatch-scenario.json'}
+            'assets/ac01-dispatch-scenario.json','tools/ac01_utility_source.py',
+            'tools/utility_tls_peer.py','candidate-machines/ENI_EXT_ObservationQualification.json'}
         return _fence.snapshot(selected)

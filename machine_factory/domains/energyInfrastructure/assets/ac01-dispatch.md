@@ -8,8 +8,10 @@ protection source, persistent independent relay and durable ACK/readback.
 All required hardware remains simulated and operating control remains DENY.
 
 The load/PV assumptions are fixed: 2 kW critical demand, 1 kW other demand and
-1 kW PV. Utility requests come from this pinned local fixture, not an authenticated
-utility service. Each 15-minute held interval uses a fresh owner enrollment, inbox,
+1 kW PV. Utility requests come from an isolated authenticated synthetic service
+whose signed messages select this pinned local fixture. This is project framing,
+not an OASIS wire-protocol implementation or a real utility connection.
+Each 15-minute held interval uses a fresh owner enrollment, inbox,
 epoch, intent ledger and native handles; the same plant and persistent relay remain.
 The gate retains its original one-second command/native lease bounds. The source
 and initialization/journal prefix must match; old ordinals cannot be retried.
@@ -52,8 +54,41 @@ is not modeled as electrical breaker/PCC actuation or service continuity.
 - Held steps and maximum step size do not model continuous ramp dynamics or
   reviewed dynamic response/settling tolerances.
 - There is no transient electrical model or breaker-to-PCC electrical coupling.
-- The factory observation candidate and trusted local test owner are joined, not
-  the complete operating-domain Source/action and authenticated utility service.
+- The factory observation candidate and trusted local test owner now consume
+  authenticated synthetic utility requests, but the complete operating-domain
+  Source/action lifecycle and its final service integration remain unqualified.
+
+## Authenticated synthetic utility intake
+
+[Utility intake](../tools/ac01_utility_source.py) consumes a detached signed
+request obtained through [the utility peer](../tools/utility_tls_peer.py).
+Both ends require TLS 1.3, CA/IP verification, profile cipher/key exchange and
+bilateral certificate pins, using the existing CI PKI and localAI TLS contexts.
+The signer is the pinned utility leaf. Requests bind the scenario and factory
+candidate hashes, plant identity, exact state and journal prefix, command ID,
+ordinal, power and PCC target. They cannot select an arbitrary actuator command.
+Each owner verifies and durably consumes its request before preparing dispatch.
+Missing requests, altered signatures, stale/future timestamps, caller verification
+flags, wrong scope and reordered/replayed steps refuse without a plant write.
+
+Utility intake accepts requests no older than 120 seconds using host time. This
+schedule-intake limit never extends the separate one-second native command lease
+or substitutes for its fresh state, owner, source and protection checks. The
+15-minute simulation interval is a third, separate clock.
+
+The utility inbox transaction is not atomic with plant commit. A consumed request
+followed by a crash or refusal stays consumed; restarting cannot automatically
+retry it. Reconciliation must decide the outcome from the retained intake,
+command-intent and plant records. Private-directory integrity is assumed; local
+database rollback by an authorized host user is not prevented cryptographically.
+
+The [standalone probe](../tools/run_ac01_utility_probe.py) performs an actual
+ephemeral TLS exchange, detached signature verification and durable replay refusal.
+It also refuses wrong server pins, unapproved/missing/revoked clients, TLS 1.2, a
+non-profile suite and plaintext before the request producer runs. It starts no
+engine or adapter and does not establish complete AC01_SERVICE acceptance.
+The native runner retains both transport endpoints and the consumed request
+receipt beside each actual command ACK and independent meter readback.
 
 The manifest covers all ten declared criterion IDs and pins the original AC case
 specification and generic profiles. Missing criteria, changed arithmetic, invented

@@ -86,6 +86,7 @@ class _PreparedAC01Dispatch:
     power:str
     scenario_sha256:str
     step:int
+    utility_receipt:dict
     def command(self):return {'id':self.command_id,'storagePowerKw':self.power,'expectedStateSHA256':self.state_sha256}
 
 def prepare_profile(adapter,state,sha,request):
@@ -96,7 +97,14 @@ def prepare_profile(adapter,state,sha,request):
     if (request['ac01ScenarioSHA256']!=scenario_sha or journal_sha(journal)!=sha
             or adapter.store.state_token()['expectedStateSHA256']!=state):raise ValueError('AC01 prepared state/source differs')
     row=s['schedule'][step]
-    return _PreparedAC01Dispatch(state,adapter.identity(),row['id'],row['storagePowerKw'],scenario_sha,step)
+    from ac01_utility_source import UtilityRequestSource
+    import time
+    try:
+        source=UtilityRequestSource(request['ac01UtilityDirectory'],request['ac01UtilitySignerSHA256'],adapter.identity())
+        receipt=source.consume(request['ac01UtilityEvidence'],request['ac01UtilityCertificate'],state,sha,step,int(time.time()*1000))
+    except KeyError as error:
+        raise ValueError('Authenticated utility request required before preparation') from error
+    return _PreparedAC01Dispatch(state,adapter.identity(),row['id'],row['storagePowerKw'],scenario_sha,step,receipt)
 
 def finish(plan,core,grant,request):
     from scoped_simulation_command import ScopedSimulationCommand
@@ -121,6 +129,7 @@ def finish(plan,core,grant,request):
         'protectionResults':adapter.protection_results,'protectionTransports':plan['transports'],
         'sourceReadback':plan['source'].inspect(),'relayReadback':adapter.relay.snapshot(),'transactionAudit':adapter.transaction_audit,
         'beforeJournalSHA256':journal_sha(plan['before']),'afterJournalSHA256':journal_sha(journal),
+        'utilityRequest':profile.utility_receipt,
         'capabilityMinted':True,'commandDispatched':True,'completeCaseExecuted':False,'domainAdmission':False}
 
 def criterion_report(partial_executed=False):
