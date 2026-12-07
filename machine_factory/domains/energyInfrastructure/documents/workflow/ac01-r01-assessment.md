@@ -63,6 +63,11 @@ independent certification of the report's origin.
    selected complete-case path; nominal arithmetic alone cannot establish
    detection/denial under disturbed or changed inputs.
 
+The sensitivity calculations assume the changed schedule is executed unchanged;
+the existing feasibility gates could reject it instead. They do not demonstrate
+an observed native limit violation or a failure of those gates. Zero nominal
+headroom is an explicit boundary condition for review, not automatically a defect.
+
 ## Conditions for the proposed scoped acceptance
 
 - **C01 — Exact nominal scope:** limit acceptance to the pinned five utility
