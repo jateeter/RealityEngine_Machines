@@ -122,3 +122,35 @@ unset. No global gateway, model or trust configuration was changed.
 
 Formal BSAC cases, domain admission, RAG rights/coverage and required engine parity
 remain separate gates; none is promoted by these connectors.
+
+## Native representation decision — 7 December 2026
+
+The owner selected Agent Description with OWL-S as the native representation.
+Use a version-pinned local profile: Agent Description identifies the agent and
+published interfaces; OWL-S Service/Profile expresses capabilities, Process
+expresses inputs, outputs, preconditions and effects, and Grounding references
+concrete integration bindings and the selected WSDL/XSD context. Both A2A and
+OpenClaw are projections of that same representation. Grounding does not imply
+that every transport is directly representable by OWL-S's historical WSDL
+mapping: define explicit versioned mappings for A2A/MCP/OpenClaw. This decision
+selects representation; the RDF artifacts, mappings and validators remain to be
+implemented and tested. Agent Description remains community-group draft work;
+OWL-S 1.1 is a W3C Member Submission, not a W3C Recommendation.
+
+Authentication recommendation, awaiting owner selection: reuse the installation
+CA and canonical transport policy now. Bind the service certificate to a named
+agent principal and pinned description/profile/process/grounding revisions through
+a separately reviewed issuer claim. A gateway certificate alone cannot identify
+all agents hosted behind it. Consider SPIFFE/SPIRE for attested workload identity
+and credential rotation in a later deployment; no SPIRE installation is implied.
+Use W3C Verifiable Credentials 2.0 if portable signed capability/assurance claims
+are needed, with explicit trusted issuers, evidence hashes, validity, status and
+scope. Cryptographic issuer verification does not prove that its claims are true.
+Independent operator authorization and native safety/readback checks remain
+mandatory. No certification, authority accreditation or live identity qualification
+is asserted by this decision.
+
+References: [Agent Description](https://w3c-cg.github.io/ai-agent-protocol/protocol.html),
+[OWL-S](https://www.w3.org/submissions/OWL-S/),
+[SPIRE attestation](https://spiffe.io/docs/latest/spire-about/spire-concepts/),
+[Verifiable Credentials 2.0](https://www.w3.org/TR/vc-data-model-2.0/).
