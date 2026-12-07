@@ -1,13 +1,16 @@
 # R01 technical assessment: scenario and operating envelope
 
-**Technical assessment completed; independent approval remains PENDING.** This
+**Technical assessment completed; the owner accepted the exact nominal scope
+with C01–C05 on 7 December 2026. No signed certification was issued.** This
 worksheet is automated arithmetic review, not a signature by the appointed
 certifier or a claim of reviewer independence. No private signing key was read.
 
 Recommendation for the independent reviewer: **ACCEPT_FOR_DECLARED_SCOPE only
 with the conditions below**, limited to the fixed nominal simulation reference.
 This does not approve a robust operating envelope, physical plant, other AC01
-criteria or domain admission. The formal R01 decision remains unchanged.
+criteria or domain admission. The formal decision record now captures that explicit conditional owner acceptance;
+conditions remain open and engineering competence has not been attested by this
+chat response.
 
 ## Method and nominal results
 
@@ -94,8 +97,10 @@ cover nominal values, no-authority behavior, source drift, contradictory interva
 basis and an out-of-envelope proposal. These are analytical tests, not complete
 native AC01 case results.
 
-The independent reviewer should record R01's formal disposition, rationale,
-conditions, identity/date and reviewed hashes in
-[the decision record](../../acceptance/ac01-engineering-review.json), then use
-the approved certification/review procedure. This assistant has not signed or
-issued that decision.
+The owner response “Accept nominal scope with C01–C05” is retained in
+[the decision record](../../acceptance/ac01-engineering-review.json), attributed
+to the appointed certifier identity. This is conditional scope acceptance, not a
+cryptographically signed certificate or an attestation of engineering competence.
+The worksheet retains its own no-approval result; consult the separate decision
+record for the later owner disposition. Conditions C01–C05 and R02–R08 remain
+open. This assistant has not signed or issued a certificate.
