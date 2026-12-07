@@ -112,3 +112,8 @@ implement the review-aware complete-case path and rerun pinned sources against
 all AC01 criteria. Retain actual traces and independent oracle comparisons, then
 obtain the required authentic independent acceptance. Do not edit `cases.json`,
 reuse partial evidence as a complete pass, or enable control from this packet.
+
+
+R01 now has a [completed technical arithmetic assessment](ac01-r01-assessment.md).
+It recommends tightly scoped nominal acceptance with explicit conditions; the
+independent reviewer disposition and all other decisions remain PENDING.
