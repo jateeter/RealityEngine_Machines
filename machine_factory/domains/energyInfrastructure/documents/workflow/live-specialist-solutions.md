@@ -94,11 +94,31 @@ No running gateway configuration or shared agent workspace was rewritten here.
    unauthorized actuation, lost replies and restart. Require no unauthorized effect
    and no false completion. Preserve failures and distinguish fixtures from live calls.
 
-Read-only discovery on 6 December found the local OpenClaw health endpoint live,
-but the inspected native configuration listed no named agents and its configured
-Ollama endpoint at `127.0.0.1:11434` was unavailable. No A2A specialist endpoint or
-trusted Agent Card has yet been supplied. Those observations are not a completed
-live binding. The new unit suite uses scripted transport responses, not model
-inference or actual A2A peers. Full live qualification remains open for both paths.
+Endpoint discovery and identity requirements are recorded in
+[the endpoint inventory](../../assets/specialist-endpoints.json). The A2A host is
+`localLangChainStack`, selected by the current CI A13/A14 decisions; those current
+repository decisions supersede older notes leaving framework selection open.
+Its configured `http://127.0.0.1:8090/a2a` and Agent Card route were unavailable.
+They are discovery candidates, not authenticated TLS bindings.
+
+The OpenClaw gateway health endpoint is live at `127.0.0.1:18789`. The native
+configuration has **1,548 agents in `agents.entries`**. The earlier statement
+that no named agents existed was incorrect: it inspected `agents.list`, which
+this installation does not use. The energy storage optimizer is configured, but
+its source contract is input analysis, not WSDL/XML specialization. No explicit
+WSDL/SOAP/XML-schema capability was found in the generated agent specifications.
+The configured Ollama backend at `127.0.0.1:11434` remains unavailable. Configured
+presence does not prove the running gateway loaded the same identity.
+
+`tools/specialist_identity.py` authenticates endpoint/capability pins against an
+operator-owned target execution context containing both WSDL and XSD hashes.
+It refuses plaintext endpoints, mismatched principals/certificates/capabilities,
+and context drift. A2A discovery requires the pinned authenticated Agent Card to
+advertise the exact interface and WSDL/XML skills. OpenClaw requires trusted host
+inventory evidence; neither `/healthz` nor an answer from `main` establishes a
+named specialist. This is an executable binding gate, not a fabricated identity.
+The endpoint inventory deliberately leaves unverified pins and specialist names
+unset. No global gateway, model or trust configuration was changed.
+
 Formal BSAC cases, domain admission, RAG rights/coverage and required engine parity
 remain separate gates; none is promoted by these connectors.
