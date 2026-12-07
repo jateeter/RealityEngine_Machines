@@ -8,7 +8,7 @@ import subprocess
 import tempfile
 import unittest
 from specialist_behaviors import canonical,digest
-from specialist_certification import CHECKS,verify_certificate
+from specialist_certification import CHECKS,verify_certificate,load_policy
 
 OPENSSL=shutil.which('openssl')
 @unittest.skipUnless(OPENSSL,'OpenSSL unavailable; signed certification gate not verified')
@@ -56,6 +56,13 @@ class Certification(unittest.TestCase):
     def test_evidence_drift(self):
         (self.root/'evidence.json').write_text('changed')
         with self.assertRaises(ValueError):self.verify()
+    def test_registered_certifier_rejects_unrelated_fixture_private_key(self):
+        policy=load_policy(Path(__file__).resolve().parents[1]/'acceptance/specialist-certification-policy.json')
+        body=deepcopy(self.body);body['issuer']='john.teeter@urban.systems'
+        body['scheme']='energy-specialist-organizational-v1';body['assuranceClass']='INDEPENDENT_ORGANIZATIONAL'
+        with self.assertRaisesRegex(ValueError,'Unverified issuer signature'):
+            verify_certificate(self.sign(body),self.sign({}),policy,self.expected,self.root,now_ms=200,openssl=OPENSSL)
+
     def test_external_accreditation_not_inferred(self):
         self.policy['requireExternalAccreditation']=True
         with self.assertRaises(ValueError):self.verify()

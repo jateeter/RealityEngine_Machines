@@ -2,7 +2,7 @@ import json
 from pathlib import Path
 import unittest
 import xml.etree.ElementTree as ET
-from specialist_certification import completion_status
+from specialist_certification import completion_status,load_policy
 
 DOMAIN=Path(__file__).resolve().parents[1]
 RDF='{http://www.w3.org/1999/02/22-rdf-syntax-ns#}'
@@ -29,10 +29,17 @@ class Representation(unittest.TestCase):
         self.assertEqual(description['interfaces'],[])
         self.assertEqual(description['re:state'],'TEMPLATE_NOT_BOUND_NOT_CERTIFIED')
         self.assertTrue((DOMAIN/'agent-candidates/wsdl-xml'/description['re:owlSDescription']['@id']).is_file())
-    def test_current_release_is_incomplete_without_issuer_and_certificate(self):
+    def test_current_release_is_incomplete_without_certificate(self):
         policy=json.loads((DOMAIN/'acceptance/specialist-certification-policy.json').read_text())
         self.assertEqual(policy['acceptedAssuranceClasses'],['INDEPENDENT_ORGANIZATIONAL'])
-        self.assertFalse(policy['requireExternalAccreditation']);self.assertEqual(policy['issuers'],{})
+        self.assertFalse(policy['requireExternalAccreditation'])
+        bound=load_policy(DOMAIN/'acceptance/specialist-certification-policy.json')
+        issuer=bound['issuers']['john.teeter@urban.systems']
+        import hashlib
+        self.assertTrue(issuer['enabled'])
+        self.assertTrue(Path(issuer['publicKeyFile']).is_absolute())
+        self.assertEqual(hashlib.sha256(Path(issuer['publicKeyFile']).read_bytes()).hexdigest(),issuer['publicKeyFileSHA256'])
+        self.assertEqual(issuer['publicKeyFileSHA256'],'bec061475c271fade930b4a7228f5c2d1c3a6d23acab76a23a27cb89e6c5803c')
         result=completion_status(None,None,policy,{},DOMAIN,now_ms=0,openssl='not-invoked')
         self.assertFalse(result['complete']);self.assertFalse(result['domainAdmission'])
 

@@ -79,6 +79,19 @@ def completion_status(certificate,status,policy,expected,evidence_root,*,now_ms,
     return {'complete':True,'status':'SPECIALIST_CERTIFICATION_GATE_PASSED','certification':result,'domainAdmission':False}
 
 
+def load_policy(path):
+    """Resolve public-key references relative to the approved policy file."""
+    import json
+    path=Path(path).resolve(strict=True)
+    if path.stat().st_size>1048576:raise ValueError('Bounded issuer policy required')
+    policy=json.loads(path.read_text())
+    for issuer in policy['issuers'].values():
+        key=Path(issuer['publicKeyFile'])
+        if not key.is_absolute():key=path.parent/key
+        issuer['publicKeyFile']=str(key.resolve(strict=True))
+    return policy
+
+
 def main():
     import argparse
     import json
@@ -96,7 +109,7 @@ def main():
         if path.stat().st_size>1048576:raise ValueError('Bounded certification input required')
         return json.loads(path.read_text())
     try:
-        policy=read(args.policy)
+        policy=load_policy(args.policy)
         if args.certificate is None and args.status is None:
             result=completion_status(None,None,policy,{},Path('.'),now_ms=int(time.time()*1000),openssl='not-invoked')
         else:

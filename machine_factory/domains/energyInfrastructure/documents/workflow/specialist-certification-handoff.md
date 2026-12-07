@@ -9,12 +9,15 @@ integration routes. It is neither a blanket standards claim nor domain admission
 ## Accountable roles and key custody
 
 The owner appointed `john.teeter@urban.systems` as organizational certifier on
-7 December 2026. Public-key binding remains pending. The owner approves the certifier’s
+7 December 2026. The owner-provided public-key fingerprint has been verified and bound. The owner approves the certifier’s
 scheme, public verification key, reviewer identities and status/revocation service.
 A developer, runtime specialist or model cannot approve its own work. The issuer
 retains the private signing key outside the repository and specialist runtime.
-The shipped policy has an empty issuer allowlist and accepts no synthetic test
-credentials for release. A certificate supplied by a specialist cannot introduce
+The shipped policy pins his public verification key for the local
+`energy-specialist-organizational-v1` scheme and accepts no synthetic test
+credentials for release. This is an owner-approved key binding, not an assertion
+that an independent private-key possession challenge was performed. Each
+certificate and status must still carry a verifiable issuer signature. A certificate supplied by a specialist cannot introduce
 its own trusted key or change the trust policy.
 
 Issuer policy entries require `enabled`, `publicKeyFile`,
@@ -74,3 +77,12 @@ wrong scope or absent qualification checks block success. The existing completio
 diagnostic reports independent certification as unverified until a separately
 verified certificate is supplied through the release/admission process. Final
 admission and each consequential operation still need their existing approval.
+
+
+Public key enrolled on 7 December 2026: `acceptance/issuer-public-keys/john-teeter-public.pem`.
+SHA-256 of the exact PEM file:
+`bec061475c271fade930b4a7228f5c2d1c3a6d23acab76a23a27cb89e6c5803c`.
+The verifier resolves relative key paths from the policy directory. Moving or
+reformatting the PEM requires deliberate trust-policy review; no automatic key
+replacement occurs. The encrypted private key remains solely with the certifier.
+No capability certificate has been issued.
