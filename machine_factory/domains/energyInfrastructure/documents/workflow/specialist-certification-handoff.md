@@ -8,7 +8,8 @@ integration routes. It is neither a blanket standards claim nor domain admission
 
 ## Accountable roles and key custody
 
-The owner appoints the independent organizational certifier and approves its
+The owner appointed `john.teeter@urban.systems` as organizational certifier on
+7 December 2026. Public-key binding remains pending. The owner approves the certifier’s
 scheme, public verification key, reviewer identities and status/revocation service.
 A developer, runtime specialist or model cannot approve its own work. The issuer
 retains the private signing key outside the repository and specialist runtime.

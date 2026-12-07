@@ -162,7 +162,8 @@ The owner requires implemented capability and certification for completion, and
 selected **independent organizational certification first**. External accreditation
 is not a gate for this stage. `standards-compliance.json`, `acceptance/scope.json`
 and `acceptance/specialist-certification-policy.json` record that decision.
-No organizational certifier is assigned yet; no certificate is issued. The empty
+The owner appointed `john.teeter@urban.systems`; signing-key binding remains pending
+and no certificate is issued. The empty
 issuer allowlist deliberately prevents certification success.
 
 `tools/specialist_certification.py` verifies a bounded SHA-384 signed-envelope
