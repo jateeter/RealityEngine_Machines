@@ -35,6 +35,13 @@ class CompletionWorkplanTests(unittest.TestCase):
         self.assertEqual(d['candidateExecutionHistory']['historicalFailedCaseIds'],['AC33'])
         self.assertEqual(len(d['candidateExecutionHistory']['latest']['blockedCaseIds']),38)
 
+    def test_independent_certification_cannot_be_disabled_or_assumed(self):
+        self.assertFalse(report()['specialistCertification']['verified'])
+        for change in ({'requiredForCompletion':False},{'acceptedAssuranceClasses':['SYNTHETIC_TEST']},{'testCredentialsAcceptedForRelease':True}):
+            root=self.fixture()
+            self.mutate(root,'acceptance/specialist-certification-policy.json',lambda p:p.update(change))
+            self.assertTrue(check(root))
+
     def test_changed_execution_hash_is_not_silently_blessed(self):
         root=self.fixture()
         self.mutate(root,'acceptance/boundary-execution-results.json',lambda d:d['counts'].update(EXECUTED_PASS_PENDING_REVIEW=43))

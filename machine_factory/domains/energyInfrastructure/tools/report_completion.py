@@ -47,6 +47,17 @@ def execution_history(root, expected_cases):
 def report(root=ROOT):
     def read(rel):
         return json.loads((root / rel).read_text())
+    certification_policy=read('acceptance/specialist-certification-policy.json')
+    if (certification_policy.get('requiredForCompletion') is not True
+            or certification_policy.get('acceptedAssuranceClasses')!=['INDEPENDENT_ORGANIZATIONAL']
+            or certification_policy.get('testCredentialsAcceptedForRelease') is not False):
+        raise ValueError('Owner-required independent specialist certification policy changed')
+    # This diagnostic never authenticates a certificate from a metadata status.
+    # The independent signed-certificate verifier is a separate required gate.
+    certification={'requiredForCompletion':True,'verified':False,
+                   'status':'INCOMPLETE_INDEPENDENT_CERTIFICATION_NOT_VERIFIED',
+                   'policy':'acceptance/specialist-certification-policy.json',
+                   'verifier':'tools/specialist_certification.py'}
     issues = read('acceptance/issues.json')['issues']
     plan = read('acceptance/completion-workplan.json')
     if plan.get('integrationAuthorityPolicy') != 'assets/fsgim-authority-policy.json':
@@ -147,6 +158,7 @@ def report(root=ROOT):
                 'formalDependencyRoot':reconciliation['formalDependencyRoot'],
                 'immediateExecutableNextStep':reconciliation['immediateExecutableNextStep'],
                 'localEvidence':reconciliation['localEvidence']},
+            'specialistCertification':certification,
             'authenticAdmissionVerified': False,
             'limitation': 'Dated forge states and source catalogs are diagnostics. Only the official tested-head admission workflow can verify acceptance; this report grants no authority.'}
 

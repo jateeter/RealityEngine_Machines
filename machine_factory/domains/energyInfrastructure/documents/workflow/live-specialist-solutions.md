@@ -137,7 +137,7 @@ selects representation; the RDF artifacts, mappings and validators remain to be
 implemented and tested. Agent Description remains community-group draft work;
 OWL-S 1.1 is a W3C Member Submission, not a W3C Recommendation.
 
-Authentication recommendation, awaiting owner selection: reuse the installation
+Authentication implementation recommendation: reuse the installation
 CA and canonical transport policy now. Bind the service certificate to a named
 agent principal and pinned description/profile/process/grounding revisions through
 a separately reviewed issuer claim. A gateway certificate alone cannot identify
@@ -154,3 +154,54 @@ References: [Agent Description](https://w3c-cg.github.io/ai-agent-protocol/proto
 [OWL-S](https://www.w3.org/submissions/OWL-S/),
 [SPIRE attestation](https://spiffe.io/docs/latest/spire-about/spire-concepts/),
 [Verifiable Credentials 2.0](https://www.w3.org/TR/vc-data-model-2.0/).
+
+
+## Required organizational certification — 7 December 2026
+
+The owner requires implemented capability and certification for completion, and
+selected **independent organizational certification first**. External accreditation
+is not a gate for this stage. `standards-compliance.json`, `acceptance/scope.json`
+and `acceptance/specialist-certification-policy.json` record that decision.
+No organizational certifier is assigned yet; no certificate is issued. The empty
+issuer allowlist deliberately prevents certification success.
+
+`tools/specialist_certification.py` verifies a bounded SHA-384 signed-envelope
+profile using a public key pinned by the independently managed issuer trust
+policy. It requires exact principal/scope/capability/representation hashes,
+independent reviewer identity, passing representation/identity/live-capability/
+wire/authorization/recovery checks, preserved evidence hashes, validity and fresh
+signed status. Revoked, expired, untrusted, self-reviewed, changed-scope and test
+credentials are rejected. This is a local organizational profile, not an
+implemented W3C Verifiable Credential cryptosuite. The embedding release process
+must call `completion_status`; it returns incomplete without certificate and status.
+Domain admission and specific action approval remain separate even after that
+gate passes. All release pipelines are not yet wired to this gate.
+
+Native templates now live in `agent-candidates/wsdl-xml`: an Agent Description
+JSON-LD document and OWL-S service/profile/atomic-process/delegated-grounding RDF
+for WSDL inspection and XML validation. Both are explicitly unbound and uncertified.
+The local grounding extension requires a reviewed mapping to either adapter; it
+is not a claim that historical OWL-S WSDL grounding directly specifies A2A.
+Structural tests do not establish full RDF/OWL semantics or capability execution.
+
+Certification work steps:
+
+1. Assign an independent organizational certifier and approve its public key,
+   certification scheme, scope and revocation/status responsibility. The developer,
+   specialist and model cannot approve themselves. Keep issuer private keys outside
+   the domain, runtime model and repository.
+2. Freeze and review the native representation, grounding mappings, WSDL/XSD closure,
+   applicable constraints, capability versions and execution-context hashes.
+3. Bind the authenticated A2A and OpenClaw principals. Recover the required runtime
+   and perform actual specialist operations using the existing standards-capable
+   integrations; do not replace unavailable agents with scripted expected output.
+4. Collect positive/adverse live test evidence for both routes, including scope,
+   schema/protocol errors, malicious input, stale/revoked identity, changed artifacts,
+   policy denial, outages and recovery. Only applicable supported operations can be
+   certified; preserve excluded capabilities and residual findings.
+5. Independent certifier reviews the exact evidence package and issues the scoped
+   signed certificate plus signed current status. Verification of a signature proves
+   the issuer assertion, not the underlying truth of tests by itself.
+6. Wire the verifier into the actual completion/release path, prove revocation and
+   expiry block completion, then seek authentic domain admission. No pre-existing
+   BSAC or integrated energy case is automatically promoted.
