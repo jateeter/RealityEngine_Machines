@@ -37,3 +37,9 @@ Recommend accepting R04 only for the pinned synthetic accounting representation,
 - R04-C05: rerun JavaScript meter and durable raw-readback regressions with repository dependencies available, then supply remaining reviews and fresh complete-case evidence before AC01 acceptance.
 
 Validation: 17 R01–R04 worksheet tests pass. The JavaScript meter test module was attempted but failed before test execution because this isolated worktree lacks the existing ajv dependency; no installation was performed. Reproduce the audit with `python3 tools/review_ac01_r04.py` and the worksheet tests with `python3 -m unittest discover -s tools -p 'test_review_ac01_r0*.py'` from the domain folder. This is neither independent approval nor a signed certificate.
+
+## Dependency recovery and fresh local validation
+
+Following explicit owner authorization, repository lockfile dependencies were installed in the R01–R04 isolated worktrees using `npm ci --ignore-scripts --no-audit --no-fund`. All resolve ajv 8.20.0 and ajv-formats 3.0.1; no tracked dependency files or global configuration changed. The initial missing-ajv failure above is historical and is now resolved locally.
+
+On the R04 branch, all 50 JavaScript meter tests and all four durable electrical tests now pass. The electrical suite exercises signed protected transactions, durable reopen and the 1435-check electrical oracle, frequency-triggered isolation, stuck PCC versus independent series contact, and tampered meter/isolation rejection. The suite took 288.585 seconds. These are local component/integration regressions, not a fresh complete native AC01 acceptance run. R04-C05's local dependency/test portion is satisfied; the remaining reviews and complete-case evidence remain outstanding.
