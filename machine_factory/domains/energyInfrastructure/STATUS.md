@@ -10,6 +10,10 @@ The reviewer is john.teeter@urban.systems, who declared conception, authorship a
 
 [BACnet is the owner-selected working surrogate for FSGIM](documents/integrations/bacnet-fsgim-surrogate.md). Formal FSGIM text access does not block current implementation or bounded qualification. CI #1003 and fork #4 advance owned lifecycle, native readback and recovery evidence; they do not themselves close the twelve conditions below. This supplement preserves the dated acceptance snapshot and its hashes.
 
+## Nominal asset-model implementation — 8 December 2026
+
+[All sixteen declared BACnet asset kinds now have coupled nominal models, generic templates and independent numerical/state oracles](documents/integrations/bacnet-nominal-model-inventory.md). The native lane verifies 49 observations across three devices into an isolated PE, plus signed scripted effects and failure behavior. This completes the declared nominal model inventory; per-asset MCP/A2A adapters, wider operating modes, full universe and independent acceptance remain separate. No condition disposition is automatically changed.
+
 ## Twelve open execution/dependency requirements
 
 | Condition | Requirement | Required work |
