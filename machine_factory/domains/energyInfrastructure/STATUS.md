@@ -1,0 +1,36 @@
+# Energy-infrastructure domain status — 7 December 2026
+
+**The domain is not admitted. AC01 complete acceptance remains outstanding.** This owner-requested status record memorializes the 12 open execution/dependency requirements and their relationship to the recorded condition decisions. It is the current acceptance-focus summary, not a fresh audit of all 43 domain cases or GitHub issues. The active release context remains release-v0.0.4.
+
+All 39 AC01 conditions have an initial recorded disposition: **one local-regression condition satisfied, 26 acknowledged ongoing constraints, and 12 OPEN—work and evidence required**. No initial dispositions remain unanswered; 38 conditions are not closed. The [decision receipt](acceptance/ac01-condition-decisions.json) retains the exact reviewer responses and evidence hashes. The [machine-readable status snapshot](acceptance/domain-status-2026-12-07.json) binds that receipt by digest.
+
+The reviewer is john.teeter@urban.systems, who declared conception, authorship and ownership. These are unsigned author/owner review records, not completed independent review or certificates. R01 retains conditional nominal-scope acceptance; parent R02–R08 decisions remain pending. No baseline PASS, operating permission or admission follows from acknowledged constraints.
+
+## Twelve open execution/dependency requirements
+
+| Condition | Requirement | Required work |
+| --- | --- | --- |
+| R01-C02 | Boundary evidence | Demonstrate complete-path charge/discharge, step-change, import/export, reserve/capacity, changed-input and timing checks. Out-of-scope inputs must refuse or use a separately reviewed derating policy. |
+| R01-C05 | Separate acceptance gates | Complete R02–R08 decisions, fresh complete-case execution, applicable specialist capability certification and authentic admission as separate gates. |
+| R02-C04 | Response acceptance evidence | Obtain remaining engineering decisions and execute a fresh complete case before AC01 acceptance. Worksheets confer no operating authority or certificate. |
+| R03-C04 | Electrical fault-path evidence | Supply fresh complete-path evidence for protection discontinuities, grid loss, contact assumptions and service continuity, alongside remaining reviews. |
+| R04-C05 | Metering acceptance evidence | Join passing meter/raw-readback regressions to remaining reviews and fresh complete-case evidence. The local regression portion already passes. |
+| R05-C05 | Protection scope and qualification | Retain the pinned frequency-stimulus/final-operating-point scope; complete lifecycle/recovery review and fresh execution. Other starting states, contact faults or service requirements need new qualification. |
+| R06-C04 | Recovery qualification | Execute the ten recovery-window tests; define and test reconciliation for interrupted service and Source removal without re-executing committed commands. |
+| R06-C05 | Lifecycle acceptance dependencies | Complete R07 protocol and R08 evidence/oracle decisions, then a fresh complete-case run. Certification and admission remain separate. |
+| R07-C05 | Integration qualification | Complete applicable operation, mapping, specialist, adverse-behavior and native authorization/readback qualifications before wider standards claims. |
+| R08-C03 | Complete-case runner | Implement and review a complete-case runner, then execute every applicable gate successfully. Preserve the partial lane and NOT_RUN baseline until then. |
+| R08-C04 | Preceding condition disposition | Close or explicitly restrict preceding conditions, especially recovery and specialist/protocol scope, before claiming those capabilities. |
+| R08-C05 | Verified acceptance and publication | Obtain independently verified fresh results and accountable acceptance before updating the case baseline. Certificate issuance and domain admission remain separate workflows. |
+
+## Immediate engineering sequence
+
+Several conditions share dependencies; they are not twelve separate implementations. Start with **R01-C02 complete-path boundary/refusal evidence**, then **R06-C04 recovery qualification**. Implement and review the complete-case runner against the accepted scope, resolve applicable review/condition gates, execute fresh complete evidence and obtain accountable acceptance before any baseline update. The detailed [R08 rerun workplan](acceptance/ac01-r08-rerun-workplan.json) and [R06 recovery workplan](acceptance/ac01-r06-recovery-workplan.json) remain applicable.
+
+## Evidence and delivery limits
+
+AJV is restored in the four isolated R01–R04 worktrees; the local durable electrical and meter regressions pass. All 38 review/condition tests and the 7,571 package checks before this status addition passed. These are supporting local checks; additional status files change the package-integrity count without adding integrated acceptance cases.
+
+The existing native runner remains partial-only with expected exit 2; AC01 remains NOT_RUN for complete acceptance. Hardware remains simulated, generic templates remain permitted, and MCP/A2A specialist integration remains the delivery path with peer-required SOAP/WSDL/XML qualification handled as an integration. Wider physical, protocol, carbon, specialist and certification claims require their own evidence.
+
+This snapshot and the condition decisions are published through [PR #502](https://github.com/jateeter/RealityEngine_Machines/pull/502), open at preparation. Repository publication/merge, independent review, complete-case execution, certification and corpus admission are distinct milestones. Earlier dated sections elsewhere in the package remain historical evidence; this status record does not relabel their results.
