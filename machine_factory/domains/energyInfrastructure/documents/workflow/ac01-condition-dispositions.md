@@ -1,0 +1,82 @@
+# AC01 open-condition reviewer decision process
+
+This packet initiates condition-by-condition memorialization. It records the owner's explicit appointment of john.teeter@urban.systems as reviewer and preserves the existing R01 nominal-scope acceptance. Appointment is not an approval of the outstanding conditions. No parent review, complete-case result, certificate or admission is promoted.
+
+## Reviewer relationship and decision class
+
+The reviewer states: “I conceived and authored this work. I have complete ownership of this work and have determined the licenses associated with it.” The statement is recorded verbatim in `acceptance/ac01-reviewer-appointment.json`. The reviewer is therefore recorded as author/owner, not independent of this work. This is relevant authorship/ownership experience, not an invented professional credential or independently verified competence attestation. Licensing authority is recorded as the owner's statement about this work, without assuming rights to third-party standards.
+
+Owner review can memorialize scoped assumptions, project constraints and actual local test findings. It does not satisfy R08's independent engineering-review requirement or issue the separately scoped organizational capability certificate. Those distinctions remain explicit even if an owner condition decision is accepted and published.
+
+## Packet and evidence integrity
+
+The register contains 39 exact condition texts with source-brief and assessment-report hashes, the source review-record hash and the appointed-reviewer record hash. It distinguishes 21 ongoing scope constraints, five technical-assumption decisions, one reviewer-attestation condition and twelve execution/dependency conditions. Every row starts OPEN with no reviewer disposition or closure. R02–R08 proposed conditions remain recommendations attached to pending reviews; this inventory does not pretend those reviews have already been accepted.
+
+R01-C01/C03/C04 already have conditional owner scope acceptance through the exact earlier response “Accept nominal scope with C01–C05”. This packet does not ask the owner to repeat it or treat it as closure of separate engineering/evidence obligations. R01's original decision remains unchanged.
+
+The dependency-recovery evidence index binds retained local test logs and the installation/verification records by digest. It supplies the local-regression closure candidate for R03-C05: all four durable electrical tests passed in both dependency-restored review worktrees. R04-C05 has those results plus all 50 meter tests, but still includes other reviews and a fresh complete-case run; it cannot be closed merely because AJV is installed. These are local regressions, not fresh complete native acceptance.
+
+## Decision procedure
+
+1. Present one concrete condition and exact evidence/scope to the appointed reviewer. The first proposed disposition is R03-C05, restricted to its local regression requirement.
+2. Obtain an explicit reviewer response: scoped acceptance, revise/retest, reject or insufficient evidence, with rationale. Appointment or silence is not a decision.
+3. Record the exact response, established identity/date, declared author/owner relationship, frozen register digest, evidence references and intended condition status. Do not invent a signature or claim independent review.
+4. Validate the proposed record before writing it. An ongoing constraint may be ACKNOWLEDGED_ONGOING; an execution/dependency condition remains OPEN until actual work is demonstrated. In this frozen packet, only R03-C05 has a prepared whole-condition local-regression closure candidate.
+5. Publish the decision receipt and its evidence bindings through a validated source PR. Update only the addressed condition after the explicit response; preserve previous decisions and remaining obligations. Parent review acceptance requires its own explicit decision.
+6. Keep the original prepared packet immutable as the decision's evidence target. Later revised conditions or qualification evidence need a new packet revision and new reviewer decisions. Do not mutate a packet underneath an existing decision hash.
+
+`acceptance/ac01-condition-decision-submission-template.json` is an unsigned, empty decision template. `tools/review_ac01_conditions.py` verifies the packet; `--submission <file>` validates a supplied decision structure without authenticating authorship, writing closure or issuing a certificate. Structural validation is not itself proof that the reviewer supplied a response. The actual conversation authorization must be preserved in the published decision receipt.
+
+## Condition inventory and proposed handling
+
+The frozen register below starts with all conditions OPEN. The separately recorded decision receipt now supersedes R03-C05 to SATISFIED for local regression; the other 38 remain OPEN. “Ongoing scope constraint” describes a continuing obligation, not a missing test to be waived. “Execution/dependency” cannot be satisfied through approval alone.
+
+| Condition | Category | Proposed handling |
+| --- | --- | --- |
+| R01-C01 | Ongoing scope constraint | acknowledge as binding scope constraint |
+| R01-C02 | Execution/dependency | remain open pending execution |
+| R01-C03 | Technical assumption | review exact nominal assumption |
+| R01-C04 | Technical assumption | review exact nominal assumption |
+| R01-C05 | Execution/dependency | remain open pending execution |
+| R02-C01 | Technical assumption | review exact nominal assumption |
+| R02-C02 | Ongoing scope constraint | acknowledge as binding scope constraint |
+| R02-C03 | Ongoing scope constraint | acknowledge as binding scope constraint |
+| R02-C04 | Execution/dependency | remain open pending execution |
+| R03-C01 | Technical assumption | review exact nominal assumption |
+| R03-C02 | Ongoing scope constraint | acknowledge as binding scope constraint |
+| R03-C03 | Ongoing scope constraint | acknowledge as binding scope constraint |
+| R03-C04 | Execution/dependency | remain open pending execution |
+| R03-C05 | Ongoing scope constraint | review local regression evidence for satisfaction |
+| R04-C01 | Ongoing scope constraint | acknowledge as binding scope constraint |
+| R04-C02 | Ongoing scope constraint | acknowledge as binding scope constraint |
+| R04-C03 | Ongoing scope constraint | acknowledge as binding scope constraint |
+| R04-C04 | Ongoing scope constraint | acknowledge as binding scope constraint |
+| R04-C05 | Execution/dependency | remain open pending execution |
+| R05-C01 | Ongoing scope constraint | acknowledge as binding scope constraint |
+| R05-C02 | Ongoing scope constraint | acknowledge as binding scope constraint |
+| R05-C03 | Technical assumption | review exact nominal assumption |
+| R05-C04 | Ongoing scope constraint | acknowledge as binding scope constraint |
+| R05-C05 | Execution/dependency | remain open pending execution |
+| R06-C01 | Ongoing scope constraint | acknowledge as binding scope constraint |
+| R06-C02 | Ongoing scope constraint | acknowledge as binding scope constraint |
+| R06-C03 | Ongoing scope constraint | acknowledge as binding scope constraint |
+| R06-C04 | Execution/dependency | remain open pending execution |
+| R06-C05 | Execution/dependency | remain open pending execution |
+| R07-C01 | Ongoing scope constraint | acknowledge as binding scope constraint |
+| R07-C02 | Ongoing scope constraint | acknowledge as binding scope constraint |
+| R07-C03 | Ongoing scope constraint | acknowledge as binding scope constraint |
+| R07-C04 | Ongoing scope constraint | acknowledge as binding scope constraint |
+| R07-C05 | Execution/dependency | remain open pending execution |
+| R08-C01 | Reviewer relationship/attestation | supply reviewer statements |
+| R08-C02 | Ongoing scope constraint | acknowledge as binding scope constraint |
+| R08-C03 | Execution/dependency | remain open pending execution |
+| R08-C04 | Execution/dependency | remain open pending execution |
+| R08-C05 | Execution/dependency | remain open pending execution |
+
+The register retains the complete condition text and evidence references for each row. This summary does not replace those requirements.
+
+## Reproduction and limits
+
+From the domain directory run `python3 tools/review_ac01_conditions.py` and `python3 -m unittest discover -s tools -p 'test_review_ac01*.py'`. Tests cover refusal of unsupported closure, changed reviewer/packet claims, missing statements, empty decisions, duplicate conditions and conflation of author review with independence. They use explicitly labeled fixtures, not fabricated owner decisions.
+
+The existing review source pins and R01–R08 technical reports remain unchanged. This packet adds a decision process and the actual reviewer appointment, without converting analytical passes into reviewer decisions, changing NOT_RUN or enabling operation. The first reviewer disposition is now memorialized in `acceptance/ac01-condition-decisions.json`: the exact response “Mark R03-C05 satisfied for local regression” closes that local-regression condition only. The evidence index, frozen packet and reviewer appointment are hash-bound. The other 38 conditions, R03 parent review, independent review and complete-case acceptance remain outstanding. The prepared register is retained unchanged; apply the decision receipt as an explicit overlay rather than rewriting the reviewed packet.
