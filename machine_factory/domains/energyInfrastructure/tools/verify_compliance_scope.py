@@ -21,8 +21,6 @@ def check(root=ROOT):
         require(policy['primaryInterfaces']==['MCP','A2A'],'Primary integration interfaces changed')
         require(policy['eiConformance']['selectedTarget']==TARGET and policy['eiConformance']['claim']=='NOT_CLAIMED_PENDING_VERIFIED_SUPPORTED_SCOPE','Conformance target/claim changed without evidence')
         require(all(v is False for v in policy['nonClaims'].values()),'Integration selection cannot grant implementation, qualification or admission')
-        cert=policy['certification']
-        require(cert['requiredForCompletion'] is True and cert['selectedAssuranceClass']=='INDEPENDENT_ORGANIZATIONAL' and cert['selfCertificationAllowed'] is False,'Independent certification requirement changed')
         availability=policy['specialistAvailability']
         require(availability['existence']=='OWNER_CONFIRMED' and availability['integrationVerification']=='NOT_RUN' and availability['availabilityIsComplianceEvidence'] is False,'Owner availability confused with verified integration')
         require(not availability['agentIdentities'],'Concrete agent identities need independently reviewed binding evidence')

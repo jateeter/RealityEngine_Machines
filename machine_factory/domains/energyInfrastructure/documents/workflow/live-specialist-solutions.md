@@ -206,3 +206,7 @@ Certification work steps:
 6. Wire the verifier into the actual completion/release path, prove revocation and
    expiry block completion, then seek authentic domain admission. No pre-existing
    BSAC or integrated energy case is automatically promoted.
+
+## Merge integration and pinned compliance baseline
+
+The base standards-compliance policy and its scope verifier remain byte-identical to their reviewed OASIS/AC01 baseline. Native Agent Description/OWL-S representation and owner-selected organizational certification requirements are recorded in `assets/specialist-integration-compliance.json`, backed by `acceptance/specialist-certification-policy.json` and the completion-report gate. This separation preserves historical review/decision hashes; it does not waive certification or make a live binding qualified. The appointed issuer's public-key enrollment does not establish independent assessment, especially given the subsequent author/owner declaration; no certificate is issued.

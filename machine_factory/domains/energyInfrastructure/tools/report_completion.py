@@ -47,6 +47,15 @@ def execution_history(root, expected_cases):
 def report(root=ROOT):
     def read(rel):
         return json.loads((root / rel).read_text())
+    supplement=read('assets/specialist-integration-compliance.json')
+    cert=supplement['certification']
+    if (supplement['baseCompliancePolicy']!='standards-compliance.json'
+            or cert['requiredForCompletion'] is not True
+            or cert['selectedAssuranceClass']!='INDEPENDENT_ORGANIZATIONAL'
+            or cert['selfCertificationAllowed'] is not False
+            or supplement['certificateIssued'] is not False
+            or supplement['domainAdmission'] is not False):
+        raise ValueError('Specialist compliance supplement changed without qualification')
     certification_policy=read('acceptance/specialist-certification-policy.json')
     if (certification_policy.get('requiredForCompletion') is not True
             or certification_policy.get('acceptedAssuranceClasses')!=['INDEPENDENT_ORGANIZATIONAL']
