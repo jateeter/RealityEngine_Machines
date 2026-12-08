@@ -124,3 +124,7 @@ The exact response “Accept R07-C01 and R07-C02 as ongoing constraints” is re
 ## R07 mapping and identifier-provenance constraints
 
 The exact response “Accept R07-C03 and R07-C04 as ongoing constraints” is recorded for both as ACCEPT_FOR_DECLARED_SCOPE / ACKNOWLEDGED_ONGOING. Provisional FSGIM/OPC UA DI and explicit BEDES/BuildingSync mappings retain metrology limits and separate BACnet/MQTT/CTS qualification. ISO currency/country provenance, edition compatibility and uncovered classes remain explicit. Blanket equivalence, silent code/namespace substitutions and unsupported financial/carbon claims remain prohibited. R07 overall remains PENDING. Twenty-two condition decisions are recorded: one satisfied local-regression condition and twenty-one acknowledged ongoing constraints. Seventeen conditions await disposition; 38 remain not closed.
+
+## R08 reviewer and evidence requirements
+
+The exact response “Accept R08-C01 and R08-C02 as ongoing requirements” is recorded for both as ACCEPT_FOR_DECLARED_SCOPE / ACKNOWLEDGED_ONGOING. Reviewer identity, relevant competence, conflicts, rationale and exact hashes remain required; current owner-author review is not independent review. Shared-model, simulation-only and provenance limits remain explicit, with independently checked expected results and observations required. R08 overall remains PENDING. Twenty-four condition decisions are recorded: one satisfied local-regression condition and twenty-three acknowledged ongoing constraints. Fifteen conditions await disposition; 38 remain not closed.
