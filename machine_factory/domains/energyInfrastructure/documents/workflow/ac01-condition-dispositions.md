@@ -84,3 +84,7 @@ The existing review source pins and R01–R08 technical reports remain unchanged
 ## Second explicit disposition
 
 The reviewer response “Accept R02-C01 for the nominal simulation” is recorded in the decision receipt as ACCEPT_FOR_DECLARED_SCOPE / ACKNOWLEDGED_ONGOING. The accepted model is limited to the pinned nominal 500 ms delay, 1000 W/s slew and 50 W band by 4000 ms. Changed assumptions require reassessment and execution evidence. This is a continuing scope restriction, not approval of R02 overall or physical equipment performance. There are now two recorded condition decisions: one locally satisfied condition and one acknowledged ongoing constraint. Thirty-seven conditions still await a condition disposition; 38 are not closed.
+
+## R02 timing and tolerance scope constraints
+
+The exact reviewer response “Accept R02-C02 and R02-C03 as ongoing constraints” is recorded for both conditions. Simulated time remains distinct from wall-clock latency and physical performance. Settling means entry into the declared 50 W band, not exact target arrival; numerical comparison tolerances are not meter accuracy. R03/R04 retain electrical-fidelity and metrology review responsibility. Both conditions are ACKNOWLEDGED_ONGOING, not closed. Four condition decisions are now recorded: one satisfied local-regression condition and three acknowledged ongoing constraints. Thirty-five conditions await disposition; 38 remain not closed. R02 overall remains PENDING.
