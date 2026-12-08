@@ -1,0 +1,74 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#"
+ xmlns:rdfs="http://www.w3.org/2000/01/rdf-schema#"
+ xmlns:owl="http://www.w3.org/2002/07/owl#"
+ xmlns:service="http://www.daml.org/services/owl-s/1.1/Service.owl#"
+ xmlns:profile="http://www.daml.org/services/owl-s/1.1/Profile.owl#"
+ xmlns:process="http://www.daml.org/services/owl-s/1.1/Process.owl#"
+ xmlns:grounding="http://www.daml.org/services/owl-s/1.1/Grounding.owl#"
+ xmlns:re="urn:re:energy-infrastructure:vocabulary:1:">
+ <owl:Ontology rdf:about="urn:re:energy-infrastructure:wsdl-xml-profile:1">
+  <rdfs:comment>Local OWL-S 1.1 integration profile template. No live endpoint, qualification or certificate is asserted.</rdfs:comment>
+ </owl:Ontology>
+ <owl:Class rdf:about="urn:re:energy-infrastructure:vocabulary:1:DelegatedIntegrationGrounding">
+  <rdfs:subClassOf rdf:resource="http://www.daml.org/services/owl-s/1.1/Grounding.owl#Grounding"/>
+ </owl:Class>
+ <service:Service rdf:about="urn:re:energy:inspect-wsdl">
+  <service:presents rdf:resource="urn:re:energy:inspect-wsdl:profile"/>
+  <service:describedBy rdf:resource="urn:re:energy:inspect-wsdl:process"/>
+  <service:supports rdf:resource="urn:re:energy:inspect-wsdl:grounding"/>
+  <re:certificationRequired rdf:datatype="http://www.w3.org/2001/XMLSchema#boolean">true</re:certificationRequired>
+ </service:Service>
+ <profile:Profile rdf:about="urn:re:energy:inspect-wsdl:profile">
+  <profile:serviceName>Inspect pinned WSDL</profile:serviceName>
+  <profile:textDescription>Delegate bounded contract inspection; retain unsupported semantics explicitly.</profile:textDescription>
+  <profile:hasInput rdf:resource="urn:re:energy:target-context"/>
+  <profile:hasOutput rdf:resource="urn:re:energy:inspection-report"/>
+ </profile:Profile>
+ <process:AtomicProcess rdf:about="urn:re:energy:inspect-wsdl:process">
+  <process:hasInput rdf:resource="urn:re:energy:target-context"/>
+  <process:hasOutput rdf:resource="urn:re:energy:inspection-report"/>
+ </process:AtomicProcess>
+ <re:DelegatedIntegrationGrounding rdf:about="urn:re:energy:inspect-wsdl:grounding">
+  <re:operation>inspect-wsdl</re:operation>
+  <re:bindingState>UNBOUND</re:bindingState>
+  <re:permittedAdapter>A2A</re:permittedAdapter>
+  <re:permittedAdapter>LOCAL_OPENCLAW</re:permittedAdapter>
+ </re:DelegatedIntegrationGrounding>
+ <service:Service rdf:about="urn:re:energy:validate-xml">
+  <service:presents rdf:resource="urn:re:energy:validate-xml:profile"/>
+  <service:describedBy rdf:resource="urn:re:energy:validate-xml:process"/>
+  <service:supports rdf:resource="urn:re:energy:validate-xml:grounding"/>
+  <re:certificationRequired rdf:datatype="http://www.w3.org/2001/XMLSchema#boolean">true</re:certificationRequired>
+ </service:Service>
+ <profile:Profile rdf:about="urn:re:energy:validate-xml:profile">
+  <profile:serviceName>Validate XML against pinned schemas</profile:serviceName>
+  <profile:textDescription>Delegate validation of a pinned XML instance using the selected local schema closure and declared validation profile; no network schema retrieval or actuation.</profile:textDescription>
+  <profile:hasInput rdf:resource="urn:re:energy:target-context"/>
+  <profile:hasInput rdf:resource="urn:re:energy:xml-instance"/>
+  <profile:hasOutput rdf:resource="urn:re:energy:validation-report"/>
+ </profile:Profile>
+ <process:AtomicProcess rdf:about="urn:re:energy:validate-xml:process">
+  <process:hasInput rdf:resource="urn:re:energy:target-context"/>
+  <process:hasInput rdf:resource="urn:re:energy:xml-instance"/>
+  <process:hasOutput rdf:resource="urn:re:energy:validation-report"/>
+ </process:AtomicProcess>
+ <re:DelegatedIntegrationGrounding rdf:about="urn:re:energy:validate-xml:grounding">
+  <re:operation>validate-xml</re:operation>
+  <re:bindingState>UNBOUND</re:bindingState>
+  <re:permittedAdapter>A2A</re:permittedAdapter>
+  <re:permittedAdapter>LOCAL_OPENCLAW</re:permittedAdapter>
+ </re:DelegatedIntegrationGrounding>
+ <process:Input rdf:about="urn:re:energy:target-context">
+  <process:parameterType rdf:datatype="http://www.w3.org/2001/XMLSchema#anyURI">urn:re:energy-infrastructure:vocabulary:1:PinnedTargetContext</process:parameterType>
+ </process:Input>
+ <process:Input rdf:about="urn:re:energy:xml-instance">
+  <process:parameterType rdf:datatype="http://www.w3.org/2001/XMLSchema#anyURI">urn:re:energy-infrastructure:vocabulary:1:PinnedArtifact</process:parameterType>
+ </process:Input>
+ <process:Output rdf:about="urn:re:energy:inspection-report">
+  <process:parameterType rdf:datatype="http://www.w3.org/2001/XMLSchema#anyURI">urn:re:energy-infrastructure:vocabulary:1:InspectionReport</process:parameterType>
+ </process:Output>
+ <process:Output rdf:about="urn:re:energy:validation-report">
+  <process:parameterType rdf:datatype="http://www.w3.org/2001/XMLSchema#anyURI">urn:re:energy-infrastructure:vocabulary:1:ValidationReport</process:parameterType>
+ </process:Output>
+</rdf:RDF>
