@@ -11,7 +11,10 @@ def local(rel):
     return path.read_bytes()
 def main():
     index=json.loads(local('artifact-index.json'));checks=0
+    tracked=set(subprocess.check_output(['git','ls-files','-z'],cwd=ROOT).decode().split('\0'))
     for item in index['artifacts']:
+        rel=(HANDOFF/item['repositoryPath']).relative_to(ROOT).as_posix()
+        assert rel in tracked,'Indexed handoff asset is not tracked: '+rel
         assert digest(local(item['repositoryPath']))==item['sha256'],item['repositoryPath'];checks+=1
     for item in index['originalPacketReconstruction']:
         if 'repositoryPath' in item:raw=local(item['repositoryPath'])
