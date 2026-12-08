@@ -30,7 +30,7 @@ class Identity(unittest.TestCase):
         c,p,o=self.fixture();p['operations'].append('execute-soap')
         with self.assertRaises(ValueError):authenticate_context(c,p,lambda _:o)
     def test_wdsl_url_is_not_agent_identity(self):
-        c,p,o=self.fixture();c['endpoint']='http://localhost:8090/a2a'
+        c,p,o=self.fixture();c['endpoint']='http://specialist.invalid:8090/a2a'  # insecure-transport: negative-test
         with self.assertRaises(ValueError):validate_context(c)
         c,p,o=self.fixture();c['artifacts']=c['artifacts'][:1]
         with self.assertRaises(ValueError):validate_context(c)
