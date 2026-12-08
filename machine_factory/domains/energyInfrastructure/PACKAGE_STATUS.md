@@ -1,5 +1,7 @@
 # Package status and remaining decisions
 
+**Status update — 7 December 2026:** [Current domain status and 12 open execution/dependency requirements](STATUS.md). All 39 AC01 conditions have dispositions; one is locally satisfied, 26 are ongoing constraints and 12 require work/evidence. Complete AC01 acceptance and domain admission remain outstanding.
+
 **Current delivery/compliance boundary (owner decision, 2026-12-06):** [MCP/A2A specialist-agent integration](documents/workflow/standards-compliance.md) governs this document. Standards capabilities, including SOAP/WSDL when required by a selected peer, are integrated through existing specialist agents; a general-purpose standards toolchain is not a domain deliverable. Agent availability is owner-confirmed; concrete binding and compliance remain subject to independent integration evidence. Historical analyses and probes below do not override this boundary.
 
 ## Latest actual execution — 2 December 2026
