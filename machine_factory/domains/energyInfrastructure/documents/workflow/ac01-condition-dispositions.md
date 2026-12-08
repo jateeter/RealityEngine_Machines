@@ -88,3 +88,7 @@ The reviewer response “Accept R02-C01 for the nominal simulation” is recorde
 ## R02 timing and tolerance scope constraints
 
 The exact reviewer response “Accept R02-C02 and R02-C03 as ongoing constraints” is recorded for both conditions. Simulated time remains distinct from wall-clock latency and physical performance. Settling means entry into the declared 50 W band, not exact target arrival; numerical comparison tolerances are not meter accuracy. R03/R04 retain electrical-fidelity and metrology review responsibility. Both conditions are ACKNOWLEDGED_ONGOING, not closed. Four condition decisions are now recorded: one satisfied local-regression condition and three acknowledged ongoing constraints. Thirty-five conditions await disposition; 38 remain not closed. R02 overall remains PENDING.
+
+## R03 nominal electrical-model scope
+
+The exact reviewer response “Accept R03-C01 for nominal software verification” is recorded as ACCEPT_FOR_DECLARED_SCOPE / ACKNOWLEDGED_ONGOING. The balanced three-phase RMS/RC model remains limited to the pinned nominal software workflow; equipment performance, inverter controls, unbalance, switching behavior and standards conformance remain unqualified. R03 overall stays PENDING. Five condition decisions are recorded: one satisfied local-regression condition and four acknowledged ongoing constraints. Thirty-four conditions await disposition; 38 remain not closed.
