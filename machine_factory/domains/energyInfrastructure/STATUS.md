@@ -6,6 +6,10 @@ All 39 AC01 conditions have an initial recorded disposition: **one local-regress
 
 The reviewer is john.teeter@urban.systems, who declared conception, authorship and ownership. These are unsigned author/owner review records, not completed independent review or certificates. R01 retains conditional nominal-scope acceptance; parent R02–R08 decisions remain pending. No baseline PASS, operating permission or admission follows from acknowledged constraints.
 
+## Subsequent implementation direction — 8 December 2026
+
+[BACnet is the owner-selected working surrogate for FSGIM](documents/integrations/bacnet-fsgim-surrogate.md). Formal FSGIM text access does not block current implementation or bounded qualification. CI #1003 and fork #4 advance owned lifecycle, native readback and recovery evidence; they do not themselves close the twelve conditions below. This supplement preserves the dated acceptance snapshot and its hashes.
+
 ## Twelve open execution/dependency requirements
 
 | Condition | Requirement | Required work |
