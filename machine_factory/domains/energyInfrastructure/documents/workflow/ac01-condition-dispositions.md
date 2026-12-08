@@ -96,3 +96,7 @@ The exact reviewer response “Accept R03-C01 for nominal software verification�
 ## R03 initial-state and accounting constraints
 
 The exact response “Accept R03-C02 and R03-C03 as ongoing constraints” is recorded for both conditions as ACCEPT_FOR_DECLARED_SCOPE / ACKNOWLEDGED_ONGOING. Initial stable connection, balanced operation, fixed load/PV and R01's nominal bounds are retained; changed parameters or topology require renewed review. Facility/upstream accounting and numerical/metrology tolerances remain separate, with R04 responsible for metering and carbon attribution. R03 overall remains PENDING. Seven condition decisions are now recorded: one satisfied local-regression condition and six acknowledged ongoing constraints. Thirty-two conditions await disposition; 38 remain not closed.
+
+## R04 PCC accounting and counter constraints
+
+The exact response “Accept R04-C01 and R04-C02 as ongoing constraints” is recorded for both as ACCEPT_FOR_DECLARED_SCOPE / ACKNOWLEDGED_ONGOING. Facility-side directional PCC energy remains distinct from feeder loss, capacitor balance and storage state. Cumulative residue and same-epoch endpoint differences, explicit discontinuity/overflow refusal and quantization/near-zero limitations remain binding. R04 overall stays PENDING. Nine condition decisions are recorded: one satisfied local-regression condition and eight acknowledged ongoing constraints. Thirty conditions await disposition; 38 remain not closed.
