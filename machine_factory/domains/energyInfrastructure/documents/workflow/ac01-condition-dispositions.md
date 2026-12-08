@@ -92,3 +92,7 @@ The exact reviewer response “Accept R02-C02 and R02-C03 as ongoing constraints
 ## R03 nominal electrical-model scope
 
 The exact reviewer response “Accept R03-C01 for nominal software verification” is recorded as ACCEPT_FOR_DECLARED_SCOPE / ACKNOWLEDGED_ONGOING. The balanced three-phase RMS/RC model remains limited to the pinned nominal software workflow; equipment performance, inverter controls, unbalance, switching behavior and standards conformance remain unqualified. R03 overall stays PENDING. Five condition decisions are recorded: one satisfied local-regression condition and four acknowledged ongoing constraints. Thirty-four conditions await disposition; 38 remain not closed.
+
+## R03 initial-state and accounting constraints
+
+The exact response “Accept R03-C02 and R03-C03 as ongoing constraints” is recorded for both conditions as ACCEPT_FOR_DECLARED_SCOPE / ACKNOWLEDGED_ONGOING. Initial stable connection, balanced operation, fixed load/PV and R01's nominal bounds are retained; changed parameters or topology require renewed review. Facility/upstream accounting and numerical/metrology tolerances remain separate, with R04 responsible for metering and carbon attribution. R03 overall remains PENDING. Seven condition decisions are now recorded: one satisfied local-regression condition and six acknowledged ongoing constraints. Thirty-two conditions await disposition; 38 remain not closed.
