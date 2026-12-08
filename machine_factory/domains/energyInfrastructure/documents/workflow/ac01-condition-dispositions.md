@@ -132,3 +132,9 @@ The exact response “Accept R08-C01 and R08-C02 as ongoing requirements” is r
 ## Existing R01 owner decision linked without duplicate approval
 
 R01-C01/C03/C04 now explicitly reference the existing R01 review-record response “Accept nominal scope with C01–C05”. The original question disclosed zero import headroom at initial 6 kW charging and 164.25 Wh minimum reserve margin. This is a link to prior conditional owner scope acceptance, not a newly supplied decision or independent engineering attestation. The three conditions are ACKNOWLEDGED_ONGOING; their independent-review and wider-evidence obligations remain open. Twenty-seven condition dispositions are recorded, including these three prior-decision links: one satisfied local-regression condition and twenty-six acknowledged ongoing constraints. Twelve execution/dependency conditions still await disposition; 38 remain not closed.
+
+## Final execution/dependency dispositions
+
+The exact response “Record all 12 OPEN—work and evidence required” is recorded for R01-C02/C05, R02-C04, R03-C04, R04-C05, R05-C05, R06-C04/C05, R07-C05 and R08-C03/C04/C05. Their explicit condition status is OPEN; the disposition is INSUFFICIENT_EVIDENCE for satisfaction. This records the required work without waiver or claimed completion.
+
+All 39 conditions now have recorded dispositions: one local-regression condition SATISFIED, 26 ACKNOWLEDGED_ONGOING scope/evidence constraints and 12 OPEN execution/dependency requirements. Zero conditions await an initial disposition; 38 remain not closed. Parent R02–R08 review decisions, independent engineering review, fresh complete-case execution, certification and corpus admission remain outstanding. The decision receipt remains unsigned author/owner review. The immediate engineering follow-up is complete-path boundary/refusal evidence and the R06 recovery workplan, followed by the reviewed complete-case runner and fresh execution under the declared scope.
