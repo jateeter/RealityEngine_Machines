@@ -104,3 +104,7 @@ The exact response “Accept R04-C01 and R04-C02 as ongoing constraints” is re
 ## R04 physical uncertainty and carbon constraints
 
 The exact response “Accept R04-C03 and R04-C04 as ongoing constraints” is recorded for both as ACCEPT_FOR_DECLARED_SCOPE / ACKNOWLEDGED_ONGOING. Numerical/quantization precision does not establish a physical uncertainty budget; physical measurement claims need instrument/timing evidence. Electricity carbon intensity remains uncomputed until factors and boundary/time/location/accounting policies are qualified; unsupported carbon-reduction claims remain prohibited. R04 overall remains PENDING. Eleven condition decisions are recorded: one satisfied local-regression condition and ten acknowledged ongoing constraints. Twenty-eight conditions await disposition; 38 remain not closed.
+
+## R05 explicit simulated service-loss acceptance
+
+The exact response “Accept R05-C03 for the nominal simulation” is recorded as ACCEPT_FOR_DECLARED_SCOPE / ACKNOWLEDGED_ONGOING. The reviewer accepts loss of critical and other load after capacitor support ends at 725 ms, 0.229166667 Wh total unserved energy over the one-second observation window with a calculated 0.152777778 Wh critical-load share, and the 1 ms/up-to-3 J service approximation. Uninterrupted-service, stable-island and grid-forming claims remain prohibited. R05 overall remains PENDING. Twelve condition decisions are recorded: one satisfied local-regression condition and eleven acknowledged ongoing constraints. Twenty-seven conditions await disposition; 38 remain not closed.
