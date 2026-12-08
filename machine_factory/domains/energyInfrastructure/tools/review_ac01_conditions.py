@@ -70,6 +70,6 @@ if __name__=='__main__':
                 if decision.get('evidenceRef') and sha(ROOT/decision['evidenceRef'])!=decision.get('evidenceSHA256'):
                     raise ValueError('Recorded decision evidence changed')
             closed=sum(x['conditionStatus']=='SATISFIED' for x in submitted['decisions'])
-            print(json.dumps({'result':'PASS','conditionCount':len(register['conditions']),'decisionsRecorded':validated['decisionCount'],'conditionsClosed':closed,'conditionsRemainingOpen':len(register['conditions'])-closed,'reviewClass':validated['reviewClass'],'parentReviewDecisionsChanged':False,'verification':'PACKET_AND_UNSIGNED_RECORDED_DECISION_INTEGRITY_NOT_SIGNATURE'},indent=2))
+            print(json.dumps({'result':'PASS','conditionCount':len(register['conditions']),'decisionsRecorded':validated['decisionCount'],'conditionsClosed':closed,'conditionsRemainingOpen':len(register['conditions'])-closed,'acknowledgedOngoing':sum(x['conditionStatus']=='ACKNOWLEDGED_ONGOING' for x in submitted['decisions']),'conditionsAwaitingDisposition':len(register['conditions'])-validated['decisionCount'],'reviewClass':validated['reviewClass'],'parentReviewDecisionsChanged':False,'verification':'PACKET_AND_UNSIGNED_RECORDED_DECISION_INTEGRITY_NOT_SIGNATURE'},indent=2))
         else:
             print(json.dumps({'result':'PASS','conditionCount':len(register['conditions']),'decisionsRecorded':0,'conditionsClosed':0,'verification':'PACKET_INTEGRITY_ONLY'},indent=2))
