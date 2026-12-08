@@ -116,3 +116,7 @@ The exact response “Accept R05-C01, C02 and C04 as ongoing constraints” is r
 ## R06 joins, clocks and conservative recovery constraints
 
 The exact response “Accept R06-C01, C02 and C03 as ongoing constraints” is recorded for all three as ACCEPT_FOR_DECLARED_SCOPE / ACKNOWLEDGED_ONGOING. Exact Source/action/owner/utility/plant joins, ACK plus readback, distinct clocks, and no automatic retry or permission restoration remain binding. Interrupted scopes remain blocked pending accountable reconciliation. R06-C04's ten-window recovery qualification and R06 overall approval remain outstanding. Eighteen condition decisions are recorded: one satisfied local-regression condition and seventeen acknowledged ongoing constraints. Twenty-one conditions await disposition; 38 remain not closed.
+
+## R07 project framing and specialist delivery constraints
+
+The exact response “Accept R07-C01 and R07-C02 as ongoing constraints” is recorded for both as ACCEPT_FOR_DECLARED_SCOPE / ACKNOWLEDGED_ONGOING. Project framing is not a qualified EI operation or standard wire. MCP/A2A specialist integration, conditional peer-required SOAP/WSDL/XML qualification, trusted endpoint identity and independently checked results remain binding; no native general-purpose toolchain requirement is introduced. R07 overall remains PENDING. Twenty condition decisions are recorded: one satisfied local-regression condition and nineteen acknowledged ongoing constraints. Nineteen conditions await disposition; 38 remain not closed.
