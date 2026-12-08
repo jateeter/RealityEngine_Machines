@@ -108,3 +108,7 @@ The exact response “Accept R04-C03 and R04-C04 as ongoing constraints” is re
 ## R05 explicit simulated service-loss acceptance
 
 The exact response “Accept R05-C03 for the nominal simulation” is recorded as ACCEPT_FOR_DECLARED_SCOPE / ACKNOWLEDGED_ONGOING. The reviewer accepts loss of critical and other load after capacitor support ends at 725 ms, 0.229166667 Wh total unserved energy over the one-second observation window with a calculated 0.152777778 Wh critical-load share, and the 1 ms/up-to-3 J service approximation. Uninterrupted-service, stable-island and grid-forming claims remain prohibited. R05 overall remains PENDING. Twelve condition decisions are recorded: one satisfied local-regression condition and eleven acknowledged ongoing constraints. Twenty-seven conditions await disposition; 38 remain not closed.
+
+## R05 contact, timing and durable protection limits
+
+The exact response “Accept R05-C01, C02 and C04 as ongoing constraints” is recorded for all three as ACCEPT_FOR_DECLARED_SCOPE / ACKNOWLEDGED_ONGOING. Physical contact independence and wall-clock trip performance are not established; durable latching, fail-closed/HOLD behavior and UNKNOWN island frequency remain binding. Connected fixture initialization does not authorize energization or reclosure. R05 overall remains PENDING. Fifteen condition decisions are recorded: one satisfied local-regression condition and fourteen acknowledged ongoing constraints. Twenty-four conditions await disposition; 38 remain not closed.
