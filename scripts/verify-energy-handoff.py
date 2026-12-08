@@ -18,7 +18,9 @@ def main():
         assert digest(local(item['repositoryPath']))==item['sha256'],item['repositoryPath'];checks+=1
     for item in index['originalPacketReconstruction']:
         if 'repositoryPath' in item:raw=local(item['repositoryPath'])
-        else:raw=subprocess.check_output(['git','show',item['gitCommit']+':'+item['gitPath']],cwd=ROOT)
+        else:
+            subprocess.run(['git','merge-base','--is-ancestor',item['gitCommit'],'HEAD'],cwd=ROOT,check=True)
+            raw=subprocess.check_output(['git','show',item['gitCommit']+':'+item['gitPath']],cwd=ROOT)
         assert digest(raw)==item['sha256'],item['packetPath'];checks+=1
     print(json.dumps({'result':'PASS','checks':checks,'usesOriginalWorktreePaths':False,'verification':'BYTE_INTEGRITY_NOT_APPROVAL'}))
 if __name__=='__main__':main()
