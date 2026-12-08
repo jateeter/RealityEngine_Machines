@@ -1,5 +1,7 @@
 # RealityEngine_Machines
 
+Durable Energy Infrastructure handoff and portable evidence: [docs/handoffs/energy-infrastructure/README.md](docs/handoffs/energy-infrastructure/README.md).
+
 A collection of machines that represent the skills known to the RealityEngine.
 
 ## Architecture Contracts

@@ -1,0 +1,29 @@
+# Energy-infrastructure durable handoff
+
+This tracked directory is the portable home for task findings and supporting records previously available only under `.ei-task-runs`. Fetch this repository on another machine; no retained worktree path is required to read these documents. Absolute paths inside copied historical receipts identify their original execution environment, not prerequisites on the next machine.
+
+## Current source and decisions
+
+- [Domain status and twelve open execution/dependency requirements](../../../machine_factory/domains/energyInfrastructure/STATUS.md).
+- [Condition dispositions](../../../machine_factory/domains/energyInfrastructure/acceptance/ac01-condition-decisions.json): 39 dispositions, one satisfied local regression, 26 ongoing constraints, twelve OPEN work/evidence requirements. This is unsigned author/owner review, not independent acceptance.
+- [R08 completion gates](../../../machine_factory/domains/energyInfrastructure/acceptance/ac01-r08-rerun-workplan.json) and [R06 recovery qualification](../../../machine_factory/domains/energyInfrastructure/acceptance/ac01-r06-recovery-workplan.json).
+- [Review assessments and process](../../../machine_factory/domains/energyInfrastructure/documents/workflow/ac01-condition-dispositions.md).
+- [Specialist capability delivery](../../../machine_factory/domains/energyInfrastructure/documents/workflow/live-specialist-solutions.md), with authenticated live bindings and certification still unqualified.
+
+## Portable supporting assets
+
+[artifact-index.json](artifact-index.json) maps original local references to tracked evidence paths with exact SHA256 values. It includes the AJV installation/verification receipts, passing meter/electrical logs, merge records, branch-retention inventory, final checks and package result. Where the original review packet duplicates committed source, the index supplies an immutable Git commit/path instead of another source copy. Small packet-only files are retained here. Historical documents are snapshots, not instructions to restore an old pending state.
+
+The [PR490 finding](findings.json) preserves the actual failed check, cause, repair and public workflow links. All ten Machines PRs (#490, #494–#502) merged; the final merge is 26ff6bedd6d7a53b6aa05fec16411836f5c988f5. Combined local checks passed 79 tests and 7,663 package checks; this is not a complete AC01 run or domain admission. The retained worktrees may be detached or removed independently after authorized retention checks; they are not the authoritative document store.
+
+Verify portable assets with `python3 scripts/verify-energy-handoff.py`. The verifier checks tracked evidence digests and reconstructable historical Git blobs without using the original `.ei-task-runs` directories. A non-shallow fetch may be needed to obtain historical Git objects. Matching hashes establish byte consistency, not independent provenance or review approval.
+
+## Cross-repository ownership
+
+RealityEngine_Machines owns domain definitions, decisions, findings and these receipts. [RealityEngine_CI's energy handoff](https://github.com/jateeter/RealityEngine_CI/blob/main/docs/handoffs/energy-infrastructure/README.md) owns integration/transport verification and the workspace-wide persistence directive in [ENGINEERING_CONTRACT.md](https://github.com/jateeter/RealityEngine_CI/blob/main/docs/ENGINEERING_CONTRACT.md). Link sibling-owned records rather than copying mutable conclusions between repositories.
+
+## Retained boundaries and next work
+
+The eleven task-owned review worktrees had no unpublished tracked changes or non-ignored untracked files. This audit did not inspect foreign regression worktrees or promote the primary checkout's untracked research_notes/reports. Private runtime material, credentials, grants, databases and proprietary standards are not copied. The raw historical report remains protected local evidence: its derived summary and digest are published, but the raw-report auditors cannot be reproduced from this public handoff alone. Do not substitute a sanitized summary under the original raw report's hash. A protected evidence store with explicit access/retention is needed if that raw evidence must move between machines.
+
+Immediate work remains complete-path boundary/refusal evidence, ten-window recovery qualification, reviewed complete-case runner and fresh execution, then accountable acceptance and separate certification/admission. The persistent records retain no automatic retry, no restored permission, simulation-only scope, provisional standards mappings and the MCP/A2A specialist integration delivery path.

@@ -1,5 +1,7 @@
 # RealityEngine_Machines Guidance
 
+Durable Energy Infrastructure handoff and portable evidence: [docs/handoffs/energy-infrastructure/README.md](docs/handoffs/energy-infrastructure/README.md).
+
 Last reviewed: 2026-11-06
 
 See `/Users/johnt/workspace/GitHub/CLAUDE.md` for the integrated application map. Update both this file and the root map when corpus ownership, schema contracts, or runtime test expectations change.
