@@ -1,14 +1,14 @@
 # AC01 engineering review package
 
-Prepared 7 December 2026. **Review request only: no approval, complete-case pass,
-operating authorization or admission is granted.** All required hardware is
+Prepared 7 December 2026. **R01 has conditional owner acceptance; no complete-case
+pass, signed certification, operating authorization or admission is granted.** All required hardware is
 simulated and generic/template assets are permitted. No physical equipment or
 field commissioning is required for this review.
 
 Start with [the eight decision records](../../acceptance/ac01-engineering-review.json).
 Their exact input hashes and a [sanitized evidence summary](../../acceptance/ac01-engineering-evidence-summary.json)
-are included. Reviewer identity, rationale, conditions and dates are intentionally
-unset. `john.teeter@urban.systems` is the owner-appointed organizational certifier;
+are included. R01 now records the owner’s conditional nominal-scope acceptance with C01–C05.
+Reviewer details for the remaining decisions are intentionally unset. `john.teeter@urban.systems` is the owner-appointed organizational certifier;
 that appointment does not by itself establish engineering reviewer competence.
 
 ## What is implemented and what is being reviewed
@@ -105,10 +105,16 @@ Qualify WSDL/XML/SOAP when required by the selected peer. Do not convert this
 review into a requirement to build a general-purpose SOAP toolchain. Applicable
 specialist certification remains separate and exact-scope.
 
-PRE03, AC01_RAMP, AC01_ELECTRICAL and AC01_SERVICE are still blocked in the
-historical report. Its other six criterion observations are partial-profile
+PRE03, AC01_RAMP, AC01_ELECTRICAL and AC01_SERVICE remain blocked in the
+historical report; the later conditional R01 owner decision does not relabel it. Its other six criterion observations are partial-profile
 passes, not complete acceptance. After the review conditions are resolved,
 implement the review-aware complete-case path and rerun pinned sources against
 all AC01 criteria. Retain actual traces and independent oracle comparisons, then
 obtain the required authentic independent acceptance. Do not edit `cases.json`,
 reuse partial evidence as a complete pass, or enable control from this packet.
+
+
+R01 now has a [completed technical arithmetic assessment](ac01-r01-assessment.md).
+It recommends tightly scoped nominal acceptance with explicit conditions; the
+owner has conditionally accepted R01 with C01–C05; all other decisions remain
+PENDING and no certificate is issued.
