@@ -5,9 +5,12 @@ import xml.etree.ElementTree as ET
 from specialist_certification import completion_status,load_policy
 
 DOMAIN=Path(__file__).resolve().parents[1]
-RDF='{http://www.w3.org/1999/02/22-rdf-syntax-ns#}'
-SERVICE='{http://www.daml.org/services/owl-s/1.1/Service.owl#}'
-PROCESS='{http://www.daml.org/services/owl-s/1.1/Process.owl#}'
+# Namespace identifiers are data from the pinned local template, not endpoints.
+# Keep one namespace declaration instead of duplicating OWL-S IRIs in the test.
+NAMESPACES=dict(value for _,value in ET.iterparse(DOMAIN/'agent-candidates/wsdl-xml/services.owl',events=['start-ns']))
+RDF='{'+NAMESPACES['rdf']+'}'
+SERVICE='{'+NAMESPACES['service']+'}'
+PROCESS='{'+NAMESPACES['process']+'}'
 RE='{urn:re:energy-infrastructure:vocabulary:1:}'
 
 class Representation(unittest.TestCase):
