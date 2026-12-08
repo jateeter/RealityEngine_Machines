@@ -100,3 +100,7 @@ The exact response “Accept R03-C02 and R03-C03 as ongoing constraints” is re
 ## R04 PCC accounting and counter constraints
 
 The exact response “Accept R04-C01 and R04-C02 as ongoing constraints” is recorded for both as ACCEPT_FOR_DECLARED_SCOPE / ACKNOWLEDGED_ONGOING. Facility-side directional PCC energy remains distinct from feeder loss, capacitor balance and storage state. Cumulative residue and same-epoch endpoint differences, explicit discontinuity/overflow refusal and quantization/near-zero limitations remain binding. R04 overall stays PENDING. Nine condition decisions are recorded: one satisfied local-regression condition and eight acknowledged ongoing constraints. Thirty conditions await disposition; 38 remain not closed.
+
+## R04 physical uncertainty and carbon constraints
+
+The exact response “Accept R04-C03 and R04-C04 as ongoing constraints” is recorded for both as ACCEPT_FOR_DECLARED_SCOPE / ACKNOWLEDGED_ONGOING. Numerical/quantization precision does not establish a physical uncertainty budget; physical measurement claims need instrument/timing evidence. Electricity carbon intensity remains uncomputed until factors and boundary/time/location/accounting policies are qualified; unsupported carbon-reduction claims remain prohibited. R04 overall remains PENDING. Eleven condition decisions are recorded: one satisfied local-regression condition and ten acknowledged ongoing constraints. Twenty-eight conditions await disposition; 38 remain not closed.
