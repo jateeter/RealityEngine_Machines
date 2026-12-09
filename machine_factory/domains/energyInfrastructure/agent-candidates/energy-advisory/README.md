@@ -29,7 +29,14 @@ directory. Registration also requires `--base` and the approved server-certifica
 SHA-256 `--pin`; exercise requires `--binding-file`. Use Python 3.15 and the
 canonical TLS profile. Do not weaken TLS to accommodate an old runtime.
 
-Current status: role templates and local contract tests prepared; live A2A/model
-qualification and independent capability certification remain outstanding. The
-isolated Python 3.15 image build is awaiting installation approval. No live
-qualification result is implied by these files.
+Current status (2026-12-09): all three role identities are bound to the task-owned
+mTLS endpoint and each has a validated real-model result. The first three-role
+execution passed two roles; assurance returned an empty artifact and was rejected.
+A distinct assurance task with explicit synthetic readback evidence passed. The
+initial empty-output cause is not established. See `live-qualification.json` for
+source/image identities, exact task joins, hashes and limitations. All 45 framework
+tests and six live TLS probes passed. No signing, actuation, physical completion,
+framed workflow, independent certification or domain admission is established.
+Private binding state is retained outside source repositories; the source templates
+remain unbound templates. Use `exercise --role assurance-analyst` for a deliberately
+selected new assessment; consumed tasks are never resent automatically.

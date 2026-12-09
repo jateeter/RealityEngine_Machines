@@ -101,10 +101,13 @@ def register(base,context,pin,roles_path,output):
     write_private(output/'bindings.json',value);return value
 
 
-def exercise(binding_file,roles_path,context,output):
+def exercise(binding_file,roles_path,context,output,selected_role=None):
     config=private_json(binding_file);rows=load_roles(roles_path);output=Path(output).absolute()
     if config['rolesSHA256']!=hashlib.sha256(Path(roles_path).read_bytes()).hexdigest():raise ValueError('Reviewed role templates changed')
     output=private_output(output);results=[]
+    if selected_role is not None:
+        if selected_role not in ROLES:raise ValueError('Existing advisory role required')
+        rows=[r for r in rows if r['role']==selected_role]
     for row in rows:
         entry=next(e for e in config['bindings'] if e['binding']['role']==row['role']);binding=entry['binding']
         client=RegistryClient(config['base'],context,binding['endpointIdentitySHA256'])
@@ -112,6 +115,9 @@ def exercise(binding_file,roles_path,context,output):
         if verify_identity(client,row,record,card,config['ownerId'])!=binding or digest(card)!=entry['cardSHA256'] or digest(record)!=entry['configurationSHA256']:raise ValueError('Live binding/card changed before task')
         evidence={'evidenceRefs':['synthetic-pcc-001'],'pccImportKw':'8.276896','carbonIntensityStatus':'UNCOMPUTED_NO_QUALIFIED_EMISSIONS_FACTORS','syntheticOnly':True}
         if row['role']=='dispatch-planner':evidence['allowedAssets']={'battery':{'minimumKw':'-2','maximumKw':'2'}}
+        if row['role']=='assurance-analyst':
+            evidence['evidenceRefs']=['synthetic-readback-001']
+            evidence['readback']={'evidenceRef':'synthetic-readback-001','assetId':'battery','requestedKw':'1','observedKw':'1','nativeAcknowledgement':'ACK','syntheticOnly':True,'physicalCompletionVerified':False}
         session=SpecialistSession(row['role'],row['principal'],evidence);raw_exchange=PinnedHTTPS(entry['endpoint'],context,binding['endpointIdentitySHA256']);captured={}
         def exchange(body,headers):
             captured['requestSHA256']=digest(body);response=raw_exchange(body,headers);captured['response']=response;return response
@@ -128,13 +134,14 @@ def exercise(binding_file,roles_path,context,output):
             result={'role':row['role'],'result':'FAIL','taskId':session.task['taskId'],'errorType':type(error).__name__,'error':str(error),'elapsedSeconds':round(time.monotonic()-started,3)}
         write_private(output/(row['role']+'-raw.json'),captured);results.append(result)
         print(json.dumps(result),flush=True)
-    summary={'kind':'LIVE_A2A_MODEL_ADVISORY_EXECUTION_NOT_CERTIFICATION','results':results,'passed':len(results)==3 and all(r['result']=='PASS' for r in results),'model':'nemotron-3-nano:4b-mlx','a2aProfile':'SDK_V1_TEXT','actuationAuthorized':False,'certificationComplete':False,'domainAdmission':False}
+    summary={'kind':'LIVE_A2A_MODEL_ADVISORY_EXECUTION_NOT_CERTIFICATION','results':results,'selectedRole':selected_role,'passed':len(results)==len(rows) and all(r['result']=='PASS' for r in results),'model':'nemotron-3-nano:4b-mlx','a2aProfile':'SDK_V1_TEXT','actuationAuthorized':False,'certificationComplete':False,'domainAdmission':False}
     write_private(output/'summary.json',summary);return summary
 
 
 def main():
     p=argparse.ArgumentParser(description=__doc__);p.add_argument('operation',choices=['register','exercise'])
     p.add_argument('--base');p.add_argument('--pin');p.add_argument('--binding-file',type=Path);p.add_argument('--material',type=Path,required=True)
+    p.add_argument('--role',choices=sorted(ROLES),help='Fresh single-role assessment; never resumes a consumed task')
     p.add_argument('--ci',type=Path,required=True);p.add_argument('--roles',type=Path,default=DOMAIN/'agent-candidates/energy-advisory/roles.json');p.add_argument('--output',type=Path,required=True)
     a=p.parse_args();import sys;sys.path.insert(0,str(a.ci/'scripts/lib'));from tls_front import upstream_context
     context=upstream_context(private_json(a.material))
@@ -143,7 +150,7 @@ def main():
         value=register(a.base,context,a.pin,a.roles,a.output)
     else:
         if a.binding_file is None:p.error('--binding-file required')
-        value=exercise(a.binding_file,a.roles,context,a.output)
+        value=exercise(a.binding_file,a.roles,context,a.output,a.role)
     print(json.dumps({k:v for k,v in value.items() if k not in ('bindings','results')},indent=2));return 0 if value.get('passed',True) else 1
 
 if __name__=='__main__':raise SystemExit(main())
