@@ -28,7 +28,7 @@ Gates:
 - a domain shard carries only its own domain's machines
 - shard files exist exactly where the registry says, and parse
 - a recorded shard's own machine list is the scope's machine list
-- no shard records a contract from less than a formed 3-of-3 quorum
+- no shard records a contract from less than a formed N-of-N quorum over the voters
 - versions are content-addressed, and agree with the fingerprints they encode
 - corpus selections resolve completely, or name what they could not resolve
 """
@@ -46,6 +46,7 @@ REPO_ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(REPO_ROOT / "scripts"))
 
 import ces_corpus_fingerprint as fp  # noqa: E402
+from voting_set import QUORUM_NAME, VOTING_RUNTIMES  # noqa: E402
 
 # Whether the shards are reachable from this checkout, decided by the builder's
 # own discovery rather than a second copy of it here. The shards live in
@@ -95,11 +96,13 @@ SCHEMA = REPO_ROOT / "schemas" / "ces-contract-registry.schema.json"
 BUILDER = REPO_ROOT / "scripts" / "build-ces-contract-registry.py"
 DOMAINS = REPO_ROOT / "machines" / "domains"
 
-# The quorum rule, restated nowhere else. 3-of-3, never a majority: two runtimes
-# agreeing is a contract with an unexamined third, and the largest cluster is
-# not the answer (RealityEngine_CI/docs/QUORUM_CONTRACT.md §1).
-QUORUM_RULE = "3-of-3"
-NATIVE_RUNTIMES = {"cpp", "lsp", "scala"}
+# The quorum rule comes from the voting set (scripts/voting_set.py). N-of-N,
+# never a majority: runtimes agreeing is a contract with the rest unexamined,
+# and the largest cluster is not the answer
+# (RealityEngine_CI/docs/QUORUM_CONTRACT.md §1). 5-of-5 since 2026-12-09
+# (RealityEngine_CI#839).
+QUORUM_RULE = QUORUM_NAME
+NATIVE_RUNTIMES = set(VOTING_RUNTIMES)
 
 
 class CesContractRegistry(unittest.TestCase):
@@ -251,7 +254,7 @@ class CesContractRegistry(unittest.TestCase):
 
     @unittest.skipUnless(SHARDS_REACHABLE, UNREACHABLE_WHY)
     def test_no_shard_records_below_quorum(self) -> None:
-        """A recorded contract came from all three native runtimes.
+        """A recorded contract came from every voting runtime.
 
         Silence from a runtime is a finding, never assent, so a shard written
         while one lane was down is not a weaker contract — it is not a contract.
@@ -266,7 +269,7 @@ class CesContractRegistry(unittest.TestCase):
                 # corpus-composed drive and carries the rule as a string, the
                 # participants as `instances`, and the results as `machines`.
                 # The assertion is the same either way and is not relaxed for
-                # either: all three native runtimes took part, and nothing was
+                # either: every voting runtime took part, and nothing was
                 # recorded as agreed on fewer.
                 quorum = shard.get("quorum")
                 rule = quorum.get("rule") if isinstance(quorum, dict) else quorum
@@ -275,7 +278,7 @@ class CesContractRegistry(unittest.TestCase):
                 # 1.x listed runtime kinds ("cpp"); 2.x lists instance ids
                 # ("cpp-1"), since a quorum is over instances and there may one
                 # day be more than one per kind. Reduced to kinds here because
-                # the claim under test is that all three native runtimes took
+                # the claim under test is that every voting runtime took
                 # part, not how many instances each contributed.
                 participants = {str(r).rsplit("-", 1)[0] if str(r).rsplit("-", 1)[-1].isdigit()
                                 else str(r)
@@ -291,8 +294,8 @@ class CesContractRegistry(unittest.TestCase):
 
                 for contract in shard.get("contracts", []):
                     self.assertEqual(QUORUM_RULE, contract.get("quorum"))
-                    self.assertEqual(3, len(contract.get("agreedBy", [])),
-                                     f"{scope}: {contract.get('chain')} agreed by fewer than three")
+                    self.assertEqual(len(NATIVE_RUNTIMES), len(contract.get("agreedBy", [])),
+                                     f"{scope}: {contract.get('chain')} agreed by fewer than every voter")
 
                 # 2.x: an `agreed` machine is agreed by the whole quorum, so a
                 # shard may not carry a cluster split under that verdict.
@@ -314,7 +317,7 @@ class CesContractRegistry(unittest.TestCase):
         `quorum.formed` is recorded once, before anything is driven, so it says
         the quorum existed at the start — not that it survived. An `unmeasurable`
         verdict naming undriven runtimes is proof it did not: that runtime could
-        not be reached, so every `agreed` entry claiming three-way agreement in
+        not be reached, so every `agreed` entry claiming whole-quorum agreement in
         the same artifact is asserting something the run was no longer able to
         observe.
 
@@ -339,7 +342,7 @@ class CesContractRegistry(unittest.TestCase):
                     f"{len(shard['unmeasurable'])} chain(s) record "
                     f"{sorted(undriven)} as undriven — the quorum did not hold "
                     f"for the whole recording, so its agreed contracts are not "
-                    f"three-way agreements. Re-record.")
+                    f"{QUORUM_RULE} agreements. Re-record.")
 
     # ── versioning ─────────────────────────────────────────────────────────
 
@@ -374,7 +377,7 @@ class CesContractRegistry(unittest.TestCase):
         """A shard that exists and no longer describes its machines fails here.
 
         This is the gate the whole design exists for, and it is deliberately
-        harder than the others: satisfying it needs a live 3-of-3 universe,
+        harder than the others: satisfying it needs a live N-of-N universe,
         because re-recording is the only honest way to make a stale shard
         current again. Editing the registry would not do it, and neither would
         deleting the shard.
@@ -399,7 +402,7 @@ class CesContractRegistry(unittest.TestCase):
                 lines += [f"      {kind[0].upper()} {m}" for m in drift[kind]]
         self.fail(
             "the corpus moved under these recorded shards:\n" + "\n".join(lines)
-            + "\n  re-record against a live 3-of-3 universe:\n"
+            + f"\n  re-record against a live {QUORUM_RULE} universe:\n"
             + "\n".join(f"      {c}" for c in _builder.rerecord_commands(stale)))
 
     def test_stale_scopes_name_what_moved(self) -> None:

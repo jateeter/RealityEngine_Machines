@@ -13,12 +13,12 @@ output-stream contract can be recorded for. There are two kinds:
 
 **Why sharded at all.** The predecessor was one artifact for everything. A
 machine added to one domain meant re-recording all of it, against a live
-three-runtime quorum, and reviewing a diff nobody could read. Divergence is a
+N-of-N runtime quorum, and reviewing a diff nobody could read. Divergence is a
 property of machine shape and the corpus grows a domain at a time, so the
 shard boundary that matches how the corpus mutates is the domain.
 
-**What "current" means.** A shard is a recording of what the cpp, LSP and Scala
-runtimes did with a set of machines; it stays true only while that set is
+**What "current" means.** A shard is a recording of what the voting runtimes
+(scripts/voting_set.py) did with a set of machines; it stays true only while that set is
 unchanged. Each shard therefore carries the fingerprint of the corpus it was
 recorded against (`corpusFingerprint`, written by the recorder), and this
 builder compares it with the corpus as it stands. The comparison is per-machine,
@@ -34,7 +34,7 @@ building it from the same inputs get the same file, and a version that changed
 says exactly which input moved. A monotonic revision would have to be
 remembered, and a remembered number is one that can be wrong.
 
-**Recording is not this script's job.** Shards are derived from a live 3-of-3
+**Recording is not this script's job.** Shards are derived from a live N-of-N
 quorum by `RealityEngine_CI/scripts/record-ces-contracts.py` (the earlier
 `regression-ces-contracts.py` and `record-ces-contract-shards.sh` are retired,
 RealityEngine_CI#376). This repo owns the
@@ -61,6 +61,12 @@ from typing import Any
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 import ces_corpus_fingerprint as fp  # noqa: E402
+from voting_set import QUORUM_NAME, VOTING_RUNTIMES  # noqa: E402
+
+
+def _runtimes_phrase() -> str:
+    """`cpp, lsp, scala, rust and go`: the voters, for the registry's prose."""
+    return ", ".join(VOTING_RUNTIMES[:-1]) + " and " + VOTING_RUNTIMES[-1]
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 MACHINES = REPO_ROOT / "machines"
@@ -387,7 +393,7 @@ def build() -> dict[str, Any]:
         "purpose": ("Generated registry of CES output-stream contract shards — one per "
                     "corpus domain and per configured test-environment corpus. Regenerate "
                     "with scripts/build-ces-contract-registry.py --write; do not edit by hand."),
-        "derivedFrom": "3-of-3 agreement across the cpp, lsp and scala runtimes",
+        "derivedFrom": f"{QUORUM_NAME} agreement across the {_runtimes_phrase()} runtimes",
         "contract": "../RealityEngine_CI/docs/QUORUM_CONTRACT.md",
         "recordedBy": "../RealityEngine_CI/scripts/record-ces-contracts.py",
         "fingerprintAlgorithm": fp.ALGORITHM,
@@ -528,7 +534,7 @@ def main() -> int:
             if unmet:
                 for scope, status in sorted(unmet.items()):
                     print(f"{status}: {scope}", file=sys.stderr)
-                print("re-record against a live 3-of-3 universe:", file=sys.stderr)
+                print(f"re-record against a live {QUORUM_NAME} universe:", file=sys.stderr)
                 for line in rerecord_commands(unmet):
                     print(f"    {line}", file=sys.stderr)
                 return 1
