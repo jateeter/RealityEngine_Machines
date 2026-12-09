@@ -39,3 +39,14 @@ to R06-C04. Reviewer decisions, AC01 baseline, certification and admission remai
 separate. The initial state-age fixture failure (proposal expiry coincided with
 state age) is retained and corrected by independently extending only the proposal
 window for the state-age probes.
+
+The opt-in native flag `--r01-boundaries` adds nineteen real signed/TLS refusals
+at the actual `prepare_profile` gate against the same live durable plant and
+utility intake used by the five positive commands. Fifteen opening-state probes
+cover power/step/PCC substitutions, changed state/journal, load/PV, reserve/capacity
+opening-state substitutions, efficiency/duration and stale/future utility input.
+A changed-state probe repeats at each subsequent prefix. Every refusal must leave
+plant, relay and utility consumption unchanged and must prepare no candidate or
+command capability. These are selected-gate refusals **before native owner
+creation**, not claims that denied commands ran through voter or actuator stages.
+Nominal positive commands still execute the actual native operating path.
