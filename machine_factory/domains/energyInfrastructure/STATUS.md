@@ -72,6 +72,9 @@ condition closure, independent review, AC01 acceptance and certification have
 not been granted. The historical 39-condition snapshot is unchanged.
 
 The next engineering focus is **R06-C04 recovery qualification**, beginning with
-R06-F01: crash after utility intake commits and before service/action provisioning.
-Reopen in a fresh process, join utility/service/intent/plant records, preserve
-consumption, prohibit replay or restored leases, and verify Source expiry/removal.
+R06-F01: first reconcile the planned fault windows with actual transaction order.
+The current service is PROVISIONED before utility consumption, so the planned
+intake-before-provisioning window needs explicit applicability disposition. Then
+qualify the actual consumed-utility-before-action window: reopen in a fresh
+process, join utility/service/intent/plant records, preserve consumption, prohibit
+replay or restored leases, and verify Source expiry/removal.
