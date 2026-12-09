@@ -60,3 +60,18 @@ must explicitly restrict the accepted scope to the fixed nominal scenario or
 require additional complete-path cases before condition closure. All 39
 dispositions remain unchanged: one satisfied, 26 ongoing and twelve OPEN. AC01
 complete acceptance, certification and domain admission remain outstanding.
+
+## R01-C02 nominal-scope reviewer disposition — 9 December 2026
+
+The appointed author/owner reviewer explicitly accepted the exact nominal scope.
+[The new disposition](acceptance/ac01-r01-c02-owner-disposition.json) preserves
+the exact response, evidence hash, reviewer identity/conflict and continuing
+restrictions. Nominal-scope acceptance no longer awaits a response; do not ask
+for that same acceptance again. Broader-envelope qualification, complete
+condition closure, independent review, AC01 acceptance and certification have
+not been granted. The historical 39-condition snapshot is unchanged.
+
+The next engineering focus is **R06-C04 recovery qualification**, beginning with
+R06-F01: crash after utility intake commits and before service/action provisioning.
+Reopen in a fresh process, join utility/service/intent/plant records, preserve
+consumption, prohibit replay or restored leases, and verify Source expiry/removal.
