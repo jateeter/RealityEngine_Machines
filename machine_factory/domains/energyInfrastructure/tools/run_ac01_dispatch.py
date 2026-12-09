@@ -84,9 +84,6 @@ def trip_after_workers_stop(plant,relay,owners,work,pki,tls):
 def execute(args):
     dynamic=getattr(args,'dynamic_ramp',False);coupled=getattr(args,'electrical_coupling',False);operating=getattr(args,'operating_service',False)
     if (coupled and not dynamic) or (operating and not coupled):raise ValueError('Operating service requires explicit coupled dynamic mode')
-    r01=getattr(args,'r01_boundaries',False)
-    if r01 and not (dynamic and coupled and operating):raise ValueError('R01 boundaries require the selected coupled operating path')
-    r01_refusals=[]
     s,sha=load_scenario();check_work(args);work=args.work_dir;work.mkdir(mode=0o700);pins=source_snapshot()
     preflight=criterion_report();preflight.update({'nativeWorkersStarted':0,'adapterCalls':0});write(work/'preflight.json',preflight)
     repositories={'cpp':args.cpp_root,'lsp':args.lsp_root,'scala':args.scala_root}
@@ -131,16 +128,6 @@ def execute(args):
                     'ac01ElectricalCoupling':coupled,'ac01OperatingService':operating,'ac01OperatingServiceDirectory':str(work/'operating-service'),
                     'ac01UtilityDirectory':str(work/'utility-source'),'ac01UtilitySignerSHA256':utility_pin,
                     'ac01UtilityCertificate':Path(utility['cert']).read_text(),'ac01UtilityEvidence':utility_read['evidence']}
-                if r01:
-                    from r01_native_refusals import probe
-                    r01_refusals.extend(probe(request,plant,relay,utility,consumer,tls))
-                    write(work/'r01-boundary-progress.json',{'refusals':r01_refusals,'completeCaseExecuted':False,'domainAdmission':False})
-                    # No command has been issued: create a current utility statement
-                    # after the pre-native probes, without reusing/renewing a grant.
-                    body=utility_statement(plant_binding(plant),plant.state_token()['expectedStateSHA256'],journal_sha(plant.export()),step,int(time.time()*1000))
-                    utility_read,utility_served=utility_pair(context(tls,utility,True),context(tls,consumer),utility_pin,consumer_pin,lambda:sign(body,utility['key']))
-                    if not utility_served['readServed'] or utility_served['writeApplied']:raise ValueError('Current utility exchange differs')
-                    request['ac01UtilityEvidence']=utility_read['evidence']
                 owner=spawn_owner(request);owners.append(owner);proof=owner['continuation']
                 if proof['result']!='PARTIAL_PROFILE_STEP_PASS' or len(owner['trace'])!=25:raise ValueError('AC01 actual native trace missing')
                 authority.revoke(owner['enrollmentId'])
@@ -198,10 +185,6 @@ def execute(args):
                         c['detail']='Actual durable dynamic dispatch and independent oracles observed; engineering approval of response/settling assumptions and tolerances is pending.'
                     if coupled and c['id']=='AC01_ELECTRICAL':c['detail']='Actual reduced RMS RC network, meter and breaker coupling observed; engineering fidelity review remains pending.'
                     if operating and c['id']=='AC01_SERVICE':c['detail']='Actual operating-candidate Source/action/utility lifecycle observed; production/corpus admission and independent review remain separate.'
-            if r01:
-                if len(r01_refusals)!=19 or any(row['result']!='PASS' for row in r01_refusals):raise ValueError('R01 selected-gate refusal coverage incomplete')
-                report['r01BoundaryRefusals']=r01_refusals
-                report['r01ConditionDisposition']='OPEN_REQUIRES_ACCOUNTABLE_REVIEW_OF_EXACT_NOMINAL_SCOPE'
             write(work/'ac01-partial-result.json',report);return report
     except BaseException as error:
         write(work/'ac01-partial-failure.json',{'result':'PARTIAL_EXECUTION_FAILED','errorType':type(error).__name__,
@@ -212,7 +195,7 @@ def main():
     if sys.argv[1:]==['--preflight']:
         result=criterion_report();result.update({'nativeWorkersStarted':0,'adapterCalls':0});print(json.dumps(result,indent=2));return 2
     parser=arguments();parser.add_argument('--run-partial',action='store_true',required=True)
-    parser.add_argument('--dynamic-ramp',action='store_true');parser.add_argument('--r01-boundaries',action='store_true')
+    parser.add_argument('--dynamic-ramp',action='store_true')
     parser.add_argument('--electrical-coupling',action='store_true');parser.add_argument('--operating-service',action='store_true')
     result=execute(parser.parse_args());print(json.dumps({'partialExecutionStatus':result['partialExecutionStatus'],'executionStatus':result['executionStatus'],'completeCaseExecuted':False,'domainAdmission':False}))
     return 2 # Full case remains blocked; partial success cannot be a release PASS.

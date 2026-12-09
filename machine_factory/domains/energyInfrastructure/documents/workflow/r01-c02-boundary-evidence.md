@@ -40,7 +40,8 @@ separate. The initial state-age fixture failure (proposal expiry coincided with
 state age) is retained and corrected by independently extending only the proposal
 window for the state-age probes.
 
-The opt-in native flag `--r01-boundaries` adds nineteen real signed/TLS refusals
+The separate `tools/run_r01_native.py` entrypoint (with `--r01-boundaries`
+and the coupled operating flags) adds nineteen real signed/TLS refusals
 at the actual `prepare_profile` gate against the same live durable plant and
 utility intake used by the five positive commands. Fifteen opening-state probes
 cover power/step/PCC substitutions, changed state/journal, load/PV, reserve/capacity
@@ -50,3 +51,10 @@ plant, relay and utility consumption unchanged and must prepare no candidate or
 command capability. These are selected-gate refusals **before native owner
 creation**, not claims that denied commands ran through voter or actuator stages.
 Nominal positive commands still execute the actual native operating path.
+
+The qualifier loads an isolated instance of the **unchanged hash-reviewed runner**
+and delegates every valid request to its actual owner/worker implementation. It
+adds real signed preparation-gate probes before that delegation; no voter,
+authorization, actuator or readback response is mocked. The original runner and
+review pins are preserved byte-for-byte. The final source/package inputs are
+identified separately from earlier exploratory invocations.
