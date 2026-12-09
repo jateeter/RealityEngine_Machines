@@ -42,6 +42,8 @@ def probe(request,plant,relay,utility,consumer,tls):
         try:prepare_profile(adapter,state,journal_sha(before),mutated)
         except ValueError as error:reason=str(error)
         else:raise ValueError('Out-of-scope R01 input reached a prepared command: '+name)
+        expected=('Utility request is stale or future' if name in {'stale-utility','future-utility'} else 'Utility request schema differs' if name in {'load-change','pv-change','reserve-opening-change','capacity-opening-change','efficiency-change','interval-change'} else 'Utility request state/scenario/candidate/command differs')
+        if reason!=expected:raise ValueError('R01 refusal reached an unexpected gate: '+name+': '+reason)
         if plant.export()!=before or relay.snapshot()!=before_relay or source.inspect()!=intake or adapter._prepared is not None or adapter.transaction_audit:
             raise ValueError('R01 refusal mutated plant/relay/intake or prepared an effect')
         rows.append({'id':str(request['ac01Step'])+':'+name,'result':'PASS','layer':'ACTUAL_SELECTED_AC01_PREPARATION_GATE_WITH_SHARED_PLANT_BEFORE_NATIVE_OWNER',
