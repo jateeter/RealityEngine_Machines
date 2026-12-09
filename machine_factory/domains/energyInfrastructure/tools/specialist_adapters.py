@@ -41,8 +41,10 @@ class PinnedHTTPS:
 
 
 class SpecialistAdapter:
-    def __init__(self,binding,exchange,guardian,capability):
+    def __init__(self,binding,exchange,guardian,capability,*,a2a_profile="LEGACY_DATA"):
         self.binding=validate_live_binding(binding);self.exchange=exchange;self.guardian=guardian
+        if a2a_profile not in ("LEGACY_DATA","SDK_V1_TEXT") or (a2a_profile!="LEGACY_DATA" and self.binding["adapter"]!="A2A"):raise ValueError("Explicit supported A2A wire profile required")
+        self.a2a_profile=a2a_profile
         if getattr(exchange,'endpoint_identity_sha256',None)!=self.binding['endpointIdentitySHA256']:
             raise ValueError('Authenticated transport must enforce the bound endpoint pin')
         if (digest(capability)!=self.binding['capabilitySHA256']
@@ -70,17 +72,20 @@ class SpecialistAdapter:
             raw=message['content']
         elif b['adapter']=='A2A':
             ident=str(uuid.uuid4())
-            body={'jsonrpc':'2.0','id':ident,'method':'message/send','params':{'message':{
-                'messageId':str(uuid.uuid4()),'contextId':session.task['taskId'],'role':'user','parts':[{'data':request}]},
-                'configuration':{'blocking':True,'acceptedOutputModes':['application/json']}}}
+            modern=self.a2a_profile=='SDK_V1_TEXT'
+            body={'jsonrpc':'2.0','id':ident,'method':'SendMessage' if modern else 'message/send','params':{'message':{
+                'messageId':str(uuid.uuid4()),'contextId':session.task['taskId'],'role':'ROLE_USER' if modern else 'user','parts':[{'text':canonical(request).decode()} if modern else {'data':request}]},
+                'configuration':({'returnImmediately':False,'acceptedOutputModes':['text/plain']} if modern else {'blocking':True,'acceptedOutputModes':['application/json']})}}
             response=self.exchange(body,{'A2A-Version':'1.0'})
             if response.get('jsonrpc')!='2.0' or response.get('id')!=ident or 'error' in response:raise ValueError('Correlated A2A response required')
             task=response.get('result',{}).get('task',{})
-            if task.get('contextId')!=session.task['taskId'] or task.get('status',{}).get('state')!='completed':raise ValueError('A2A task unresolved or wrong context')
+            if task.get('contextId')!=session.task['taskId'] or task.get('status',{}).get('state')!=('TASK_STATE_COMPLETED' if modern else 'completed'):raise ValueError('A2A task unresolved or wrong context')
             artifacts=task.get('artifacts',[])
             if len(artifacts)!=1 or len(artifacts[0].get('parts',[]))!=1:raise ValueError('Exactly one typed A2A artifact required')
             part=artifacts[0]['parts'][0]
-            if set(part)!={'data'}:raise ValueError('Typed A2A artifact required')
-            raw=canonical(part['data']).decode()
+            if set(part)!=({'text'} if modern else {'data'}):raise ValueError('Exact A2A artifact profile required')
+            raw=part['text'] if modern else canonical(part['data']).decode()
         else:raise ValueError('MCP task host must supply a separately qualified adapter')
-        return session.accept(raw,b['principal'])
+        accepted=session.accept(raw,b['principal'])
+        if b['adapter']=='A2A' and self.a2a_profile=='SDK_V1_TEXT':accepted['transport']={'profile':self.a2a_profile,'taskId':task.get('id'),'contextId':task.get('contextId'),'endpointIdentitySHA256':b['endpointIdentitySHA256']}
+        return accepted
