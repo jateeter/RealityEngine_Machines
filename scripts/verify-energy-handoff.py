@@ -39,6 +39,12 @@ def r01_boundary_packet(tracked):
         assert name in {'run_ac01_dispatch.py','run_r01_native.py','r01_native_refusals.py'}
         assert digest(blob('tools/'+name))==sha;checks+=1
     assert value['qualifierSourceSHA256']['run_ac01_dispatch.py']==value['reviewedRunnerSHA256'];checks+=1
+    disposition=json.loads((ROOT/'machine_factory/domains/energyInfrastructure/acceptance/ac01-r01-c02-owner-disposition.json').read_text())
+    assert disposition['evidenceSHA256']==digest((ROOT/rel).read_bytes())
+    assert disposition['nominalScopeAccepted'] is True and disposition['reviewClass']=='AUTHOR_OWNER_REVIEW_NOT_INDEPENDENT'
+    for key in ['completeConditionClosureIssued','broaderOperatingEnvelopeAccepted','AC01Accepted','independentReviewCompleted','signedCertificateIssued','domainAdmission']:
+        assert disposition[key] is False,'Scoped owner review cannot promote '+key
+    checks+=1
     return checks
 
 def main():

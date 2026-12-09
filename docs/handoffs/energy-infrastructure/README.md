@@ -50,3 +50,10 @@ R01-C02 remains OPEN for accountable review of the exact nominal scope or furthe
 complete-path boundary evidence. No case baseline, condition decision, certificate
 or admission has been changed. The packet's historical input manifest is verified
 from its committed Git blob, not by restoring any private runtime directory.
+
+The owner subsequently accepted the exact R01-C02 nominal scope. See the
+[scoped disposition](../../../machine_factory/domains/energyInfrastructure/acceptance/ac01-r01-c02-owner-disposition.json).
+It retains the evidence hash and authorship/ownership conflict; it is not
+independent review or certification. The next engineering focus is R06-C04,
+starting with R06-F01. The original boundary packet remains an immutable snapshot
+of its pre-disposition state.
