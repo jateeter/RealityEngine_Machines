@@ -1,5 +1,5 @@
 /**
- * Clone and recycle — 3-of-3 (RealityEngine_CI SURFACE_SPEC.md, "Cloneable
+ * Clone and recycle — N-of-N (RealityEngine_CI SURFACE_SPEC.md, "Cloneable
  * machines"; RealityEngine_CI#713; localAssetStorageStack ROADMAP phase 7).
  *
  * What regression compares, per the specification:
@@ -26,9 +26,10 @@
  */
 import { test, expect } from '@playwright/test';
 import type { APIRequestContext } from '@playwright/test';
+import { VOTERS, QUORUM_NAME } from '../support/voting-set.js';
 
 const REGISTRY_URL = process.env.RE_REGISTRY_URL ?? '';
-const NATIVES = ['cpp', 'lsp', 'scala'] as const;
+const NATIVES = VOTERS;
 type Runtime = typeof NATIVES[number];
 interface Instance { id: string; runtime: string; re_url: string; status: string }
 
@@ -65,13 +66,13 @@ const RUN = Date.now().toString(36);
 const ENVELOPE = `env-quorum-${RUN}`;
 const ASSET = `asset-quorum-${RUN}`;
 
-test.describe('Clone and recycle (3-of-3)', () => {
+test.describe('Clone and recycle (N-of-N)', () => {
   test('the voting engines agree on what is cloneable, on a clone, its steps and its recycle', async ({ request }) => {
     test.skip(!REGISTRY_URL, 'RE_REGISTRY_URL not set');
     test.setTimeout(180_000);
     const engines = await natives(request);
     const missing = NATIVES.filter(rt => !engines.has(rt));
-    test.skip(missing.length > 0, `not applicable: 3-of-3 needs cpp, lsp and scala; this deployment lacks ${missing.join(', ')}`);
+    test.skip(missing.length > 0, `not applicable: ${QUORUM_NAME} needs ${VOTERS.join(', ')}; this deployment lacks ${missing.join(', ')}`);
 
     // 1. The listing, each machine by its corpus name (its id is identity).
     const listings = new Map<Runtime, string>();
@@ -159,7 +160,7 @@ test.describe('Clone and recycle (3-of-3)', () => {
     }
 
     const report = [...outcomes].map(([rt, o]) => `  ${rt.padEnd(5)} ${o}`).join('\n');
-    expect(new Set(outcomes.values()).size, `disagreement (3-of-3, no reference member)\n${report}`).toBe(1);
+    expect(new Set(outcomes.values()).size, `disagreement (${QUORUM_NAME}, no reference member)\n${report}`).toBe(1);
     // And what they agree on is the specified behaviour.
     const o = JSON.parse([...outcomes.values()][0]!);
     expect(o.retry, report).toEqual({ status: 200, same: true });

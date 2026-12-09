@@ -1,8 +1,9 @@
 import { test, expect } from '@playwright/test';
 import type { APIRequestContext, TestInfo } from '@playwright/test';
+import { VOTERS, QUORUM_NAME } from '../support/voting-set.js';
 
 /**
- * Integration: the dispatch surface agrees 3-of-3 — RealityEngine_CI
+ * Integration: the dispatch surface agrees N-of-N — RealityEngine_CI
  * SURFACE_SPEC.md "Dispatch surface shapes" (INTEGRATION_ROADMAP.md §6 Q5),
  * held to docs/QUORUM_CONTRACT.md.
  *
@@ -18,7 +19,7 @@ import type { APIRequestContext, TestInfo } from '@playwright/test';
  */
 
 const REGISTRY_URL = process.env.RE_REGISTRY_URL ?? '';
-const NATIVES = ['cpp', 'lsp', 'scala'] as const;
+const NATIVES = VOTERS;
 const PARTICIPATION = ['active', 'not-configured', 'not-active', 'unsupported', 'unavailable'];
 
 const STATUS_KEYS = [
@@ -50,11 +51,11 @@ async function natives(request: APIRequestContext): Promise<Map<Runtime, Instanc
   return out;
 }
 
-/** 3-of-3: every runtime's signature identical, or a disagreement naming each. */
+/** N-of-N: every runtime's signature identical, or a disagreement naming each. */
 function expectUnanimous(label: string, signatures: Map<Runtime, string>) {
   const distinct = new Set(signatures.values());
   const report = [...signatures].map(([rt, sig]) => `  ${rt.padEnd(5)} ${sig}`).join('\n');
-  expect(distinct.size, `${label}: disagreement (3-of-3, no reference member)\n${report}`).toBe(1);
+  expect(distinct.size, `${label}: disagreement (${QUORUM_NAME}, no reference member)\n${report}`).toBe(1);
 }
 
 function notEvaluable(info: TestInfo, label: string, why: string) {
@@ -80,10 +81,10 @@ test.describe('dispatch surface quorum', () => {
     engines = await natives(request);
     test.skip(!REGISTRY_URL, 'RE_REGISTRY_URL not set');
     const missing = NATIVES.filter(rt => !engines.has(rt));
-    // A 3-of-3 quorum is not applicable to a footprint without all three
+    // A N-of-N quorum is not applicable to a footprint without every voter
     // runtimes; universes start with 1, 2, 3 or more engines, so this skips
     // and names what it lacks rather than failing (RealityEngine_Machines#126).
-    test.skip(missing.length > 0, `not applicable: 3-of-3 quorum needs cpp, lsp and scala; this deployment lacks ${missing.join(', ')}`);
+    test.skip(missing.length > 0, `not applicable: ${QUORUM_NAME} quorum needs ${VOTERS.join(', ')}; this deployment lacks ${missing.join(', ')}`);
   });
 
   test('/api/triggers/status carries the agreed keys and a declared participation', async ({ request }) => {

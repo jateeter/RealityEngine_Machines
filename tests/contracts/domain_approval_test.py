@@ -16,11 +16,11 @@ class AdmissionGuards(unittest.TestCase):
         for value in ['v1','latest','01.2.3','1.2.3/evil','1.2.3;exit']:
             with self.subTest(value=value),self.assertRaises(ValueError):a.version(value)
     def receipt(self):
-        return {'domain':'x','scope':'domain:x','testedMachines':{'domains/x/a.json':'a'*64},'result':'PASS','checks':{'isreParity':'PASS','osreParity':'PASS','domainIntegration':'PASS'},'engines':['cpp','lsp','scala'],'artifacts':[{'path':'evidence.json','sha256':'b'*64}],'instanceRegistryURL':'http://127.0.0.1:10001/re-registry.json'}
+        return {'domain':'x','scope':'domain:x','testedMachines':{'domains/x/a.json':'a'*64},'result':'PASS','checks':{'isreParity':'PASS','osreParity':'PASS','domainIntegration':'PASS'},'engines':['cpp','lsp','scala','rust','go'],'artifacts':[{'path':'evidence.json','sha256':'b'*64}],'instanceRegistryURL':'http://127.0.0.1:10001/re-registry.json'}
     def test_complete_scope_receipt(self):
         r=self.receipt();self.assertTrue(a.validate_scope_receipt(r,'x','domain:x',r['testedMachines']))
     def test_partial_or_skipped_scope_evidence_rejected(self):
-        for key,value in [('domain','other'),('scope','corpus:other'),('testedMachines',{}),('result','SKIPPED'),('artifacts',[]),('engines',['cpp','cpp','lsp']),('instanceRegistryURL','file:///tmp/fake')]:
+        for key,value in [('domain','other'),('scope','corpus:other'),('testedMachines',{}),('result','SKIPPED'),('artifacts',[]),('engines',['cpp','cpp','lsp']),('engines',['cpp','lsp','scala']),('instanceRegistryURL','file:///tmp/fake')]:
             r=self.receipt();r[key]=value
             with self.subTest(key=key),self.assertRaises(ValueError):a.validate_scope_receipt(r,'x','domain:x',self.receipt()['testedMachines'])
     def test_each_gate_mandatory(self):

@@ -1,5 +1,5 @@
 /**
- * POST /api/machines keeps a declared id — 3-of-3 (SURFACE_SPEC, "POST
+ * POST /api/machines keeps a declared id — N-of-N (SURFACE_SPEC, "POST
  * /api/machines keeps a declared id"; owner decision 2026-10-18).
  *
  * A machine loaded at runtime whose body declares an id must be ingested under
@@ -15,9 +15,10 @@
  */
 import { test, expect } from '@playwright/test';
 import type { APIRequestContext } from '@playwright/test';
+import { VOTERS, QUORUM_NAME } from '../support/voting-set.js';
 
 const REGISTRY_URL = process.env.RE_REGISTRY_URL ?? '';
-const NATIVES = ['cpp', 'lsp', 'scala'] as const;
+const NATIVES = VOTERS;
 type Runtime = typeof NATIVES[number];
 interface Instance { id: string; runtime: string; re_url: string; status: string }
 
@@ -56,12 +57,12 @@ function machineBody(): Record<string, unknown> {
   };
 }
 
-test.describe('POST /api/machines keeps a declared id (3-of-3)', () => {
+test.describe('POST /api/machines keeps a declared id (N-of-N)', () => {
   test('a free declared id is kept; a held one is minted and the resident machine untouched', async ({ request }) => {
     test.skip(!REGISTRY_URL, 'RE_REGISTRY_URL not set');
     const engines = await natives(request);
     const missing = NATIVES.filter(rt => !engines.has(rt));
-    test.skip(missing.length > 0, `not applicable: 3-of-3 needs cpp, lsp and scala; this deployment lacks ${missing.join(', ')}`);
+    test.skip(missing.length > 0, `not applicable: ${QUORUM_NAME} needs ${VOTERS.join(', ')}; this deployment lacks ${missing.join(', ')}`);
 
     const outcomes = new Map<Runtime, string>();
     const created: Array<[string, string]> = [];
@@ -96,7 +97,7 @@ test.describe('POST /api/machines keeps a declared id (3-of-3)', () => {
     }
 
     const report = [...outcomes].map(([rt, o]) => `  ${rt.padEnd(5)} ${o}`).join('\n');
-    expect(new Set(outcomes.values()).size, `disagreement (3-of-3, no reference member)\n${report}`).toBe(1);
+    expect(new Set(outcomes.values()).size, `disagreement (${QUORUM_NAME}, no reference member)\n${report}`).toBe(1);
     expect(JSON.parse([...outcomes.values()][0]!), `the rule\n${report}`).toEqual({
       firstKeptDeclared: true, secondMinted: true, secondVersioned: true, residentUntouched: true,
     });

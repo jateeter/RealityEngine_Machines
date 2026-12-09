@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { test, expect } from '@playwright/test';
 import type { APIRequestContext, APIResponse } from '@playwright/test';
+import { VOTERS, QUORUM_NAME } from '../support/voting-set.js';
 
 /**
  * Integration: the full Lamport clock on every RE and PE (RealityEngine_CI#600,
@@ -21,7 +22,7 @@ import type { APIRequestContext, APIResponse } from '@playwright/test';
  *   - a malformed header is refused with 400 and the spec's error body, and is
  *     still a receive.
  *
- * The comparison (QUORUM_CONTRACT.md): `step` is compared 3-of-3 across the
+ * The comparison (QUORUM_CONTRACT.md): `step` is compared N-of-N across the
  * voters' REs, while `instance`, `lamport` and `commit` are per participant and
  * excluded. Every participant's `instance` is asserted distinct.
  *
@@ -35,7 +36,6 @@ import type { APIRequestContext, APIResponse } from '@playwright/test';
 
 const REGISTRY_URL = process.env.RE_REGISTRY_URL ?? '';
 const TOKEN = process.env.HEALTHKIT_BRIDGE_TOKEN ?? '';
-const VOTERS = ['cpp', 'lsp', 'scala'] as const;
 const JUMP = 1_000_000;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 const HEADER = /^instance=([0-9a-f-]{36}); lamport=(\d+)$/;
@@ -155,7 +155,7 @@ test.describe('engine clock (#600)', () => {
     }
   });
 
-  test('comparison: step agrees 3-of-3 across the voters; instance is per participant', async ({ request }) => {
+  test('comparison: step agrees N-of-N across the voters; instance is per participant', async ({ request }) => {
     const instances = new Map<string, string>();
     for (const p of all) {
       const c = (await clockOf(request, p)).clock;
@@ -171,11 +171,11 @@ test.describe('engine clock (#600)', () => {
       }
     }
     const missing = VOTERS.filter(rt => !voterREs.has(rt));
-    test.skip(missing.length > 0, `not applicable: 3-of-3 needs cpp, lsp and scala; this deployment lacks ${missing.join(', ')}`);
+    test.skip(missing.length > 0, `not applicable: ${QUORUM_NAME} needs ${VOTERS.join(', ')}; this deployment lacks ${missing.join(', ')}`);
     const steps = new Map<string, number>();
     for (const [rt, p] of voterREs) steps.set(rt, (await clockOf(request, p)).clock.step);
     const report = [...steps].map(([rt, s]) => `  ${rt.padEnd(5)} step ${s}`).join('\n');
-    expect(new Set(steps.values()).size, `step: disagreement (3-of-3, no reference member)\n${report}`).toBe(1);
+    expect(new Set(steps.values()).size, `step: disagreement (${QUORUM_NAME}, no reference member)\n${report}`).toBe(1);
   });
 
   test('HealthKit ingest, scope and resync apply the receive rule on every PE', async ({ request }) => {

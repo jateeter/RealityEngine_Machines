@@ -11,6 +11,7 @@ import uuid
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from factory_paths import factory_directory
+from voting_set import QUORUM_NAME  # noqa: E402  (QUORUM_CONTRACT.md section 1)
 
 
 def require(ok, message):
@@ -137,7 +138,7 @@ def verify_evidence(repo, manifest, evidence, waiver, production_verifier):
         require(evidence.get('countReconciliation', {}).get('transitionSHA256') == objecthash(contract), 'Evidence names another corpus transition')
         scoped = {p: m['sha256'] for p, m in contract['members'].items() if p.startswith('domains/' + domain + '/')}
         require(scoped == expected, 'Tested runtime inventory differs from deployment payload')
-        require(evidence.get('native', {}).get('quorum') == '3-of-3'
+        require(evidence.get('native', {}).get('quorum') == QUORUM_NAME
                 and evidence['native'].get('machinesPerRuntime') == len(expected), 'Actual native test inventory required')
         require(evidence.get('managerLoad', {}).get('result') == 'PASS_MANAGER_LOAD_API', 'Manager load evidence required')
 
