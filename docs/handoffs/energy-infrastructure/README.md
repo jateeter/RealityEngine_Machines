@@ -31,3 +31,22 @@ Immediate work remains complete-path boundary/refusal evidence, ten-window recov
 ## Published-history reconstruction requirement
 
 Historical reconstruction references use commits reachable from published main, not pre-squash PR heads. The verifier enforces ancestry as well as file digests. Preparation commits retained in the original packet metadata are provenance only, not fetch prerequisites. A full-history clone of main is sufficient; no old local object store or PR-head fetch is needed.
+
+## R01-C02 boundary evidence — 9 December 2026
+
+[The source-pinned packet](r01-c02-boundary-evidence.json) records 50 supporting
+boundary/scope/signed-intake checks, nineteen real selected preparation-gate
+refusals and five positive native operating-service commands with readback. The
+refusals leave plant, relay and utility consumption unchanged and create no
+prepared command or capability. The unchanged reviewed runner is delegated to
+by a separate opt-in qualifier. The fresh final run deliberately exits 2; it is
+not a complete AC01 result. Retained engine reference commits are explicit.
+
+The [initial fixture finding](r01-c02-initial-fixture-finding.json) explains the
+accidental coincidence of state age and proposal expiry and its correction. The
+[qualification guide](../../../machine_factory/domains/energyInfrastructure/documents/workflow/r01-c02-boundary-evidence.md)
+distinguishes screened boundaries, pre-native refusals and actual native effects.
+R01-C02 remains OPEN for accountable review of the exact nominal scope or further
+complete-path boundary evidence. No case baseline, condition decision, certificate
+or admission has been changed. The packet's historical input manifest is verified
+from its committed Git blob, not by restoring any private runtime directory.

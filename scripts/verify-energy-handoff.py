@@ -9,6 +9,38 @@ def local(rel):
     path=(HANDOFF/rel).resolve()
     if not path.is_relative_to(HANDOFF.resolve()):raise ValueError('Unsafe handoff path')
     return path.read_bytes()
+def r01_boundary_packet(tracked):
+    rel='docs/handoffs/energy-infrastructure/r01-c02-boundary-evidence.json'
+    assert rel in tracked,'R01 packet must be tracked'
+    value=json.loads((ROOT/rel).read_text());checks=0
+    assert value['kind']=='R01_C02_SOURCE_PINNED_BOUNDARY_PACKET_NOT_ACCEPTANCE'
+    assert value['conditionDisposition']=='OPEN_ACCOUNTABLE_SCOPED_REVIEW_REQUIRED'
+    for key in ['completeCaseExecuted','caseBaselineUpdated','reviewerDecisionRecorded','domainAdmission','operationallyAuthorized']:
+        assert value[key] is False,'R01 supporting evidence cannot promote '+key
+    assert value['fullAcceptanceCasesRun']==0;checks+=1
+    rows=value['selectedGateRefusals']
+    assert len(rows)==19 and len({r['id'] for r in rows})==19
+    assert sum(r['id'].startswith('0:') for r in rows)==15
+    for i in range(1,5):assert any(r['id']==str(i)+':changed-state' for r in rows)
+    for row in rows:
+        assert row['result']=='PASS' and row['plantUnchanged'] and row['relayUnchanged'] and row['utilityConsumptionUnchanged']
+        assert row['commandPrepared'] is False and row['capabilityMinted'] is False and row['adapterCalls']==0
+    steps=value['positiveNativeSteps']
+    assert [r['step'] for r in steps]==list(range(5))
+    assert [r['command']['storagePowerKw'] for r in steps]==['-4','-1','2','3','0']
+    assert all(all(v is True for v in r['checks'].values()) for r in steps)
+    assert value['nativeScope']['exitCode']==2 and value['nativeScope']['serviceStages']==['RETIRED']*5;checks+=1
+    commit=value['executionInputCommit']
+    subprocess.run(['git','merge-base','--is-ancestor',commit,'HEAD'],cwd=ROOT,check=True)
+    prefix='machine_factory/domains/energyInfrastructure/'
+    def blob(rel):return subprocess.check_output(['git','show',commit+':'+prefix+rel],cwd=ROOT)
+    assert digest(blob('asset-manifest.json'))==value['executionAssetManifestSHA256'];checks+=1
+    for name,sha in value['qualifierSourceSHA256'].items():
+        assert name in {'run_ac01_dispatch.py','run_r01_native.py','r01_native_refusals.py'}
+        assert digest(blob('tools/'+name))==sha;checks+=1
+    assert value['qualifierSourceSHA256']['run_ac01_dispatch.py']==value['reviewedRunnerSHA256'];checks+=1
+    return checks
+
 def main():
     index=json.loads(local('artifact-index.json'));checks=0
     tracked=set(subprocess.check_output(['git','ls-files','-z'],cwd=ROOT).decode().split('\0'))
@@ -22,5 +54,6 @@ def main():
             subprocess.run(['git','merge-base','--is-ancestor',item['gitCommit'],'HEAD'],cwd=ROOT,check=True)
             raw=subprocess.check_output(['git','show',item['gitCommit']+':'+item['gitPath']],cwd=ROOT)
         assert digest(raw)==item['sha256'],item['packetPath'];checks+=1
+    checks+=r01_boundary_packet(tracked)
     print(json.dumps({'result':'PASS','checks':checks,'usesOriginalWorktreePaths':False,'verification':'BYTE_INTEGRITY_NOT_APPROVAL'}))
 if __name__=='__main__':main()
