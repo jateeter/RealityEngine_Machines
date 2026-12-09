@@ -42,3 +42,21 @@ AJV is restored in the four isolated R01–R04 worktrees; the local durable elec
 The existing native runner remains partial-only with expected exit 2; AC01 remains NOT_RUN for complete acceptance. Hardware remains simulated, generic templates remain permitted, and MCP/A2A specialist integration remains the delivery path with peer-required SOAP/WSDL/XML qualification handled as an integration. Wider physical, protocol, carbon, specialist and certification claims require their own evidence.
 
 This snapshot and the condition decisions are published through [PR #502](https://github.com/jateeter/RealityEngine_Machines/pull/502), open at preparation. Repository publication/merge, independent review, complete-case execution, certification and corpus admission are distinct milestones. Earlier dated sections elsewhere in the package remain historical evidence; this status record does not relabel their results.
+
+## R01-C02 engineering progress — 9 December 2026
+
+[The portable boundary packet](../../../docs/handoffs/energy-infrastructure/r01-c02-boundary-evidence.json)
+records 50 supporting checks, nineteen selected-gate signed refusals and five
+positive native operating-service commands. The exact reviewed runner bytes and
+review decisions are preserved. A separate qualifier supplies the new probes.
+Both fresh nominal and final refusal-enabled executions pass their partial
+requirements and correctly exit 2. The source-pinned reference engines are not a
+claim about current engine main or deployed quorum.
+
+**R01-C02 remains OPEN.** Screen-only reserve/capacity and numerical power-bound
+cases are not wider-envelope native executions. The nineteen refusals occur at
+the actual preparation gate before native owner creation. Accountable review
+must explicitly restrict the accepted scope to the fixed nominal scenario or
+require additional complete-path cases before condition closure. All 39
+dispositions remain unchanged: one satisfied, 26 ongoing and twelve OPEN. AC01
+complete acceptance, certification and domain admission remain outstanding.
