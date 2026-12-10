@@ -28,7 +28,7 @@ class DeploymentTests(unittest.TestCase):
         contract = {'members': {'domains/unit/One.json': {'sha256': d.filehash(self.runtime)}}}
         (self.repo / 'domains/corpus-contract.json').write_text(json.dumps(contract))
         self.evidence = self.repo / 'evidence.json'
-        self.evidence.write_text(json.dumps({'approvalContext': 'TEST_ONLY', 'productionApproval': False, 'countReconciliation': {'transitionSHA256': d.objecthash(contract)}, 'native': {'quorum': '3-of-3', 'machinesPerRuntime': 1}, 'managerLoad': {'result': 'PASS_MANAGER_LOAD_API'}}))
+        self.evidence.write_text(json.dumps({'approvalContext': 'TEST_ONLY', 'productionApproval': False, 'countReconciliation': {'transitionSHA256': d.objecthash(contract)}, 'native': {'quorum': '5-of-5', 'machinesPerRuntime': 1}, 'managerLoad': {'result': 'PASS_MANAGER_LOAD_API'}}))
         self.waiver = self.repo / 'waiver.json'
         self.waiver.write_text(json.dumps({'domain': 'unit', 'approvalContext': 'TEST_ONLY', 'productionApproval': False, 'independentSignoff': 'WAIVED_BY_OPERATOR_FOR_WORKFLOW_TEST'}))
         # Global corpus-history validation has its own real contract tests;

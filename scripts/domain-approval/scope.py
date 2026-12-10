@@ -2,6 +2,8 @@
 """Canonical development-scope boot/parity driver plus a required integration gate."""
 import hashlib,json,os,subprocess,sys
 from pathlib import Path
+sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
+from voting_set import DEFAULT_ENGINE_SPEC,VOTING_RUNTIMES  # noqa: E402  (QUORUM_CONTRACT.md section 1)
 BASH='/opt/homebrew/bin/bash'
 def write(path,data):Path(path).write_text(json.dumps(data,indent=2)+'\n')
 def sha(path):return hashlib.sha256(Path(path).read_bytes()).hexdigest()
@@ -19,7 +21,7 @@ def main():
     env=dict(os.environ,MACHINE_CORPUS_WORK_DIR=str(out/'materialized-corpus'))
     artifacts=[]
     artifacts.append(run('stop',[BASH,ci/'stopUniverse.sh','--all'],ci,out,env))
-    artifacts.append(run('boot',[BASH,ci/'startUniverse.sh','--engines=cpp:1,lsp:1,scala:1','--machine-load=runtime','--machine-corpus=standard-deployment',f'--machine-corpus-manifest={manifest}','--pe-source-bootstrap=auto','--no-openclaw','--no-local-ai','--fresh'],ci,out,env))
+    artifacts.append(run('boot',[BASH,ci/'startUniverse.sh',f'--engines={DEFAULT_ENGINE_SPEC}','--machine-load=runtime','--machine-corpus=standard-deployment',f'--machine-corpus-manifest={manifest}','--pe-source-bootstrap=auto','--no-openclaw','--no-local-ai','--fresh'],ci,out,env))
     # Resolve free/fixed port identity through the existing CI resolver.
     sys.path.insert(0,str(ci/'scripts/lib'));from registry_url import registry_url
     url=registry_url();env['RE_REGISTRY_URL']=url
@@ -39,7 +41,7 @@ def main():
     artifacts += [{'path':name,'sha256':sha(out/name)} for name in ['scope-corpus.txt','machine-sets.json','trajectories.json','integration.json']]
     write(out/'receipt.json',{'domain':d['domain'],'scope':d['scope'],'testedMachines':d['testedMachines'],
         'result':'PASS','checks':{'isreParity':'PASS','osreParity':'PASS','domainIntegration':'PASS'},
-        'engines':['cpp','lsp','scala'],'instanceRegistryURL':url,'integrationGateSHA256':hook_before,'artifacts':artifacts})
+        'engines':list(VOTING_RUNTIMES),'instanceRegistryURL':url,'integrationGateSHA256':hook_before,'artifacts':artifacts})
 if __name__=='__main__':
     try:main()
     except (ValueError,OSError,subprocess.CalledProcessError) as exc:raise SystemExit('STOP: '+str(exc))

@@ -12,6 +12,7 @@ from urllib.request import urlopen as _plain_urlopen
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from engine_tls import lane_context  # noqa: E402
 from factory_paths import factory_directory  # noqa: E402
+from voting_set import VOTING_RUNTIMES  # noqa: E402  (QUORUM_CONTRACT.md section 1)
 
 
 def urlopen(url, timeout):
@@ -140,7 +141,8 @@ def validate_scope_receipt(receipt,domain,scope,members,*,allow_workflow_fixture
     ensure(receipt.get('testedMachines')==members,'Runner must fingerprint every requested machine, not just attest a domain name')
     ensure(receipt.get('checks',{}).get('isreParity')=='PASS' and receipt['checks'].get('osreParity')=='PASS','Both ISRE and OSRE parity required')
     ensure(receipt['checks'].get('domainIntegration')=='PASS','Domain-specific source/provider/action integration evidence required')
-    ensure(len(receipt.get('engines',[]))==3 and set(receipt['engines'])=={'cpp','lsp','scala'},'Exactly one C++, LSP and Scala instance required')
+    ensure(len(receipt.get('engines',[]))==len(VOTING_RUNTIMES) and set(receipt['engines'])==set(VOTING_RUNTIMES),
+           'Exactly one instance of each voter required: '+', '.join(VOTING_RUNTIMES))
     ensure(receipt.get('artifacts'),'Runner must name actual evidence artifacts, not only an exit code')
     url=receipt.get('instanceRegistryURL','')
     ensure(re.fullmatch(r'https?://[^\s]+',url) is not None,'Runner must supply a resolved instance registry URL')

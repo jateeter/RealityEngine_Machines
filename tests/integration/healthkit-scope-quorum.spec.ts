@@ -1,8 +1,9 @@
 import { test, expect } from '@playwright/test';
 import type { APIRequestContext } from '@playwright/test';
+import { VOTERS, QUORUM_NAME } from '../support/voting-set.js';
 
 /**
- * Integration: HealthKit scope and resync agree 3-of-3 — localHealthkitBridge
+ * Integration: HealthKit scope and resync agree N-of-N — localHealthkitBridge
  * docs/INGEST_CONTRACT.md "Scope and resync", held to RealityEngine_CI
  * docs/QUORUM_CONTRACT.md. No runtime is the reference.
  *
@@ -13,7 +14,7 @@ import type { APIRequestContext } from '@playwright/test';
  */
 
 const REGISTRY_URL = process.env.RE_REGISTRY_URL ?? '';
-const NATIVES = ['cpp', 'lsp', 'scala'] as const;
+const NATIVES = VOTERS;
 type Runtime = typeof NATIVES[number];
 interface Instance { runtime: string; pe_url: string; status: string }
 
@@ -34,14 +35,14 @@ async function natives(request: APIRequestContext): Promise<Map<Runtime, Instanc
   return out;
 }
 
-test('HealthKit scope and resync: every step agrees 3-of-3', async ({ request }) => {
+test('HealthKit scope and resync: every step agrees N-of-N', async ({ request }) => {
   test.skip(!REGISTRY_URL, 'RE_REGISTRY_URL not set');
   const engines = await natives(request);
   const missing = NATIVES.filter(rt => !engines.has(rt));
-  // A 3-of-3 quorum is not applicable to a footprint without all three
+  // A N-of-N quorum is not applicable to a footprint without every voter
   // runtimes; universes start with 1, 2, 3 or more engines, so this skips
   // and names what it lacks rather than failing (RealityEngine_Machines#126).
-  test.skip(missing.length > 0, `not applicable: 3-of-3 quorum needs cpp, lsp and scala; this deployment lacks ${missing.join(', ')}`);
+  test.skip(missing.length > 0, `not applicable: ${QUORUM_NAME} quorum needs ${VOTERS.join(', ')}; this deployment lacks ${missing.join(', ')}`);
 
   const headers = TOKEN ? { Authorization: `Bearer ${TOKEN}` } : undefined;
   const sigs = new Map<Runtime, string>();
@@ -90,5 +91,5 @@ test('HealthKit scope and resync: every step agrees 3-of-3', async ({ request })
     sigs.set(rt, JSON.stringify(steps));
   }
   const report = [...sigs].map(([rt, s]) => `  ${rt.padEnd(5)} ${s}`).join('\n');
-  expect(new Set(sigs.values()).size, `HealthKit scope: disagreement (3-of-3, no reference member)\n${report}`).toBe(1);
+  expect(new Set(sigs.values()).size, `HealthKit scope: disagreement (${QUORUM_NAME}, no reference member)\n${report}`).toBe(1);
 });

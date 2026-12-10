@@ -1,8 +1,9 @@
 import { test, expect } from '@playwright/test';
 import type { APIRequestContext } from '@playwright/test';
+import { VOTERS, QUORUM_NAME } from '../support/voting-set.js';
 
 /**
- * Integration: the localAI invoke surface agrees 3-of-3 — RealityEngine_CI
+ * Integration: the localAI invoke surface agrees N-of-N — RealityEngine_CI
  * SURFACE_SPEC.md "localAI invoke contract" (INTEGRATION_ROADMAP.md §6 Q7/Q1,
  * RealityEngine_CI#445), held to docs/QUORUM_CONTRACT.md.
  *
@@ -14,7 +15,7 @@ import type { APIRequestContext } from '@playwright/test';
  */
 
 const REGISTRY_URL = process.env.RE_REGISTRY_URL ?? '';
-const NATIVES = ['cpp', 'lsp', 'scala'] as const;
+const NATIVES = VOTERS;
 type Runtime = typeof NATIVES[number];
 interface Instance { id: string; runtime: string; pe_url: string; status: string }
 
@@ -33,7 +34,7 @@ async function natives(request: APIRequestContext): Promise<Map<Runtime, Instanc
 
 function expectUnanimous(label: string, signatures: Map<Runtime, string>) {
   const report = [...signatures].map(([rt, sig]) => `  ${rt.padEnd(5)} ${sig}`).join('\n');
-  expect(new Set(signatures.values()).size, `${label}: disagreement (3-of-3, no reference member)\n${report}`).toBe(1);
+  expect(new Set(signatures.values()).size, `${label}: disagreement (${QUORUM_NAME}, no reference member)\n${report}`).toBe(1);
 }
 
 // Each case: a request body, and what is compared. Ids and the provider's own
@@ -55,10 +56,10 @@ test.describe('localAI invoke quorum', () => {
     test.skip(!REGISTRY_URL, 'RE_REGISTRY_URL not set');
     engines = await natives(request);
     const missing = NATIVES.filter(rt => !engines.has(rt));
-    // A 3-of-3 quorum is not applicable to a footprint without all three
+    // A N-of-N quorum is not applicable to a footprint without every voter
     // runtimes; universes start with 1, 2, 3 or more engines, so this skips
     // and names what it lacks rather than failing (RealityEngine_Machines#126).
-    test.skip(missing.length > 0, `not applicable: 3-of-3 quorum needs cpp, lsp and scala; this deployment lacks ${missing.join(', ')}`);
+    test.skip(missing.length > 0, `not applicable: ${QUORUM_NAME} quorum needs ${VOTERS.join(', ')}; this deployment lacks ${missing.join(', ')}`);
   });
 
   test('catalog: same key set and the same allow-list', async ({ request }) => {

@@ -70,6 +70,7 @@ npm run test:e2e
 - **Adding a domain** follows a specified protocol — `RealityEngine_CI/MACHINE_CONCEPT.md` §9. It is the canonical statement of what a domain must supply (at least one machine, a manifest entry with non-colliding `codePrefixes`, a region allocation), what acceptance validates (semantic integrity, machine definitions, interconnectivity, arbitration), and when a domain must extend the regression corpus rather than relying on the standard-deployment twelve. `scripts/validate-corpus.sh` is the gate; a domain's `status` stays non-`accepted` until it passes. Do not restate the protocol here.
 - `domains/semantic-bus-registry.json` is the authoritative semantic-bus inventory; refresh it with `npm run semantic-buses:write` when semantic published buses change.
 - Do not treat stale generated expectations as truth when the live instance registry or the engines' own endpoints disagree.
+- **Quorum is 5-of-5** (`RealityEngine_CI/docs/QUORUM_CONTRACT.md` v2.0): C++, LSP, Scala, Rust and Go vote since 2026-12-09 (owner, RealityEngine_CI#839); Manager's TypeScript PE is the one follower. The set is written once per language here: `scripts/voting_set.py` and `tests/support/voting-set.ts`, copies of `RealityEngine_CI/scripts/lib/voting_set.py`. A quorum spec imports `VOTERS` and never writes the list out; `tests/contracts/voting_set_test.py` enforces both.
 
 ## LSP Support
 

@@ -4,9 +4,10 @@ import { readFileSync, readdirSync } from 'fs';
 import { join, dirname } from 'path';
 import { fileURLToPath } from 'url';
 import { createRequire } from 'module';
+import { VOTERS, QUORUM_NAME } from '../support/voting-set.js';
 
 /**
- * Integration: K-line boundaries, both halves, 3-of-3 (RealityEngine_CI#603,
+ * Integration: K-line boundaries, both halves, N-of-N (RealityEngine_CI#603,
  * SURFACE_SPEC.md "K-lines and runtime snapshots"; this repo's #222).
  *
  * The boundaries are set by the corpus, so every voter must open and close the
@@ -31,7 +32,6 @@ import { createRequire } from 'module';
  */
 
 const REGISTRY_URL = process.env.RE_REGISTRY_URL ?? '';
-const VOTERS = ['cpp', 'lsp', 'scala'] as const;
 const PUSHES = Number(process.env.KLINE_PUSHES ?? 40);
 const TAXONOMY = 're-source-kinds/2';
 const REPO = join(dirname(fileURLToPath(import.meta.url)), '../..');
@@ -91,9 +91,9 @@ test.describe('K-line boundaries (#603)', () => {
     vs = await voters(request);
   });
 
-  test('both halves agree 3-of-3 and validate', async ({ request }) => {
+  test('both halves agree N-of-N and validate', async ({ request }) => {
     test.skip(!REGISTRY_URL, 'RE_REGISTRY_URL not set');
-    test.skip(vs.length < VOTERS.length, `3-of-3 needs cpp, lsp and scala; the registry lists ${vs.map(v => v.runtime).join(', ') || 'none'}`);
+    test.skip(vs.length < VOTERS.length, `${QUORUM_NAME} needs ${VOTERS.join(', ')}; the registry lists ${vs.map(v => v.runtime).join(', ') || 'none'}`);
     const since: Record<string, number> = {};
     try {
       for (const v of vs) {

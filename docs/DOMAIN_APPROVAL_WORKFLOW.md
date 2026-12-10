@@ -33,7 +33,7 @@ Git tags and GitHub release assets are auditable, not an immutable storage servi
 | OWL ABox shards and ABox manifest | All domains regenerated with strict action vocabulary; orphan ABoxes corresponding to removed canonical machine files removed. Authored ontology/shapes/action mappings remain untouched. |
 | Released semantic OWL shards | Each domain shard and the full semantic union are reasoned with ELK and HermiT; the canonical release command records a diff against the previous baseline before refreshing candidate `.owl.gz` files. These changes are reviewed in the Machines PR, not silently treated as prior approval. |
 | Lane graph and decision table | Regenerated as ignored development artifacts, not force-added to Git. Exact output copies/hashes accompany the evidence archive. Source-backed reproducibility remains gated. |
-| CES shards in CI | Re-recorded using the canonical recorder against real 3-of-3 engine stimulus. No fingerprints or passing verdicts are fabricated. |
+| CES shards in CI | Re-recorded using the canonical recorder against real N-of-N engine stimulus (5-of-5 since RealityEngine_CI#839). No fingerprints or passing verdicts are fabricated. |
 | Cesgen registry in Machines | Refreshed after recordings; every planned scope must resolve as recorded. |
 | Runtime machine registries | Rebuilt by canonical CI boot/load for each requested scope, queried by the machine-set and trajectory checks. The script does not edit cached runtime machine inventories by hand. |
 

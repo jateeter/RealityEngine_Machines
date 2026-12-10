@@ -125,7 +125,7 @@ def run(args):
                     'testedMachines':request['testedMachines'],'purpose':'Exercises receipt validation/control flow, not native parity'})
                 core.write(scope_out/'receipt.json',{'domain':domain,'scope':scope,'testedMachines':request['testedMachines'],
                     'result':'PASS','checks':{'isreParity':'PASS','osreParity':'PASS','domainIntegration':'PASS'},
-                    'engines':['cpp','lsp','scala'],'evidenceClass':'WORKFLOW_FIXTURE','productionApproval':False,
+                    'engines':list(core.VOTING_RUNTIMES),'evidenceClass':'WORKFLOW_FIXTURE','productionApproval':False,
                     'instanceRegistryURL':'http://127.0.0.1:1/re-registry.json','artifacts':[{'path':'fixture-native.json','sha256':core.filehash(scope_out/'fixture-native.json')}]})
             if label.startswith('record-'):
                 scope='domain:'+domain if '--only' in requested else 'corpus:'+domain
