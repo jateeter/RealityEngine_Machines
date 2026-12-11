@@ -1427,7 +1427,13 @@ def sources_manifest(built=()):
             "signals": sigs, "completionSources": comps, "simulations": sims}
 
 
+sys.path.insert(0, str(PKG.parents[2] / "scripts"))
+from latched_output import declare as declare_latched_output  # noqa: E402  RealityEngine_CI#1028
+
+
 def render(doc):
+    if isinstance(doc, dict) and isinstance(doc.get("machine"), dict):
+        declare_latched_output(doc)
     return json.dumps(doc, indent=2, ensure_ascii=False) + "\n"
 
 

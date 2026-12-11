@@ -28,6 +28,7 @@ python3 "$SCRIPT_DIR/build-region-allocation.py" --check
 python3 "$SCRIPT_DIR/cloneable_machines.py" --check
 # Every machine's notification cell, which the engines read at load (RealityEngine_CI#972).
 python3 "$SCRIPT_DIR/allocate-mutation-cells.py" --check
+python3 "$SCRIPT_DIR/latched_output.py" --check   # every machine declares latchedOutput (RealityEngine_CI#1028)
 if [ -f "$REPO_ROOT/domains/corpus-contract.json" ]; then
   python3 "$SCRIPT_DIR/corpus_contract.py" check
 fi
