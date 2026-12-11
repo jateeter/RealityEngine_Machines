@@ -3,7 +3,8 @@
 *In force since the first work on this codebase (May 2026); written down
 2026-12-10 (owner). The normative statement is RealityEngine_CI `SURFACE_SPEC.md`,
 "Machine ingestion" → "A machine's alphabets: every CES is a regular expression
-over them" (1.5.0). This document says what the rule asks of the corpus. Where
+over them" (1.5.0), resting on `RealityEngine_CI/MACHINE_CONCEPT.md` §1. This
+document says what the rule asks of the corpus. Where
 the two differ, the spec governs.*
 
 ## The rule
@@ -68,7 +69,7 @@ wired; it will:
   output vector whose width differs from its region's `length`;
 - check that, wherever one machine's output region overlaps another's input
   region, the writer's output alphabet relates to the alphabet of the machine
-  presented with that region as RealityEngine_CI#1027 decides.
+  presented with that region.
 
 Until it is wired, authors and generators follow the rule by construction: decompose
 a machine's behaviour into CESs by situation, with every cell of every event
