@@ -22,7 +22,7 @@ A machine that breaks it is a defect to fix, not an exception to record.
 
 - **Critical events.** A Reality Event that is a member of a CES is a critical
   event. Its `isInitial` and final attributes are its own. Two critical events
-  of one CES may carry the same letter and still be distinct: `c*(a+b)*c` has
+  of one CES may have the same letter and still be distinct: `c*(a+b)*c` has
   four critical events, an initial `c`, `a`, `b`, and a final `c`.
 - **One input alphabet.** Every element of every event of every CES in the
   machine is a value of the machine's input alphabet. A CES is a regular
@@ -49,7 +49,7 @@ A machine that breaks it is a defect to fix, not an exception to record.
 ## Where the corpus stands (2026-12-10)
 
 - **Every machine declares its alphabets** through its regions and its
-  critical events (above). All 1,552 machines carry `perceptualMapping`.
+  critical events (above). All 1,552 machines have `perceptualMapping`.
 - **`ifrs-accounting`** (225 machines) does not satisfy the rule. Each CES
   writes `{"value": 0.0, "comparatorType": "gte"}` in every cell it does not
   assert, to mean "any value". It needs to be regenerated with fully specified
