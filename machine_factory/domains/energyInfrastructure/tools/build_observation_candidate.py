@@ -34,7 +34,7 @@ def render(root):
             'inputSemantics':['Four one-hot UNKNOWN/HOLD/ELIGIBLE point groups','Aggregate UNKNOWN/HOLD/ELIGIBLE group','Simulator signature UNVERIFIED/VERIFIED group','15 reserved zero cells'],
             'outputSemantics':'16 cells: UNKNOWN, HOLD, ELIGIBLE_SIMULATION_DATA, then 13 reserved zeros. No command/agent output.',
             'sourceBindingContract':'assets/observation-source-bindings.json','regionReservationActive':False,'runtimeAdmissionPerformed':False,'behavioralCasesRun':0},
-        'arbiterRule':'PASSTHROUGH','perceptualMapping':{'input':{'offset':start,'length':32},'output':{'offset':start+32,'length':16},'bitsPerElement':1},'sequences':sequences,'inputSequences':inputs}}
+        'arbiterRule':'PASSTHROUGH','latchedOutput':False,'perceptualMapping':{'input':{'offset':start,'length':32},'output':{'offset':start+32,'length':16},'bitsPerElement':1},'sequences':sequences,'inputSequences':inputs}}
 def check(root):
     try:
         target=root/'candidate-machines'/(ID+'.json')
