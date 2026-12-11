@@ -30,17 +30,26 @@ A machine that breaks it is a defect to fix, not an exception to record.
   stands for "any value".
 - **One output alphabet.** Every `outputEvents` vector of the machine's CESs
   holds values of its output alphabet.
-- **Declared with the machine.** The alphabets belong to the machine
-  definition, not to the domain or to a CES.
+- **Declared with the machine, as every machine already does.**
+  - `perceptualMapping.input` names the input region. The `elements` of the
+    machine's critical events, one value per cell of that region, are the
+    letters of its input alphabet.
+  - `perceptualMapping.output` names the output region. The `outputEvents`
+    vectors, one value per cell of that region, are the letters of its output
+    alphabet.
+
+  `bitsPerElement` is not the alphabet. It names a packing optimization that
+  is not in use: the ISRE is today one homogeneous array of values.
 - **Machines may differ.** Different machines may have different alphabets, and
-  their input regions may overlap. Each machine reads its region in its own
-  alphabet.
+  their input regions may overlap. At each step every CES of a machine is
+  presented with the value of the machine's input region, to match against its
+  Active critical events. A CES is presented with that value; it does not
+  read the region.
 
 ## Where the corpus stands (2026-12-10)
 
-- **No machine declares its alphabets yet.** The field and its form are not
-  specified (RealityEngine_CI#1027). Until they are, the schema has no field
-  for them and no gate can check the rule.
+- **Every machine declares its alphabets** through its regions and its
+  critical events (above). All 1,552 machines carry `perceptualMapping`.
 - **`ifrs-accounting`** (225 machines) does not satisfy the rule. Each CES
   writes `{"value": 0.0, "comparatorType": "gte"}` in every cell it does not
   assert, to mean "any value". It needs to be regenerated with fully specified
@@ -51,15 +60,16 @@ A machine that breaks it is a defect to fix, not an exception to record.
   full-range stand-in (`{value 0.5, threshold 0.5, threshold}`) and must be
   fully specified before admission.
 
-## Enforcement, once the declaration exists
+## Enforcement
 
-`scripts/validate-corpus.sh` will:
-- refuse an element outside the machine's input alphabet, including a stand-in;
-- refuse an output outside its output alphabet;
+The declaration exists, so `scripts/validate-corpus.sh` can check the rule. Not yet
+wired; it will:
+- refuse an element that stands for "any value" (a stand-in), and a letter or
+  output vector whose width differs from its region's `length`;
 - check that, wherever one machine's output region overlaps another's input
-  region, the writer's output alphabet lies within the reader's input alphabet
-  (RealityEngine_CI#1027).
+  region, the writer's output alphabet relates to the alphabet of the machine
+  presented with that region as RealityEngine_CI#1027 decides.
 
-Until then, authors and generators follow the rule by construction: decompose
+Until it is wired, authors and generators follow the rule by construction: decompose
 a machine's behaviour into CESs by situation, with every cell of every event
 specified (RealityEngine_CI#1026).
