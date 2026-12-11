@@ -1433,7 +1433,7 @@ from latched_output import declare as declare_latched_output  # noqa: E402  Real
 
 def render(doc):
     if isinstance(doc, dict) and isinstance(doc.get("machine"), dict):
-        declare_latched_output(doc)
+        declare_latched_output(doc, False)  # single-shot until this domain's design says otherwise
     return json.dumps(doc, indent=2, ensure_ascii=False) + "\n"
 
 

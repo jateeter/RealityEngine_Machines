@@ -19,18 +19,14 @@ it presents; a tag lower down overrides it for that CES or critical event.
 The model is the RS Flip Flop: SET presents [1,0] and RESET [0,1], and Q holds
 between them.
 
-Every machine in the corpus and the factory machine folders declares it
-explicitly at the machine level, and nothing lower down. The rule applied here:
-- a machine latches when another final event, in a different CES, can replace
-  its output (at least two distinct output vectors presented from at least two
-  CESs), as SET and RESET do;
-- otherwise it is single-shot, because a latch nothing can replace would never
-  change again.
-A machine author may change the machine's value or override it on a CES or
-critical event; `--check` requires a boolean on every machine and a boolean
-wherever it is declared lower down.
+Whether a machine latches is part of its designed behaviour, decided for that
+machine by its need. It is never inferred from how its outputs relate: the RS
+Flip Flop latches because that is what it is designed to do (owner,
+2026-12-10). This script decides nothing. It resolves the inherited value and
+checks that every machine in the corpus and the factory machine folders
+declares it, explicitly, at the machine level, with a boolean wherever it is
+declared lower down.
 
-    latched_output.py --write   declare it on every machine that lacks it
     latched_output.py --check   fail on a machine without it, or a non-boolean anywhere
 
 Frozen factory deployments (`machine_factory/domains/*/deployments/`) are
@@ -54,12 +50,6 @@ def outputs(machine: dict):
                 yield seq.get("id"), out
 
 
-def latches(machine: dict) -> bool:
-    """True when another final event in a different CES can replace the output."""
-    pairs = [(sid, json.dumps(out.get("vector"))) for sid, out in outputs(machine)]
-    return len({v for _, v in pairs}) >= 2 and len({s for s, _ in pairs}) >= 2
-
-
 def effective(machine: dict, seq: dict, event: dict) -> bool:
     """The latchedOutput a critical event's outputs take: event, then CES, then machine."""
     for level in (event, seq, machine):
@@ -68,18 +58,17 @@ def effective(machine: dict, seq: dict, event: dict) -> bool:
     return False
 
 
-def declare(doc: dict) -> dict | None:
-    """Return the document with latchedOutput on its machine, or None if already declared."""
+def declare(doc: dict, value: bool) -> dict | None:
+    """Put a decided latchedOutput on the machine, before perceptualMapping; None if it already has one."""
     machine = doc.get("machine") if isinstance(doc, dict) else None
     if not isinstance(machine, dict) or not isinstance(machine.get("sequences"), list) or KEY in machine:
         return None
-    value = latches(machine)
     ordered = {}
     for k, v in machine.items():
         if k == "perceptualMapping":
-            ordered[KEY] = value
+            ordered[KEY] = bool(value)
         ordered[k] = v
-    ordered.setdefault(KEY, value)
+    ordered.setdefault(KEY, bool(value))
     doc["machine"] = ordered
     return doc
 
@@ -106,29 +95,17 @@ def machine_files() -> list[Path]:
 
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    mode = ap.add_mutually_exclusive_group(required=True)
-    mode.add_argument("--write", action="store_true")
-    mode.add_argument("--check", action="store_true")
-    args = ap.parse_args()
-    missing, written, machines, latched = [], 0, 0, 0
+    ap.add_argument("--check", action="store_true", required=True)
+    ap.parse_args()
+    missing, machines, latched = [], 0, 0
     for path in machine_files():
-        raw = path.read_text(encoding="utf-8")
-        doc = json.loads(raw)
+        doc = json.loads(path.read_text(encoding="utf-8"))
         machine = doc.get("machine") if isinstance(doc, dict) else None
         if not isinstance(machine, dict) or not isinstance(machine.get("sequences"), list):
             continue
         machines += 1
-        if args.write and declare(doc) is not None:
-            ascii_only = raw == json.dumps(json.loads(raw), indent=2, ensure_ascii=True) + "\n"
-            path.write_text(json.dumps(doc, indent=2, ensure_ascii=ascii_only) + "\n", encoding="utf-8")
-            written += 1
-        machine = doc["machine"]
-        for where in undeclared(machine):
-            missing.append(f"{path.relative_to(REPO)}: {where}")
+        missing += [f"{path.relative_to(REPO)}: {where}" for where in undeclared(machine)]
         latched += machine.get(KEY) is True
-    if args.write:
-        print(f"latched-output: declared on {written} machine(s); {latched} of {machines} latch")
-        return 0
     for line in missing[:20]:
         print(f"latched-output: missing or not boolean in {line}")
     print(f"latched-output: {machines} machines, {latched} latch at machine level, {len(missing)} problem(s)")
