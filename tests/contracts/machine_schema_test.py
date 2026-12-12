@@ -44,6 +44,28 @@ class MachineSchemaTests(unittest.TestCase):
         self.assertEqual(machine_def["properties"]["arbiterRule"]["enum"], ["PASSTHROUGH"])
         self.assertEqual(machine_def["properties"]["matchAlgorithm"]["enum"], ["equals", "gte"])
 
+    def test_schema_reserves_minus_one_as_the_dont_care_symbol(self) -> None:
+        """{"value": -1} is the don't-care symbol (RealityEngine_CI SURFACE_SPEC.md,
+        "A machine's alphabets"): it carries no threshold and no comparatorType,
+        and -1 is never an output value. schemas/examples/machines holds the
+        valid and invalid cases that validate-schemas.mjs runs."""
+        element = self.schema["$defs"]["vectorElement"]
+        self.assertEqual(element["if"], {"properties": {"value": {"const": -1}}, "required": ["value"]})
+        self.assertEqual(
+            element["then"],
+            {"not": {"anyOf": [{"required": ["threshold"]}, {"required": ["comparatorType"]}]}},
+        )
+        output_cell = self.schema["$defs"]["outputVector"]["properties"]["vector"]["items"]
+        self.assertEqual(output_cell["not"], {"const": -1})
+        examples = REPO_ROOT / "schemas" / "examples" / "machines"
+        self.assertTrue(list((examples / "valid").glob("*.json")))
+        self.assertTrue(list((examples / "invalid").glob("*.json")))
+        for path, doc in self.machines:
+            for sequence in doc["machine"].get("sequences", []):
+                for event in sequence.get("events", []):
+                    for output in event.get("outputEvents", []) or []:
+                        self.assertNotIn(-1, output.get("vector", []), f"{path}: -1 in an output vector")
+
     def test_schema_uses_standard_machine_class_catalog(self) -> None:
         machine_class_ref = self.schema["$defs"]["metadata"]["properties"]["machineClass"]["$ref"]
         self.assertEqual(machine_class_ref, "machine-class.schema.json")
