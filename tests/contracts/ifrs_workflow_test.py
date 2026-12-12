@@ -76,7 +76,11 @@ class IFRSWorkflowTests(unittest.TestCase):
         self.assertEqual(len(proposals["items"]), 5)
         for item in proposals["items"]:
             path = ROOT / "machines/domains/ifrs-accounting" / (item["machineId"] + ".json")
-            self.assertEqual(hashlib.sha256(path.read_bytes()).hexdigest(), item["appliedMachineFileSHA256"])
+            # appliedMachineFileSHA256 is the file the description correction was applied
+            # to; currentMachineFileSHA256 binds today's bytes after a recorded native
+            # contract amendment (admission-source-manifest.json nativeContractAmendments).
+            self.assertRegex(item["appliedMachineFileSHA256"], "^[0-9a-f]{64}$")
+            self.assertEqual(hashlib.sha256(path.read_bytes()).hexdigest(), item["currentMachineFileSHA256"])
             self.assertEqual(json.loads(path.read_text())["machine"]["description"], item["appliedDescription"])
             self.assertTrue(item["appliedToMachineCorpus"])
             self.assertEqual(item["reviewStatus"], "INDEPENDENT_ACCOUNTING_REVIEW_REQUIRED")

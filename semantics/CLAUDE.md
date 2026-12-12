@@ -31,6 +31,12 @@ by verification and auditing in the RE and PE components. See
   are hand-authored rather than generated, and are merged by `reason-owl.sh` in
   **every** scope so M2's "one MCP and one ACP workflow classify" is gated
   rather than asserted.
+- Don't care (`0.6.0`): `re:DontCareElement` (a subclass of `re:ElementValue`)
+  and `re:dontCareSymbol`. An element `{"value": -1}` in the machine JSON is the
+  don't-care symbol, not a letter of the input alphabet (RealityEngine_CI
+  SURFACE_SPEC.md, "A machine's alphabets"); `generate-owl.py` emits it as a
+  `re:DontCareElement` with `re:dontCareSymbol -1` and never as a
+  `re:elementLevel`.
 - `abox/<domain>/<MachineFile>.ttl`: generated per-machine ABox files.
   **Never edit by hand** — regenerate with
   `python3 scripts/generate-owl.py --machine <json> --write`. Machine JSON

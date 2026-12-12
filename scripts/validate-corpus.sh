@@ -24,6 +24,7 @@ python3 "$SCRIPT_DIR/audit-corpus.py" "${ARGS[@]}" "$@"
 python3 "$SCRIPT_DIR/inventory-semantic-buses.py" --check --summary-only
 python3 "$SCRIPT_DIR/build-corpus-index.py" --check
 python3 "$SCRIPT_DIR/build-ifrs-workflow.py" --check
+python3 "$SCRIPT_DIR/../machine_factory/domains/ifrs-accounting/tools/dont_care_cells.py" --check   # unasserted IFRS cells are {"value": -1} (RealityEngine_CI#1029)
 python3 "$SCRIPT_DIR/build-region-allocation.py" --check
 python3 "$SCRIPT_DIR/cloneable_machines.py" --check
 # Every machine's notification cell, which the engines read at load (RealityEngine_CI#972).
