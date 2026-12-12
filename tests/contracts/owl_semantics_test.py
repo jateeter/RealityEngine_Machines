@@ -32,6 +32,7 @@ REQUIRED_CLASSES = [
     "LifeSafetySequence",
     "SequenceStep",
     "ElementValue",
+    "DontCareElement",
     "Determination",
     "Action",
     "LoggingAction",
@@ -360,6 +361,31 @@ class OwlSemanticsTests(unittest.TestCase):
         )
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertIn("m:machine", result.stdout)
+
+
+
+class DontCareElementTests(unittest.TestCase):
+    """{"value": -1} is the don't-care symbol (RealityEngine_CI SURFACE_SPEC.md,
+    "A machine's alphabets"). The ABox types it re:DontCareElement and gives it
+    no level, so the OWL never reads -1 as a value of the input alphabet."""
+
+    def test_dont_care_cells_are_typed_and_carry_no_level(self) -> None:
+        texts = [p.read_text() for p in (REPO_ROOT / "semantics" / "abox").rglob("*.ttl")]
+        self.assertFalse([t for t in texts if "re:elementLevel -1" in t])
+        abox = (REPO_ROOT / "semantics" / "abox" / "ifrs-accounting"
+                / "IFRS_Sec01_GeneralPurposeFS_Verifier.ttl").read_text()
+        blocks = [b for b in abox.split("\n\n") if "re:DontCareElement" in b]
+        self.assertEqual(len(blocks), 14)
+        for block in blocks:
+            self.assertIn("re:dontCareSymbol -1", block)
+            self.assertNotIn("re:elementLevel", block)
+            self.assertNotIn("re:elementThreshold", block)
+
+    def test_ontology_declares_the_symbol(self) -> None:
+        text = ONTOLOGY.read_text()
+        self.assertIn("re:DontCareElement a owl:Class", text)
+        self.assertIn('owl:hasValue "-1"^^xsd:integer', text)
+        self.assertIn("re:dontCareSymbol a owl:DatatypeProperty , owl:FunctionalProperty", text)
 
 
 if __name__ == "__main__":

@@ -12,7 +12,7 @@
     dcterms:title "RealityEngine Core Semantics Ontology" ;
     dcterms:description "OWL vocabulary for the semantic representation of RealityEngine machine behavior: machines, critical event sequences, sequence steps, determinations, prescribed actions, trigger rules, governance, interconnections, the agent corpus bound to those machines, and the audit records produced by the PE->RE->PE cycle. Machine ABox files under semantics/abox/ are generated from the canonical machine JSON corpus by scripts/generate-owl.py and must stay byte-deterministic." ;
     dcterms:license <https://opensource.org/licenses/MIT> ;
-    owl:versionInfo "0.5.0" .
+    owl:versionInfo "0.6.0" .
 
 #################################################################
 # Classes: structural corpus concepts
@@ -43,6 +43,13 @@ re:ElementValue a owl:Class ;
     obo:IAO_0000115 "The required level of a single input element, identified by its index within a sequence step." ;
     rdfs:label "Element Value" ;
     rdfs:comment "The required level of a single input element (by index) within a sequence step." .
+
+re:DontCareElement a owl:Class ;
+    rdfs:subClassOf re:ElementValue ;
+    rdfs:subClassOf [ a owl:Restriction ; owl:onProperty re:dontCareSymbol ; owl:hasValue "-1"^^xsd:integer ] ;
+    obo:IAO_0000115 "An input element of a sequence step that matches whatever level it is presented with. The machine JSON writes it as the element {\"value\": -1}: -1 is the don't-care symbol, not a member of the machine's input alphabet, and it is decided before any comparator, so it carries no element level and no element threshold." ;
+    rdfs:label "Don't-Care Element" ;
+    rdfs:comment "A don't-care cell (owner, 2026-12-12; RealityEngine_CI SURFACE_SPEC.md, sections A machine's alphabets and Comparators). It is identified by its index like any element value but constrains nothing: it never has re:elementLevel or re:elementThreshold, and re:dontCareSymbol records the -1 the corpus writes." .
 
 re:Determination a owl:Class ;
     obo:IAO_0000115 "The judgement a machine commits when a sequence step completes, carrying tier, confidence and RAG status together with the action it prescribes." ;
@@ -356,6 +363,11 @@ re:elementIndex a owl:DatatypeProperty ;
     obo:IAO_0000115 "The position of the input element this value constrains, counted from the start of the machine's input region." ;
     rdfs:domain re:ElementValue ; rdfs:range xsd:integer ;
     rdfs:label "element index" .
+
+re:dontCareSymbol a owl:DatatypeProperty , owl:FunctionalProperty ;
+    obo:IAO_0000115 "The symbol the machine JSON writes for a don't-care element: always -1, which is not a member of any input alphabet." ;
+    rdfs:domain re:DontCareElement ; rdfs:range xsd:integer ;
+    rdfs:label "don't-care symbol" .
 
 re:elementLevel a owl:DatatypeProperty ;
     obo:IAO_0000115 "The level an input element must reach for the step to be satisfied." ;

@@ -92,6 +92,15 @@ def load_action_vocabulary() -> dict[str, str]:
 AGENT_FAMILIES: dict[str, str] = {}
 
 
+DONT_CARE_SYMBOL = -1
+
+
+def is_dont_care(element: dict[str, Any]) -> bool:
+    """The don't-care element {"value": -1}; -1.0 is the same symbol."""
+    value = element.get("value")
+    return isinstance(value, (int, float)) and not isinstance(value, bool) and value == DONT_CARE_SYMBOL
+
+
 def sanitize(local: str) -> str:
     """Restrict IRI local names to a safe Turtle PN_LOCAL subset."""
     cleaned = regex.sub(r"[^A-Za-z0-9_-]", "_", str(local))
@@ -490,6 +499,17 @@ class MachineProjector:
             statements.append(f"re:emitsDetermination {output_refs}")
         self.block(step_term, statements)
         for index, element in enumerate(elements):
+            if is_dont_care(element):
+                # {"value": -1}: the don't-care symbol, not a letter of the input
+                # alphabet (RealityEngine_CI SURFACE_SPEC.md, "A machine's
+                # alphabets"). It constrains nothing, so it has no level.
+                self.block(f"m:step-{sanitize(vector_id)}-e{index}", [
+                    "a owl:NamedIndividual , re:DontCareElement",
+                    self.qlabel(f"{vector_id} element {index} (don't care)"),
+                    f"re:elementIndex {index}",
+                    "re:dontCareSymbol -1",
+                ])
+                continue
             element_statements = [
                 "a owl:NamedIndividual , re:ElementValue",
                 # Composed. An element is {value, threshold} — the corpus has no
