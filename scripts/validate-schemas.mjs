@@ -4,6 +4,8 @@
  *
  * Loads every schema in schemas/ into Ajv (draft 2020-12) and validates:
  *   - machines/**.json              -> machine.schema.json
+ *   - schemas/examples/machines/valid/*   -> machine.schema.json (the don't-care symbol -1)
+ *     schemas/examples/machines/invalid/* -> each must be refused by it
  *   - domains/domain-manifest.json  -> domain-manifest.schema.json
  *   - domains/factory-domain-paths.json -> factory-domain-paths.schema.json
  *   - domains/domain-registry.json  -> domain-registry.schema.json
@@ -82,6 +84,24 @@ function validateSet(label, files, schemaFile) {
 
 const machines = existsSync(join(REPO, "machines")) ? walk(join(REPO, "machines")) : [];
 validateSet(`machines (${machines.length})`, machines, "machine.schema.json");
+// The don't-care symbol {"value": -1} (RealityEngine_CI SURFACE_SPEC.md, "A
+// machine's alphabets"): every valid example must pass, and every invalid one,
+// each carrying one defect, must be refused. They live outside machines/ so no
+// engine loads them.
+const machineExamples = join(SCHEMA_DIR, "examples", "machines");
+if (existsSync(machineExamples)) {
+  validateSet("machine examples, valid", walk(join(machineExamples, "valid")), "machine.schema.json");
+  const invalid = walk(join(machineExamples, "invalid"));
+  let refused = 0;
+  for (const f of invalid) {
+    total++;
+    if (V("machine.schema.json")(JSON.parse(readFileSync(f, "utf8")))) {
+      failed++;
+      failures.push([f, "an invalid machine example passed its schema"]);
+    } else refused++;
+  }
+  console.log(`  ${refused === invalid.length ? "ok  " : "FAIL"} ${"machine examples, invalid (each refused)".padEnd(46)} ${refused} refused / ${invalid.length - refused} passed`);
+}
 validateSet("domain-manifest", [join(REPO, "domains/domain-manifest.json")], "domain-manifest.schema.json");
 validateSet("factory-domain paths", [join(REPO, "domains/factory-domain-paths.json")], "factory-domain-paths.schema.json");
 validateSet("domain-registry", [join(REPO, "domains/domain-registry.json")], "domain-registry.schema.json");
