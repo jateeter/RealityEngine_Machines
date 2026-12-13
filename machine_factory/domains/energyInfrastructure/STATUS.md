@@ -225,3 +225,42 @@ accountable reconciliation and complete R06/AC01 acceptance. Matching completion
 is inspection evidence, not permission restoration or automatic ACK. No current-main
 quorum, independent review, certification or admission is established. Next is
 **R06-F06: intent ACK persisted before service ACK**.
+
+
+## R06-F06 intent ACK before service ACK — 2026-12-13
+
+The [intent-ACK qualifier](documents/workflow/r06-intent-ack-recovery-window.md)
+has [portable evidence](../../../docs/handoffs/energy-infrastructure/r06-intent-ack-evidence.json).
+The real owner committed one protected plant event and the actual intent ACK,
+then exited abruptly after that ACK method returned, before service completion.
+The checkpoint retains the stored ACK receipt and its digest, joined to the exact
+command, event and readback. One intent ACK body and zero service ACK bodies ran;
+the service remained ACTION_PENDING. No normal retirement was invented.
+
+A distinct authenticated inspector reconstructed the same plant, read the ACK
+receipt directly through read-only SQLite, and found the exact completion with
+the existing read-only reconciler. Same and replacement ACK writes refused, as
+did reservations, utility replay, old writer regrant and service-scope reuse.
+Cold native invocation denied. The acknowledged intent/receipt and plant stayed
+unchanged; inspection performed zero successful intent/service ACKs or new
+commands. Only its separate negative-test Source/enrollment was cleaned up. The
+original service remains blocked pending accountable reconciliation.
+
+F06 passed bounded STOP/INSPECT in 263.43 seconds; the adjacent F05 native
+regression passed in 263.91 seconds, retaining PENDING before ACK. Both ran alone
+and intentionally exit 2. Thirty-three qualifier tests and three R06 review
+regressions pass. F01–F04 native prefixes were not rerun for this change; their
+pinned evidence remains unchanged, as do the original review/workplan and nominal
+owner/runner. No authority, agreement or timing check was weakened.
+
+The actual Source snapshot was already inactive at F06's checkpoint. This is an
+observation, not dedicated TTL-expiry/removal qualification. F07 must distinguish
+natural expiry already observed from later explicit Source removal rather than
+assume expiry follows service ACK.
+
+Six mapped boundaries now have limited evidence. **R06-C04 remains OPEN** for
+four other windows, dedicated active-Source TTL/external cleanup, accountable
+reconciliation and full R06/AC01 acceptance. Intent ACK does not imply service
+ACK or restored permission. No current-main quorum, independent review,
+certification or admission is established. Next is **R06-F07: service ACK before
+explicit Source removal, with the actual expiry order reviewed**.

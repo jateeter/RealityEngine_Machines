@@ -153,3 +153,25 @@ Five bounded windows do not close R06-C04, establish active TTL/external cleanup
 authorize reconciliation/ACK, qualify current-main quorum or provide full AC01
 acceptance, independent review, certification or admission. Next is F06: intent
 ACK persisted before service ACK.
+
+
+### R06-F06 intent ACK before service ACK
+
+[Portable evidence](r06-intent-ack-evidence.json) records an actual durable intent
+ACK followed by abrupt owner death before service completion. The stored receipt
+and digest join the exact committed command/event/readback. Fresh authenticated
+inspection preserves ACKNOWLEDGED intent, one plant event and an ACTION_PENDING
+blocked service. Same and replacement ACK writes, reservations, replay and old
+permission restoration refuse. No command or service ACK is resumed. Only the
+separate negative-test Source/enrollment is cleaned up.
+
+F06 and adjacent F05 native cases ran separately and passed against the same
+source commit. F01–F04 native prefixes were not rerun here; their pinned evidence
+is retained. Raw credentials/state/logs remain outside source, with exact pins
+and hashes recorded. The Source was inactive at the F06 checkpoint; this does
+not qualify dedicated TTL expiry or removal. F07 must distinguish expiry already
+observed from explicit removal after service ACK.
+
+Six bounded windows do not close R06-C04 or authorize reconciliation, retirement,
+current-main quorum, full AC01 acceptance, independent review, certification or
+admission. Next is F07's service-ACK/removal boundary and expiry-order review.
