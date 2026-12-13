@@ -75,6 +75,11 @@
           "default": "or",
           "description": "How the Reality Engine folds this machine's collection of potential outputs into the single output it presents to the Perception Engine. At the completion boundary of the atomic matching action a machine holds one potential output per completed Reality Event; this names the deterministic elementwise transformation applied over the output space vectors to combine them. Absent means \"or\". Read when the machine is interned and mutable between steps at runtime; it is a training variable, so it is declared on the machine rather than configured per deployment. Two domains: \"or\"/\"and\"/\"xor\"/\"nor\"/\"nand\" are Boolean gates over {0,1} and flatten every value above 1 to 1, which destroys a multi-valued machine's alphabet; \"meet\"/\"join\"/\"strong-disjunction\"/\"strong-conjunction\"/\"discrete-median\" are defined over an ordered chain {0..k} and preserve it. See the \"Output merge transformations\" block in semantics/ontology/re-core.ttl for the per-transformation definitions and properties. UNRESOLVED: \"strong-disjunction\" and \"strong-conjunction\" are parameterised by the chain top k, which is not declared anywhere in the corpus and is NOT derivable from bitsPerElement."
         },
+        "latchedOutput": {
+          "type": "boolean",
+          "default": false,
+          "description": "Whether the outputs this machine presents are latched (true) or single-shot (false). Single-shot: an output is presented at the step its final event matches and is 0 at the next step without a match. Latched: the output keeps its value until another final event of the machine matches and presents its own (model: the RS Flip Flop). Realized by the Perception Engine. Inherited: a critical event's outputs take the nearest declaration, critical event, then CES, then machine; none at all means single-shot. Every corpus and factory machine declares it here (scripts/latched_output.py --check). RealityEngine_CI#1028."
+        },
         "perceptualMapping": {
           "$ref": "#/$defs/perceptualMapping"
         },
@@ -283,6 +288,11 @@
           "description": "The id of one of the machine's mutation-bus interconnections: the CES reads its busInputRegion and presents on its busOutputRegion instead of the machine's perceptualMapping.",
           "type": "string",
           "minLength": 1
+        },
+        "latchedOutput": {
+          "type": "boolean",
+          "default": false,
+          "description": "Overrides the machine's latchedOutput for every critical event of this CES that does not declare its own. See $defs.machine.properties.latchedOutput."
         }
       },
       "additionalProperties": true,
@@ -328,6 +338,11 @@
             "type": "string",
             "minLength": 1
           }
+        },
+        "latchedOutput": {
+          "type": "boolean",
+          "default": false,
+          "description": "Overrides the CES's and the machine's latchedOutput for this critical event's outputs. See $defs.machine.properties.latchedOutput."
         }
       },
       "additionalProperties": true,
