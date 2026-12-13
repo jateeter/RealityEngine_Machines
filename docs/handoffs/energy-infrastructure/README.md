@@ -73,3 +73,21 @@ context and the subsequent deliberate source-drift refusal, with original log
 hashes. [The qualifier guide](../../../machine_factory/domains/energyInfrastructure/documents/workflow/r06-first-recovery-window.md)
 states the exact prefix scope, five-reference-worker/current-quorum distinction,
 private evidence boundary and no-replay rule.
+
+
+### R06-F02 pre-consumption crash and fresh inspection
+
+[Portable evidence](r06-pre-intake-evidence.json) records a real abrupt owner
+exit at the inactive PROVISIONED boundary before the utility method body runs.
+Inspection preserves pristine utility state (step 0, no receipt), zero plant
+events and no intent, with old authority and unfinished-scope reuse refused.
+The separate inspection test Source is removed; the interrupted service stays
+PROVISIONED and blocked. No pending request is submitted or replay-tested in
+F02. The same committed qualifier also passes a fresh F01 consumed-state/replay
+regression. Raw logs, state and credentials remain in isolated task directories;
+the portable record retains their hashes and exact source pins.
+
+Two bounded STOP/INSPECT prefixes do not close R06-C04 or establish automatic
+recovery, active-Source expiry, external cleanup, current-main quorum, complete
+AC01 acceptance, independent review, certification or admission. Next is F03's
+ACTION_PENDING boundary before intent reservation.
