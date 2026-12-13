@@ -78,3 +78,21 @@ intake-before-provisioning window needs explicit applicability disposition. Then
 qualify the actual consumed-utility-before-action window: reopen in a fresh
 process, join utility/service/intent/plant records, preserve consumption, prohibit
 replay or restored leases, and verify Source expiry/removal.
+
+## First mapped R06 recovery window — 13 December 2026
+
+[The source-pinned recovery packet](../../../docs/handoffs/energy-infrastructure/r06-first-window-evidence.json)
+records actual abrupt owner exit after utility consumption and before preparation,
+followed by distinct-process inspection. The service was already PROVISIONED:
+the historical F01 wording is remapped to the observed order without rewriting
+its original review record. Utility consumption persists; replay and old-writer
+regrant refuse; plant events remain zero; no intent exists; an unfinished service
+blocks a new session; cold native invocation denies. The interrupted scope remains
+PROVISIONED. No automatic retirement, ACK or command resubmission is performed.
+
+The qualifier exits 2. Active-Source TTL expiry, external/universe Source removal,
+current five-voter quorum, the other recovery windows and complete R06/AC01
+acceptance remain unqualified. R06-C04 remains OPEN. The next distinct fault
+point is R06-F02: PROVISIONED and inactive before utility consumption. The failed
+projection-context inspection and diagnostic source-drift refusal are preserved
+separately; no stored history was rebound or reseeded.

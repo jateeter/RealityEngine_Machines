@@ -57,3 +57,19 @@ It retains the evidence hash and authorship/ownership conflict; it is not
 independent review or certification. The next engineering focus is R06-C04,
 starting with R06-F01. The original boundary packet remains an immutable snapshot
 of its pre-disposition state.
+
+## First mapped R06 fault window — 13 December 2026
+
+[Recovery evidence](r06-first-window-evidence.json) binds the observed transaction
+order, real owner exit, four workers' termination on connection loss and a fresh
+inspection process. The outcome is STOP/INSPECT: consumed utility is preserved,
+no command or plant effect exists, old authority/replay refuse, and the service
+remains PROVISIONED and blocked. The separate negative-test native Source is
+removed; this is not automatic retirement of the interrupted service or an
+active-Source TTL qualification. All-window qualification and admission are false.
+
+[Retained failures](r06-first-window-finding.json) identify the missing projection
+context and the subsequent deliberate source-drift refusal, with original log
+hashes. [The qualifier guide](../../../machine_factory/domains/energyInfrastructure/documents/workflow/r06-first-recovery-window.md)
+states the exact prefix scope, five-reference-worker/current-quorum distinction,
+private evidence boundary and no-replay rule.
