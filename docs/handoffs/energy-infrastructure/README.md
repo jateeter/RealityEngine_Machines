@@ -175,3 +175,24 @@ observed from explicit removal after service ACK.
 Six bounded windows do not close R06-C04 or authorize reconciliation, retirement,
 current-main quorum, full AC01 acceptance, independent review, certification or
 admission. Next is F07's service-ACK/removal boundary and expiry-order review.
+
+
+### R06-F07 service ACK before Source removal
+
+[Portable evidence](r06-service-ack-evidence.json) joins the actual service ACK,
+intent receipt and exact committed plant event/readback before retirement.
+The owner C++ Source was already inactive at the first post-ACK observation but
+still registered, with the durable grant active. Two actual denied attempts
+preserved callback count four. This is observed inactivity/denial, not explicit
+removal, isolated TTL causation or five-runtime expiry qualification.
+
+Fresh authenticated inspection preserved both ACKs and the single plant event,
+refused rewrites/replay/regrant and kept the unfinished service blocked rather
+than RETIRED. Only its separate negative-test Source/enrollment was cleaned up.
+F07 and adjacent F06 ran alone and passed against the same input commit. F01–F05
+native prefixes were not rerun; their pinned evidence remains unchanged.
+Private state/logs/credentials stay outside source, with exact hashes retained.
+
+Seven bounded windows do not close R06-C04 or establish automatic reconciliation,
+external cleanup, current-main quorum, full AC01 acceptance, independent review,
+certification or admission. Next is F08: actual Source removal before RETIRED.

@@ -4,7 +4,7 @@ The real owner executes the protected command, commits the intent ACK and then
 commits the actual service ACK. Instrumentation observes the registered Source
 immediately after service completion. If still active, it waits up to 1.5 seconds
 for inactivity; otherwise it records inactivity at the first observation. Two
-actual native attempts must deny without increasing callbacks while the durable
+actual owner C++ core attempts must deny without increasing callbacks while the durable
 owner grant remains active. The Source must stay registered and no retirement
 method body may run. The owner then exits abruptly with code 89 before returning
 to the normal retirement path.
@@ -14,7 +14,8 @@ Natural expiry can precede its first instrumented observation. Observation and
 capture overhead do not establish uninstrumented timing order; native lease and
 Source TTL contributions are not isolated. The record therefore distinguishes
 both observed orders, narrow inactive-source denial, explicit removal and broad
-TTL-only qualification. It never equates inactivity with removal.
+TTL-only qualification. It never equates inactivity with removal or claims
+five-runtime expiry qualification.
 
 The checkpoint joins ACKNOWLEDGED service and intent, the stored receipt/digest,
 exact committed event/readback and actual transaction audit. It requires one
