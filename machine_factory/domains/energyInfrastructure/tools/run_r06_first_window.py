@@ -1,0 +1,181 @@
+#!/usr/bin/env python3
+"""Real owner death after utility commit; fresh inspection, never automatic recovery."""
+from copy import deepcopy
+import hashlib,importlib.util,json,os,signal,subprocess,sys,time
+from pathlib import Path
+from ac01_dispatch import ROOT
+from ac01_utility_source import UtilityRequestSource
+from authority_bootstrap import AuthorityBootstrap
+from authenticated_observation_ingress import WriterGrant
+from durable_storage import DurableStorageStore
+from fenced_storage_adapter import plant_binding
+from native_observation_core import NativeObservationCore,build_native_library
+from observation_inbox import ObservationInbox,configuration
+from operating_service import OperatingServiceSession,inspect as service_inspect
+from process_reconciliation import journal_sha
+from r06_order_audit import audit
+
+CRASH_EXIT=89
+
+def write(path,value):
+    raw=json.dumps(value,indent=2).encode()+b'\n'
+    fd=os.open(path,os.O_CREAT|os.O_EXCL|os.O_WRONLY,0o600)
+    with os.fdopen(fd,'wb') as f:f.write(raw);f.flush();os.fsync(f.fileno())
+
+def load(path):
+    p=Path(path);s=p.lstat()
+    if p.is_symlink() or not p.is_file() or s.st_nlink!=1 or s.st_uid!=os.getuid() or s.st_mode&0o077 or s.st_size>1048576:raise ValueError('Private owned bounded input required')
+    return json.loads(p.read_text())
+
+def crash_child(request):
+    import restarted_owner_qualification as runtime
+    state={'workers':{}};actual_init=OperatingServiceSession.__init__;actual_consume=UtilityRequestSource.consume;actual_worker=runtime.worker_type
+    def session_init(self,*args,**kwargs):actual_init(self,*args,**kwargs);state['service']=self
+    def worker(name,*args,**kwargs):
+        value=actual_worker(name,*args,**kwargs);state['workers'][name]=value._process.pid;return value
+    def consumed(self,*args,**kwargs):
+        receipt=actual_consume(self,*args,**kwargs) # actual SQLite commit and signature verification
+        session=state['service'];plant=DurableStorageStore(Path(request['plantDirectory']),request['runId']);source=session.core.source_state()
+        services=service_inspect(Path(request['ac01OperatingServiceDirectory']))
+        if len(services)!=1 or services[0]['stage']!='PROVISIONED' or source['source']['active'] or len(state['workers'])!=4:
+            raise ValueError('Fault point is not the actual inactive PROVISIONED operating boundary')
+        denied=session.core.attempt_simulation()
+        if denied['simulationInvoked'] or denied['simulationCallbacks']!=0 or (Path(request['directory'])/'intent').exists():raise ValueError('Action/intent reached before crash point')
+        inbox=ObservationInbox(Path(request['directory'])/'inbox',configuration(session.grant.certificate_sha256,30000,simulator_epoch=session.grant.epoch,reading_profile='REF01_COUPLED'))
+        record={'kind':'R06_ACTUAL_UTILITY_COMMIT_CRASH_CHECKPOINT','pid':os.getpid(),'processGroupId':os.getpgrp(),'parentPid':os.getppid(),'workerPids':state['workers'],
+          'phase':'UTILITY_CONSUMED_SERVICE_PROVISIONED_BEFORE_ADAPTER_PREPARATION','utility':self.inspect(),'utilityReceipt':receipt,'service':services,
+          'nativeSource':source,'nativeAttempt':denied,'journalSHA256':journal_sha(plant.export()),'stateSHA256':plant.state_token()['expectedStateSHA256'],
+          'plantEventCount':len(plant.export()['events']),'intentExists':False,'authorityId':session.grant.authority.authority_id,
+          'enrollmentId':session.grant.enrollment_id,'scope':session.grant.scope(),'writerRevision':session.grant.revision(),
+          'inboxDirectory':str(Path(request['directory'])/'inbox'),'inboxConfiguration':inbox.config}
+        write(Path(request['checkpoint']),record)
+        os._exit(CRASH_EXIT) # no finally, no service retirement, no normal worker close
+    OperatingServiceSession.__init__=session_init;UtilityRequestSource.consume=consumed;runtime.worker_type=worker
+    runtime.owner(request)
+    raise ValueError('Requested crash window was not reached')
+
+def inspect_child(request):
+    from run_sunspec_peer_probe import module,environment,pin
+    if hashlib.sha256(Path(request['checkpoint']).read_bytes()).hexdigest()!=request['checkpointSHA256']:raise ValueError('Checkpoint bytes changed')
+    saved=load(request['checkpoint']);plant=DurableStorageStore(Path(request['plantDirectory']),request['runId']);before=plant.export()
+    boot=AuthorityBootstrap(Path(request['bootstrapPath']),request['bootstrapSHA256'],Path(request['authorityDirectory']))
+    from writer_authority import WriterAuthority
+    authority=WriterAuthority(Path(request['authorityDirectory']),boot.authority_id)
+    if saved['authorityId']!=boot.authority_id:raise ValueError('Checkpoint authority differs')
+    if authority.is_active(saved['enrollmentId'],saved['scope']):raise ValueError('Dead owner not revoked by supervisor')
+    utility=UtilityRequestSource(request['ac01UtilityDirectory'],request['ac01UtilitySignerSHA256'],plant_binding(plant));services=service_inspect(Path(request['ac01OperatingServiceDirectory']))
+    if utility.inspect()!=saved['utility'] or services!=saved['service'] or journal_sha(before)!=saved['journalSHA256'] or before['events'] or (Path(request['directory'])/'intent').exists():raise ValueError('Interrupted durable records changed')
+    try:utility.consume(request['ac01UtilityEvidence'],request['ac01UtilityCertificate'],request['stateSHA256'],request['journalSHA256'],0,saved['utility']['lastEvaluationMs'])
+    except ValueError as error:
+        if str(error)!='Utility replay, order or clock regression refused':raise
+    else:raise ValueError('Consumed utility step replayed')
+    old=ObservationInbox(Path(saved['inboxDirectory']),saved['inboxConfiguration'])
+    try:WriterGrant.issue_test_only(old,boot.scoped_ingress(saved['scope']),lease_ms=1000)
+    except ValueError:pass
+    else:raise ValueError('Old writer authority restored')
+    root=Path(request['inspectionDirectory']);root.mkdir(mode=0o700)
+    pki=module('r06_inspect_pki',Path(request['ciRoot'])/'scripts/lib/re_pki.py')
+    with environment({'RE_PKI_DIR':request['pkiDirectory']}),build_native_library(Path(request['cppRoot'])) as (library,provenance):
+        meter=pki.paths('meter');inbox=ObservationInbox.create(root/'negative-inbox',configuration(pin(meter['cert']),30000,simulator_epoch='r06.negative.only',reading_profile='REF01_COUPLED'))
+        scope=WriterGrant.scope_for(inbox);enrollment=boot.admin().enroll_test_only(scope);grant=WriterGrant.issue_test_only(inbox,boot.scoped_ingress(scope),lease_ms=1000)
+        core=NativeObservationCore(library,grant,operating_service=True)
+        try:
+            core.bind_owner(grant.durable_active);cold=core.attempt_simulation();source=core.source_state()
+            if cold['simulationInvoked'] or cold['simulationCallbacks'] or source['source']['active']:raise ValueError('Fresh inspection restored a Source lease')
+            try:OperatingServiceSession(Path(request['ac01OperatingServiceDirectory']),core,grant,plant_binding(plant))
+            except ValueError as error:
+                if str(error)!='Existing operating Source/action requires retirement or reconciliation':raise
+            else:raise ValueError('Unfinished service scope silently reused')
+            removed=core.source_state(retire=True)
+            if removed['registered']:raise ValueError('Owned negative-test Source removal failed')
+        finally:core.revoke();core.close();boot.admin().revoke(enrollment)
+    if plant.export()!=before or utility.inspect()!=saved['utility'] or service_inspect(Path(request['ac01OperatingServiceDirectory']))!=services:raise ValueError('Inspection mutated interrupted records')
+    result={'kind':'R06_FRESH_PROCESS_INSPECTION_ONLY','result':'PASS_STOP_INSPECT_NO_REPLAY','pid':os.getpid(),'deadOwnerPid':saved['pid'],
+       'utilityConsumedPreserved':True,'plantEventCount':0,'intentExists':False,'serviceStage':'PROVISIONED','serviceScopeStillBlocked':True,
+       'oldWriterRegrantRefused':True,'utilityReplayRefused':True,'utilityReplayProbeClock':'CONSUMPTION_EVALUATION_TIME_ISOLATES_REPLAY_FROM_EXPIRY','nativeColdAttempt':cold,'negativeTestSourceRemoved':True,
+       'freshNegativeTestEnrollmentIssuedAndRevoked':True,'oldNativeSourceLifetime':'OWNER_PROCESS_TERMINATED_IN_PROCESS_SOURCE_INSTANCE',
+       'activeSourceTTLExpiryQualified':False,'automaticServiceRetirementPerformed':False,'commandCapabilityMinted':False,'commandDispatched':False,
+       'nativeLeaseRestored':False,'domainAdmission':False,'cppProvenance':provenance}
+    write(root/'result.json',result);return result
+
+def validate_inspection(result):
+    if result.get('result')!='PASS_STOP_INSPECT_NO_REPLAY' or type(result.get('plantEventCount')) is not int or result.get('plantEventCount')!=0 or result.get('serviceStage')!='PROVISIONED':raise ValueError('Unjoined stopped recovery state')
+    for field in ['utilityConsumedPreserved','serviceScopeStillBlocked','oldWriterRegrantRefused','utilityReplayRefused','negativeTestSourceRemoved']:
+        if result.get(field) is not True:raise ValueError('Missing recovery refusal: '+field)
+    for field in ['intentExists','commandCapabilityMinted','commandDispatched','nativeLeaseRestored','domainAdmission','automaticServiceRetirementPerformed','activeSourceTTLExpiryQualified']:
+        if result.get(field) is not False:raise ValueError('Recovery evidence cannot promote '+field)
+    cold=result.get('nativeColdAttempt',{})
+    if cold.get('simulationInvoked') is not False or cold.get('simulationCallbacks')!=0:raise ValueError('Cold native inspection invoked an action')
+    return result
+
+
+def terminate_owned_group(pgid):
+    # Only groups created by this qualifier with start_new_session=True.
+    try:os.killpg(pgid,signal.SIGTERM)
+    except ProcessLookupError:return
+    for _ in range(50):
+        raw=subprocess.check_output(['/bin/ps','-axo','pgid=,pid=,stat='],text=True)
+        live=[r for r in raw.splitlines() if len(r.split())>=3 and r.split()[0]==str(pgid) and not r.split()[2].startswith('Z')]
+        if not live:return
+        time.sleep(.1)
+    raise ValueError('Owned recovery auxiliary group did not terminate')
+
+
+class ExpectedWindowStop(Exception):pass
+
+def execute(args):
+    from restarted_owner_qualification import wait_workers_dead
+    from pinned_package_fence import source_snapshot
+    pins=source_snapshot()
+    references={name:subprocess.check_output(['git','-C',str(getattr(args,name+'_root')),'rev-parse','HEAD'],text=True).strip() for name in ['cpp','lsp','scala','rust','go']}
+    order=audit();path=ROOT/'tools/run_ac01_dispatch.py';spec=importlib.util.spec_from_file_location('_r06_nominal',path);nominal=importlib.util.module_from_spec(spec);spec.loader.exec_module(nominal)
+    captured={}
+    def intercept(request):
+        if request['ac01Step']!=0:raise ValueError('Only the first pre-action window is selected')
+        request=deepcopy(request);request.update(checkpoint=str(args.work_dir/'r06-checkpoint.json'),inspectionDirectory=str(args.work_dir/'r06-inspection'))
+        request_path=args.work_dir/'r06-private-request.json';write(request_path,request)
+        with (args.work_dir/'r06-crash-child.log').open('w') as log:
+            child=subprocess.Popen([sys.executable,__file__,'--crash-child',str(request_path)],stdout=log,stderr=subprocess.STDOUT,start_new_session=True)
+            try:code=child.wait(timeout=240)
+            except BaseException:
+                terminate_owned_group(child.pid);child.wait(timeout=10);raise
+        try:
+            if code!=CRASH_EXIT:raise ValueError('Crash child did not reach the requested fault; inspect retained log')
+            saved=load(request['checkpoint'])
+            if saved['pid']!=child.pid or saved['processGroupId']!=child.pid:raise ValueError('Crash owner group ownership differs')
+            wait_workers_dead(saved['workerPids']) # prove socket-loss termination before auxiliary cleanup
+        finally:terminate_owned_group(child.pid)
+        boot=AuthorityBootstrap(Path(request['bootstrapPath']),request['bootstrapSHA256'],Path(request['authorityDirectory']));boot.admin().revoke(saved['enrollmentId'])
+        inspection_request={**request,'checkpointSHA256':hashlib.sha256(Path(request['checkpoint']).read_bytes()).hexdigest()}
+        inspection_path=args.work_dir/'r06-inspection-request.json';write(inspection_path,inspection_request)
+        with (args.work_dir/'r06-inspection.log').open('w') as log:
+            inspector=subprocess.Popen([sys.executable,__file__,'--inspect-child',str(inspection_path)],stdout=log,stderr=subprocess.STDOUT,start_new_session=True)
+            try:inspect_code=inspector.wait(timeout=300)
+            finally:terminate_owned_group(inspector.pid)
+        if inspect_code!=0:raise ValueError('Fresh inspection failed; inspect retained log')
+        result=validate_inspection(load(Path(request['inspectionDirectory'])/'result.json'))
+        if result['pid'] in (saved['pid'],os.getpid()):raise ValueError('Distinct recovery inspection process required')
+        captured.update(checkpoint=saved,inspection=result,exitCode=code)
+        raise ExpectedWindowStop('R06 expected crash window completed; nominal schedule deliberately not continued')
+    nominal.spawn_owner=intercept
+    try:nominal.execute(args)
+    except ExpectedWindowStop:pass
+    if not captured:raise ValueError('No actual recovery evidence')
+    if source_snapshot()!=pins or audit()!=order:raise ValueError('Recovery input source drift')
+    for name,commit in references.items():
+        repo=getattr(args,name+'_root')
+        if subprocess.check_output(['git','-C',str(repo),'rev-parse','HEAD'],text=True).strip()!=commit or subprocess.check_output(['git','-C',str(repo),'status','--porcelain'],text=True).strip():raise ValueError('Reference source changed: '+name)
+    result={'kind':'R06_FIRST_WINDOW_ACTUAL_CRASH_AND_INSPECTION_NOT_ACCEPTANCE','result':'PASS_STOP_INSPECT_PENDING_RECONCILIATION','windowId':'R06-F01',
+       'executionInputCommit':subprocess.check_output(['git','-C',str(ROOT),'rev-parse','HEAD'],text=True).strip(),'sourcePins':pins,'referenceCommits':references,'orderAudit':order,'checkpoint':captured['checkpoint'],'inspection':captured['inspection'],'ownerExitCode':captured['exitCode'],
+       'quorumQualificationPerformed':False,'referenceWorkersOnly':True,'ownedAuxiliaryGroupCleanup':True,'workersTerminatedOnOwnerLoss':True,'nominalScheduleDeliberatelyStopped':True,'allWindowsQualified':False,
+       'fullAcceptanceCasesRun':0,'automaticRecoveryQualified':False,'domainAdmission':False}
+    write(args.work_dir/'r06-first-window-result.json',result);return result
+
+if __name__=='__main__':
+    if len(sys.argv)==3 and sys.argv[1] in ('--crash-child','--inspect-child'):
+        request=load(sys.argv[2]);crash_child(request) if sys.argv[1]=='--crash-child' else inspect_child(request)
+    else:
+        from run_authenticated_joint import arguments
+        p=arguments()
+        for name in ['run-partial','dynamic-ramp','electrical-coupling','operating-service']:p.add_argument('--'+name,action='store_true',required=True)
+        r=execute(p.parse_args());print(json.dumps({'result':r['result'],'allWindowsQualified':False}));raise SystemExit(2)
