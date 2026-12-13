@@ -230,6 +230,82 @@ def r06_intent_pending_packet(tracked):
         assert row['utilityNextStep']==step and row['utilityReplayRefused'] is (step==1);checks+=1
     return checks
 
+def r06_plant_committed_packet(tracked):
+    rel='docs/handoffs/energy-infrastructure/r06-plant-committed-evidence.json'
+    assert rel in tracked,'F04 evidence must be tracked'
+    value=json.loads((ROOT/rel).read_text());checks=0
+    assert value['kind']=='R06_PLANT_COMMITTED_SOURCE_PINNED_STOP_INSPECT_EVIDENCE'
+    assert value['windowId']=='R06-F05' and value['result']=='PASS_STOP_INSPECT_PENDING_RECONCILIATION'
+    for key in ['quorumQualificationPerformed','currentEngineMainQualified','allWindowsQualified','automaticRecoveryQualified','reviewerDecisionRecorded','domainAdmission']:
+        assert value[key] is False,'F04 prefix evidence cannot promote '+key
+    assert value['fullAcceptanceCasesRun']==0 and value['supervisorExitCode']==2;checks+=1
+    crash=value['crash'];inspection=value['inspection']
+    assert crash['phase']=='PLANT_COMMITTED_BEFORE_INTENT_ACK_BODY'
+    assert crash['exitCode']==89 and crash['workerCount']==4 and crash['workersTerminatedOnOwnerLoss'] is True
+    assert crash['sourceRegistered'] is True and type(crash['sourceActive']) is bool
+    assert crash['utilityNextStep']==1 and crash['plantEventCount']==1
+    assert crash['serviceStage']=='ACTION_PENDING' and crash['intentExists'] is True and crash['intentState']=='PENDING'
+    assert crash['intentReserveCalls']==crash['commandGateConstructions']==crash['capabilityCalls']==1
+    assert crash['adapterCalls']==1 and crash['intentAckBodyCalls']==0
+    assert crash['committedStateSHA256']!=crash['stateSHA256'] and crash['committedJournalSHA256']!=crash['journalSHA256']
+    assert crash['eventCommand']==crash['serviceCommand'] and crash['eventReceiptApplied'] is True and crash['eventReceiptReplayed'] is False
+    assert crash['transactionEvents']==['BEGIN','CANDIDATE_UPDATED','COMMITTED']
+    from hashlib import sha256
+    command={'plantBindingSHA256':crash['servicePlantBindingSHA256'],'command':crash['serviceCommand']}
+    command_sha=sha256(json.dumps(command,sort_keys=True,separators=(',',':')).encode()).hexdigest()
+    assert crash['intent']=={'commandSHA256':command_sha,'state':'PENDING','receiptSHA256':None}
+    assert crash['serviceCommand']['storagePowerKw']==crash['utilityStoragePowerKw']=='-4'
+    assert crash['serviceCommand']['id']==crash['utilityCommandId']
+    assert crash['serviceCommand']['expectedStateSHA256']==crash['utilityStateSHA256']==crash['stateSHA256']
+    assert crash['utilityJournalSHA256']==crash['journalSHA256']
+    assert crash['serviceUtilityRequestSHA256']==crash['utilityRequestSHA256']
+    assert crash['servicePlantBindingSHA256']==crash['utilityPlantBindingSHA256']
+    assert crash['serviceSourceIdSHA256']==crash['nativeSourceIdSHA256']
+    assert len({crash['ownerPid'],crash['supervisorPid'],inspection['pid']})==3
+    assert crash['processGroupId']==crash['ownerPid'] and inspection['deadOwnerPid']==crash['ownerPid'];checks+=1
+    assert inspection['serviceStage']=='ACTION_PENDING' and inspection['plantEventCount']==1
+    assert inspection['intentExists'] is True and inspection['intentState']=='PENDING'
+    assert inspection['utilityState']['nextStep']==1
+    for key in ['utilityConsumedPreserved','serviceScopeStillBlocked','oldWriterRegrantRefused','utilityReplayRefused','negativeTestSourceRemoved','intentReserved','intentReservationPreserved','intentReplayReservationRefused','intentReplacementRefused']:
+        assert inspection[key] is True,'Missing F04 stopped-state evidence: '+key
+    for key in ['activeSourceTTLExpiryQualified','automaticServiceRetirementPerformed','commandCapabilityMinted','commandDispatched','nativeLeaseRestored','domainAdmission']:
+        assert inspection[key] is False,'Inspection cannot promote '+key
+    assert inspection['plantCompletionPreserved'] is True
+    completion=inspection['readOnlyReconciliation']
+    assert completion['result']=='MATCHING_SIMULATED_COMPLETION_FOUND'
+    assert completion['matchedEventSHA256']==completion['journalHeadSHA256']==crash['eventSHA256']
+    assert completion['permissionRestored'] is False and completion['commandRetried'] is False
+    assert completion['intent']==crash['intent']
+    assert completion['commandSHA256']==sha256(json.dumps(crash['serviceCommand'],sort_keys=True,separators=(',',':')).encode()).hexdigest()
+    assert inspection['intentReservationsPerformedByInspector']==0
+    assert inspection['nativeColdAttempt']['simulationInvoked'] is False and inspection['nativeColdAttempt']['simulationCallbacks']==0;checks+=1
+    commit=value['executionInputCommit'];subprocess.run(['git','merge-base','--is-ancestor',commit,'HEAD'],cwd=ROOT,check=True)
+    prefix='machine_factory/domains/energyInfrastructure/'
+    def blob(name):return subprocess.check_output(['git','show',commit+':'+prefix+name],cwd=ROOT)
+    assert digest(blob('asset-manifest.json'))==value['executionAssetManifestSHA256'];checks+=1
+    assert value['inspectionCppProvenance']['cppCommit']==value['referenceCommits']['cpp']
+    assert value['inspectionCppProvenance']['cppWorktreeDirty'] is False
+    for group in [value['qualifierSourceSHA256'],value['orderAudit']['sourceSHA256'],value['inspectionCppProvenance']['ownedPins']]:
+        for name,sha in group.items():
+            assert name.startswith(('tools/','candidate-machines/')) and '..' not in name
+            assert digest(blob(name))==sha;checks+=1
+    assert len(value['orderAudit']['windows'])==10 and value['nominalRunnerStop']['errorType']=='ExpectedWindowStop';checks+=1
+    rows=value['sharedCodeRegressions'];assert [r['windowId'] for r in rows]==['R06-F01','R06-F02','R06-F03','R06-F04']
+    for row,step,stage,intent in zip(rows,[1,0,1,1],['PROVISIONED','PROVISIONED','ACTION_PENDING','ACTION_PENDING'],['ABSENT','ABSENT','EMPTY','PENDING']):
+        assert row['executionInputCommit']==commit and row['result']=='PASS_STOP_INSPECT_PENDING_RECONCILIATION'
+        assert row['supervisorExitCode']==2 and row['ownerExitCode']==89 and row['plantEventCount']==0
+        assert row['serviceStage']==stage and row['intentState']==intent and row['serviceScopeStillBlocked'] is True
+        assert row['utilityNextStep']==step and row['utilityReplayRefused'] is (step==1);checks+=1
+    finding_rel='docs/handoffs/energy-infrastructure/r06-f05-precommit-finding.json'
+    assert finding_rel in tracked
+    raw=(ROOT/finding_rel).read_bytes();assert digest(raw)==value['priorAttemptFindingSHA256']
+    finding=json.loads(raw)
+    assert finding['executionInputCommit']==commit and finding['F05Qualified'] is False
+    assert finding['transactionEvents'][-1]=='ROLLED_BACK' and finding['durablePlantEvents']==0
+    assert finding['intentState']=='PENDING' and finding['intentAckReceiptExists'] is False
+    assert finding['guardChanged'] is False and finding['oldStateReseededOrRetried'] is False;checks+=1
+    return checks
+
 def main():
     index=json.loads(local('artifact-index.json'));checks=0
     tracked=set(subprocess.check_output(['git','ls-files','-z'],cwd=ROOT).decode().split('\0'))
@@ -248,5 +324,6 @@ def main():
     checks+=r06_pre_intake_packet(tracked)
     checks+=r06_action_pending_packet(tracked)
     checks+=r06_intent_pending_packet(tracked)
+    checks+=r06_plant_committed_packet(tracked)
     print(json.dumps({'result':'PASS','checks':checks,'usesOriginalWorktreePaths':False,'verification':'BYTE_INTEGRITY_NOT_APPROVAL'}))
 if __name__=='__main__':main()
