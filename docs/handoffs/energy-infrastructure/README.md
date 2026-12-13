@@ -196,3 +196,28 @@ Private state/logs/credentials stay outside source, with exact hashes retained.
 Seven bounded windows do not close R06-C04 or establish automatic reconciliation,
 external cleanup, current-main quorum, full AC01 acceptance, independent review,
 certification or admission. Next is F08: actual Source removal before RETIRED.
+
+
+### R06-F08 Source removed before durable RETIRED
+
+[Portable evidence](r06-source-removed-evidence.json) records actual owner C++ PE
+Source removal before abrupt death and before the RETIRED transition body ran.
+Registered=false/source=null readback and two denied attempts without callback
+growth distinguish removal from inactivity or process death. Fresh authenticated
+inspection preserves both ACKs, exact receipt/readback and one committed event,
+and keeps the ACKNOWLEDGED service blocked rather than retiring it. No command,
+permission or new service scope is restored. Only the separate negative-test
+Source/enrollment is cleaned up.
+
+F08 and adjacent F07 ran alone and passed against the same input commit. F01–F06
+native prefixes were not rerun; earlier pinned evidence is retained. Raw private
+state/logs/credentials remain outside source, with exact hashes recorded.
+The [registration metadata finding](r06-source-removal-metadata-finding.json)
+documents the frozen helper's hard-coded reply flag; actual Source presence is
+checked through source_state. A coordinated native-interface review remains
+necessary before fixing that metadata contract.
+
+Eight bounded windows do not close R06-C04, authorize automatic reconciliation
+or establish worker/universe cleanup, current-main quorum, full AC01 acceptance,
+independent review, certification or admission. Next is F09's expiry/revocation
+faults around begin/commit.
