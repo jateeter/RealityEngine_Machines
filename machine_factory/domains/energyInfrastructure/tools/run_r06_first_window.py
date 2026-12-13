@@ -43,7 +43,7 @@ def crash_child(request):
         if denied['simulationInvoked'] or denied['simulationCallbacks']!=0 or (Path(request['directory'])/'intent').exists():raise ValueError('Action/intent reached before crash point')
         inbox=ObservationInbox(Path(request['directory'])/'inbox',configuration(session.grant.certificate_sha256,30000,simulator_epoch=session.grant.epoch,reading_profile='REF01_COUPLED'))
         record={'kind':'R06_ACTUAL_UTILITY_COMMIT_CRASH_CHECKPOINT','pid':os.getpid(),'processGroupId':os.getpgrp(),'parentPid':os.getppid(),'workerPids':state['workers'],
-          'phase':'UTILITY_CONSUMED_SERVICE_PROVISIONED_BEFORE_ADAPTER_PREPARATION','utility':self.inspect(),'utilityReceipt':receipt,'service':services,
+          'sourceManifestSHA256':hashlib.sha256((ROOT/'asset-manifest.json').read_bytes()).hexdigest(),'sourceCommit':subprocess.check_output(['git','-C',str(ROOT),'rev-parse','HEAD'],text=True).strip(),'phase':'UTILITY_CONSUMED_SERVICE_PROVISIONED_BEFORE_ADAPTER_PREPARATION','utility':self.inspect(),'utilityReceipt':receipt,'service':services,
           'nativeSource':source,'nativeAttempt':denied,'journalSHA256':journal_sha(plant.export()),'stateSHA256':plant.state_token()['expectedStateSHA256'],
           'plantEventCount':len(plant.export()['events']),'intentExists':False,'authorityId':session.grant.authority.authority_id,
           'enrollmentId':session.grant.enrollment_id,'scope':session.grant.scope(),'writerRevision':session.grant.revision(),
@@ -54,10 +54,25 @@ def crash_child(request):
     runtime.owner(request)
     raise ValueError('Requested crash window was not reached')
 
+def verify_checkpoint_source(saved,root=ROOT):
+    if saved.get('kind')!='R06_ACTUAL_UTILITY_COMMIT_CRASH_CHECKPOINT' or saved.get('sourceManifestSHA256')!=hashlib.sha256((root/'asset-manifest.json').read_bytes()).hexdigest():
+        raise ValueError('Recovery inspection requires the frozen checkpoint source package; no rebind or reseed')
+
+
 def inspect_child(request):
+    from run_sunspec_peer_probe import module,environment
+    from projection_tls import session
+    pki=module('r06_inspection_channel_pki',Path(request['ciRoot'])/'scripts/lib/re_pki.py')
+    profile=json.loads((Path(request['ciRoot'])/'config/transport-profile.json').read_text())
+    with environment({'RE_PKI_DIR':request['pkiDirectory']}):
+        with session(pki.paths('projection'),pki.paths('ac01-collector'),profile):
+            return _inspect_state(request)
+
+
+def _inspect_state(request):
     from run_sunspec_peer_probe import module,environment,pin
     if hashlib.sha256(Path(request['checkpoint']).read_bytes()).hexdigest()!=request['checkpointSHA256']:raise ValueError('Checkpoint bytes changed')
-    saved=load(request['checkpoint']);plant=DurableStorageStore(Path(request['plantDirectory']),request['runId']);before=plant.export()
+    saved=load(request['checkpoint']);verify_checkpoint_source(saved);plant=DurableStorageStore(Path(request['plantDirectory']),request['runId']);before=plant.export()
     boot=AuthorityBootstrap(Path(request['bootstrapPath']),request['bootstrapSHA256'],Path(request['authorityDirectory']))
     from writer_authority import WriterAuthority
     authority=WriterAuthority(Path(request['authorityDirectory']),boot.authority_id)

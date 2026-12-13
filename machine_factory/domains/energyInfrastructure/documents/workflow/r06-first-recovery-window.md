@@ -42,3 +42,10 @@ operating runner, including `--test-only --run-partial --dynamic-ramp
 `--work-dir`. No installation or global trust/configuration changes are required.
 Private checkpoints, authorities, raw runtime state and child logs remain outside
 source control. Publish only the sanitized source-pinned findings and hashes.
+
+Fresh inspection configures a new certificate-pinned projection session with the
+same trusted peer/profile scope; there is no plaintext or channel-validation
+bypass. The checkpoint records the exact package manifest and commit. Inspection
+must use that frozen package. Qualifier upgrades do not justify rebinding stored
+history or reseeding a consumed request; the original failed fixture remains
+preserved, and corrected end-to-end runs use new isolated state.

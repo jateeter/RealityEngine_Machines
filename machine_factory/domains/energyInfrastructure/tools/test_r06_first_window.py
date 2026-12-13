@@ -16,6 +16,20 @@ class RecoveryWindowTests(unittest.TestCase):
                 p=root/name;p.parent.mkdir(parents=True,exist_ok=True);shutil.copyfile(ROOT/name,p)
             p=root/'tools/restarted_owner_qualification.py';s=p.read_text().replace('def owner(request):','def owner(request):\n    prepare_owner()');p.write_text(s)
             with self.assertRaisesRegex(ValueError,'order changed'):audit(root)
+    def test_missing_projection_channel_fails_closed(self):
+        import os
+        from unittest.mock import patch
+        from projection_tls import scope
+        with patch.dict(os.environ,{},clear=True),self.assertRaisesRegex(ValueError,'Explicit mTLS projection channel'):
+            scope()
+    def test_checkpoint_source_upgrade_refuses_before_store_reopen(self):
+        import hashlib
+        from run_r06_first_window import verify_checkpoint_source
+        value={'kind':'R06_ACTUAL_UTILITY_COMMIT_CRASH_CHECKPOINT','sourceManifestSHA256':hashlib.sha256((ROOT/'asset-manifest.json').read_bytes()).hexdigest()}
+        verify_checkpoint_source(value)
+        value['sourceManifestSHA256']='0'*64
+        with self.assertRaisesRegex(ValueError,'frozen checkpoint source package'):
+            verify_checkpoint_source(value)
     def good(self):
         return {'result':'PASS_STOP_INSPECT_NO_REPLAY','plantEventCount':0,'serviceStage':'PROVISIONED',
           **{k:True for k in ['utilityConsumedPreserved','serviceScopeStillBlocked','oldWriterRegrantRefused','utilityReplayRefused','negativeTestSourceRemoved']},
