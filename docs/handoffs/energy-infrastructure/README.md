@@ -110,3 +110,23 @@ close R06-C04, prove active TTL/external cleanup, qualify current-main quorum or
 provide complete AC01 acceptance, independent review, certification or admission.
 Next is F04: a reserved PENDING intent before plant commit, with no automatic
 retry permitted.
+
+
+### R06-F04 reserved intent before adapter entry
+
+[Portable F04 evidence](r06-intent-pending-evidence.json) records real durable
+PENDING reservation followed by abrupt owner death before adapter entry. The
+exact stored command and digest join the service/utility/plant scope; no ACK
+receipt or plant event exists. Fresh authenticated inspection preserves that
+reservation and rejects same-command and replacement reservation probes without
+submitting a command. Utility replay and old authority refuse; the service stays
+ACTION_PENDING and blocked. Only the separate negative-test Source/enrollment is
+cleaned up. The same input commit passes fresh F01–F03 native regressions.
+
+PENDING alone does not establish no effect or permission to retry. The bounded
+pre-adapter checkpoint and journal support that observation for this run only.
+The record preserves source pins and private-log hashes; private state remains
+outside source. Four bounded prefixes do not close R06-C04 or establish active
+TTL/external cleanup, automatic reconciliation, current-main quorum, complete
+AC01 acceptance, independent review, certification or admission. Next is F05:
+plant committed before intent ACK, with no command re-execution.
