@@ -30,7 +30,11 @@ declared lower down.
     latched_output.py --check   fail on a machine without it, or a non-boolean anywhere
 
 Frozen factory deployments (`machine_factory/domains/*/deployments/`) are
-immutable payloads and are never touched.
+immutable payloads and are never touched. Neither is a factory machine file
+that its domain binds by digest in `machine-import-manifest.json` or
+`asset-manifest.json` (energyInfrastructure's 187 legacy import clones and its
+observation candidate): that file belongs to the domain's own package and its
+gate, and changing it is that package's own revision.
 """
 from __future__ import annotations
 
@@ -85,11 +89,28 @@ def undeclared(machine: dict) -> list[str]:
     return bad
 
 
+def import_bound(domain: Path) -> set[Path]:
+    """The files a domain's package binds by digest (machine-import-manifest.json, asset-manifest.json)."""
+    bound = set()
+    for name in ("machine-import-manifest.json", "asset-manifest.json"):
+        manifest = domain / name
+        if manifest.is_file():
+            data = json.loads(manifest.read_text())
+            entries = data.get("files") or data.get("assets") or []
+            bound |= {(domain / e["path"]).resolve() for e in entries
+                      if isinstance(e, dict) and "sha256" in e and "path" in e}
+    return bound
+
+
 def machine_files() -> list[Path]:
     files = sorted((REPO / "machines").rglob("*.json"))
     for d in sorted((REPO / "machine_factory" / "domains").iterdir()):
+        if not d.is_dir():
+            continue
+        bound = import_bound(d)
         for sub in ("machines", "candidate-machines"):
-            files += sorted((d / sub).rglob("*.json")) if (d / sub).is_dir() else []
+            if (d / sub).is_dir():
+                files += [f for f in sorted((d / sub).rglob("*.json")) if f.resolve() not in bound]
     return files
 
 
