@@ -264,3 +264,41 @@ reconciliation and full R06/AC01 acceptance. Intent ACK does not imply service
 ACK or restored permission. No current-main quorum, independent review,
 certification or admission is established. Next is **R06-F07: service ACK before
 explicit Source removal, with the actual expiry order reviewed**.
+
+
+## R06-F07 service ACK before explicit Source removal — 2026-12-13
+
+The [service-ACK qualifier](documents/workflow/r06-service-ack-recovery-window.md)
+has [portable evidence](../../../docs/handoffs/energy-infrastructure/r06-service-ack-evidence.json).
+The real owner completed the protected command, intent ACK and actual service
+ACK, then stopped before the retirement method. One service ACK body ran and
+zero retirement bodies ran. The checkpoint joins the service ACK's intent,
+journal head and observation with the exact committed event/readback and stored
+intent receipt. The normal gateway replay refusal used a second capability
+access; reservation, adapter call and plant event counts remained one.
+
+The Source was inactive at the first post-service-ACK observation, still
+registered, with the durable owner grant active. Two actual owner C++ core
+attempts denied SOURCE_OR_LEASE_INVALID and retained callback count four. No
+explicit removal occurred. This records the observed order only: capture
+overhead and native lease/Source TTL contributions are not isolated, and neither
+five-runtime expiry nor external cleanup is qualified.
+
+Distinct authenticated inspection retained ACKNOWLEDGED service and intent and
+one plant event, refusing ACK/reservation rewrites, utility replay, old regrant,
+cold invocation and service-scope reuse. It performed no new command, ACK or
+retirement. Only the separate negative-test Source/enrollment was cleaned up;
+the original durable service remains ACKNOWLEDGED and blocked, not RETIRED.
+
+F07 passed bounded STOP/INSPECT in 266.50 seconds; adjacent F06 passed in 271.50
+seconds and retained ACTION_PENDING before service ACK. Both ran alone and
+intentionally exit 2. Thirty-nine qualifier tests and three R06 review regressions
+pass. F01–F05 native prefixes were not rerun here; their pinned packets remain
+unchanged, as do original review/workplan and nominal owner/runner. No authority,
+agreement or timing check was weakened.
+
+Seven mapped boundaries now have limited evidence. **R06-C04 remains OPEN** for
+three other windows, dedicated TTL/external cleanup, accountable reconciliation
+and full R06/AC01 acceptance. No current-main quorum, independent review,
+certification or admission is established. Next is **R06-F08: actual Source
+removal before durable RETIRED**, preserving the unfinished service scope.

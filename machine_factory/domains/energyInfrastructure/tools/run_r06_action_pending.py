@@ -42,14 +42,15 @@ def validate_checkpoint(value, *, intent_pending=False):
     return value
 
 
-def crash_child(request, *, intent_pending=False, plant_committed=False, intent_acknowledged=False):
+def crash_child(request, *, intent_pending=False, plant_committed=False, intent_acknowledged=False, service_acknowledged=False):
+    if service_acknowledged:intent_acknowledged=True
     if intent_acknowledged:plant_committed=True
     if plant_committed:intent_pending=True
     import restarted_owner_qualification as runtime
     from scoped_simulation_command import ScopedSimulationCommand
-    state={'workers':{},'reserve':0,'gate':0,'capability':0,'serviceAck':0}
+    state={'workers':{},'reserve':0,'gate':0,'capability':0,'serviceAck':0,'retire':0}
     actual_begin=OperatingServiceSession.begin;actual_worker=runtime.worker_type
-    actual_reserve=CommandIntentStore.reserve;actual_gate=ScopedSimulationCommand.__init__;actual_capability=ScopedSimulationCommand.capability;actual_ack=CommandIntentStore.acknowledge;actual_complete=OperatingServiceSession.complete
+    actual_reserve=CommandIntentStore.reserve;actual_gate=ScopedSimulationCommand.__init__;actual_capability=ScopedSimulationCommand.capability;actual_ack=CommandIntentStore.acknowledge;actual_complete=OperatingServiceSession.complete;actual_retire=OperatingServiceSession.retire
     def worker(name,*args,**kwargs):
         value=actual_worker(name,*args,**kwargs);state['workers'][name]=value._process.pid;return value
     def reserve(self,*args,**kwargs):
@@ -59,11 +60,21 @@ def crash_child(request, *, intent_pending=False, plant_committed=False, intent_
     def acknowledge(self,command,response):
         if plant_committed:
             state['response']=response
-            if intent_acknowledged:actual_ack(self,command,response)
+            if intent_acknowledged:
+                result=actual_ack(self,command,response)
+                if not service_acknowledged:capture(state['service'])
+                return result
             capture(state['service'])
         return actual_ack(self,command,response)
     def complete(self,*args,**kwargs):
-        state['serviceAck']+=1;return actual_complete(self,*args,**kwargs)
+        state['serviceAck']+=1;result=actual_complete(self,*args,**kwargs)
+        if service_acknowledged:
+            from run_r06_service_ack import observe_inactive_denial
+            state['postAckSource']=observe_inactive_denial(self.core,self.grant)
+            capture(self)
+        return result
+    def retire(self,*args,**kwargs):
+        state['retire']+=1;return actual_retire(self,*args,**kwargs)
     def gate(self,*args,**kwargs):
         state['gate']+=1;result=actual_gate(self,*args,**kwargs);state['commandGate']=self;return result
     def capability(self):
@@ -101,13 +112,17 @@ def crash_child(request, *, intent_pending=False, plant_committed=False, intent_
             if intent_acknowledged:
                 from run_r06_intent_ack import validate_checkpoint as validate_ack,read_ack_receipt
                 record.update(kind='R06_INTENT_ACK_CRASH_CHECKPOINT',phase='INTENT_ACK_COMMITTED_BEFORE_SERVICE_ACK',intentAckBodyCalls=1,serviceAckBodyCalls=state['serviceAck'],intentReceipt=read_ack_receipt(ledger))
-                validate_ack(record)
+                if service_acknowledged:
+                    from run_r06_service_ack import validate_checkpoint as validate_service_ack
+                    record.update(kind='R06_SERVICE_ACK_CRASH_CHECKPOINT',phase='SERVICE_ACK_COMMITTED_BEFORE_EXPLICIT_SOURCE_REMOVAL',serviceRetireBodyCalls=state['retire'],postServiceAckSource=state['postAckSource'])
+                    validate_service_ack(record)
+                else:validate_ack(record)
             else:validate_committed(record)
         else:validate_checkpoint(record,intent_pending=intent_pending)
         write(Path(request['checkpoint']),record)
         os._exit(CRASH_EXIT) # do not acknowledge, retire, reserve or execute
     runtime.worker_type=worker;OperatingServiceSession.begin=begin
-    CommandIntentStore.reserve=reserve;ScopedSimulationCommand.__init__=gate;ScopedSimulationCommand.capability=capability;CommandIntentStore.acknowledge=acknowledge;OperatingServiceSession.complete=complete
+    CommandIntentStore.reserve=reserve;ScopedSimulationCommand.__init__=gate;ScopedSimulationCommand.capability=capability;CommandIntentStore.acknowledge=acknowledge;OperatingServiceSession.complete=complete;OperatingServiceSession.retire=retire
     runtime.owner(request)
     raise ValueError('F03 fault boundary was not reached')
 
