@@ -80,6 +80,47 @@ def r06_first_window_packet(tracked):
     assert value['nominalRunnerStop']['errorType']=='ExpectedWindowStop';checks+=1
     return checks
 
+def r06_pre_intake_packet(tracked):
+    rel='docs/handoffs/energy-infrastructure/r06-pre-intake-evidence.json'
+    assert rel in tracked,'R06 evidence must be tracked'
+    value=json.loads((ROOT/rel).read_text());checks=0
+    assert value['kind']=='R06_PRE_INTAKE_SOURCE_PINNED_STOP_INSPECT_EVIDENCE'
+    assert value['result']=='PASS_STOP_INSPECT_PENDING_RECONCILIATION' and value['windowId']=='R06-F02'
+    for key in ['quorumQualificationPerformed','currentEngineMainQualified','allWindowsQualified','automaticRecoveryQualified','reviewerDecisionRecorded','domainAdmission']:
+        assert value[key] is False,'Prefix evidence cannot promote '+key
+    assert value['fullAcceptanceCasesRun']==0 and value['supervisorExitCode']==2;checks+=1
+    crash=value['crash'];inspection=value['inspection']
+    assert crash['exitCode']==89 and crash['workerCount']==4 and crash['workersTerminatedOnOwnerLoss'] is True
+    assert crash['sourceRegistered'] is True and crash['sourceActive'] is False
+    assert crash['utilityConsumeBodyInvocations']==0
+    assert crash['utilityState']=={'nextStep':0,'lastEvaluationMs':-1,'lastReceipt':None}
+    assert crash['utilityNextStep']==0 and crash['plantEventCount']==0 and crash['intentExists'] is False
+    assert len({crash['ownerPid'],crash['supervisorPid'],inspection['pid']})==3
+    assert crash['processGroupId']==crash['ownerPid'] and inspection['deadOwnerPid']==crash['ownerPid']
+    assert inspection['serviceStage']=='PROVISIONED' and inspection['plantEventCount']==0
+    for key in ['utilityUnconsumedPreserved','serviceScopeStillBlocked','oldWriterRegrantRefused','negativeTestSourceRemoved']:
+        assert inspection[key] is True,'Missing stopped-scope evidence: '+key
+    for key in ['utilityConsumedPreserved','utilityReplayRefused','utilityReplayProbePerformed','intentExists','activeSourceTTLExpiryQualified','automaticServiceRetirementPerformed','commandCapabilityMinted','commandDispatched','nativeLeaseRestored','domainAdmission']:
+        assert inspection[key] is False,'Inspection cannot promote '+key
+    assert inspection['utilityState']==crash['utilityState']
+    assert inspection['nativeColdAttempt']['simulationInvoked'] is False and inspection['nativeColdAttempt']['simulationCallbacks']==0;checks+=1
+    commit=value['executionInputCommit'];subprocess.run(['git','merge-base','--is-ancestor',commit,'HEAD'],cwd=ROOT,check=True)
+    prefix='machine_factory/domains/energyInfrastructure/'
+    def blob(name):return subprocess.check_output(['git','show',commit+':'+prefix+name],cwd=ROOT)
+    assert digest(blob('asset-manifest.json'))==value['executionAssetManifestSHA256'];checks+=1
+    for group in [value['qualifierSourceSHA256'],value['orderAudit']['sourceSHA256'],value['inspectionCppProvenance']['ownedPins']]:
+        for name,sha in group.items():
+            assert name.startswith(('tools/','candidate-machines/')) and '..' not in name
+            assert digest(blob(name))==sha;checks+=1
+    assert len(value['orderAudit']['windows'])==10 and value['orderAudit']['windows'][0]['applicability']=='REMAP_CURRENT_ORDER'
+    assert value['nominalRunnerStop']['errorType']=='ExpectedWindowStop';checks+=1
+    regression=value['sharedCodeFirstWindowRegression']
+    assert regression['executionInputCommit']==commit and regression['windowId']=='R06-F01'
+    assert regression['result']=='PASS_STOP_INSPECT_PENDING_RECONCILIATION' and regression['supervisorExitCode']==2
+    assert regression['utilityNextStep']==1 and regression['plantEventCount']==0 and regression['utilityReplayRefused'] is True
+    assert regression['serviceStage']=='PROVISIONED' and regression['serviceScopeStillBlocked'] is True;checks+=1
+    return checks
+
 def main():
     index=json.loads(local('artifact-index.json'));checks=0
     tracked=set(subprocess.check_output(['git','ls-files','-z'],cwd=ROOT).decode().split('\0'))
@@ -95,5 +136,6 @@ def main():
         assert digest(raw)==item['sha256'],item['packetPath'];checks+=1
     checks+=r01_boundary_packet(tracked)
     checks+=r06_first_window_packet(tracked)
+    checks+=r06_pre_intake_packet(tracked)
     print(json.dumps({'result':'PASS','checks':checks,'usesOriginalWorktreePaths':False,'verification':'BYTE_INTEGRITY_NOT_APPROVAL'}))
 if __name__=='__main__':main()

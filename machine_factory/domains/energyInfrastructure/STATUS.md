@@ -96,3 +96,29 @@ acceptance remain unqualified. R06-C04 remains OPEN. The next distinct fault
 point is R06-F02: PROVISIONED and inactive before utility consumption. The failed
 projection-context inspection and diagnostic source-drift refusal are preserved
 separately; no stored history was rebound or reseeded.
+
+
+## R06-F02 pre-consumption STOP/INSPECT evidence — 2026-12-13
+
+The [second-window qualifier](documents/workflow/r06-pre-intake-recovery-window.md)
+now has [source-pinned, portable evidence](../../../docs/handoffs/energy-infrastructure/r06-pre-intake-evidence.json).
+The real owner died abruptly after inactive service provisioning and worker
+startup, before the utility-consumption method body. A separate authenticated
+inspection retained utility step 0, evaluation -1 and no receipt, with zero
+plant events and no intent. Old writer regrant and unfinished service-scope
+reuse were refused; cold native invocation denied. Only the separately enrolled
+negative-test Source was removed and its enrollment revoked. The interrupted
+service remains PROVISIONED and blocked pending accountable reconciliation.
+No utility consumption, retry, action or automatic service retirement occurred.
+
+The fresh F02 run passed bounded STOP/INSPECT in 282.62 seconds (intentional exit
+2). A fresh F01 run against the shared qualifier changes also passed in 286.48
+seconds, preserving consumed step 1 and refusing replay. Eleven qualifier tests,
+three R06 review regressions and package integrity passed. The original review,
+workplan and prior F01 packet remain unchanged.
+
+Two mapped boundaries now have this limited evidence. The other eight windows,
+active-Source TTL expiry, external Source retirement, approved reconciliation,
+current-main quorum qualification and full AC01 acceptance remain open.
+**R06-C04 is still OPEN.** No reviewer decision, certification or domain admission
+is issued. Next is **R06-F03: ACTION_PENDING before intent reservation**.
