@@ -153,3 +153,35 @@ Source activity at the crash is not evidence of expiry; process death terminates
 its in-process instance. Current-main quorum, independent review, certification
 and admission are not established. Next is **R06-F04: PENDING intent before plant
 commit**, requiring uncertainty-aware inspection without automatic retry.
+
+
+## R06-F04 reserved PENDING intent STOP/INSPECT evidence — 2026-12-13
+
+The [reserved-intent qualifier](documents/workflow/r06-intent-pending-recovery-window.md)
+has [portable evidence](../../../docs/handoffs/energy-infrastructure/r06-intent-pending-evidence.json).
+The real owner committed ACTION_PENDING, constructed one command gateway,
+accessed its capability once and committed one actual PENDING intent reservation.
+It then exited abruptly before adapter entry. The checkpoint joins the exact
+intent command/digest with the utility receipt, service, writer, Source and
+initial plant. Adapter calls and plant events were zero; no ACK receipt existed.
+
+Distinct authenticated inspection retained the same PENDING command and empty
+ACK receipt, refused same-command and replacement reservations, and preserved
+consumed utility step 1 with replay refusal. Old writer regrant and service-scope
+reuse refused; cold native invocation denied. The reservation probes committed
+no new reservation and invoked no command gateway or adapter. Only the separate
+negative-test Source and enrollment were cleaned up. The interrupted service
+stays ACTION_PENDING and blocked pending accountable reconciliation.
+
+F04 passed bounded STOP/INSPECT in 343.74 seconds. Fresh F01, F02 and F03 native
+regressions passed in 341.76, 341.77 and 344.70 seconds. All intentionally exit 2.
+Twenty-two qualifier tests and three R06 review regressions pass. Original
+review/workplan, nominal owner/runner and prior evidence remain unchanged.
+
+Four mapped boundaries now have limited evidence; **R06-C04 remains OPEN**.
+PENDING generally means uncertain execution: zero effect is established only for
+this instrumented pre-adapter boundary and inspected journal. Six other windows,
+active-Source TTL expiry, external Source removal, approved reconciliation and
+full R06/AC01 acceptance remain open. No automatic retry, invented ACK, current-main
+quorum qualification, independent review, certification or admission is issued.
+Next is **R06-F05: plant committed before intent ACK**.

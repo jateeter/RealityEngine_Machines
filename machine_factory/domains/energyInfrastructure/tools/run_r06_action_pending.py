@@ -13,13 +13,14 @@ from observation_inbox import ObservationInbox,configuration
 from run_r06_first_window import CRASH_EXIT,execute,inspect_child,load,write
 
 
-def validate_checkpoint(value):
-    if value.get('kind')!='R06_ACTION_PENDING_CRASH_CHECKPOINT':raise ValueError('F03 checkpoint kind required')
-    if value.get('phase')!='ACTION_PENDING_COMMITTED_BEFORE_INTENT_RESERVATION':raise ValueError('F03 transaction boundary differs')
-    if value.get('intentExists') is not True or value.get('intentState')!='EMPTY' or value.get('intentCommand') is not None:
+def validate_checkpoint(value, *, intent_pending=False):
+    if value.get('kind')!=('R06_INTENT_PENDING_CRASH_CHECKPOINT' if intent_pending else 'R06_ACTION_PENDING_CRASH_CHECKPOINT'):raise ValueError('F03 checkpoint kind required')
+    if value.get('phase')!=('INTENT_PENDING_COMMITTED_BEFORE_ADAPTER_ENTRY' if intent_pending else 'ACTION_PENDING_COMMITTED_BEFORE_INTENT_RESERVATION'):raise ValueError('F03 transaction boundary differs')
+    if value.get('intentExists') is not True or value.get('intentState')!=('PENDING' if intent_pending else 'EMPTY') or (not intent_pending and value.get('intentCommand') is not None):
         raise ValueError('F03 requires an existing empty intent store')
     for key in ['intentReserveCalls','commandGateConstructions','plantEventCount']:
-        if type(value.get(key)) is not int or value[key]!=0:raise ValueError('F03 reached command execution: '+key)
+        expected=1 if intent_pending and key!='plantEventCount' else 0
+        if type(value.get(key)) is not int or value[key]!=expected:raise ValueError('F03 reached command execution: '+key)
     rows=value['service'];utility=value['utility'];receipt=utility['lastReceipt']
     if len(rows)!=1 or rows[0]['stage']!='ACTION_PENDING' or rows[0]['scope']!=value['writerRevision']:
         raise ValueError('F03 service/owner join differs')
@@ -28,32 +29,45 @@ def validate_checkpoint(value):
     if [e['event'] for e in events]!=['NATIVE_SOURCE_PROVISIONED','GOVERNED_ACTION_PENDING']:raise ValueError('F03 service event order differs')
     event=events[-1];statement=receipt['statement'];source=value['nativeSource']
     if (event['utilityRequestSHA256']!=receipt['requestSHA256'] or event['command']['id']!=statement['commandId']
+        or event['command'].get('storagePowerKw')!=statement.get('storagePowerKw')
         or event['command']['expectedStateSHA256']!=value['stateSHA256'] or statement['stateSHA256']!=value['stateSHA256']
         or statement['journalSHA256']!=value['journalSHA256'] or event['plantBindingSHA256']!=statement['plantBindingSHA256']
         or event['source']['sourceId']!=source['sourceId'] or not source['registered'] or source['source']['active'] is not True):
         raise ValueError('F03 utility/service/Source/plant join differs')
+    if intent_pending:
+        from command_intent_store import digest
+        expected={'plantBindingSHA256':event['plantBindingSHA256'],'command':event['command']}
+        if (value['intentCommand']!=expected or value['intent']!={'commandSHA256':digest(expected),'state':'PENDING','receiptSHA256':None}
+            or value['capabilityCalls']!=1 or value['adapterCalls']!=0):raise ValueError('F04 intent/command/receipt boundary differs')
     return value
 
 
-def crash_child(request):
+def crash_child(request, *, intent_pending=False):
     import restarted_owner_qualification as runtime
     from scoped_simulation_command import ScopedSimulationCommand
-    state={'workers':{},'reserve':0,'gate':0}
+    state={'workers':{},'reserve':0,'gate':0,'capability':0}
     actual_begin=OperatingServiceSession.begin;actual_worker=runtime.worker_type
-    actual_reserve=CommandIntentStore.reserve;actual_gate=ScopedSimulationCommand.__init__
+    actual_reserve=CommandIntentStore.reserve;actual_gate=ScopedSimulationCommand.__init__;actual_capability=ScopedSimulationCommand.capability
     def worker(name,*args,**kwargs):
         value=actual_worker(name,*args,**kwargs);state['workers'][name]=value._process.pid;return value
     def reserve(self,*args,**kwargs):
-        state['reserve']+=1;return actual_reserve(self,*args,**kwargs)
+        state['reserve']+=1;result=actual_reserve(self,*args,**kwargs)
+        if intent_pending:capture(state['service'])
+        return result
     def gate(self,*args,**kwargs):
-        state['gate']+=1;return actual_gate(self,*args,**kwargs)
+        state['gate']+=1;result=actual_gate(self,*args,**kwargs);state['commandGate']=self;return result
+    def capability(self):
+        state['capability']+=1;return actual_capability(self)
     def begin(self,profile):
         actual_begin(self,profile) # real active-Source checks and SQLite ACTION_PENDING commit
+        state['service']=self
+        if not intent_pending:capture(self)
+    def capture(self):
         plant=DurableStorageStore(Path(request['plantDirectory']),request['runId'])
         utility=UtilityRequestSource(request['ac01UtilityDirectory'],request['ac01UtilitySignerSHA256'],plant_binding(plant))
         ledger=CommandIntentStore(Path(request['directory'])/'intent',self.grant.revision())
         if len(state['workers'])!=4:raise ValueError('All reference worker processes required')
-        record={'kind':'R06_ACTION_PENDING_CRASH_CHECKPOINT','phase':'ACTION_PENDING_COMMITTED_BEFORE_INTENT_RESERVATION',
+        record={'kind':'R06_INTENT_PENDING_CRASH_CHECKPOINT' if intent_pending else 'R06_ACTION_PENDING_CRASH_CHECKPOINT','phase':'INTENT_PENDING_COMMITTED_BEFORE_ADAPTER_ENTRY' if intent_pending else 'ACTION_PENDING_COMMITTED_BEFORE_INTENT_RESERVATION',
           'pid':os.getpid(),'processGroupId':os.getpgrp(),'parentPid':os.getppid(),'workerPids':state['workers'],
           'sourceManifestSHA256':hashlib.sha256((ROOT/'asset-manifest.json').read_bytes()).hexdigest(),
           'sourceCommit':subprocess.check_output(['git','-C',str(ROOT),'rev-parse','HEAD'],text=True).strip(),
@@ -61,14 +75,14 @@ def crash_child(request):
           'nativeSource':self.core.source_state(),'journalSHA256':journal_sha(plant.export()),
           'stateSHA256':plant.state_token()['expectedStateSHA256'],'plantEventCount':len(plant.export()['events']),
           'intentExists':True,'intentState':'EMPTY' if ledger.inspect() is None else ledger.inspect()['state'],
-          'intentCommand':ledger.command(),'intentReserveCalls':state['reserve'],'commandGateConstructions':state['gate'],
+          'intent':ledger.inspect(),'capabilityCalls':state['capability'],'adapterCalls':state['commandGate'].adapter_calls if intent_pending else 0,'intentCommand':ledger.command(),'intentReserveCalls':state['reserve'],'commandGateConstructions':state['gate'],
           'authorityId':self.grant.authority.authority_id,'enrollmentId':self.grant.enrollment_id,'scope':self.grant.scope(),
           'writerRevision':self.grant.revision(),'inboxDirectory':str(Path(request['directory'])/'inbox'),
           'inboxConfiguration':ObservationInbox(Path(request['directory'])/'inbox',configuration(self.grant.certificate_sha256,30000,simulator_epoch=self.grant.epoch,reading_profile='REF01_COUPLED')).config}
-        validate_checkpoint(record);write(Path(request['checkpoint']),record)
+        validate_checkpoint(record,intent_pending=intent_pending);write(Path(request['checkpoint']),record)
         os._exit(CRASH_EXIT) # do not acknowledge, retire, reserve or execute
     runtime.worker_type=worker;OperatingServiceSession.begin=begin
-    CommandIntentStore.reserve=reserve;ScopedSimulationCommand.__init__=gate
+    CommandIntentStore.reserve=reserve;ScopedSimulationCommand.__init__=gate;ScopedSimulationCommand.capability=capability
     runtime.owner(request)
     raise ValueError('F03 fault boundary was not reached')
 

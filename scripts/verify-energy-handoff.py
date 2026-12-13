@@ -172,6 +172,64 @@ def r06_action_pending_packet(tracked):
         assert row['utilityNextStep']==1-i and row['utilityReplayRefused'] is (i==0);checks+=1
     return checks
 
+def r06_intent_pending_packet(tracked):
+    rel='docs/handoffs/energy-infrastructure/r06-intent-pending-evidence.json'
+    assert rel in tracked,'F04 evidence must be tracked'
+    value=json.loads((ROOT/rel).read_text());checks=0
+    assert value['kind']=='R06_INTENT_PENDING_SOURCE_PINNED_STOP_INSPECT_EVIDENCE'
+    assert value['windowId']=='R06-F04' and value['result']=='PASS_STOP_INSPECT_PENDING_RECONCILIATION'
+    for key in ['quorumQualificationPerformed','currentEngineMainQualified','allWindowsQualified','automaticRecoveryQualified','reviewerDecisionRecorded','domainAdmission']:
+        assert value[key] is False,'F04 prefix evidence cannot promote '+key
+    assert value['fullAcceptanceCasesRun']==0 and value['supervisorExitCode']==2;checks+=1
+    crash=value['crash'];inspection=value['inspection']
+    assert crash['phase']=='INTENT_PENDING_COMMITTED_BEFORE_ADAPTER_ENTRY'
+    assert crash['exitCode']==89 and crash['workerCount']==4 and crash['workersTerminatedOnOwnerLoss'] is True
+    assert crash['sourceRegistered'] is True and crash['sourceActive'] is True
+    assert crash['utilityNextStep']==1 and crash['plantEventCount']==0
+    assert crash['serviceStage']=='ACTION_PENDING' and crash['intentExists'] is True and crash['intentState']=='PENDING'
+    assert crash['intentReserveCalls']==crash['commandGateConstructions']==crash['capabilityCalls']==1
+    assert crash['adapterCalls']==0
+    from hashlib import sha256
+    command={'plantBindingSHA256':crash['servicePlantBindingSHA256'],'command':crash['serviceCommand']}
+    command_sha=sha256(json.dumps(command,sort_keys=True,separators=(',',':')).encode()).hexdigest()
+    assert crash['intent']=={'commandSHA256':command_sha,'state':'PENDING','receiptSHA256':None}
+    assert crash['serviceCommand']['storagePowerKw']==crash['utilityStoragePowerKw']=='-4'
+    assert crash['serviceCommand']['id']==crash['utilityCommandId']
+    assert crash['serviceCommand']['expectedStateSHA256']==crash['utilityStateSHA256']==crash['stateSHA256']
+    assert crash['utilityJournalSHA256']==crash['journalSHA256']
+    assert crash['serviceUtilityRequestSHA256']==crash['utilityRequestSHA256']
+    assert crash['servicePlantBindingSHA256']==crash['utilityPlantBindingSHA256']
+    assert crash['serviceSourceIdSHA256']==crash['nativeSourceIdSHA256']
+    assert len({crash['ownerPid'],crash['supervisorPid'],inspection['pid']})==3
+    assert crash['processGroupId']==crash['ownerPid'] and inspection['deadOwnerPid']==crash['ownerPid'];checks+=1
+    assert inspection['serviceStage']=='ACTION_PENDING' and inspection['plantEventCount']==0
+    assert inspection['intentExists'] is True and inspection['intentState']=='PENDING'
+    assert inspection['utilityState']['nextStep']==1
+    for key in ['utilityConsumedPreserved','serviceScopeStillBlocked','oldWriterRegrantRefused','utilityReplayRefused','negativeTestSourceRemoved','intentReserved','intentReservationPreserved','intentReplayReservationRefused','intentReplacementRefused']:
+        assert inspection[key] is True,'Missing F04 stopped-state evidence: '+key
+    for key in ['activeSourceTTLExpiryQualified','automaticServiceRetirementPerformed','commandCapabilityMinted','commandDispatched','nativeLeaseRestored','domainAdmission']:
+        assert inspection[key] is False,'Inspection cannot promote '+key
+    assert inspection['intentReservationsPerformedByInspector']==0
+    assert inspection['nativeColdAttempt']['simulationInvoked'] is False and inspection['nativeColdAttempt']['simulationCallbacks']==0;checks+=1
+    commit=value['executionInputCommit'];subprocess.run(['git','merge-base','--is-ancestor',commit,'HEAD'],cwd=ROOT,check=True)
+    prefix='machine_factory/domains/energyInfrastructure/'
+    def blob(name):return subprocess.check_output(['git','show',commit+':'+prefix+name],cwd=ROOT)
+    assert digest(blob('asset-manifest.json'))==value['executionAssetManifestSHA256'];checks+=1
+    assert value['inspectionCppProvenance']['cppCommit']==value['referenceCommits']['cpp']
+    assert value['inspectionCppProvenance']['cppWorktreeDirty'] is False
+    for group in [value['qualifierSourceSHA256'],value['orderAudit']['sourceSHA256'],value['inspectionCppProvenance']['ownedPins']]:
+        for name,sha in group.items():
+            assert name.startswith(('tools/','candidate-machines/')) and '..' not in name
+            assert digest(blob(name))==sha;checks+=1
+    assert len(value['orderAudit']['windows'])==10 and value['nominalRunnerStop']['errorType']=='ExpectedWindowStop';checks+=1
+    rows=value['sharedCodeRegressions'];assert [r['windowId'] for r in rows]==['R06-F01','R06-F02','R06-F03']
+    for row,step,stage,intent in zip(rows,[1,0,1],['PROVISIONED','PROVISIONED','ACTION_PENDING'],['ABSENT','ABSENT','EMPTY']):
+        assert row['executionInputCommit']==commit and row['result']=='PASS_STOP_INSPECT_PENDING_RECONCILIATION'
+        assert row['supervisorExitCode']==2 and row['ownerExitCode']==89 and row['plantEventCount']==0
+        assert row['serviceStage']==stage and row['intentState']==intent and row['serviceScopeStillBlocked'] is True
+        assert row['utilityNextStep']==step and row['utilityReplayRefused'] is (step==1);checks+=1
+    return checks
+
 def main():
     index=json.loads(local('artifact-index.json'));checks=0
     tracked=set(subprocess.check_output(['git','ls-files','-z'],cwd=ROOT).decode().split('\0'))
@@ -189,5 +247,6 @@ def main():
     checks+=r06_first_window_packet(tracked)
     checks+=r06_pre_intake_packet(tracked)
     checks+=r06_action_pending_packet(tracked)
+    checks+=r06_intent_pending_packet(tracked)
     print(json.dumps({'result':'PASS','checks':checks,'usesOriginalWorktreePaths':False,'verification':'BYTE_INTEGRITY_NOT_APPROVAL'}))
 if __name__=='__main__':main()
