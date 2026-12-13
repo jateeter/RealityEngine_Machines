@@ -91,3 +91,22 @@ Two bounded STOP/INSPECT prefixes do not close R06-C04 or establish automatic
 recovery, active-Source expiry, external cleanup, current-main quorum, complete
 AC01 acceptance, independent review, certification or admission. Next is F03's
 ACTION_PENDING boundary before intent reservation.
+
+
+### R06-F03 ACTION_PENDING before command reservation
+
+[Portable F03 evidence](r06-action-pending-evidence.json) joins the real committed
+ACTION_PENDING service, consumed utility request, active Source and existing
+empty intent store. The owner died abruptly before gateway construction or
+reservation, with zero plant events. Distinct authenticated inspection preserved
+the empty slot and blocked service, refused utility replay and old authority,
+and verified cold denial and service-scope reuse refusal. Only the separate
+negative-test Source and enrollment were cleaned up. No command resumed or ACK
+was invented. The same source commit passed fresh F01 and F02 native regressions.
+
+Raw checkpoints, private state and logs remain in isolated task directories;
+this record retains source pins and log hashes. Three bounded prefixes do not
+close R06-C04, prove active TTL/external cleanup, qualify current-main quorum or
+provide complete AC01 acceptance, independent review, certification or admission.
+Next is F04: a reserved PENDING intent before plant commit, with no automatic
+retry permitted.

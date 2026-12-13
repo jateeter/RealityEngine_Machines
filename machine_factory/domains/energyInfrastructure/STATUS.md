@@ -122,3 +122,34 @@ active-Source TTL expiry, external Source retirement, approved reconciliation,
 current-main quorum qualification and full AC01 acceptance remain open.
 **R06-C04 is still OPEN.** No reviewer decision, certification or domain admission
 is issued. Next is **R06-F03: ACTION_PENDING before intent reservation**.
+
+
+## R06-F03 ACTION_PENDING STOP/INSPECT evidence — 2026-12-13
+
+The [ACTION_PENDING qualifier](documents/workflow/r06-action-pending-recovery-window.md)
+has [portable source-pinned evidence](../../../docs/handoffs/energy-infrastructure/r06-action-pending-evidence.json).
+The real owner completed authenticated native qualification and actual service
+begin, then died abruptly after ACTION_PENDING committed, before command-gateway
+construction or intent reservation. The checkpoint joins the consumed utility
+request, service command, active Source, empty intent store and unchanged initial
+plant journal. Zero command gates, reservations and plant events were observed.
+
+A distinct authenticated inspection process preserved ACTION_PENDING, consumed
+utility step 1 and the existing empty intent slot. Utility replay, old writer
+regrant and unfinished service-scope reuse refused; the new negative-test core
+could not invoke an action. Only that negative-test Source was removed and its
+enrollment revoked. No command was reserved, resumed or acknowledged. The
+interrupted service remains blocked pending accountable reconciliation.
+
+The F03 run passed bounded STOP/INSPECT in 327.95 seconds; fresh shared-code F01
+and F02 regressions passed in 323.69 and 320.35 seconds. All intentionally exit 2.
+Sixteen qualifier tests and three R06 review regressions pass. The original
+review/workplan, nominal owner/runner and earlier evidence packets are unchanged.
+
+Three mapped boundaries now have limited STOP/INSPECT evidence. **R06-C04 remains
+OPEN**: the seven other windows, active-Source TTL expiry, external Source
+removal, approved reconciliation and complete R06/AC01 acceptance remain open.
+Source activity at the crash is not evidence of expiry; process death terminates
+its in-process instance. Current-main quorum, independent review, certification
+and admission are not established. Next is **R06-F04: PENDING intent before plant
+commit**, requiring uncertainty-aware inspection without automatic retry.
