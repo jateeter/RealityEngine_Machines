@@ -56,16 +56,19 @@ def crash_child(request, *, utility_consumed=True):
     runtime.owner(request)
     raise ValueError('Requested crash window was not reached')
 
-def verify_checkpoint_source(saved,root=ROOT, *, utility_consumed=True, action_pending=False, intent_pending=False):
+def verify_checkpoint_source(saved,root=ROOT, *, utility_consumed=True, action_pending=False, intent_pending=False, plant_committed=False):
+    if plant_committed and not intent_pending:raise ValueError('Committed plant requires a reserved intent')
     if intent_pending and not action_pending:raise ValueError('Reserved intent requires ACTION_PENDING service')
     kind='R06_ACTUAL_UTILITY_COMMIT_CRASH_CHECKPOINT' if utility_consumed else 'R06_PRE_INTAKE_CRASH_CHECKPOINT'
     if action_pending:kind='R06_ACTION_PENDING_CRASH_CHECKPOINT'
     if intent_pending:kind='R06_INTENT_PENDING_CRASH_CHECKPOINT'
+    if plant_committed:kind='R06_PLANT_COMMITTED_CRASH_CHECKPOINT'
     if saved.get('kind')!=kind or saved.get('sourceManifestSHA256')!=hashlib.sha256((root/'asset-manifest.json').read_bytes()).hexdigest():
         raise ValueError('Recovery inspection requires the frozen checkpoint source package; no rebind or reseed')
 
 
-def inspect_child(request, *, utility_consumed=True, action_pending=False, intent_pending=False):
+def inspect_child(request, *, utility_consumed=True, action_pending=False, intent_pending=False, plant_committed=False):
+    if plant_committed and not intent_pending:raise ValueError('Committed plant requires a reserved intent')
     if intent_pending and not action_pending:raise ValueError('Reserved intent requires ACTION_PENDING service')
     from run_sunspec_peer_probe import module,environment
     from projection_tls import session
@@ -73,14 +76,15 @@ def inspect_child(request, *, utility_consumed=True, action_pending=False, inten
     profile=json.loads((Path(request['ciRoot'])/'config/transport-profile.json').read_text())
     with environment({'RE_PKI_DIR':request['pkiDirectory']}):
         with session(pki.paths('projection'),pki.paths('ac01-collector'),profile):
-            return _inspect_state(request,utility_consumed=utility_consumed,action_pending=action_pending,intent_pending=intent_pending)
+            return _inspect_state(request,utility_consumed=utility_consumed,action_pending=action_pending,intent_pending=intent_pending,plant_committed=plant_committed)
 
 
-def _inspect_state(request, *, utility_consumed=True, action_pending=False, intent_pending=False):
+def _inspect_state(request, *, utility_consumed=True, action_pending=False, intent_pending=False, plant_committed=False):
+    if plant_committed and not intent_pending:raise ValueError('Committed plant requires a reserved intent')
     if intent_pending and not action_pending:raise ValueError('Reserved intent requires ACTION_PENDING service')
     from run_sunspec_peer_probe import module,environment,pin
     if hashlib.sha256(Path(request['checkpoint']).read_bytes()).hexdigest()!=request['checkpointSHA256']:raise ValueError('Checkpoint bytes changed')
-    saved=load(request['checkpoint']);verify_checkpoint_source(saved,utility_consumed=utility_consumed,action_pending=action_pending,intent_pending=intent_pending);plant=DurableStorageStore(Path(request['plantDirectory']),request['runId']);before=plant.export()
+    saved=load(request['checkpoint']);verify_checkpoint_source(saved,utility_consumed=utility_consumed,action_pending=action_pending,intent_pending=intent_pending,plant_committed=plant_committed);plant=DurableStorageStore(Path(request['plantDirectory']),request['runId']);before=plant.export()
     boot=AuthorityBootstrap(Path(request['bootstrapPath']),request['bootstrapSHA256'],Path(request['authorityDirectory']))
     from writer_authority import WriterAuthority
     authority=WriterAuthority(Path(request['authorityDirectory']),boot.authority_id)
@@ -91,12 +95,21 @@ def _inspect_state(request, *, utility_consumed=True, action_pending=False, inte
     if action_pending:
         from run_r06_action_pending import validate_checkpoint
         from command_intent_store import CommandIntentStore
-        validate_checkpoint(saved,intent_pending=intent_pending)
+        if plant_committed:
+            from run_r06_plant_committed import validate_checkpoint as validate_committed
+            validate_committed(saved)
+        else:validate_checkpoint(saved,intent_pending=intent_pending)
         ledger=CommandIntentStore(Path(request['directory'])/'intent',saved['writerRevision'])
         if intent_pending:
             if ledger.inspect()!=saved['intent'] or ledger.command()!=saved['intentCommand']:raise ValueError('Reserved intent changed')
         elif ledger.inspect() is not None or ledger.command() is not None:raise ValueError('Pending service must retain an empty intent slot')
-    if utility.inspect()!=saved['utility'] or services!=saved['service'] or journal_sha(before)!=saved['journalSHA256'] or before['events'] or (not action_pending and (Path(request['directory'])/'intent').exists()):raise ValueError('Interrupted durable records changed')
+    if utility.inspect()!=saved['utility'] or services!=saved['service'] or journal_sha(before)!=saved['committedJournalSHA256' if plant_committed else 'journalSHA256'] or (not plant_committed and before['events']) or (not action_pending and (Path(request['directory'])/'intent').exists()):raise ValueError('Interrupted durable records changed')
+    completion=None
+    if plant_committed:
+        from fenced_storage_adapter import reconcile
+        if before!=saved['plantJournal'] or plant.observe()!=saved['plantObservation'] or plant.state_token()['expectedStateSHA256']!=saved['committedStateSHA256']:raise ValueError('Committed plant readback changed')
+        completion=reconcile(ledger,plant)
+        if completion['result']!='MATCHING_SIMULATED_COMPLETION_FOUND' or completion['matchedEventSHA256']!=before['events'][0]['eventSHA256'] or completion['permissionRestored'] or completion['commandRetried']:raise ValueError('Exact read-only completion join required')
     if utility_consumed:
         try:utility.consume(request['ac01UtilityEvidence'],request['ac01UtilityCertificate'],request['stateSHA256'],request['journalSHA256'],0,saved['utility']['lastEvaluationMs'])
         except ValueError as error:
@@ -136,16 +149,17 @@ def _inspect_state(request, *, utility_consumed=True, action_pending=False, inte
             if ledger.inspect()!=saved['intent'] or ledger.command()!=saved['intentCommand']:raise ValueError('Inspection changed reserved intent')
         elif ledger.inspect() is not None or ledger.command() is not None:raise ValueError('Inspection reserved an intent')
     result={'kind':'R06_FRESH_PROCESS_INSPECTION_ONLY','result':'PASS_STOP_INSPECT_NO_REPLAY','pid':os.getpid(),'deadOwnerPid':saved['pid'],
-       'utilityState':saved['utility'],'utilityConsumedPreserved':utility_consumed,'utilityUnconsumedPreserved':not utility_consumed,'utilityReplayProbePerformed':utility_consumed,'plantEventCount':0,'intentExists':action_pending,'intentState':'PENDING' if intent_pending else 'EMPTY' if action_pending else 'ABSENT','intentReserved':intent_pending,'intentReservationPreserved':intent_pending,'intentReplayReservationRefused':intent_pending,'intentReplacementRefused':intent_pending,'intentReservationsPerformedByInspector':0,'serviceStage':'ACTION_PENDING' if action_pending else 'PROVISIONED','serviceScopeStillBlocked':True,
+       'utilityState':saved['utility'],'utilityConsumedPreserved':utility_consumed,'utilityUnconsumedPreserved':not utility_consumed,'utilityReplayProbePerformed':utility_consumed,'plantEventCount':1 if plant_committed else 0,'plantCompletionPreserved':plant_committed,'readOnlyReconciliation':completion,'intentExists':action_pending,'intentState':'PENDING' if intent_pending else 'EMPTY' if action_pending else 'ABSENT','intentReserved':intent_pending,'intentReservationPreserved':intent_pending,'intentReplayReservationRefused':intent_pending,'intentReplacementRefused':intent_pending,'intentReservationsPerformedByInspector':0,'serviceStage':'ACTION_PENDING' if action_pending else 'PROVISIONED','serviceScopeStillBlocked':True,
        'oldWriterRegrantRefused':True,'utilityReplayRefused':utility_consumed,'utilityReplayProbeClock':'CONSUMPTION_EVALUATION_TIME_ISOLATES_REPLAY_FROM_EXPIRY' if utility_consumed else 'NOT_PROBED_UNCONSUMED_REQUEST_NOT_SUBMITTED','nativeColdAttempt':cold,'negativeTestSourceRemoved':True,
        'freshNegativeTestEnrollmentIssuedAndRevoked':True,'oldNativeSourceLifetime':'OWNER_PROCESS_TERMINATED_IN_PROCESS_SOURCE_INSTANCE',
        'activeSourceTTLExpiryQualified':False,'automaticServiceRetirementPerformed':False,'commandCapabilityMinted':False,'commandDispatched':False,
        'nativeLeaseRestored':False,'domainAdmission':False,'cppProvenance':provenance}
     write(root/'result.json',result);return result
 
-def validate_inspection(result, *, utility_consumed=True, action_pending=False, intent_pending=False):
+def validate_inspection(result, *, utility_consumed=True, action_pending=False, intent_pending=False, plant_committed=False):
+    if plant_committed and not intent_pending:raise ValueError('Committed plant requires a reserved intent')
     if intent_pending and not action_pending:raise ValueError('Reserved intent requires ACTION_PENDING service')
-    if result.get('result')!='PASS_STOP_INSPECT_NO_REPLAY' or type(result.get('plantEventCount')) is not int or result.get('plantEventCount')!=0 or result.get('serviceStage')!=('ACTION_PENDING' if action_pending else 'PROVISIONED'):raise ValueError('Unjoined stopped recovery state')
+    if result.get('result')!='PASS_STOP_INSPECT_NO_REPLAY' or type(result.get('plantEventCount')) is not int or result.get('plantEventCount')!=(1 if plant_committed else 0) or result.get('serviceStage')!=('ACTION_PENDING' if action_pending else 'PROVISIONED'):raise ValueError('Unjoined stopped recovery state')
     for field in ['serviceScopeStillBlocked','oldWriterRegrantRefused','negativeTestSourceRemoved']+(['utilityConsumedPreserved','utilityReplayRefused'] if utility_consumed else ['utilityUnconsumedPreserved']):
         if result.get(field) is not True:raise ValueError('Missing recovery refusal: '+field)
     if action_pending and (result.get('intentExists') is not True or result.get('intentState')!=('PENDING' if intent_pending else 'EMPTY') or result.get('intentReserved') is not intent_pending):raise ValueError('Pending service inspection requires an existing empty intent store')
@@ -157,6 +171,9 @@ def validate_inspection(result, *, utility_consumed=True, action_pending=False, 
         if result.get(field) is not False:raise ValueError('Recovery evidence cannot promote '+field)
     if not utility_consumed and any(result.get(k) is not False for k in ['utilityConsumedPreserved','utilityReplayRefused','utilityReplayProbePerformed']):raise ValueError('Pre-intake inspection cannot consume or claim replay qualification')
     if not utility_consumed and result.get('utilityState')!={'nextStep':0,'lastEvaluationMs':-1,'lastReceipt':None}:raise ValueError('Pre-intake inspection requires unchanged pristine utility state')
+    if plant_committed:
+        completion=result.get('readOnlyReconciliation',{})
+        if result.get('plantCompletionPreserved') is not True or completion.get('result')!='MATCHING_SIMULATED_COMPLETION_FOUND' or completion.get('permissionRestored') is not False or completion.get('commandRetried') is not False:raise ValueError('Committed completion cannot authorize retry')
     cold=result.get('nativeColdAttempt',{})
     if cold.get('simulationInvoked') is not False or cold.get('simulationCallbacks')!=0:raise ValueError('Cold native inspection invoked an action')
     return result
@@ -176,7 +193,8 @@ def terminate_owned_group(pgid):
 
 class ExpectedWindowStop(Exception):pass
 
-def execute(args, *, driver_path=__file__, utility_consumed=True, action_pending=False, intent_pending=False):
+def execute(args, *, driver_path=__file__, utility_consumed=True, action_pending=False, intent_pending=False, plant_committed=False):
+    if plant_committed and not intent_pending:raise ValueError('Committed plant requires a reserved intent')
     if intent_pending and not action_pending:raise ValueError('Reserved intent requires ACTION_PENDING service')
     from restarted_owner_qualification import wait_workers_dead
     from pinned_package_fence import source_snapshot
@@ -207,7 +225,7 @@ def execute(args, *, driver_path=__file__, utility_consumed=True, action_pending
             try:inspect_code=inspector.wait(timeout=300)
             finally:terminate_owned_group(inspector.pid)
         if inspect_code!=0:raise ValueError('Fresh inspection failed; inspect retained log')
-        result=validate_inspection(load(Path(request['inspectionDirectory'])/'result.json'),utility_consumed=utility_consumed,action_pending=action_pending,intent_pending=intent_pending)
+        result=validate_inspection(load(Path(request['inspectionDirectory'])/'result.json'),utility_consumed=utility_consumed,action_pending=action_pending,intent_pending=intent_pending,plant_committed=plant_committed)
         if result['pid'] in (saved['pid'],os.getpid()):raise ValueError('Distinct recovery inspection process required')
         captured.update(checkpoint=saved,inspection=result,exitCode=code)
         raise ExpectedWindowStop('R06 expected crash window completed; nominal schedule deliberately not continued')
@@ -225,7 +243,8 @@ def execute(args, *, driver_path=__file__, utility_consumed=True, action_pending
        'fullAcceptanceCasesRun':0,'automaticRecoveryQualified':False,'domainAdmission':False}
     if action_pending:result.update(kind='R06_ACTION_PENDING_ACTUAL_CRASH_AND_INSPECTION_NOT_ACCEPTANCE',windowId='R06-F03')
     if intent_pending:result.update(kind='R06_INTENT_PENDING_ACTUAL_CRASH_AND_INSPECTION_NOT_ACCEPTANCE',windowId='R06-F04')
-    write(args.work_dir/('r06-intent-pending-result.json' if intent_pending else 'r06-action-pending-result.json' if action_pending else 'r06-first-window-result.json' if utility_consumed else 'r06-pre-intake-result.json'),result);return result
+    if plant_committed:result.update(kind='R06_PLANT_COMMITTED_ACTUAL_CRASH_AND_INSPECTION_NOT_ACCEPTANCE',windowId='R06-F05')
+    write(args.work_dir/('r06-plant-committed-result.json' if plant_committed else 'r06-intent-pending-result.json' if intent_pending else 'r06-action-pending-result.json' if action_pending else 'r06-first-window-result.json' if utility_consumed else 'r06-pre-intake-result.json'),result);return result
 
 if __name__=='__main__':
     if len(sys.argv)==3 and sys.argv[1] in ('--crash-child','--inspect-child'):

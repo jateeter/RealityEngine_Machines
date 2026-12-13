@@ -130,3 +130,26 @@ outside source. Four bounded prefixes do not close R06-C04 or establish active
 TTL/external cleanup, automatic reconciliation, current-main quorum, complete
 AC01 acceptance, independent review, certification or admission. Next is F05:
 plant committed before intent ACK, with no command re-execution.
+
+
+### R06-F05 plant committed before intent ACK
+
+[Portable evidence](r06-plant-committed-evidence.json) records a real protected
+plant commit followed by abrupt owner death before the intent ACK body runs.
+Fresh read-only reconciliation joins the exact command, event, receipt and
+readback; it preserves one plant event, a PENDING intent without ACK and the
+blocked ACTION_PENDING service. Reservation probes, utility replay and old
+permission restoration refuse. No command re-execution or automatic ACK occurs.
+Only the separate negative-test Source/enrollment is cleaned up. The same input
+commit passes fresh F01–F04 native regressions.
+
+The [prior pre-commit refusal finding](r06-f05-precommit-finding.json) retains the
+failed attempt: Source/lease disagreement with the frozen Rust reference caused
+rollback and zero durable events. The passing isolated run used new state and
+unchanged checks; the earlier command was not retried or reseeded. Both records
+retain exact input commits and raw-log hashes, with private state outside source.
+
+Five bounded windows do not close R06-C04, establish active TTL/external cleanup,
+authorize reconciliation/ACK, qualify current-main quorum or provide full AC01
+acceptance, independent review, certification or admission. Next is F06: intent
+ACK persisted before service ACK.

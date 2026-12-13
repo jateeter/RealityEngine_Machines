@@ -185,3 +185,43 @@ active-Source TTL expiry, external Source removal, approved reconciliation and
 full R06/AC01 acceptance remain open. No automatic retry, invented ACK, current-main
 quorum qualification, independent review, certification or admission is issued.
 Next is **R06-F05: plant committed before intent ACK**.
+
+
+## R06-F05 committed plant before intent ACK — 2026-12-13
+
+The [post-commit qualifier](documents/workflow/r06-plant-committed-recovery-window.md)
+has [portable evidence](../../../docs/handoffs/energy-infrastructure/r06-plant-committed-evidence.json).
+The real protected adapter committed one exact plant event and returned matching
+readback. The owner then exited abruptly at entry to intent acknowledgement,
+before its body ran. The checkpoint joins the original utility/service/intent
+command and pre-state with the changed state, event chain, actual COMMITTED
+transaction audit and receipt. One gateway, capability access, reservation and
+adapter call occurred; the intent remained PENDING without an ACK receipt.
+
+Distinct authenticated inspection reconstructed the same plant and used the
+existing read-only reconciler to find exactly that completed command/event.
+It preserved the journal/readback, rejected same and replacement reservations,
+utility replay, old writer regrant and service-scope reuse, and verified cold
+native denial. Only the separate negative-test Source/enrollment was cleaned up.
+No command was re-executed, ACK invented or service retired: ACTION_PENDING
+remains blocked pending accountable reconciliation.
+
+The isolated F05 run passed bounded STOP/INSPECT in 271.84 seconds. Fresh F01–F04
+regressions passed in 400.28, 402.11, 401.34 and 400.44 seconds; all intentionally
+exit 2. Twenty-seven qualifier tests and three R06 review regressions pass.
+Original review/workplan, nominal owner/runner and prior evidence are unchanged.
+
+An [earlier F05 attempt](../../../docs/handoffs/energy-infrastructure/r06-f05-precommit-finding.json)
+failed before the requested boundary: voters denied Source/lease validity while
+the frozen Rust reference returned an invocation. The speculative plant update
+rolled back and read-only SQLite inspection confirmed zero durable events, a
+PENDING intent and no ACK. Its logs/hashes are retained. Exact timing cause is
+unestablished; checks were unchanged and the successful run used new isolated
+state, without retrying or reseeding that interrupted command.
+
+Five mapped boundaries now have limited STOP/INSPECT evidence. **R06-C04 remains
+OPEN** for five other windows, active-Source TTL expiry, external Source cleanup,
+accountable reconciliation and complete R06/AC01 acceptance. Matching completion
+is inspection evidence, not permission restoration or automatic ACK. No current-main
+quorum, independent review, certification or admission is established. Next is
+**R06-F06: intent ACK persisted before service ACK**.
