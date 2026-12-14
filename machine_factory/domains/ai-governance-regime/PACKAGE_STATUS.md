@@ -12,7 +12,7 @@ same path. Directories appear when their step produces content
 
 | # | Step | Produces (ifrs-accounting equivalent) | State |
 |---|---|---|---|
-| 1 | Intake: receive, preserve, index, review | `intake/`, `admission-source-manifest.json`, `REVIEW_QUEUE.md`, `tools/verify_package.py` | **done** 2026-11-20; three more files taken in 2026-11-28 (GOV-R22 addendum, GOV-R34) |
+| 1 | Intake: receive, preserve, index, review | `intake/`, `admission-source-manifest.json`, `REVIEW_QUEUE.md`, `tools/verify_package.py` | **done** 2026-11-20; addenda taken in 2026-11-28 (GOV-R22, GOV-R34) and 2026-12-13 (`reality_engine_domain_lifecycle_ai_governance_regime.md`) |
 | 2 | Scope: owner decisions on R02, R04, R06–R09 | `scope-decisions.json` entries | **decided** 2026-11-25 (GOV-SD-04/05, 09–17); amendments approved (GOV-SD-17, R14 closed); new baseline from v0.0.3 pending (GOV-R29) |
 | 3 | Sources: pin the baseline and each in-scope framework edition; extract controls | `source-requirements.json`, `source-reference-map.json`, milestone scope, simulated Sources | baseline V0.19 pinned, provisionally accepted (GOV-SD-18; V0.18 kept as the prior edition, GOV-SD-15); **simulated-Source definitions built 2026-11-27** (GOV-SD-16: 145 simulations in `governance-sources.json`); per-milestone framework scope and producer staging open (GOV-SD-14) |
 | 4 | Asset catalog: governance document types, fields, owners, dependencies | `document-asset-catalog.json`, `document-dependencies.json`, `templates/` | **built** 2026-11-28: 21 asset types and 24 dependencies; 21 schemas (contract 0.1.0, GOV-SD-29), 21 templates (0.1), release-v0.0.3 shapes (`releases/v0.0.3/`). GOV-R35 and GOV-R36 closed (GOV-SD-30, -31); near-miss triage writes proven rule sets only (GOV-SD-32); no grant pending |
@@ -420,4 +420,14 @@ Record: `acceptance/live-run-2026-11-27.json`. Probe: `tools/live_probe.py`.
   threat-dynamics' verifier takes the same rule.
 - **Build:** 154 fixtures replay; both packages and the one-pattern gate pass.
 - **Live, 2026-11-27:** all 8 GOV05 simulations agree 3-of-3 and match the expectation; Rust and Go agree on all 8.
+
+## Phase 0 alignment (2026-12-13, GOV-SD-33, GOV-SD-34)
+
+- **Intake indexed:** `intake/reality_engine_domain_lifecycle_ai_governance_regime.md` added to `admission-source-manifest.json` with SHA-256 `43feaa2c…` (`verify_package.py` passes). `SPECIFICATION.md` remains byte-preserved as a received file; generated release shapes and schemas use the unversioned `https://opencommons.org/ns/reality-engine#` namespace (GOV-SD-25).
+- **Band relocated off `mutation-notification` (GOV-SD-33, TD-SD-09):** `mutation-notification` reserves `[17408:19455]`, colliding with the prior `[16960:17429]` and `[17440:17759]` bands. `ai-governance-regime` moved to `[19456:19925]` (`[19456:19727]` inputs, `[19728:19897]` outputs, `[19898:19921]` aggregator input, `[19922:19925]` verdicts) and peer `threat-dynamics` moved to `[19936:20255]`, clear of `mutation-notification` and `engine-clone-space` (`20480`).
+- **5-of-5 quorum alignment (GOV-SD-34, RealityEngine_CI#839):**
+  - `tools/governance_contracts.py`: `VOTERS` updated to all five voters (`RealityEngine_CPP`, `RealityEngine_LSP`, `RealityEngine_Scala`, `RealityEngine_Rust`, `RealityEngine_GO`), `FOLLOWERS` to `RealityEngine_Manager`; `PARITY-CERTIFICATE` uses `5-of-5-unanimous` with five voter entries; `AIBOM` requires five `votingEngines`; `AUDITOR-EVIDENCE-PACK` renames `parityCertificate3of3` to `parityCertificate` (recorded in `settled`).
+  - `tools/build_machines.py` and `tools/build_asset_catalog.py`: `gate_3of3_parity` renamed to `gate_5of5_parity` across GOV04, GOV13, GOV15, `governance-sources.json`, and the catalog; authoring expectations updated to 5-of-5.
+  - Regenerated all 18 machines, 16 agent behaviors, 21 schemas/templates, `releases/v0.0.3/` shapes and baseline verification, 33 contract fixtures (`kperf-parity-cert.four-voters.invalid.json` replacing `two-voters`), and `threat-dynamics`'s 11 machines and `threat-sources.json`.
+- **Not done:** live 5-of-5 TLS-lane re-run and 5-of-5 CES shard re-recording on the relocated band (Phase 3); `pyshacl` release-shape run needs an interpreter with `pyshacl` (`RE_SHACL_PYTHON`).
 

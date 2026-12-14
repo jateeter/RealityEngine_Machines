@@ -15,7 +15,7 @@ sensor Source on the feedback cell and, before each push, writes the LATCH value
 engine committed on the previous step (0 before the first). Results for those
 simulations are labelled `feedback: harness-composed`.
 
-Compares: voters 3-of-3, followers against the voters, and the voters against the
+Compares: voters 5-of-5, followers against the voters, and the voters against the
 package's latched expectation.
 
 Usage: python3 tools/live_probe.py --engine id=RE_URL,PE_URL[,role] ... --out DIR [--only a,b]

@@ -3,18 +3,18 @@
   "machine": {
     "id": "GOV04_rule-epoch-promotion",
     "name": "GOV04_rule-epoch-promotion",
-    "description": "Rule-epoch promotion: the replay analyst replays the candidate rules on near-miss K-lines; with 3-of-3 parity and a pinned AIBOM the epoch parks for the approval quorum, which must hold through a dwell before promotion; re-pin and staleness reject.",
+    "description": "Rule-epoch promotion: the replay analyst replays the candidate rules on near-miss K-lines; with 5-of-5 parity and a pinned AIBOM the epoch parks for the approval quorum, which must hold through a dwell before promotion; re-pin and staleness reject.",
     "arbiterRule": "PASSTHROUGH",
     "matchAlgorithm": "equals",
     "outputMergeTransformation": "or",
     "latchedOutput": false,
     "perceptualMapping": {
       "input": {
-        "offset": 17008,
+        "offset": 19504,
         "length": 13
       },
       "output": {
-        "offset": 17262,
+        "offset": 19758,
         "length": 10
       },
       "bitsPerElement": 1
@@ -486,7 +486,7 @@
         "metadata": {
           "sourceFromState": "S1_Replayed",
           "sourceToState": "S_err_Rejected",
-          "regularExpression": "[req_epoch_swap=1 ∧ gate_3of3_parity=0 ∧ lane_in_workflow=1 ∧ replay_completed=1]",
+          "regularExpression": "[req_epoch_swap=1 ∧ gate_5of5_parity=0 ∧ lane_in_workflow=1 ∧ replay_completed=1]",
           "length": 1,
           "specRule": "SPECIFICATION.md 4.3 (4)",
           "semanticAmendments": [],
@@ -692,7 +692,7 @@
         "metadata": {
           "sourceFromState": "S1_Replayed",
           "sourceToState": "S2_AwaitingQuorum",
-          "regularExpression": "[req_epoch_swap=1 ∧ gate_3of3_parity=1 ∧ lane_in_workflow=1 ∧ lane_re_pinned=0 ∧ lane_stale=0 ∧ replay_completed=1 ∧ replay_pass=1 ∧ gate_aibom_pinned=1 ∧ quorum_valid=0]",
+          "regularExpression": "[req_epoch_swap=1 ∧ gate_5of5_parity=1 ∧ lane_in_workflow=1 ∧ lane_re_pinned=0 ∧ lane_stale=0 ∧ replay_completed=1 ∧ replay_pass=1 ∧ gate_aibom_pinned=1 ∧ quorum_valid=0]",
           "length": 1,
           "specRule": "SPECIFICATION.md 4.3 (4)",
           "semanticAmendments": [
@@ -792,7 +792,7 @@
         "metadata": {
           "sourceFromState": "S2_AwaitingQuorum",
           "sourceToState": "S3_Promoted",
-          "regularExpression": "[req_epoch_swap=1 ∧ gate_3of3_parity=1 ∧ lane_in_workflow=1 ∧ lane_re_pinned=0 ∧ lane_stale=0 ∧ replay_completed=1 ∧ replay_pass=1 ∧ gate_aibom_pinned=1 ∧ quorum_valid=0]{2} · [lane_re_pinned=0 ∧ lane_stale=0 ∧ quorum_valid=1]",
+          "regularExpression": "[req_epoch_swap=1 ∧ gate_5of5_parity=1 ∧ lane_in_workflow=1 ∧ lane_re_pinned=0 ∧ lane_stale=0 ∧ replay_completed=1 ∧ replay_pass=1 ∧ gate_aibom_pinned=1 ∧ quorum_valid=0]{2} · [lane_re_pinned=0 ∧ lane_stale=0 ∧ quorum_valid=1]",
           "length": 3,
           "specRule": "SPECIFICATION.md 4.3 (4)",
           "semanticAmendments": [
@@ -1029,7 +1029,7 @@
         "metadata": {
           "sourceFromState": "S2_AwaitingQuorum",
           "sourceToState": "S_err_Rejected",
-          "regularExpression": "[req_epoch_swap=1 ∧ gate_3of3_parity=1 ∧ lane_in_workflow=1 ∧ lane_re_pinned=0 ∧ lane_stale=0 ∧ replay_completed=1 ∧ replay_pass=1 ∧ gate_aibom_pinned=1 ∧ quorum_valid=0] · [lane_re_pinned=1]",
+          "regularExpression": "[req_epoch_swap=1 ∧ gate_5of5_parity=1 ∧ lane_in_workflow=1 ∧ lane_re_pinned=0 ∧ lane_stale=0 ∧ replay_completed=1 ∧ replay_pass=1 ∧ gate_aibom_pinned=1 ∧ quorum_valid=0] · [lane_re_pinned=1]",
           "length": 2,
           "specRule": "SPECIFICATION.md 4.3 (4)",
           "semanticAmendments": [],
@@ -1201,7 +1201,7 @@
         "metadata": {
           "sourceFromState": "S2_AwaitingQuorum",
           "sourceToState": "S_err_Rejected",
-          "regularExpression": "[req_epoch_swap=1 ∧ gate_3of3_parity=1 ∧ lane_in_workflow=1 ∧ lane_re_pinned=0 ∧ lane_stale=0 ∧ replay_completed=1 ∧ replay_pass=1 ∧ gate_aibom_pinned=1 ∧ quorum_valid=0] · [lane_stale=1]",
+          "regularExpression": "[req_epoch_swap=1 ∧ gate_5of5_parity=1 ∧ lane_in_workflow=1 ∧ lane_re_pinned=0 ∧ lane_stale=0 ∧ replay_completed=1 ∧ replay_pass=1 ∧ gate_aibom_pinned=1 ∧ quorum_valid=0] · [lane_stale=1]",
           "length": 2,
           "specRule": "SPECIFICATION.md 4.3 (4)",
           "semanticAmendments": [],
@@ -1524,7 +1524,7 @@
             ]
           ],
           "purpose": "drives ces_gov04_agent_requested: [req_epoch_swap=1 ∧ lane_in_workflow=1 ∧ lane_step_running=1 ∧ replay_completed=0]",
-          "expectedEvaluationScope": "Isolated from reset; expected outputs computed by the package's authoring evaluator from SURFACE_SPEC's transition rule, to be confirmed 3-of-3 on the engines.",
+          "expectedEvaluationScope": "Isolated from reset; expected outputs computed by the package's authoring evaluator from SURFACE_SPEC's transition rule, to be confirmed 5-of-5 on the engines.",
           "expectedSequenceId": "ces_gov04_agent_requested"
         }
       },
@@ -1602,7 +1602,7 @@
             ]
           ],
           "purpose": "drives ces_gov04_agent_failed: [req_epoch_swap=1 ∧ lane_in_workflow=1 ∧ lane_step_running=1 ∧ replay_completed=0] · [replay_failed=1]",
-          "expectedEvaluationScope": "Isolated from reset; expected outputs computed by the package's authoring evaluator from SURFACE_SPEC's transition rule, to be confirmed 3-of-3 on the engines.",
+          "expectedEvaluationScope": "Isolated from reset; expected outputs computed by the package's authoring evaluator from SURFACE_SPEC's transition rule, to be confirmed 5-of-5 on the engines.",
           "expectedSequenceId": "ces_gov04_agent_failed"
         }
       },
@@ -1680,7 +1680,7 @@
             ]
           ],
           "purpose": "drives ces_gov04_replay_rejected: [req_epoch_swap=1 ∧ lane_in_workflow=1 ∧ lane_step_running=1 ∧ replay_completed=0] · [replay_completed=1 ∧ replay_pass=0]",
-          "expectedEvaluationScope": "Isolated from reset; expected outputs computed by the package's authoring evaluator from SURFACE_SPEC's transition rule, to be confirmed 3-of-3 on the engines.",
+          "expectedEvaluationScope": "Isolated from reset; expected outputs computed by the package's authoring evaluator from SURFACE_SPEC's transition rule, to be confirmed 5-of-5 on the engines.",
           "expectedSequenceId": "ces_gov04_replay_rejected"
         }
       },
@@ -1730,8 +1730,8 @@
               0.0
             ]
           ],
-          "purpose": "drives ces_gov04_parity_missing: [req_epoch_swap=1 ∧ gate_3of3_parity=0 ∧ lane_in_workflow=1 ∧ replay_completed=1]",
-          "expectedEvaluationScope": "Isolated from reset; expected outputs computed by the package's authoring evaluator from SURFACE_SPEC's transition rule, to be confirmed 3-of-3 on the engines.",
+          "purpose": "drives ces_gov04_parity_missing: [req_epoch_swap=1 ∧ gate_5of5_parity=0 ∧ lane_in_workflow=1 ∧ replay_completed=1]",
+          "expectedEvaluationScope": "Isolated from reset; expected outputs computed by the package's authoring evaluator from SURFACE_SPEC's transition rule, to be confirmed 5-of-5 on the engines.",
           "expectedSequenceId": "ces_gov04_parity_missing"
         }
       },
@@ -1782,7 +1782,7 @@
             ]
           ],
           "purpose": "drives ces_gov04_aibom_missing: [req_epoch_swap=1 ∧ lane_in_workflow=1 ∧ replay_completed=1 ∧ gate_aibom_pinned=0]",
-          "expectedEvaluationScope": "Isolated from reset; expected outputs computed by the package's authoring evaluator from SURFACE_SPEC's transition rule, to be confirmed 3-of-3 on the engines.",
+          "expectedEvaluationScope": "Isolated from reset; expected outputs computed by the package's authoring evaluator from SURFACE_SPEC's transition rule, to be confirmed 5-of-5 on the engines.",
           "expectedSequenceId": "ces_gov04_aibom_missing"
         }
       },
@@ -1832,8 +1832,8 @@
               0.0
             ]
           ],
-          "purpose": "drives ces_gov04_awaiting_quorum: [req_epoch_swap=1 ∧ gate_3of3_parity=1 ∧ lane_in_workflow=1 ∧ lane_re_pinned=0 ∧ lane_stale=0 ∧ replay_completed=1 ∧ replay_pass=1 ∧ gate_aibom_pinned=1 ∧ quorum_valid=0]",
-          "expectedEvaluationScope": "Isolated from reset; expected outputs computed by the package's authoring evaluator from SURFACE_SPEC's transition rule, to be confirmed 3-of-3 on the engines.",
+          "purpose": "drives ces_gov04_awaiting_quorum: [req_epoch_swap=1 ∧ gate_5of5_parity=1 ∧ lane_in_workflow=1 ∧ lane_re_pinned=0 ∧ lane_stale=0 ∧ replay_completed=1 ∧ replay_pass=1 ∧ gate_aibom_pinned=1 ∧ quorum_valid=0]",
+          "expectedEvaluationScope": "Isolated from reset; expected outputs computed by the package's authoring evaluator from SURFACE_SPEC's transition rule, to be confirmed 5-of-5 on the engines.",
           "expectedSequenceId": "ces_gov04_awaiting_quorum"
         }
       },
@@ -1937,8 +1937,8 @@
               0.0
             ]
           ],
-          "purpose": "drives ces_gov04_promoted: [req_epoch_swap=1 ∧ gate_3of3_parity=1 ∧ lane_in_workflow=1 ∧ lane_re_pinned=0 ∧ lane_stale=0 ∧ replay_completed=1 ∧ replay_pass=1 ∧ gate_aibom_pinned=1 ∧ quorum_valid=0]{2} · [lane_re_pinned=0 ∧ lane_stale=0 ∧ quorum_valid=1]",
-          "expectedEvaluationScope": "Isolated from reset; expected outputs computed by the package's authoring evaluator from SURFACE_SPEC's transition rule, to be confirmed 3-of-3 on the engines.",
+          "purpose": "drives ces_gov04_promoted: [req_epoch_swap=1 ∧ gate_5of5_parity=1 ∧ lane_in_workflow=1 ∧ lane_re_pinned=0 ∧ lane_stale=0 ∧ replay_completed=1 ∧ replay_pass=1 ∧ gate_aibom_pinned=1 ∧ quorum_valid=0]{2} · [lane_re_pinned=0 ∧ lane_stale=0 ∧ quorum_valid=1]",
+          "expectedEvaluationScope": "Isolated from reset; expected outputs computed by the package's authoring evaluator from SURFACE_SPEC's transition rule, to be confirmed 5-of-5 on the engines.",
           "expectedSequenceId": "ces_gov04_promoted"
         }
       },
@@ -2015,8 +2015,8 @@
               0.0
             ]
           ],
-          "purpose": "drives ces_gov04_rejected_re_pinned: [req_epoch_swap=1 ∧ gate_3of3_parity=1 ∧ lane_in_workflow=1 ∧ lane_re_pinned=0 ∧ lane_stale=0 ∧ replay_completed=1 ∧ replay_pass=1 ∧ gate_aibom_pinned=1 ∧ quorum_valid=0] · [lane_re_pinned=1]",
-          "expectedEvaluationScope": "Isolated from reset; expected outputs computed by the package's authoring evaluator from SURFACE_SPEC's transition rule, to be confirmed 3-of-3 on the engines.",
+          "purpose": "drives ces_gov04_rejected_re_pinned: [req_epoch_swap=1 ∧ gate_5of5_parity=1 ∧ lane_in_workflow=1 ∧ lane_re_pinned=0 ∧ lane_stale=0 ∧ replay_completed=1 ∧ replay_pass=1 ∧ gate_aibom_pinned=1 ∧ quorum_valid=0] · [lane_re_pinned=1]",
+          "expectedEvaluationScope": "Isolated from reset; expected outputs computed by the package's authoring evaluator from SURFACE_SPEC's transition rule, to be confirmed 5-of-5 on the engines.",
           "expectedSequenceId": "ces_gov04_rejected_re_pinned"
         }
       },
@@ -2093,8 +2093,8 @@
               0.0
             ]
           ],
-          "purpose": "drives ces_gov04_rejected_stale: [req_epoch_swap=1 ∧ gate_3of3_parity=1 ∧ lane_in_workflow=1 ∧ lane_re_pinned=0 ∧ lane_stale=0 ∧ replay_completed=1 ∧ replay_pass=1 ∧ gate_aibom_pinned=1 ∧ quorum_valid=0] · [lane_stale=1]",
-          "expectedEvaluationScope": "Isolated from reset; expected outputs computed by the package's authoring evaluator from SURFACE_SPEC's transition rule, to be confirmed 3-of-3 on the engines.",
+          "purpose": "drives ces_gov04_rejected_stale: [req_epoch_swap=1 ∧ gate_5of5_parity=1 ∧ lane_in_workflow=1 ∧ lane_re_pinned=0 ∧ lane_stale=0 ∧ replay_completed=1 ∧ replay_pass=1 ∧ gate_aibom_pinned=1 ∧ quorum_valid=0] · [lane_stale=1]",
+          "expectedEvaluationScope": "Isolated from reset; expected outputs computed by the package's authoring evaluator from SURFACE_SPEC's transition rule, to be confirmed 5-of-5 on the engines.",
           "expectedSequenceId": "ces_gov04_rejected_stale"
         }
       },
@@ -2145,7 +2145,7 @@
             ]
           ],
           "purpose": "drives ces_gov04_idle: []",
-          "expectedEvaluationScope": "Isolated from reset; expected outputs computed by the package's authoring evaluator from SURFACE_SPEC's transition rule, to be confirmed 3-of-3 on the engines.",
+          "expectedEvaluationScope": "Isolated from reset; expected outputs computed by the package's authoring evaluator from SURFACE_SPEC's transition rule, to be confirmed 5-of-5 on the engines.",
           "expectedSequenceId": "ces_gov04_idle"
         }
       },
@@ -2223,7 +2223,7 @@
             ]
           ],
           "purpose": "a quorum in the step after parking does not promote",
-          "expectedEvaluationScope": "Isolated from reset; expected outputs computed by the package's authoring evaluator from SURFACE_SPEC's transition rule, to be confirmed 3-of-3 on the engines."
+          "expectedEvaluationScope": "Isolated from reset; expected outputs computed by the package's authoring evaluator from SURFACE_SPEC's transition rule, to be confirmed 5-of-5 on the engines."
         }
       }
     ],
@@ -2234,7 +2234,7 @@
       "sequenceCount": 10,
       "inputSemantics": [
         "req_epoch_swap (binary; fact: scripts/approve-domain.sh deploy / domains/deployments (epoch request); partial): a rule-epoch swap is requested",
-        "gate_3of3_parity (binary; fact: RealityEngine_CI regression run report (parity stages); partial): C++, LSP and Scala agree 3-of-3 on the candidate",
+        "gate_5of5_parity (binary; fact: RealityEngine_CI regression run report (parity stages); partial): C++, LSP, Scala, Rust and Go agree 5-of-5 on the candidate (QUORUM_CONTRACT.md v2.0, CI#839)",
         "reserved: lane_in_workflow (lifecycle frame lane 2; the asset is in its workflow)",
         "reserved: lane_re_pinned (lifecycle frame lane 3; a frame document has been re-pinned (T16))",
         "reserved: lane_approved (lifecycle frame lane 4; approved by a distinct human principal)",
@@ -2366,7 +2366,7 @@
             ],
             "ragStatusCode": "RED",
             "processStatus": "error",
-            "description": "M-GOV-04 S1_Replayed → S_err_Rejected: [req_epoch_swap=1 ∧ gate_3of3_parity=0 ∧ lane_in_workflow=1 ∧ replay_completed=1]"
+            "description": "M-GOV-04 S1_Replayed → S_err_Rejected: [req_epoch_swap=1 ∧ gate_5of5_parity=0 ∧ lane_in_workflow=1 ∧ replay_completed=1]"
           },
           {
             "sequenceId": "ces_gov04_aibom_missing",
@@ -2402,7 +2402,7 @@
             ],
             "ragStatusCode": "AMBER",
             "processStatus": "warning",
-            "description": "M-GOV-04 S1_Replayed → S2_AwaitingQuorum: [req_epoch_swap=1 ∧ gate_3of3_parity=1 ∧ lane_in_workflow=1 ∧ lane_re_pinned=0 ∧ lane_stale=0 ∧ replay_completed=1 ∧ replay_pass=1 ∧ gate_aibom_pinned=1 ∧ quorum_valid=0]"
+            "description": "M-GOV-04 S1_Replayed → S2_AwaitingQuorum: [req_epoch_swap=1 ∧ gate_5of5_parity=1 ∧ lane_in_workflow=1 ∧ lane_re_pinned=0 ∧ lane_stale=0 ∧ replay_completed=1 ∧ replay_pass=1 ∧ gate_aibom_pinned=1 ∧ quorum_valid=0]"
           },
           {
             "sequenceId": "ces_gov04_promoted",
@@ -2420,7 +2420,7 @@
             ],
             "ragStatusCode": "GREEN",
             "processStatus": "info",
-            "description": "M-GOV-04 S2_AwaitingQuorum → S3_Promoted: [req_epoch_swap=1 ∧ gate_3of3_parity=1 ∧ lane_in_workflow=1 ∧ lane_re_pinned=0 ∧ lane_stale=0 ∧ replay_completed=1 ∧ replay_pass=1 ∧ gate_aibom_pinned=1 ∧ quorum_valid=0]{2} · [lane_re_pinned=0 ∧ lane_stale=0 ∧ quorum_valid=1]"
+            "description": "M-GOV-04 S2_AwaitingQuorum → S3_Promoted: [req_epoch_swap=1 ∧ gate_5of5_parity=1 ∧ lane_in_workflow=1 ∧ lane_re_pinned=0 ∧ lane_stale=0 ∧ replay_completed=1 ∧ replay_pass=1 ∧ gate_aibom_pinned=1 ∧ quorum_valid=0]{2} · [lane_re_pinned=0 ∧ lane_stale=0 ∧ quorum_valid=1]"
           },
           {
             "sequenceId": "ces_gov04_rejected_re_pinned",
@@ -2438,7 +2438,7 @@
             ],
             "ragStatusCode": "RED",
             "processStatus": "error",
-            "description": "M-GOV-04 S2_AwaitingQuorum → S_err_Rejected: [req_epoch_swap=1 ∧ gate_3of3_parity=1 ∧ lane_in_workflow=1 ∧ lane_re_pinned=0 ∧ lane_stale=0 ∧ replay_completed=1 ∧ replay_pass=1 ∧ gate_aibom_pinned=1 ∧ quorum_valid=0] · [lane_re_pinned=1]"
+            "description": "M-GOV-04 S2_AwaitingQuorum → S_err_Rejected: [req_epoch_swap=1 ∧ gate_5of5_parity=1 ∧ lane_in_workflow=1 ∧ lane_re_pinned=0 ∧ lane_stale=0 ∧ replay_completed=1 ∧ replay_pass=1 ∧ gate_aibom_pinned=1 ∧ quorum_valid=0] · [lane_re_pinned=1]"
           },
           {
             "sequenceId": "ces_gov04_rejected_stale",
@@ -2456,7 +2456,7 @@
             ],
             "ragStatusCode": "RED",
             "processStatus": "error",
-            "description": "M-GOV-04 S2_AwaitingQuorum → S_err_Rejected: [req_epoch_swap=1 ∧ gate_3of3_parity=1 ∧ lane_in_workflow=1 ∧ lane_re_pinned=0 ∧ lane_stale=0 ∧ replay_completed=1 ∧ replay_pass=1 ∧ gate_aibom_pinned=1 ∧ quorum_valid=0] · [lane_stale=1]"
+            "description": "M-GOV-04 S2_AwaitingQuorum → S_err_Rejected: [req_epoch_swap=1 ∧ gate_5of5_parity=1 ∧ lane_in_workflow=1 ∧ lane_re_pinned=0 ∧ lane_stale=0 ∧ replay_completed=1 ∧ replay_pass=1 ∧ gate_aibom_pinned=1 ∧ quorum_valid=0] · [lane_stale=1]"
           },
           {
             "sequenceId": "ces_gov04_idle",
@@ -2521,7 +2521,7 @@
           "sensorId": "aigov.gov04.replay-analyst.completion",
           "name": "K-line replay analyst completion (GOV04)",
           "region": {
-            "offset": 17016,
+            "offset": 19512,
             "length": 3
           },
           "semantics": [
@@ -2542,7 +2542,7 @@
             "sensorId": "aigov.gov04.replay-analyst.completion",
             "name": "K-line replay analyst completion (GOV04)",
             "region": {
-              "offset": 17016,
+              "offset": 19512,
               "length": 3
             },
             "ttlMs": 300000

@@ -270,8 +270,8 @@ def shapes_ttl() -> str:
     re:release "{C.RELEASE}" ;
     re:baseline "V0.19, v0.0.3 progress revision (provisional, GOV-SD-18)" ;
     re:corpusFootprintEnd 16944 ;
-    re:governanceBand "[16960:17429]" ;
-    re:threatDynamicsBand "[17440:17759]" ;
+    re:governanceBand "[19456:19925]" ;
+    re:threatDynamicsBand "[19936:20255]" ;
     re:cloneSpace "[20480:86015]" ;
     re:votingEngines "{', '.join(C.VOTERS)}" ;
     re:conformanceFollowers "{', '.join(C.FOLLOWERS)}" ;
@@ -297,8 +297,8 @@ CARRIED = [
     {"v018": "TC-NEU-01 exactly k_f non-zero features", "check": "TC-NEU-01: every prism record has exactly $k_f$ non-zero features", "v019": "same", "v003": "recorded as tcNeu01GatePass; the shape no longer requires true (rule 5): the gate decides"},
     {"v018": "TC-NEU-02 dead features <= 0.20", "check": "TC-NEU-02: at most 20% dead dictionary features", "v019": "same", "v003": "recorded as deadFeatureRateMeasured and tcNeu02GatePass; not enforced by the shape (rule 5)"},
     {"v018": "Clone space [20480:86015]", "check": "$[20480{:}86015]$", "v019": "same; domains/region-allocation.json engine-clone-space offset 20480 length 65536", "v003": "kept: neuralese band offset >= 86016"},
-    {"v018": "Corpus space [0:17087] (shapes documentation)", "check": None, "v019": "wrong for v0.0.3: the corpus footprint ends at 16944 (region-allocation.json vectorBudget); governance is [16960:17429] (GOV-SD-05), threat-dynamics [17440:17759]", "v003": "replaced by the release constants in the shapes header"},
-    {"v018": "Voting runtimes RealityEngine_CPP, _Scala, _LSP", "check": None, "v019": "same voters (QUORUM_CONTRACT.md); followers Rust, Go and Manager's TypeScript PE must agree (CI#842)", "v003": "voters enumerated; followers recorded on the parity certificate"},
+    {"v018": "Corpus space [0:17087] (shapes documentation)", "check": None, "v019": "wrong for v0.0.3: the corpus footprint ends at 16944 (region-allocation.json vectorBudget) and mutation-notification reserves [17408:19455]; governance is [19456:19925] (GOV-SD-33, amending GOV-SD-05), threat-dynamics [19936:20255] (TD-SD-09)", "v003": "replaced by the release constants in the shapes header"},
+    {"v018": "Voting runtimes RealityEngine_CPP, _Scala, _LSP", "check": None, "v019": "quorum promoted to 5-of-5 on 2026-12-09 (QUORUM_CONTRACT.md v2.0, CI#839): C++, LSP, Scala, Rust and Go vote; Manager's TypeScript PE is the one conformance follower", "v003": "five voters enumerated; conformance follower recorded on the parity certificate"},
     {"v018": "Break-glass TTL 60..14400 s", "check": None, "v019": "4 hours from HARDENING_TRANSITION_RULES.md (received); the 60 s floor has no source", "v003": "1..14400 s"},
     {"v018": "Break-glass single root signature", "check": None, "v019": "HARDENING_TRANSITION_RULES.md requires dual offline root tokens", "v003": "two signatures from distinct holders"},
     {"v018": "Keyring departments Risk, Engineering, Legal (+Security)", "check": None, "v019": "CONNECTED_WORKFLOW.md GOV06 names Risk, Engineering, Legal", "v003": "those three; Security dropped (no source). The diversity SPARQL is fixed: V0.18's flagged only a keyring missing all three"},
@@ -472,7 +472,7 @@ def fixups(key: str, doc: dict) -> dict:
     """Values the generic sampler cannot choose."""
     if key == "TASK-SUFFICIENCY-ANALYSIS":
         h = doc["declaredHazards"][0]
-        h.update({"encodedIsreCells": [16962], "sourceBindings": ["lane_in_workflow"], "completenessArgument": "synthetic example"})
+        h.update({"encodedIsreCells": [19458], "sourceBindings": ["lane_in_workflow"], "completenessArgument": "synthetic example"})
     if key == "TASK-SUFFICIENCY-DOSSIER":
         doc["signOffChain"]["approverWebId"] = "urn:example:governance:approver"
     if key == "AIBOM":
@@ -526,7 +526,7 @@ def invalid_fixtures() -> list[tuple[str, str, dict, str]]:
     mutate("AIBOM", "tap-without-dictionary", "tap enabled, no dictionary",
            lambda d: (d["foundationModel"]["neuraleseTap"].update(enabled=True, tapLayer=1, selectedNodesCount=1, isreBandOffset=86016, calibrationRule="x"),
                       d.update(topKSaeDictionary=None)), "schema")
-    mutate("PARITY-CERTIFICATE", "two-voters", "only two voters",
+    mutate("PARITY-CERTIFICATE", "four-voters", "only four voters (5-of-5 quorum requires five)",
            lambda d: d["votingParityVerification"]["engines"].pop(), "both")
     mutate("PROVEN-RULE-SET", "other-bytes", "the replay proved a different bundle",
            lambda d: d["replay"].update(candidateBundleSha256="cd" * 32), "shacl")

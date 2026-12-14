@@ -158,9 +158,9 @@ TYPES = [
     },
     {
         "assetTypeId": "PARITY-CERTIFICATE",
-        "title": "3-of-3 parity and timing certificate",
+        "title": "5-of-5 parity and timing certificate",
         "workflows": ["W2", "W5"],
-        "producer": {"kind": "external", "system": "RealityEngine_CI regression-test.sh parity stages (gate_3of3_parity)"},
+        "producer": {"kind": "external", "system": "RealityEngine_CI regression-test.sh parity stages (gate_5of5_parity)"},
         "approval": "none: a regression record",
         "storage": "external",
         "storageNote": "the regression run report today; the certificate producer is a Source to build (GOV-R20)",

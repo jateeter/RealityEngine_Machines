@@ -9,13 +9,13 @@ generatedBy: tools/build_contracts.py
 status: template, not an instance; the domain is not admitted
 ---
 
-# 3-of-3 parity and timing certificate
+# 5-of-5 parity and timing certificate
 
-Template 0.1 for `PARITY-CERTIFICATE`. The regression record of 3-of-3 voter parity and follower conformance for one corpus commit.
+Template 0.1 for `PARITY-CERTIFICATE`. The regression record of 5-of-5 voter parity and follower conformance for one corpus commit (QUORUM_CONTRACT.md v2.0, CI#839).
 
 | | |
 |---|---|
-| Produced by | RealityEngine_CI regression-test.sh parity stages (gate_3of3_parity) |
+| Produced by | RealityEngine_CI regression-test.sh parity stages (gate_5of5_parity) |
 | Approval | none: a regression record |
 | Stored as | external (the regression run report today; the certificate producer is a Source to build (GOV-R20)) |
 | Workflows | W2, W5 |
@@ -36,16 +36,16 @@ Template 0.1 for `PARITY-CERTIFICATE`. The regression record of 3-of-3 voter par
 | `regressionRunId` | string | yes | The regression-test.sh run. |
 | `corpusGitCommit` | string `^[0-9a-f]{40}$` | yes | A full git commit SHA. |
 | `votingParityVerification` | object | yes | The voters. |
-| `votingParityVerification.consensusProtocol` | `"3-of-3-unanimous"` | yes | QUORUM_CONTRACT.md. |
+| `votingParityVerification.consensusProtocol` | `"5-of-5-unanimous"` | yes | QUORUM_CONTRACT.md v2.0 (CI#839). |
 | `votingParityVerification.engines` | list of object | yes | Each voter's verdict. |
-| `votingParityVerification.engines[].runtime` | `RealityEngine_CPP` \| `RealityEngine_LSP` \| `RealityEngine_Scala` | yes | The voter. |
+| `votingParityVerification.engines[].runtime` | `RealityEngine_CPP` \| `RealityEngine_LSP` \| `RealityEngine_Scala` \| `RealityEngine_Rust` \| `RealityEngine_GO` | yes | The voter. |
 | `votingParityVerification.engines[].instanceId` | string | yes | Its instance in the run. |
 | `votingParityVerification.engines[].commitSha` | string `^[0-9a-f]{40}$` | yes | A full git commit SHA. |
 | `votingParityVerification.engines[].verdict` | `PASS` \| `FAIL` | yes | Its result. |
-| `votingParityVerification.passSetEquality` | boolean | yes | Whether the three pass sets are equal. |
+| `votingParityVerification.passSetEquality` | boolean | yes | Whether all five voters' pass sets are equal. |
 | `votingParityVerification.stateSha256` | string `^[0-9a-f]{64}$` | no | The agreed state hash, when they agree. |
-| `conformanceFollowerStatus` | list of object | yes | Each follower's verdict (CI#842: one that differs, is unsupported or is unavailable blocks the release). |
-| `conformanceFollowerStatus[].runtime` | `RealityEngine_Rust` \| `RealityEngine_GO` \| `RealityEngine_Manager` | yes | The follower. |
+| `conformanceFollowerStatus` | list of object | yes | Each conformance follower's verdict (QUORUM_CONTRACT.md v2.0: Manager's TypeScript PE). |
+| `conformanceFollowerStatus[].runtime` | `RealityEngine_Manager` | yes | The follower. |
 | `conformanceFollowerStatus[].role` | `"non-voting-conformance-follower"` | yes | QUORUM_CONTRACT.md. |
 | `conformanceFollowerStatus[].commitSha` | string `^[0-9a-f]{40}$` | yes | A full git commit SHA. |
 | `conformanceFollowerStatus[].verdict` | `AGREE` \| `DIFFER` \| `UNSUPPORTED` \| `UNAVAILABLE` | yes | Its result. |
@@ -75,10 +75,10 @@ Replace every `<...>`. Leave a value you cannot settle out of the document and r
   "regressionRunId": "<The regression-test.sh run>",
   "corpusGitCommit": "<A full git commit SHA>",
   "votingParityVerification": {
-    "consensusProtocol": "3-of-3-unanimous",
+    "consensusProtocol": "5-of-5-unanimous",
     "engines": [
       {
-        "runtime": "<RealityEngine_CPP | RealityEngine_LSP | RealityEngine_Scala>",
+        "runtime": "<RealityEngine_CPP | RealityEngine_LSP | RealityEngine_Scala | RealityEngine_Rust | RealityEngine_GO>",
         "instanceId": "<Its instance in the run>",
         "commitSha": "<A full git commit SHA>",
         "verdict": "<PASS | FAIL>"
@@ -88,7 +88,7 @@ Replace every `<...>`. Leave a value you cannot settle out of the document and r
   },
   "conformanceFollowerStatus": [
     {
-      "runtime": "<RealityEngine_Rust | RealityEngine_GO | RealityEngine_Manager>",
+      "runtime": "<RealityEngine_Manager>",
       "role": "non-voting-conformance-follower",
       "commitSha": "<A full git commit SHA>",
       "verdict": "<AGREE | DIFFER | UNSUPPORTED | UNAVAILABLE>",

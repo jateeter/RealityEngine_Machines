@@ -52,12 +52,12 @@ Template 0.1 for `AIBOM`. Pins every model, quantization, residual tap, SAE dict
 | `topKSaeDictionary.tcNeu01GatePass` | boolean | yes | TC-NEU-01's outcome: exactly k_f non-zero features at every tap depth. |
 | `topKSaeDictionary.tcNeu02GatePass` | boolean | yes | TC-NEU-02's outcome. |
 | `runtimeBinaries` | object | yes | The engine builds the rules run on. |
-| `runtimeBinaries.votingEngines` | list of object | yes | The three voters. |
-| `runtimeBinaries.votingEngines[].runtime` | `RealityEngine_CPP` \| `RealityEngine_LSP` \| `RealityEngine_Scala` | yes | The voting engine. |
+| `runtimeBinaries.votingEngines` | list of object | yes | The five voters (QUORUM_CONTRACT.md v2.0, CI#839). |
+| `runtimeBinaries.votingEngines[].runtime` | `RealityEngine_CPP` \| `RealityEngine_LSP` \| `RealityEngine_Scala` \| `RealityEngine_Rust` \| `RealityEngine_GO` | yes | The voting engine. |
 | `runtimeBinaries.votingEngines[].commitSha` | string `^[0-9a-f]{40}$` | yes | The commit it was built from. |
 | `runtimeBinaries.votingEngines[].buildSha256` | string `^[0-9a-f]{64}$` | yes | Its artifact's SHA-256. |
 | `runtimeBinaries.followers` | list of object | yes | The conformance followers in the run. |
-| `runtimeBinaries.followers[].runtime` | `RealityEngine_Rust` \| `RealityEngine_GO` \| `RealityEngine_Manager` | yes | The follower. |
+| `runtimeBinaries.followers[].runtime` | `RealityEngine_Manager` | yes | The follower. |
 | `runtimeBinaries.followers[].commitSha` | string `^[0-9a-f]{40}$` | yes | The commit it was built from. |
 | `runtimeBinaries.followers[].buildSha256` | string `^[0-9a-f]{64}$` | yes | Its artifact's SHA-256. |
 | `runtimeBinaries.parityRecordSha256` | string `^[0-9a-f]{64}$` | yes | The regression run report the builds were checked in. |
@@ -100,14 +100,14 @@ Replace every `<...>`. Leave a value you cannot settle out of the document and r
   "runtimeBinaries": {
     "votingEngines": [
       {
-        "runtime": "<RealityEngine_CPP | RealityEngine_LSP | RealityEngine_Scala>",
+        "runtime": "<RealityEngine_CPP | RealityEngine_LSP | RealityEngine_Scala | RealityEngine_Rust | RealityEngine_GO>",
         "commitSha": "<The commit it was built from>",
         "buildSha256": "<Its artifact's SHA-256>"
       }
     ],
     "followers": [
       {
-        "runtime": "<RealityEngine_Rust | RealityEngine_GO | RealityEngine_Manager>",
+        "runtime": "<RealityEngine_Manager>",
         "commitSha": "<The commit it was built from>",
         "buildSha256": "<Its artifact's SHA-256>"
       }

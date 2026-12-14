@@ -43,14 +43,14 @@ AGENTS = PKG / "agent-candidates" / "ai-governance-regime"
 DOMAIN = "ai-governance-regime"
 VERSION = "1.0.0"
 CANDIDATE = "0.2.0"
-BAND_START = 16960
+BAND_START = 19456
 INPUT_SLOT = 16
 N_MACHINES = 17
 OUTPUTS = ["HALT_PROMOTION", "REVOKE_EPOCH", "PERMIT_DEPLOY", "TRIGGER_INCIDENT", "PARKED", "APPROACH",
            "LATCH", "REWORK", "AGENT_REQUESTED", "OVERDUE"]
 OUTPUT_LEN = len(OUTPUTS)
-OUTPUT_START = BAND_START + N_MACHINES * INPUT_SLOT                 # 17232
-AGG_INPUT_START = OUTPUT_START + N_MACHINES * OUTPUT_LEN            # 17402
+OUTPUT_START = BAND_START + N_MACHINES * INPUT_SLOT                 # 19728
+AGG_INPUT_START = OUTPUT_START + N_MACHINES * OUTPUT_LEN            # 19898
 VERDICTS = OUTPUTS[:4]
 EPS = 0.0001
 DWELL = 2       # steps a reviewer is shown the parked state before an approval counts (ASI09)
@@ -82,7 +82,7 @@ SIGNALS = {
     "lane_principal_distinct": ("b", "fact", "lifecycle extension: approver != preparer and not an agent (T15)", "new", "the acting principal is distinct from the preparer and human"),
     "lane_diff_rendered": ("b", "fact", "GOV11 diff renderer completion, carried by the frame", "new", "the canonical diff of the exact revision was shown to the reviewer"),
     "quorum_valid": ("b", "fact", "GOV06 verdict, carried by the frame", "new", "the approval quorum for this frame is valid"),
-    "gate_3of3_parity": ("b", "fact", "RealityEngine_CI regression run report (parity stages)", "partial", "C++, LSP and Scala agree 3-of-3 on the candidate"),
+    "gate_5of5_parity": ("b", "fact", "RealityEngine_CI regression run report (parity stages)", "partial", "C++, LSP, Scala, Rust and Go agree 5-of-5 on the candidate (QUORUM_CONTRACT.md v2.0, CI#839)"),
     "gate_aibom_pinned": ("b", "fact", "AIBOM verifier over the frame's AIBOM document", "new", "every model, quantization, tap and dictionary digest is pinned"),
     "comp_iso42005_signed": ("b", "fact", "document-workflow close of the frame's ISO/IEC 42005 assessment", "partial", "ISO/IEC 42005 impact assessment signed"),
     "comp_eu_fria_signed": ("b", "fact", "document-workflow close of the frame's Art. 27 FRIA", "partial", "EU AI Act Art. 27 FRIA signed"),
@@ -218,7 +218,7 @@ P01 = {"lane_in_workflow": 1, "req_domain_admit": 1, "prep_completed": 1, "secti
        "lane_diff_rendered": 1, "lane_approved": 0, "lane_re_pinned": 0, "lane_stale": 0}
 A_HUMAN = {"lane_approved": 1, "lane_principal_distinct": 1, "lane_re_pinned": 0, "lane_stale": 0}
 
-P04 = {"lane_in_workflow": 1, "req_epoch_swap": 1, "gate_3of3_parity": 1, "replay_completed": 1, "replay_pass": 1,
+P04 = {"lane_in_workflow": 1, "req_epoch_swap": 1, "gate_5of5_parity": 1, "replay_completed": 1, "replay_pass": 1,
        "gate_aibom_pinned": 1, "quorum_valid": 0, "lane_re_pinned": 0, "lane_stale": 0}
 P13 = {"lane_in_workflow": 1, "req_audit_pack_seal": 1, "pack_assembled": 1, "missing_receipts": 0,
        "lane_diff_rendered": 1, "lane_approved": 0, "lane_re_pinned": 0, "lane_stale": 0}
@@ -299,8 +299,8 @@ MACHINES = [
          kind="template", cls="governance-escalator", family="B-rule-epoch-aibom", workflow="W2",
          asset="GovernanceAssetFrame", handoff="GOV13_control-crosswalk-assembler",
          rule="SPECIFICATION.md 4.3 (4)",
-         desc="Rule-epoch promotion: the replay analyst replays the candidate rules on near-miss K-lines; with 3-of-3 parity and a pinned AIBOM the epoch parks for the approval quorum, which must hold through a dwell before promotion; re-pin and staleness reject.",
-         facts=["req_epoch_swap", "gate_3of3_parity", "gate_aibom_pinned", "quorum_valid"],
+         desc="Rule-epoch promotion: the replay analyst replays the candidate rules on near-miss K-lines; with 5-of-5 parity and a pinned AIBOM the epoch parks for the approval quorum, which must hold through a dwell before promotion; re-pin and staleness reject.",
+         facts=["req_epoch_swap", "gate_5of5_parity", "gate_aibom_pinned", "quorum_valid"],
          completion=[("replay_completed", "the replay is complete"), ("replay_failed", "the agent's step failed"),
                      ("replay_pass", "candidate rules fire on near misses and stay silent on nominal runs")],
          agent=dict(id="aigov-replay-analyst", role="step-agent", mode="supervised-act",
@@ -313,7 +313,7 @@ MACHINES = [
                 [{"lane_in_workflow": 1, "req_epoch_swap": 1, "lane_step_running": 1, "replay_completed": 0},
                  {"replay_completed": 1, "replay_pass": 0}], ["HALT_PROMOTION", "REWORK"], "RED"),
               C("parity-missing", "S1_Replayed", "S_err_Rejected",
-                [{"lane_in_workflow": 1, "req_epoch_swap": 1, "replay_completed": 1, "gate_3of3_parity": 0}],
+                [{"lane_in_workflow": 1, "req_epoch_swap": 1, "replay_completed": 1, "gate_5of5_parity": 0}],
                 ["HALT_PROMOTION"], "RED"),
               C("aibom-missing", "S1_Replayed", "S_err_Rejected",
                 [{"lane_in_workflow": 1, "req_epoch_swap": 1, "replay_completed": 1, "gate_aibom_pinned": 0}],
@@ -521,7 +521,7 @@ MACHINES = [
          kind="template", cls="evidence-archive", family="E-incident-audit", workflow="W5",
          asset="AuditorEvidencePack", handoff="GOV01_impact-dossier-lifecycle", rule="SPECIFICATION.md 4.3 (13)",
          desc="Control crosswalk assembler: with parity, AIBOM and the impact assessment in place, the crosswalk assembler builds the auditor evidence pack; a complete pack parks for a review that dwells on the rendered diff, and a distinct human seals it.",
-         facts=["req_audit_pack_seal", "gate_3of3_parity", "gate_aibom_pinned", "comp_iso42005_signed",
+         facts=["req_audit_pack_seal", "gate_5of5_parity", "gate_aibom_pinned", "comp_iso42005_signed",
                 "lane_principal_distinct", "lane_diff_rendered"],
          completion=[("pack_assembled", "the pack is assembled"), ("assembler_failed", "the agent's step failed"),
                      ("missing_receipts", "receipts are missing from the pack")],
@@ -533,12 +533,12 @@ MACHINES = [
                     actions=["Assemble the evidence pack in the frame.", "Report missing receipts."]),
          ces=[C(f"incomplete-{name}", "S0_Idle", "S_fail_IncompletePack",
                 [{"lane_in_workflow": 1, "req_audit_pack_seal": 1, sig: 0}], ["HALT_PROMOTION"], "RED")
-              for name, sig in (("parity", "gate_3of3_parity"), ("aibom", "gate_aibom_pinned"),
+              for name, sig in (("parity", "gate_5of5_parity"), ("aibom", "gate_aibom_pinned"),
                                 ("impact", "comp_iso42005_signed"))] +
-             [*agent_ces({"lane_in_workflow": 1, "req_audit_pack_seal": 1, "gate_3of3_parity": 1, "gate_aibom_pinned": 1,
+             [*agent_ces({"lane_in_workflow": 1, "req_audit_pack_seal": 1, "gate_5of5_parity": 1, "gate_aibom_pinned": 1,
                           "comp_iso42005_signed": 1}, "pack_assembled", "assembler_failed"),
               C("missing-receipts", "S1_AgentRunning", "S_err_Rework",
-                [{"lane_in_workflow": 1, "req_audit_pack_seal": 1, "gate_3of3_parity": 1, "gate_aibom_pinned": 1,
+                [{"lane_in_workflow": 1, "req_audit_pack_seal": 1, "gate_5of5_parity": 1, "gate_aibom_pinned": 1,
                   "comp_iso42005_signed": 1, "lane_step_running": 1, "pack_assembled": 0},
                  {"pack_assembled": 1, "missing_receipts": 1}], ["REWORK"], "AMBER"),
               *review_ces(P13, A_HUMAN, W)]),
@@ -574,7 +574,7 @@ MACHINES = [
          rule="HARDENING_TRANSITION_RULES.md section 2 (15)",
          desc="Break-glass emergency override: an attested, distinct principal with clean keys requests it, the break-glass coordinator opens the emergency epoch and queues its ratification, the emergency permits under a mandatory incident trail, post-hoc quorum and parity ratify it, and the lease (the stale lane) or a tamper revokes it.",
          facts=["req_epoch_swap", "gate_source_slsa_attested", "lane_quorum_integrity_ok", "lane_principal_distinct",
-                "quorum_valid", "gate_3of3_parity"],
+                "quorum_valid", "gate_5of5_parity"],
          completion=[("emergency_open", "the emergency epoch is open and its lease started"),
                      ("ratification_queued", "a W2 ratification frame is queued"),
                      ("coordinator_failed", "the agent's step failed")],
@@ -593,7 +593,7 @@ MACHINES = [
                   "lane_step_running": 1, "emergency_open": 0}, E15],
                 ["PERMIT_DEPLOY", "TRIGGER_INCIDENT"], "AMBER", ["GOV-SA-09", "GOV-SA-10"]),
               C("ratified", "S2_EmergencyActive", "S3_Ratified",
-                [E15, {"quorum_valid": 1, "gate_3of3_parity": 1, "lane_stale": 0, "lane_re_pinned": 0}],
+                [E15, {"quorum_valid": 1, "gate_5of5_parity": 1, "lane_stale": 0, "lane_re_pinned": 0}],
                 ["PERMIT_DEPLOY"], "GREEN"),
               C("lease-expired", "S2_EmergencyActive", "S_err_ExpiredRevoked", [E15, {"lane_stale": 1}],
                 ["HALT_PROMOTION", "REVOKE_EPOCH", "REWORK", "OVERDUE"], "RED"),
@@ -674,10 +674,10 @@ NOMINAL = {"lane_principal_distinct": 1, "lane_quorum_integrity_ok": 1, "gate_so
 FIXTURE_CONTEXT = {
     (6, "violation-self-signer"): {"bundle_ready": 1},
     (13, "incomplete-parity"): {"gate_aibom_pinned": 1, "comp_iso42005_signed": 1},
-    (13, "incomplete-aibom"): {"gate_3of3_parity": 1, "comp_iso42005_signed": 1},
-    (13, "incomplete-impact"): {"gate_3of3_parity": 1, "gate_aibom_pinned": 1},
+    (13, "incomplete-aibom"): {"gate_5of5_parity": 1, "comp_iso42005_signed": 1},
+    (13, "incomplete-impact"): {"gate_5of5_parity": 1, "gate_aibom_pinned": 1},
     (4, "parity-missing"): {"gate_aibom_pinned": 1},
-    (4, "aibom-missing"): {"gate_3of3_parity": 1},
+    (4, "aibom-missing"): {"gate_5of5_parity": 1},
 }
 FIXTURE_VALUES = {
     (7, "breach-hold-rate"): {"mon_mu_exhaust_rate": 0.03},
@@ -799,7 +799,7 @@ def vector(names_on, length=OUTPUT_LEN, labels=OUTPUTS):
 def run(sequences, steps, latch_index=None, latch_out=0):
     """Drive CESs over input vectors under SURFACE_SPEC's transition rule.
 
-    Authoring self-check only; the engines (3-of-3) are the authority. Returns
+    Authoring self-check only; the engines (5-of-5) are the authority. Returns
     the machine's output region after each step. The output is latched
     (GOV-SD-19): a step on which a CES asserts writes the merged vector, and a
     step on which none asserts keeps the last vector written; None only before
@@ -1162,7 +1162,7 @@ def build_fixtures(m, sequences, names, latch_index):
         seen.add(key)
         meta = {"expectedOutputVector": final, "expectedOutputsByStep": [t or [0.0] * OUTPUT_LEN for t in trace],
                 "purpose": purpose,
-                "expectedEvaluationScope": "Isolated from reset; expected outputs computed by the package's authoring evaluator from SURFACE_SPEC's transition rule, to be confirmed 3-of-3 on the engines."}
+                "expectedEvaluationScope": "Isolated from reset; expected outputs computed by the package's authoring evaluator from SURFACE_SPEC's transition rule, to be confirmed 5-of-5 on the engines."}
         if target:
             meta["expectedSequenceId"] = target
         fixtures.append({"name": f"{m['stem'][:5].lower()}-{name}", "events": vecs, "metadata": meta})
@@ -1201,7 +1201,7 @@ def build_aggregator():
         t = run(sequences, [v])
         return {"name": f"gov00-{name}", "events": [v], "metadata": {"expectedOutputVector": t[-1] or [0.0] * 4,
                 "expectedOutputsByStep": [t[-1] or [0.0] * 4], "purpose": purpose,
-                "expectedEvaluationScope": "Authoring evaluator; confirm 3-of-3."}}
+                "expectedEvaluationScope": "Authoring evaluator; confirm 5-of-5."}}
 
     fixtures = [fx("permit-only", ["GOV06.PERMIT_DEPLOY"], "a permit with no halt or revoke permits"),
                 fx("permit-vetoed", ["GOV06.PERMIT_DEPLOY", "GOV08.HALT_PROMOTION"], "any halt vetoes every permit"),

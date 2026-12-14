@@ -44,7 +44,7 @@ DOMAIN = "threat-dynamics"
 VERSION = "1.0.0"
 CANDIDATE = "0.1.0"
 SPEC = "NIST SP 2400-102e2026 ipd"
-BAND = (17440, 17759)          # TD-SD-05: [17440:17759], above ai-governance-regime [16960:17429]
+BAND = (19936, 20255)          # TD-SD-09 (amends TD-SD-05): [19936:20255], above ai-governance-regime [19456:19925] and mutation-notification [17408:19455]
 BAND_START = BAND[0]
 INPUT_SLOT = 16
 OUTPUTS = ["THREAT_SUSPECTED", "THREAT_CONFIRMED", "CLEAR", "STAGE_PLANNING", "STAGE_EXECUTION",
@@ -373,7 +373,7 @@ def vector(names_on, labels=OUTPUTS):
 def run(sequences, steps, fired=None):
     """Drive CESs over input vectors under SURFACE_SPEC's transition rule.
 
-    Authoring self-check only; the engines (3-of-3) are the authority. Returns the
+    Authoring self-check only; the engines (5-of-5) are the authority. Returns the
     machine's output region after each step. **The output is latched** (TD-SD-08,
     owner 2026-11-27): a step on which a CES asserts writes the whole region with
     the merged vector, and a step on which none asserts leaves the region holding
@@ -510,7 +510,7 @@ def build_fixtures(m, sequences):
         seen.add(key)
         meta = {"expectedOutputVector": final, "expectedOutputsByStep": [t or [0.0] * OUTPUT_LEN for t in trace],
                 "purpose": purpose,
-                "expectedEvaluationScope": "Machine-granularity authoring fixture, isolated from reset; the test path is the package's simulated Sources (threat-sources.json, TD-SD-04), confirmed 3-of-3 on the engines."}
+                "expectedEvaluationScope": "Machine-granularity authoring fixture, isolated from reset; the test path is the package's simulated Sources (threat-sources.json, TD-SD-04), confirmed 5-of-5 on the engines."}
         if target:
             meta["expectedSequenceId"] = target
         fixtures.append({"name": f"{code5(m).lower()}-{name}", "events": vecs, "metadata": meta})
@@ -628,7 +628,7 @@ def build_rollup():
         t = run(sequences, [v])
         return {"name": f"thr00-{name}", "events": [v], "metadata": {"expectedOutputVector": t[-1] or [0.0] * 3,
                 "expectedOutputsByStep": [t[-1] or [0.0] * 3], "purpose": purpose,
-                "expectedEvaluationScope": "Authoring evaluator; confirm 3-of-3."}}
+                "expectedEvaluationScope": "Authoring evaluator; confirm 5-of-5."}}
 
     clear_all = [f"{code5(p)}.CLEAR" for p in prods]
     fixtures = [fx("all-clear", clear_all, "every observer clear is ALL_CLEAR"),
@@ -710,7 +710,7 @@ def sources_manifest(built):
                                "excluded": "sine (rounding), random-walk and gaussian-noise (not deterministic across runtimes)",
                                "reset": "POST {re}/api/engine/reset and POST {pe}/api/reset before each simulation (SURFACE_SPEC: reset is layer-local)",
                                "steps": SIM_STEPS,
-                               "authority": "the voting engines, 3-of-3; expectedOutputsByStep is this package's authoring evaluator"},
+                               "authority": "the voting engines, 5-of-5; expectedOutputsByStep is this package's authoring evaluator"},
             "counts": {"signals": len(sigs), "new": sum(s["status"] == "new" for s in sigs),
                        "partial": sum(s["status"] == "partial" for s in sigs),
                        "exists": sum(s["status"] == "exists" for s in sigs), "publishedLanes": len(lanes),

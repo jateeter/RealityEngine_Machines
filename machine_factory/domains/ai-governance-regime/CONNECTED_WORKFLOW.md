@@ -137,7 +137,7 @@ normalization and an owner. Each also needs a decision whether it is in v1.
 
 | Signal | Producer | Exists today? |
 |---|---|---|
-| `gate_3of3_parity` | CI regression run (`regression-test.sh`, the parity stages) for the candidate corpus | yes; needs a Source adapter from the run report |
+| `gate_5of5_parity` | CI regression run (`regression-test.sh`, the 5-of-5 parity stages; renamed from `gate_3of3_parity` under GOV-SD-34 / CI#839) for the candidate corpus | yes; needs a Source adapter from the run report |
 | `gate_kline_replay` | candidate rules replayed on near-miss K-lines in a sandbox universe | partly: K-line histories exist (SURFACE_SPEC "K-lines"), the replay harness does not |
 | `gate_kperf_to1`, `mon_latency_drift` | per-step latency measurement | partly: corpus-parity-loop `timings` measure steps; no TO-1 gate |
 | `gate_aibom_pinned` | AIBOM verifier over the frame's AIBOM document | no; the release manifest pins images by digest, the closest existing evidence |
