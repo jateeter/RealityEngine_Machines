@@ -1,0 +1,38 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://realityengine.example.org/schemas/review-rules.schema.json",
+  "title": "A domain review rules",
+  "description": "The rules a domain review follows, enacted by the localAssetStorageStack lifecycle service (owner, 2026-12-14; localAssetStorageStack#8). One file per domain, domains/review-rules/<domain>.json. The lifecycle binds a frame to the domain whose caseDelimiters name its case delimiter (or that its case.domain names), and pins the rules by the SHA-256 of their RFC 8785 form. The engines decide workflow transitions; these rules decide who may take a person step, with which decision, and what an agent may be given.",
+  "type": "object",
+  "required": ["domain", "version", "caseDelimiters", "personSteps", "dispositions", "agentScopes"],
+  "additionalProperties": false,
+  "properties": {
+    "$schema": { "type": "string" },
+    "domain": { "type": "string", "pattern": "^[a-z0-9][a-z0-9-]*$", "description": "The domain slug; the file is named after it." },
+    "version": { "type": "string", "pattern": "^\\d+\\.\\d+\\.\\d+$" },
+    "decidedBy": { "type": "string" },
+    "caseDelimiters": { "type": "array", "items": { "type": "string", "minLength": 1 }, "uniqueItems": true, "description": "Case delimiters whose frames this domain claims. No two domains claim one delimiter." },
+    "personSteps": {
+      "type": "object",
+      "minProperties": 1,
+      "propertyNames": { "not": { "enum": ["engine", "starter"] } },
+      "additionalProperties": {
+        "type": "object",
+        "required": ["decisions", "excludeIdentity", "mayWaiveExclusion"],
+        "additionalProperties": false,
+        "properties": {
+          "decisions": { "type": "array", "minItems": 1, "uniqueItems": true, "items": { "enum": ["approve", "rework"] } },
+          "excludeIdentity": { "enum": ["preparer", "none"], "description": "Whom the step excludes when its capture names no one." },
+          "mayWaiveExclusion": { "type": "boolean", "description": "Whether a capture may exclude someone other than the preparer, or no one. False: the preparer never takes this step." }
+        }
+      }
+    },
+    "dispositions": {
+      "type": "object",
+      "required": ["decisions"],
+      "additionalProperties": false,
+      "properties": { "decisions": { "type": "array", "minItems": 1, "uniqueItems": true, "items": { "enum": ["accept", "reject", "rework", "approve"] } } }
+    },
+    "agentScopes": { "type": "array", "uniqueItems": true, "items": { "enum": ["frame:read", "frame:return", "pod:read", "pod:write"] }, "description": "What an agent capability may carry; a narrowing of the lifecycle ceiling." }
+  }
+}
