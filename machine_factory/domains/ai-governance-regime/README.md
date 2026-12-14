@@ -74,7 +74,7 @@ that the build reproduces, and that every fixture replays. `verify_package.py`
 checks that every received file is present and unchanged, and that the intake
 corpora are consistent. Neither starts engines: fixture outputs come from an
 authoring evaluator of SURFACE_SPEC's transition rule and still have to be
-confirmed 3-of-3 (GOV-R12). Neither judges governance semantics.
+confirmed 5-of-5 (QUORUM_CONTRACT.md v2.0, CI#839). Neither judges governance semantics.
 
 ## Authority and limitations
 

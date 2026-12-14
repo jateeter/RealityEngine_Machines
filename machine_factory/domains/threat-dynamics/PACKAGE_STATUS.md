@@ -32,11 +32,11 @@ The steps are ai-governance-regime's (its PACKAGE_STATUS.md, GOV-SD-02).
   - 69 CESs (50 in the observers, 19 in THR00), 63 fixtures;
   - `threat-sources.json`: 33 signals, 3 published lanes, 45 simulations
     (20 adversarial, 15 near-miss, 10 nominal).
-- **Layout:** band `[17440:17759]`:
-  - inputs `[17440:17599]`, 16 cells per machine;
-  - outputs `[17600:17679]`, 8 each;
-  - roll-up input `[17680:17706]`;
-  - roll-up output `[17707:17709]`.
+- **Layout:** band `[19936:20255]` (relocated 2026-12-13 per TD-SD-09 from `[17440:17759]` to clear `mutation-notification` `[17408:19455]` and sit above `ai-governance-regime` `[19456:19925]`):
+  - inputs `[19936:20095]`, 16 cells per machine;
+  - outputs `[20096:20175]`, 8 each;
+  - roll-up input `[20176:20202]`;
+  - roll-up output `[20203:20205]`.
 - **Verified:** `python3 tools/verify_machines.py` passes:
   - schema-valid against `schemas/machine.schema.json`;
   - one pattern per CES; nothing cloneable;

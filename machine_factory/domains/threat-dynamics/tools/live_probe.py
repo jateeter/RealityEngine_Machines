@@ -5,7 +5,7 @@ For each engine pair: register the 11 THR candidate machines on the RE (POST /ap
 declared regions honoured), then for each of the 45 simulations in threat-sources.json:
 reset RE and PE, remove any source writing the THR band, create the simulation's simulated
 Sources on the PE, push SIM_STEPS steps, and read the machine's output region from each
-step's perceptualSpace. Compare voters 3-of-3, followers against the voters, and the voters
+step's perceptualSpace. Compare voters 5-of-5, followers against the voters, and the voters
 against the package's offline expectation.
 
 Usage: python3 tools/live_probe.py --engine id=RE_URL,PE_URL[,role] ... --out DIR
@@ -19,7 +19,7 @@ import urllib.error
 import urllib.request
 
 PKG = pathlib.Path(__file__).resolve().parent.parent
-BAND = (17440, 17760)
+BAND = (19936, 20256)
 
 
 def call(method, url, body=None, timeout=60):

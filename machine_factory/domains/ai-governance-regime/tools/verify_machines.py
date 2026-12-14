@@ -20,7 +20,7 @@ and adds the package's own:
   * build    - machines/ is byte-identical to tools/build_machines.py output;
   * replay   - every fixture reproduces its expectedOutputsByStep under the
                SURFACE_SPEC transition rule (authoring evaluator; the engines,
-               3-of-3, remain the authority).
+               5-of-5, remain the authority).
 """
 from __future__ import annotations
 
@@ -33,7 +33,7 @@ from pathlib import Path
 PKG = Path(__file__).resolve().parent.parent
 REPO = PKG.parents[2]
 MACHINES = PKG / "machines"
-BAND = (16960, 17430)  # [16960:17429], scope-decisions.json GOV-SD-05
+BAND = (19456, 19926)  # [19456:19925], scope-decisions.json GOV-SD-33 (amends GOV-SD-05)
 
 
 def load(name: str, path: Path):

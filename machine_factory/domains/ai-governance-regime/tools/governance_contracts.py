@@ -45,8 +45,8 @@ MACHINES = [
     "GOV12_serious-incident-responder", "GOV13_control-crosswalk-assembler", "GOV14_periodic-recertification-timer",
     "GOV15_break-glass-emergency-override", "GOV16_cross-domain-delegation-cap", "GOV17_quorum-key-revocation-lifecycle",
 ]
-VOTERS = ["RealityEngine_CPP", "RealityEngine_LSP", "RealityEngine_Scala"]
-FOLLOWERS = ["RealityEngine_Rust", "RealityEngine_GO", "RealityEngine_Manager"]
+VOTERS = ["RealityEngine_CPP", "RealityEngine_LSP", "RealityEngine_Scala", "RealityEngine_Rust", "RealityEngine_GO"]
+FOLLOWERS = ["RealityEngine_Manager"]
 ORG_UNITS = ["Risk", "Engineering", "Legal"]
 RECEIPT_TYPES = ["frame-built", "frame-return", "frame-closed", "frame-abandoned", "continuation-captured",
                  "continuation-parked", "continuation-resumed", "continuation-escaped", "step-failed",
@@ -309,7 +309,7 @@ TYPES: dict[str, dict] = {
                 "tcNeu01GatePass": b("TC-NEU-01's outcome: exactly k_f non-zero features at every tap depth."),
                 "tcNeu02GatePass": b("TC-NEU-02's outcome.")})),
             "runtimeBinaries": obj("The engine builds the rules run on.", {
-                "votingEngines": arr("The three voters.", ENGINE, 3, maxItems=3),
+                "votingEngines": arr("The five voters (QUORUM_CONTRACT.md v2.0, CI#839).", ENGINE, len(VOTERS), maxItems=len(VOTERS)),
                 "followers": arr("The conformance followers in the run.", FOLLOWER),
                 "parityRecordSha256": with_desc(ref("sha256"), "The regression run report the builds were checked in.")}),
             "unpinnedItems": arr("Items the assembler could not pin.", obj("An unpinned item.", {
@@ -347,21 +347,21 @@ TYPES: dict[str, dict] = {
     },
     "PARITY-CERTIFICATE": {
         "rdfClass": "ParityAndTimingCertificate",
-        "purpose": "The regression record of 3-of-3 voter parity and follower conformance for one corpus commit.",
+        "purpose": "The regression record of 5-of-5 voter parity and follower conformance for one corpus commit (QUORUM_CONTRACT.md v2.0, CI#839).",
         "props": {
             "certificateId": ref("uri"),
             "issuedAt": ref("dateTime"),
             "regressionRunId": s("The regression-test.sh run.", minLength=1),
             "corpusGitCommit": ref("gitCommit"),
             "votingParityVerification": obj("The voters.", {
-                "consensusProtocol": {"const": "3-of-3-unanimous", "description": "QUORUM_CONTRACT.md."},
+                "consensusProtocol": {"const": "5-of-5-unanimous", "description": "QUORUM_CONTRACT.md v2.0 (CI#839)."},
                 "engines": arr("Each voter's verdict.", obj("A voter.", {
                     "runtime": s("The voter.", enum=VOTERS), "instanceId": s("Its instance in the run.", minLength=1),
-                    "commitSha": ref("gitCommit"), "verdict": s("Its result.", enum=["PASS", "FAIL"])}), 3, maxItems=3),
-                "passSetEquality": b("Whether the three pass sets are equal."),
+                    "commitSha": ref("gitCommit"), "verdict": s("Its result.", enum=["PASS", "FAIL"])}), len(VOTERS), maxItems=len(VOTERS)),
+                "passSetEquality": b("Whether all five voters' pass sets are equal."),
                 "stateSha256": with_desc(ref("sha256"), "The agreed state hash, when they agree.")},
                 required=["consensusProtocol", "engines", "passSetEquality"]),
-            "conformanceFollowerStatus": arr("Each follower's verdict (CI#842: one that differs, is unsupported or is unavailable blocks the release).", obj("A follower.", {
+            "conformanceFollowerStatus": arr("Each conformance follower's verdict (QUORUM_CONTRACT.md v2.0: Manager's TypeScript PE).", obj("A follower.", {
                 "runtime": s("The follower.", enum=FOLLOWERS),
                 "role": {"const": "non-voting-conformance-follower", "description": "QUORUM_CONTRACT.md."},
                 "commitSha": ref("gitCommit"),
@@ -570,12 +570,13 @@ TYPES: dict[str, dict] = {
             "aibomReceipt": with_desc(ref("pinnedRef"), "AIBOM."),
             "walSegmentReceipt": with_desc(ref("pinnedRef"), "CONTINUATION-RECEIPT-LEDGER."),
             "quorumSignatureBundle": with_desc(ref("pinnedRef"), "QUORUM-LEDGER."),
-            "parityCertificate3of3": with_desc(ref("pinnedRef"), "PARITY-CERTIFICATE."),
+            "parityCertificate": with_desc(ref("pinnedRef"), "PARITY-CERTIFICATE."),
             "egressArt50Log": with_desc(ref("pinnedRef"), "EGRESS-PROVENANCE-LOG."),
             "klineIncidentArchive": with_desc(ref("pinnedRef"), "INCIDENT-ARCHIVE."),
             "statementOfApplicability": with_desc(ref("pinnedRef"), "STATEMENT-OF-APPLICABILITY."),
             "proof": ref("proof"),
         },
+        "settled": [{"field": "parityCertificate3of3", "from": "draft:AuditorEvidencePack", "became": "parityCertificate: engine quorum moved to 5-of-5 (QUORUM_CONTRACT.md v2.0, CI#839)"}],
     },
     "EMERGENCY-EPOCH-RECORD": {
         "rdfClass": "EmergencyEpochOverride",

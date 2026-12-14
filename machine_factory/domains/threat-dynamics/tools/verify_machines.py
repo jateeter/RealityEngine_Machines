@@ -26,7 +26,7 @@ and adds the package's own:
   * coverage  - NISTAML.061-.067 each have a detector with an adversarial and a
                 near-miss simulation, and every CES that confirms a threat, or
                 gates, is fired by at least one simulation.
-The engines (3-of-3) remain the authority for every expected output.
+The engines (5-of-5) remain the authority for every expected output.
 """
 from __future__ import annotations
 
@@ -40,7 +40,7 @@ PKG = Path(__file__).resolve().parent.parent
 REPO = PKG.parents[2]
 MACHINES = PKG / "machines"
 GOV = PKG.parent / "ai-governance-regime"
-GOV_BAND = (16960, 17430)
+GOV_BAND = (19456, 19926)
 DECISIONS = {"HALT_PROMOTION", "REVOKE_EPOCH", "PERMIT_DEPLOY", "TRIGGER_INCIDENT", "LATCH"}
 CLASSES = [f"NISTAML.06{i}" for i in range(1, 8)]
 SURFACE_KEYS = {"type", "id", "name", "region", "pattern", "frequency", "amplitude", "dcOffset"}
@@ -151,7 +151,7 @@ def main() -> int:
         if a2 < b1:
             failures.append(f"overlap: {n1} and {n2}")
     if band[0] < GOV_BAND[1] and GOV_BAND[0] < band[1]:
-        failures.append("band overlaps ai-governance-regime's [16960:17429]")
+        failures.append(f"band overlaps ai-governance-regime's [{GOV_BAND[0]}:{GOV_BAND[1] - 1}]")
     alloc = json.loads((REPO / "domains" / "region-allocation.json").read_text())
     for rb in alloc.get("reservedBands", []):
         a, b = rb["offset"], rb["offset"] + rb["length"]
@@ -170,7 +170,7 @@ def main() -> int:
                 corpus_max = max(corpus_max, reg["offset"] + reg.get("length", 0))
     if corpus_max > band[0]:
         failures.append(f"the runtime corpus reaches cell {corpus_max}, inside the band")
-    print(f"regions: band [{band[0]}:{band[1] - 1}], governance [16960:17429], corpus ends at {corpus_max}, clone space at 20480")
+    print(f"regions: band [{band[0]}:{band[1] - 1}], governance [{GOV_BAND[0]}:{GOV_BAND[1] - 1}], corpus ends at {corpus_max}, clone space at 20480")
 
     # names
     names |= {p.name for p in (GOV / "machines").glob("*.json")}

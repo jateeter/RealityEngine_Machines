@@ -10,14 +10,14 @@ step in [PACKAGE_STATUS.md](PACKAGE_STATUS.md) is redone. Findings marked
 | GOV-R01 | Neither corpus is in the canonical machine form | conversion | **closed 2026-11-21**: built from the spec (GOV-SD-06) |
 | GOV-R02 | Machine identity: base templates against corpus ids | conversion | **closed 2026-11-21**: 17 base machines (GOV-SD-04) |
 | GOV-R03 | Machine and corpus counts disagree across documents | documents | **closed 2026-11-25**: the count is 18 (GOV-SD-09); received documents keep their counts as received, mapped in PACKAGE_STATUS.md |
-| GOV-R04 | The region-allocation patch does not apply | allocation | layout decided (GOV-SD-05); allocation through the admission workflow |
+| GOV-R04 | The region-allocation patch does not apply | allocation | layout decided (GOV-SD-05, amended by GOV-SD-33 to `[19456:19925]` above `mutation-notification`); allocation through the admission workflow |
 | GOV-R05 | Corpus-315 declares itself `accepted` | admission | **closed 2026-11-21**: candidates are `candidate-not-admitted` |
-| GOV-R06 | Two meanings of "quorum" | specification | **closed 2026-11-25**: approval quorum vs engine quorum (GOV-SD-13) |
+| GOV-R06 | Two meanings of "quorum" | specification | **closed 2026-11-25**: approval quorum vs engine quorum (GOV-SD-13, updated to 5-of-5 per GOV-SD-34 / RealityEngine_CI#839) |
 | GOV-R07 | Framework alignment has no pinned sources | every alignment claim | **decided 2026-11-25**: ifrs pattern, scope per milestone (GOV-SD-14); `source-requirements.json` is step 3 work |
 | GOV-R08 | The authoritative baseline (V0.18) is not in the workspace | every citation | **closed 2026-11-25**: pinned at `intake/BASELINE-V0.18-NIST.md` (GOV-SD-15) |
 | GOV-R09 | Designed mechanisms are described as if they exist | workplan, specification | **decided 2026-11-25**: simulated Sources until producers exist, producers staged by milestone (GOV-SD-16) |
 | GOV-R10 | Generated-text residue and stale cross-references | documents | mechanical |
-| GOV-R11 | Continuous-input watchdogs are multi-valued machines | regression reach | **decided 2026-11-25**: shared extension corpus (GOV-SD-12); open until that corpus exists in RealityEngine_CI |
+| GOV-R11 | Continuous-input watchdogs are multi-valued machines | regression reach | **decided 2026-11-25**: shared extension corpus (GOV-SD-12); wired in `RealityEngine_CI/config/extension-corpus.json` (and 5-of-5 candidate shard `corpus-extension.json`, CI#1033); update band labels to `[19456:19925]`/`[19936:20255]` and re-record after relocation |
 | GOV-R12 | Latch feedback and verdict composition need live confirmation | engine/PE behavior | **closed 2026-11-27**: the latches are automaton state in one closed CES (GOV-SA-24, GOV-SD-22); no feedback cell and no PE composition remain |
 | GOV-R13 | GOV10 permits on every quiet step | specification | **closed 2026-11-21**: GOV10 runs per message on `req_egress` (GOV-SA-08) |
 | GOV-R14 | The semantic amendments need owner review | specification | **closed 2026-11-25**: all 22 approved as proposed (GOV-SD-17) |
@@ -31,7 +31,7 @@ step in [PACKAGE_STATUS.md](PACKAGE_STATUS.md) is redone. Findings marked
 | GOV-R22 | The received wrapper-machine document diverges from the package | documents | full review 2026-11-25 (below); settled in the new baseline (GOV-R29); intake copy stays as received |
 | GOV-R23 | Three Sources move to the peer domain threat-dynamics | Sources, admission order | threat-dynamics package and its published-lane contract (GOV-SD-10, GOV-SD-11) |
 | GOV-R24 | GOV-SA-10 names `lane_quorum_met`; the build reads `quorum_valid` | amendments | **closed 2026-11-25**: erratum recorded on the amendment |
-| GOV-R25 | GOV12 containment drives engines to a domain fail-safe vector | engine/arbiter, Phase 2 | confirm s_safe in the implementation; if absent, an engine feature on the three voters |
+| GOV-R25 | GOV12 containment drives engines to a domain fail-safe vector | engine/arbiter, Phase 2 | confirm s_safe in the implementation; if absent, an engine feature on the five voters |
 | GOV-R26 | GOV13's evidence pack reads the lifecycle's hash-chained log; the engine's own record is Design | lifecycle, engines | GOV13's producer reads the lifecycle log (implemented); the engine-side hash chain is staged with GOV13 |
 | GOV-R27 | An agent must never resume an approval continuation (T15) | agent runtime | an explicit check in the A2A work: agents hold task-scoped capabilities only |
 | GOV-R28 | The ISO 42001 / EU AI Act crosswalk needs re-deriving | alignment | step 3 `source-requirements.json`, per milestone (GOV-SD-14) |
@@ -41,7 +41,7 @@ step in [PACKAGE_STATUS.md](PACKAGE_STATUS.md) is redone. Findings marked
 | GOV-R32 | Simulated continuous values sit 0.0001 inside a band edge (GOV-SA-01) | live run | **confirmed 2026-11-27**: 19 simulations drive such a value and all match on five engines (`acceptance/live-run-2026-11-27.json`); re-check when values change |
 | GOV-R29 | The V0.18 baseline lags the v0.0.3 implementation | every citation | **owner 2026-11-25**: a new baseline from v0.0.3 progress. **provisionally closed 2026-11-25**: V0.19 (heads of 25 November 2026) is provisionally accepted and pinned at `intake/BASELINE-V0.19-NIST.md` (GOV-SD-18); final acceptance pending One more update to V0.19 is expected (owner, 2026-11-27; GOV-SD-21); it will not directly affect this work. |
 | GOV-R34 | The evidence-pack schemas arrived with their links removed | step 4 asset catalog, GOV13 | **closed 2026-11-28**: the file holds drafts, not schemas; the authoritative schemas are written in step 4 (GOV-SD-27, superseding GOV-SD-24) |
-| GOV-R35 | Three agents produce governed documents but hold no `pod.write` | agent behaviors, step 4 storage | **closed 2026-11-28**: the lifecycle writes the egress log (GOV-SD-28); the quorum-bundle assembler and break-glass coordinator hold `pod.write` (GOV-SD-30). More writers are expected; the writers rule reports each pending one (first: near-miss triage → CANDIDATE-RULE-SET, granted for proven sets only, GOV-SD-32) |
+| GOV-R35 | Three agents produce governed documents but hold no `pod.write` | agent behaviors, step 4 storage | **closed 2026-11-28**: the lifecycle writes the egress log (GOV-SD-28; `POST /egress` landed in `localAssetStorageStack#38`); the quorum-bundle assembler and break-glass coordinator hold `pod.write` (GOV-SD-30). More writers are expected; the writers rule reports each pending one (first: near-miss triage → CANDIDATE-RULE-SET, granted for proven sets only, GOV-SD-32) |
 | GOV-R36 | W3's agent documents have no frame to hold them | step 4 storage, W3 | **closed 2026-11-28** (GOV-SD-31): every workflow runs in a frame; W3's documents are its episode frame's return |
 | GOV-R37 | The SHACL shapes and the draft schemas require different fields for the same documents | step 4, the authoritative schemas | **closed 2026-11-28** (GOV-SD-29): the contracts in `tools/governance_contracts.py` are authoritative; each received field is required or settled |
 

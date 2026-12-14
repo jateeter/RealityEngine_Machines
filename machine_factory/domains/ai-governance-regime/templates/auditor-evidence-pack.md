@@ -38,7 +38,7 @@ Template 0.1 for `AUDITOR-EVIDENCE-PACK`. The sealed pack: the pinned receipts o
 | `aibomReceipt` | object | yes | AIBOM. |
 | `walSegmentReceipt` | object | yes | CONTINUATION-RECEIPT-LEDGER. |
 | `quorumSignatureBundle` | object | yes | QUORUM-LEDGER. |
-| `parityCertificate3of3` | object | yes | PARITY-CERTIFICATE. |
+| `parityCertificate` | object | yes | PARITY-CERTIFICATE. |
 | `egressArt50Log` | object | yes | EGRESS-PROVENANCE-LOG. |
 | `klineIncidentArchive` | object | yes | INCIDENT-ARCHIVE. |
 | `statementOfApplicability` | object | yes | STATEMENT-OF-APPLICABILITY. |
@@ -79,7 +79,7 @@ Replace every `<...>`. Leave a value you cannot settle out of the document and r
     "etag": "<string>",
     "sha256": "<SHA-256, lowercase hex, no prefix (GOV-SD-29 rule 3)>"
   },
-  "parityCertificate3of3": {
+  "parityCertificate": {
     "uri": "<An absolute URI>",
     "etag": "<string>",
     "sha256": "<SHA-256, lowercase hex, no prefix (GOV-SD-29 rule 3)>"
