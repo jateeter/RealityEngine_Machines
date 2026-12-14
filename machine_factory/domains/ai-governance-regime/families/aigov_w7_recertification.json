@@ -1,0 +1,41 @@
+{
+  "schemaVersion": "1.0.0",
+  "familyId": "aigov_w7_recertification",
+  "workflowId": "W7",
+  "title": "Annual Recertification Stewardship",
+  "ownerName": "AIGOV::Continuous Governance & Renewal Lead",
+  "reviewerName": "AIGOV::Domain Admission Reviewer (via W1)",
+  "identityBinding": "role-and-webid-distinct-principal",
+  "runbookRef": "urn:re:aigov:runbook:w7-recertification:v1",
+  "runbookPath": "runbooks/aigov_w7_recertification.md",
+  "mission": "Prevent corpus admission from becoming a one-time event by tracking recertification TTLs for every admitted domain (including ai-governance-regime itself) and opening timely W1 renewal frames (GOV14).",
+  "governs": "every admitted domain's annual recertification",
+  "gate": "an expired domain's epoch is revoked until re-admitted",
+  "frameContract": "the W1 renewal frame it opens, which records the renewal (GOV-SD-31)",
+  "openedBy": "GOV14's renewal window",
+  "machineIds": [
+    "GOV14_periodic-recertification-timer"
+  ],
+  "agentIds": [
+    "aigov-renewal-scheduler"
+  ],
+  "accountableAssetTypeIds": [],
+  "controlIds": [
+    "GOV-CTL-01",
+    "GOV-CTL-05",
+    "GOV-CTL-14",
+    "GOV-CTL-21"
+  ],
+  "assetWorkflows": [],
+  "operationalSteps": [
+    "Track mon_recert_ttl_rem derived from domains/approvals/<domain>/ and domain approval tags.",
+    "When TTL drops into the renewal window (0 < mon_recert_ttl_rem <= 0.15), GOV14 emits APPROACH + AGENT_REQUESTED and dispatches aigov-renewal-scheduler.",
+    "aigov-renewal-scheduler opens a W1 renewal admission frame carrying the domain's last approved TASK-SUFFICIENCY-DOSSIER as base revision and records the renewal in the W1 frame return (GOV-SD-31).",
+    "If TTL reaches 0 (mon_recert_ttl_rem=0), GOV14 latches REVOKE_EPOCH (and OVERDUE if expired without an open renewal window).",
+    "Release the GOV14 latch only when the W1 renewal completes with a renewed TTL (> 0.15) AND operator_approved=1."
+  ],
+  "failureAndRecovery": "An expired domain stays revoked until re-admitted through W1; never reset mon_recert_ttl_rem manually without a signed W1 renewal frame.",
+  "crossFamilyPolicy": "Each governed asset type has one primary accountable family; shared review (GOV11) and verdict aggregation (GOV00) operate strictly through frames, continuations and declared buses.",
+  "autonomyBoundary": "Agents prepare drafts, analyses and frame returns under task-scoped EdDSA capabilities only; no agent approves, resumes an approval continuation, or self-signs (T15, GOV-R27).",
+  "adapterStatus": "CANDIDATES_BUILT_NOT_ADMITTED"
+}

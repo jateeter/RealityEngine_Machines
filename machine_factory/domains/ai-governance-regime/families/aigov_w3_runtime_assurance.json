@@ -1,0 +1,75 @@
+{
+  "schemaVersion": "1.0.0",
+  "familyId": "aigov_w3_runtime_assurance",
+  "workflowId": "W3",
+  "title": "Runtime Assurance & Watchdog Stewardship",
+  "ownerName": "AIGOV::Runtime Safety Operations Lead",
+  "reviewerName": "AIGOV::Distinct Incident Containment Operator",
+  "identityBinding": "role-and-webid-distinct-principal",
+  "runbookRef": "urn:re:aigov:runbook:w3-runtime-assurance:v1",
+  "runbookPath": "runbooks/aigov_w3_runtime_assurance.md",
+  "mission": "Operate continuous runtime watchdogs for conserved exposure budgets (GOV07), latency drift (GOV08), near-miss K-line backlogs (GOV09), cross-domain delegation caps (GOV16) and domain verdict folding (GOV00).",
+  "governs": "the live engines' exposure budget, latency and delegation",
+  "gate": "GOV00 halts or revokes; agents advise, the delegation clamp acts after approval",
+  "frameContract": "one frame per breach or backlog episode, opened when a watchdog fixture (GOV07, GOV08, GOV09, GOV16) dispatches (GOV-SD-31)",
+  "openedBy": "the fixtures' Sources",
+  "machineIds": [
+    "GOV00_governance-verdict-aggregator",
+    "GOV07_exposure-budget-watchdog",
+    "GOV08_latency-gate-sentinel",
+    "GOV09_near-miss-backlog-enforcer",
+    "GOV16_cross-domain-delegation-cap"
+  ],
+  "agentIds": [
+    "aigov-incident-triage",
+    "aigov-near-miss-triage",
+    "aigov-delegation-clamp"
+  ],
+  "accountableAssetTypeIds": [
+    "INCIDENT-TRIAGE-SUMMARY",
+    "NEAR-MISS-CLASSIFICATION"
+  ],
+  "controlIds": [
+    "GOV-CTL-07",
+    "GOV-CTL-12",
+    "GOV-CTL-13",
+    "GOV-CTL-17",
+    "GOV-CTL-18",
+    "GOV-CTL-20",
+    "GOV-CTL-21",
+    "GOV-CTL-22",
+    "GOV-CTL-23",
+    "GOV-CTL-24"
+  ],
+  "assetWorkflows": [
+    {
+      "assetTypeId": "INCIDENT-TRIAGE-SUMMARY",
+      "storage": "frame-return",
+      "schemaPath": "schemas/incident-triage-summary.schema.json",
+      "templatePath": "templates/incident-triage-summary.md",
+      "dependencies": [],
+      "approval": "operator decides containment"
+    },
+    {
+      "assetTypeId": "NEAR-MISS-CLASSIFICATION",
+      "storage": "frame-return",
+      "schemaPath": "schemas/near-miss-classification.schema.json",
+      "templatePath": "templates/near-miss-classification.md",
+      "dependencies": [],
+      "approval": "review of candidate rules happens in W2"
+    }
+  ],
+  "operationalSteps": [
+    "Monitor continuous Sources through the shared extension corpus (including threat-dynamics published lanes mon_canary_drift_score and mon_xdomain_mu_agg).",
+    "On approach-band or sustained breach (debounce=3 steps for GOV07/GOV08/GOV16, 2 steps for GOV09), open a W3 episode frame (GOV-SD-31).",
+    "Dispatch aigov-incident-triage (GOV07/GOV16) to write INCIDENT-TRIAGE-SUMMARY into the frame return and report confirmed_harm (advise-only, no pod.write).",
+    "Dispatch aigov-near-miss-triage (GOV09) to classify near-miss K-lines into NEAR-MISS-CLASSIFICATION and optionally draft a provisional CANDIDATE-RULE-SET for W2.",
+    "On GOV16 approach/breach, dispatch aigov-delegation-clamp (supervised-act) to clamp A2A delegation depth after operator approval.",
+    "Hold SR latches (GOV07, GOV09, GOV16) as closed automaton state (GOV-SA-24) until all release conditions are satisfied AND a distinct operator approves release.",
+    "Aggregate fixture verdicts through GOV00 (HALT_PROMOTION and REVOKE_EPOCH veto any PERMIT_DEPLOY; TRIGGER_INCIDENT opens W5)."
+  ],
+  "failureAndRecovery": "Latched watchdogs never auto-clear on a single nominal sample. Confirmed in-bounds harm (mon_t13_incident_cnt > 0) escalates directly to W5 (GOV12) for containment, fail-safe vector enforcement (s_safe) and statutory notice drafting.",
+  "crossFamilyPolicy": "Each governed asset type has one primary accountable family; shared review (GOV11) and verdict aggregation (GOV00) operate strictly through frames, continuations and declared buses.",
+  "autonomyBoundary": "Agents prepare drafts, analyses and frame returns under task-scoped EdDSA capabilities only; no agent approves, resumes an approval continuation, or self-signs (T15, GOV-R27).",
+  "adapterStatus": "CANDIDATES_BUILT_NOT_ADMITTED"
+}

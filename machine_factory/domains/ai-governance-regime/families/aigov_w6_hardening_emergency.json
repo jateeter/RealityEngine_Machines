@@ -1,0 +1,71 @@
+{
+  "schemaVersion": "1.0.0",
+  "familyId": "aigov_w6_hardening_emergency",
+  "workflowId": "W6",
+  "title": "Hardening, Break-Glass & Key Revocation Stewardship",
+  "ownerName": "AIGOV::Security Hardening & PKI Lead",
+  "reviewerName": "AIGOV::Dual Root-Token Holders & Quorum Signers",
+  "identityBinding": "role-and-webid-distinct-principal",
+  "runbookRef": "urn:re:aigov:runbook:w6-hardening-emergency:v1",
+  "runbookPath": "runbooks/aigov_w6_hardening_emergency.md",
+  "mission": "Guarantee reflexive anti-deadlock recovery when normal quorum paths are impaired (GOV15 break-glass) and execute immediate continuation invalidation and keyring rotation on signer key compromise (GOV17).",
+  "governs": "emergency deployments; approval-quorum keys",
+  "gate": "an emergency epoch lives only for its lease unless W2 ratifies it",
+  "frameContract": "an emergency frame; a key-rotation frame",
+  "openedBy": "a break-glass request; a keyring revocation (the CRL Source)",
+  "machineIds": [
+    "GOV15_break-glass-emergency-override",
+    "GOV17_quorum-key-revocation-lifecycle",
+    "GOV11_human-review-anti-bias-gate"
+  ],
+  "agentIds": [
+    "aigov-break-glass-coordinator",
+    "aigov-key-rotation-coordinator",
+    "aigov-diff-renderer"
+  ],
+  "accountableAssetTypeIds": [
+    "EMERGENCY-EPOCH-RECORD",
+    "QUORUM-KEYRING"
+  ],
+  "controlIds": [
+    "GOV-CTL-02",
+    "GOV-CTL-07",
+    "GOV-CTL-08",
+    "GOV-CTL-13",
+    "GOV-CTL-17",
+    "GOV-CTL-18",
+    "GOV-CTL-22",
+    "GOV-CTL-24"
+  ],
+  "assetWorkflows": [
+    {
+      "assetTypeId": "EMERGENCY-EPOCH-RECORD",
+      "storage": "pod-asset",
+      "schemaPath": "schemas/emergency-epoch-record.schema.json",
+      "templatePath": "templates/emergency-epoch-record.md",
+      "dependencies": [
+        "QUORUM-KEYRING"
+      ],
+      "approval": "two root-token holders activate; the quorum ratifies in W2"
+    },
+    {
+      "assetTypeId": "QUORUM-KEYRING",
+      "storage": "pod-asset",
+      "schemaPath": "schemas/quorum-keyring.schema.json",
+      "templatePath": "templates/quorum-keyring.md",
+      "dependencies": [],
+      "approval": "the approval quorum approves the rotation"
+    }
+  ],
+  "operationalSteps": [
+    "Break-glass activation (GOV15): require attested sources (gate_source_slsa_attested=1), clean keyring (lane_quorum_integrity_ok=1), distinct principal and two distinct root hardware token holders (ttlSeconds <= 14400 s, max 4 hours).",
+    "Dispatch aigov-break-glass-coordinator (pod.write, GOV-SD-30) to record EMERGENCY-EPOCH-RECORD, open the bounded emergency epoch (PERMIT_DEPLOY + mandatory TRIGGER_INCIDENT trail) and immediately queue a post-hoc W2 ratification frame.",
+    "Ratify within the 4-hour lease once 5-of-5 parity (gate_5of5_parity=1) and approval quorum (quorum_valid=1) complete; if the lease expires (lane_stale=1) or a document is re-pinned (lane_re_pinned=1), immediately REVOKE_EPOCH and HALT_PROMOTION — never extend an expired lease.",
+    "Key revocation (GOV17): on CRL/compromise event, dispatch aigov-key-rotation-coordinator to invalidate every parked continuation signed by the revoked principal across W1/W2/W5/W6 and prepare a rotated QUORUM-KEYRING preserving active Risk, Engineering and Legal diversity.",
+    "Render diff (GOV11) and require quorum approval of the rotated keyring before restoring lane_quorum_integrity_ok=1."
+  ],
+  "failureAndRecovery": "Anti-deadlock guarantee: because ai-governance-regime is reflexive and governs its own epochs, GOV15 prevents a governance defect from blocking an emergency patch (fail-closed never becomes fail-forever), while the hard 4-hour lease and mandatory W2 ratification prevent permanent bypass.",
+  "crossFamilyPolicy": "Each governed asset type has one primary accountable family; shared review (GOV11) and verdict aggregation (GOV00) operate strictly through frames, continuations and declared buses.",
+  "autonomyBoundary": "Agents prepare drafts, analyses and frame returns under task-scoped EdDSA capabilities only; no agent approves, resumes an approval continuation, or self-signs (T15, GOV-R27).",
+  "adapterStatus": "CANDIDATES_BUILT_NOT_ADMITTED"
+}

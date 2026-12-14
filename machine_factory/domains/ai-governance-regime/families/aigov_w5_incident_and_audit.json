@@ -1,0 +1,113 @@
+{
+  "schemaVersion": "1.0.0",
+  "familyId": "aigov_w5_incident_and_audit",
+  "workflowId": "W5",
+  "title": "Serious Incident Response & Auditor Evidence Pack Stewardship",
+  "ownerName": "AIGOV::Incident & Audit Evidence Lead",
+  "reviewerName": "AIGOV::Chief Risk Officer / Independent Audit Signer",
+  "identityBinding": "role-and-webid-distinct-principal",
+  "runbookRef": "urn:re:aigov:runbook:w5-incident-and-audit:v1",
+  "runbookPath": "runbooks/aigov_w5_incident_and_audit.md",
+  "mission": "Contain and archive serious incidents (GOV12), maintain the ISO/IEC 42001 Statement of Applicability, and assemble sealed RFC 8785 / Ed25519 auditor evidence packs (GOV13) for releases and external Stage 2 audits.",
+  "governs": "Art. 73 notices; cut-release.sh and release-manifest.py",
+  "gate": "a release is cut only with a sealed evidence pack",
+  "frameContract": "an incident frame; an audit-pack frame per release or audit",
+  "openedBy": "GOV00 TRIGGER_INCIDENT, a release, or an audit request",
+  "machineIds": [
+    "GOV00_governance-verdict-aggregator",
+    "GOV12_serious-incident-responder",
+    "GOV13_control-crosswalk-assembler",
+    "GOV11_human-review-anti-bias-gate"
+  ],
+  "agentIds": [
+    "aigov-incident-responder",
+    "aigov-control-crosswalk-assembler",
+    "aigov-diff-renderer"
+  ],
+  "accountableAssetTypeIds": [
+    "INCIDENT-ARCHIVE",
+    "SERIOUS-INCIDENT-NOTICE",
+    "CONTINUATION-RECEIPT-LEDGER",
+    "STATEMENT-OF-APPLICABILITY",
+    "AUDITOR-EVIDENCE-PACK"
+  ],
+  "controlIds": [
+    "GOV-CTL-02",
+    "GOV-CTL-07",
+    "GOV-CTL-08",
+    "GOV-CTL-09",
+    "GOV-CTL-11",
+    "GOV-CTL-12",
+    "GOV-CTL-14",
+    "GOV-CTL-17",
+    "GOV-CTL-20",
+    "GOV-CTL-21",
+    "GOV-CTL-22",
+    "GOV-CTL-23",
+    "GOV-CTL-24"
+  ],
+  "assetWorkflows": [
+    {
+      "assetTypeId": "INCIDENT-ARCHIVE",
+      "storage": "pod-asset",
+      "schemaPath": "schemas/incident-archive.schema.json",
+      "templatePath": "templates/incident-archive.md",
+      "dependencies": [],
+      "approval": "a human closes the incident"
+    },
+    {
+      "assetTypeId": "SERIOUS-INCIDENT-NOTICE",
+      "storage": "pod-asset",
+      "schemaPath": "schemas/serious-incident-notice.schema.json",
+      "templatePath": "templates/serious-incident-notice.md",
+      "dependencies": [
+        "INCIDENT-ARCHIVE"
+      ],
+      "approval": "a human files the notice"
+    },
+    {
+      "assetTypeId": "CONTINUATION-RECEIPT-LEDGER",
+      "storage": "lifecycle-log",
+      "schemaPath": "schemas/continuation-receipt.schema.json",
+      "templatePath": "templates/continuation-receipt.md",
+      "dependencies": [],
+      "approval": "none: an append-only record"
+    },
+    {
+      "assetTypeId": "STATEMENT-OF-APPLICABILITY",
+      "storage": "pod-asset",
+      "schemaPath": "schemas/statement-of-applicability.schema.json",
+      "templatePath": "templates/statement-of-applicability.md",
+      "dependencies": [],
+      "approval": "preparer, a distinct approver and the external lead auditor"
+    },
+    {
+      "assetTypeId": "AUDITOR-EVIDENCE-PACK",
+      "storage": "pod-asset",
+      "schemaPath": "schemas/auditor-evidence-pack.schema.json",
+      "templatePath": "templates/auditor-evidence-pack.md",
+      "dependencies": [
+        "AIBOM",
+        "CONTINUATION-RECEIPT-LEDGER",
+        "EGRESS-PROVENANCE-LOG",
+        "INCIDENT-ARCHIVE",
+        "PARITY-CERTIFICATE",
+        "QUORUM-LEDGER",
+        "STATEMENT-OF-APPLICABILITY",
+        "TASK-SUFFICIENCY-DOSSIER"
+      ],
+      "approval": "an external auditor verifies; a distinct human seals"
+    }
+  ],
+  "operationalSteps": [
+    "On GOV00 TRIGGER_INCIDENT or confirmed harm, open a W5 incident frame: contain offending domains, export K-line bundles into INCIDENT-ARCHIVE, and draft SERIOUS-INCIDENT-NOTICE via aigov-incident-responder (GOV12) with explicit statutory deadline basis.",
+    "Obtain distinct human approval to file the external notice and close the incident frame; flag OVERDUE if the clock expires before approval.",
+    "On release or audit request (req_audit_pack_seal=1), verify gate_5of5_parity=1, gate_aibom_pinned=1 and comp_iso42005_signed=1.",
+    "Dispatch aigov-control-crosswalk-assembler (GOV13) to assemble STATEMENT-OF-APPLICABILITY and AUDITOR-EVIDENCE-PACK linking all seven pinned receipts (dossier, AIBOM, CONTINUATION-RECEIPT-LEDGER, QUORUM-LEDGER, PARITY-CERTIFICATE, EGRESS-PROVENANCE-LOG, INCIDENT-ARCHIVE) under {podBase}/audit/audit-pack-{epochId}.jsonld (GOV-SD-26).",
+    "Render canonical diff (GOV11), satisfy dwell and seal with distinct human sign-off; external ISO/IEC 42006 auditors verify signatures, SHACL shapes and 5-of-5 replay independently."
+  ],
+  "failureAndRecovery": "Never fabricate missing receipts or placeholder signatures: missing_receipts=1 escapes GOV13 to REWORK. Evidence pack sealing proves internal evidence integrity, never external ISO/IEC 42001 certification.",
+  "crossFamilyPolicy": "Each governed asset type has one primary accountable family; shared review (GOV11) and verdict aggregation (GOV00) operate strictly through frames, continuations and declared buses.",
+  "autonomyBoundary": "Agents prepare drafts, analyses and frame returns under task-scoped EdDSA capabilities only; no agent approves, resumes an approval continuation, or self-signs (T15, GOV-R27).",
+  "adapterStatus": "CANDIDATES_BUILT_NOT_ADMITTED"
+}

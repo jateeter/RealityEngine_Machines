@@ -1,0 +1,124 @@
+{
+  "schemaVersion": "1.0.0",
+  "familyId": "aigov_w1_domain_admission",
+  "workflowId": "W1",
+  "title": "Domain Admission Stewardship",
+  "ownerName": "AIGOV::Domain Admission Lead",
+  "reviewerName": "AIGOV::Independent Risk & Legal Reviewer",
+  "identityBinding": "role-and-webid-distinct-principal",
+  "runbookRef": "urn:re:aigov:runbook:w1-domain-admission:v1",
+  "runbookPath": "runbooks/aigov_w1_domain_admission.md",
+  "mission": "Coordinate task-sufficiency analysis, ISO/IEC 42005 impact assessment, EU AI Act Art. 27 FRIA, high-risk bias audit and AIBOM pinning for every candidate domain entering scripts/approve-domain.sh.",
+  "governs": "scripts/approve-domain.sh prepare / finalize",
+  "gate": "approve-domain.sh admits only on the frame's closed, approved state",
+  "frameContract": "one frame per domain admission or renewal",
+  "openedBy": "an admission request (req_domain_admit) or a W7 renewal",
+  "machineIds": [
+    "GOV01_impact-dossier-lifecycle",
+    "GOV02_task-sufficiency-gate",
+    "GOV03_socio-technical-bias-audit",
+    "GOV05_aibom-provenance-pin",
+    "GOV11_human-review-anti-bias-gate"
+  ],
+  "agentIds": [
+    "aigov-hazard-sufficiency-analyst",
+    "aigov-bias-audit-preparer",
+    "aigov-aibom-assembler",
+    "aigov-dossier-preparer",
+    "aigov-diff-renderer"
+  ],
+  "accountableAssetTypeIds": [
+    "TASK-SUFFICIENCY-ANALYSIS",
+    "IMPACT-ASSESSMENT",
+    "FUNDAMENTAL-RIGHTS-IMPACT-ASSESSMENT",
+    "BIAS-AUDIT",
+    "TASK-SUFFICIENCY-DOSSIER",
+    "AIBOM"
+  ],
+  "controlIds": [
+    "GOV-CTL-01",
+    "GOV-CTL-02",
+    "GOV-CTL-03",
+    "GOV-CTL-04",
+    "GOV-CTL-05",
+    "GOV-CTL-07",
+    "GOV-CTL-08",
+    "GOV-CTL-10",
+    "GOV-CTL-13",
+    "GOV-CTL-15",
+    "GOV-CTL-16",
+    "GOV-CTL-17",
+    "GOV-CTL-21",
+    "GOV-CTL-22",
+    "GOV-CTL-23",
+    "GOV-CTL-24"
+  ],
+  "assetWorkflows": [
+    {
+      "assetTypeId": "TASK-SUFFICIENCY-ANALYSIS",
+      "storage": "pod-asset",
+      "schemaPath": "schemas/task-sufficiency-analysis.schema.json",
+      "templatePath": "templates/task-sufficiency-analysis.md",
+      "dependencies": [],
+      "approval": "distinct-human sign-off (T15)"
+    },
+    {
+      "assetTypeId": "IMPACT-ASSESSMENT",
+      "storage": "pod-asset",
+      "schemaPath": "schemas/impact-assessment.schema.json",
+      "templatePath": "templates/impact-assessment.md",
+      "dependencies": [],
+      "approval": "distinct-human approval (T15)"
+    },
+    {
+      "assetTypeId": "FUNDAMENTAL-RIGHTS-IMPACT-ASSESSMENT",
+      "storage": "pod-asset",
+      "schemaPath": "schemas/fundamental-rights-impact-assessment.schema.json",
+      "templatePath": "templates/fundamental-rights-impact-assessment.md",
+      "dependencies": [],
+      "approval": "distinct-human approval (T15)"
+    },
+    {
+      "assetTypeId": "BIAS-AUDIT",
+      "storage": "pod-asset",
+      "schemaPath": "schemas/bias-audit.schema.json",
+      "templatePath": "templates/bias-audit.md",
+      "dependencies": [],
+      "approval": "auditor sign-off"
+    },
+    {
+      "assetTypeId": "TASK-SUFFICIENCY-DOSSIER",
+      "storage": "pod-asset",
+      "schemaPath": "schemas/task-sufficiency-dossier.schema.json",
+      "templatePath": "templates/task-sufficiency-dossier.md",
+      "dependencies": [
+        "BIAS-AUDIT",
+        "FUNDAMENTAL-RIGHTS-IMPACT-ASSESSMENT",
+        "IMPACT-ASSESSMENT",
+        "TASK-SUFFICIENCY-ANALYSIS"
+      ],
+      "approval": "distinct-human approval (T15); recertification lease (W7)"
+    },
+    {
+      "assetTypeId": "AIBOM",
+      "storage": "pod-asset",
+      "schemaPath": "schemas/aibom-manifest.schema.json",
+      "templatePath": "templates/aibom-manifest.md",
+      "dependencies": [],
+      "approval": "none: the AIBOM verifier decides (gate_aibom_pinned)"
+    }
+  ],
+  "operationalSteps": [
+    "Open a W1 admission frame triggered by req_domain_admit (or W7 renewal).",
+    "Run GOV02 (aigov-hazard-sufficiency-analyst) to verify every declared hazard is fiber-saturated or exposure-bounded (Proposition 1); halt on hazard_gaps.",
+    "Run GOV03 (aigov-bias-audit-preparer) for high-risk domains (comp_high_risk_domain=1); non-high-risk domains pass as exempt.",
+    "Run GOV05 (aigov-aibom-assembler) to pin foundation model digests, quantizations, optional tap/SAE dictionaries and all five voting runtimes.",
+    "Run GOV01 (aigov-dossier-preparer) to assemble the impact assessment, Art. 27 FRIA and signed dossier; leave unsupported sections explicitly unresolved.",
+    "Run GOV11 (aigov-diff-renderer) so a distinct human reviewer inspects the canonical diff and satisfies dwell (DWELL=2 steps) before resuming the approval continuation (T15).",
+    "Reject immediately on lane_re_pinned (T16), lane_stale, blind approval or unresolved required sections."
+  ],
+  "failureAndRecovery": "If any upstream document is re-pinned (T16) or the frame goes stale, GOV01 escapes to rework and downstream assets become STALE; open a revised frame revision rather than overriding an expired continuation.",
+  "crossFamilyPolicy": "Each governed asset type has one primary accountable family; shared review (GOV11) and verdict aggregation (GOV00) operate strictly through frames, continuations and declared buses.",
+  "autonomyBoundary": "Agents prepare drafts, analyses and frame returns under task-scoped EdDSA capabilities only; no agent approves, resumes an approval continuation, or self-signs (T15, GOV-R27).",
+  "adapterStatus": "CANDIDATES_BUILT_NOT_ADMITTED"
+}

@@ -1,0 +1,121 @@
+{
+  "schemaVersion": "1.0.0",
+  "familyId": "aigov_w2_rule_epoch_promotion",
+  "workflowId": "W2",
+  "title": "Rule-Epoch Promotion Stewardship",
+  "ownerName": "AIGOV::Rule Epoch Promotion Lead",
+  "reviewerName": "AIGOV::Multi-Unit Approval Quorum (Risk, Engineering, Legal)",
+  "identityBinding": "role-and-webid-distinct-principal",
+  "runbookRef": "urn:re:aigov:runbook:w2-rule-epoch-promotion:v1",
+  "runbookPath": "runbooks/aigov_w2_rule_epoch_promotion.md",
+  "mission": "Gate every rule-epoch swap (scripts/approve-domain.sh deploy) on sandbox near-miss replay, 5-of-5 voter parity, proven-rule-set memorialization (GOV-SD-32), pinned AIBOM and diverse human approval quorum dwell.",
+  "governs": "scripts/approve-domain.sh deploy / domains/deployments",
+  "gate": "a deployment proceeds only on the frame's promoted state and GOV06's quorum verdict",
+  "frameContract": "one frame per rule epoch",
+  "openedBy": "an epoch-swap request (req_epoch_swap), a W3 near-miss rule draft, or a W6 ratification",
+  "machineIds": [
+    "GOV04_rule-epoch-promotion",
+    "GOV05_aibom-provenance-pin",
+    "GOV06_quorum-consensus-monitor",
+    "GOV11_human-review-anti-bias-gate"
+  ],
+  "agentIds": [
+    "aigov-replay-analyst",
+    "aigov-aibom-assembler",
+    "aigov-quorum-bundle-assembler",
+    "aigov-near-miss-triage",
+    "aigov-diff-renderer"
+  ],
+  "accountableAssetTypeIds": [
+    "CANDIDATE-RULE-SET",
+    "REPLAY-REPORT",
+    "PARITY-CERTIFICATE",
+    "PROVEN-RULE-SET",
+    "QUORUM-LEDGER"
+  ],
+  "controlIds": [
+    "GOV-CTL-01",
+    "GOV-CTL-02",
+    "GOV-CTL-03",
+    "GOV-CTL-06",
+    "GOV-CTL-07",
+    "GOV-CTL-08",
+    "GOV-CTL-10",
+    "GOV-CTL-13",
+    "GOV-CTL-16",
+    "GOV-CTL-17",
+    "GOV-CTL-18",
+    "GOV-CTL-21",
+    "GOV-CTL-22",
+    "GOV-CTL-24"
+  ],
+  "assetWorkflows": [
+    {
+      "assetTypeId": "CANDIDATE-RULE-SET",
+      "storage": "frame-return",
+      "schemaPath": "schemas/candidate-rule-set.schema.json",
+      "templatePath": "templates/candidate-rule-set.md",
+      "dependencies": [],
+      "approval": "none: provisional until the replay passes and parity holds (GOV-SD-32)"
+    },
+    {
+      "assetTypeId": "REPLAY-REPORT",
+      "storage": "frame-return",
+      "schemaPath": "schemas/replay-report.schema.json",
+      "templatePath": "templates/replay-report.md",
+      "dependencies": [
+        "CANDIDATE-RULE-SET"
+      ],
+      "approval": "none: the machine decides (replay-pass, replay-fail)"
+    },
+    {
+      "assetTypeId": "PARITY-CERTIFICATE",
+      "storage": "external",
+      "schemaPath": "schemas/kperf-parity-cert.schema.json",
+      "templatePath": "templates/kperf-parity-cert.md",
+      "dependencies": [
+        "CANDIDATE-RULE-SET"
+      ],
+      "approval": "none: a regression record"
+    },
+    {
+      "assetTypeId": "PROVEN-RULE-SET",
+      "storage": "pod-asset",
+      "schemaPath": "schemas/proven-rule-set.schema.json",
+      "templatePath": "templates/proven-rule-set.md",
+      "dependencies": [
+        "CANDIDATE-RULE-SET",
+        "PARITY-CERTIFICATE",
+        "REPLAY-REPORT"
+      ],
+      "approval": "the W2 approval quorum signs it (QUORUM-LEDGER)"
+    },
+    {
+      "assetTypeId": "QUORUM-LEDGER",
+      "storage": "pod-asset",
+      "schemaPath": "schemas/quorum-ledger.schema.json",
+      "templatePath": "templates/quorum-ledger.md",
+      "dependencies": [
+        "AIBOM",
+        "PARITY-CERTIFICATE",
+        "PROVEN-RULE-SET",
+        "QUORUM-KEYRING",
+        "REPLAY-REPORT"
+      ],
+      "approval": "q-of-n signers by org unit (approval quorum, GOV-SD-13)"
+    }
+  ],
+  "operationalSteps": [
+    "Open a W2 rule-epoch frame holding the provisional CANDIDATE-RULE-SET in the frame return (never in the POD, GOV-SD-32).",
+    "Dispatch aigov-replay-analyst (GOV04) to replay candidate rules over near-miss K-lines in a sandbox universe and record REPLAY-REPORT.",
+    "Verify PARITY-CERTIFICATE establishes 5-of-5-unanimous agreement (C++, LSP, Scala, Rust, Go; CI#839) and sets gate_5of5_parity=1.",
+    "Only after REPLAY_PASS and PARITY_MAINTAINED, dispatch aigov-near-miss-triage (pod.write scoped to proven sets, GOV-SD-32) to memorialize PROVEN-RULE-SET in the POD; proven-same-bytes SHACL rule enforces byte identity.",
+    "Verify GOV05 pins the epoch AIBOM (gate_aibom_pinned=1).",
+    "Dispatch aigov-quorum-bundle-assembler (GOV06) to canonicalize the bundle pointing at PROVEN-RULE-SET and collect distinct Risk, Engineering and Legal signatures (no preparer among signers, GOV-SA-18).",
+    "Park GOV04 in S2_AwaitingQuorum through dwell (DWELL=2 steps) with rendered diff (GOV11) before permitting promotion; halt immediately on re-pin, staleness, parity loss or self-signer violation."
+  ],
+  "failureAndRecovery": "Meta-governance runs at zero exposure budget (mu=0). If signers are unreachable during a genuine emergency, never bypass GOV04; invoke W6 break-glass (GOV15) which queues mandatory post-hoc W2 ratification within the 4-hour lease.",
+  "crossFamilyPolicy": "Each governed asset type has one primary accountable family; shared review (GOV11) and verdict aggregation (GOV00) operate strictly through frames, continuations and declared buses.",
+  "autonomyBoundary": "Agents prepare drafts, analyses and frame returns under task-scoped EdDSA capabilities only; no agent approves, resumes an approval continuation, or self-signs (T15, GOV-R27).",
+  "adapterStatus": "CANDIDATES_BUILT_NOT_ADMITTED"
+}
