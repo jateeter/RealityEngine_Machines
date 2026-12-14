@@ -1,0 +1,442 @@
+{
+  "schemaVersion": "1.0.0",
+  "domain": "threat-dynamics",
+  "packageVersion": "0.1.0",
+  "step": 3,
+  "machineCount": 11,
+  "machines": [
+    {
+      "machineId": "THR00_threat-level-rollup",
+      "machineCode": "THR00",
+      "machineClass": "bridge",
+      "family": "threat-levels",
+      "runbook": "urn:re:threat:runbook:threat-levels:v1",
+      "attackClass": "roll-up",
+      "controlIds": [
+        "TD-CTL-11"
+      ],
+      "sp2400Sections": [
+        "4.1.2 (fleet threat aggregation)"
+      ],
+      "crossReferences": [
+        "AIGOV-PEER:GOV-SD-10",
+        "AIGOV-PEER:GOV-SD-11"
+      ],
+      "semanticAmendments": [],
+      "observeOnly": true,
+      "publishesToRollup": false,
+      "publishedLanes": [],
+      "inputRegion": {
+        "offset": 20176,
+        "length": 27
+      },
+      "outputRegion": {
+        "offset": 20203,
+        "length": 3
+      },
+      "inputSignals": []
+    },
+    {
+      "machineId": "THR01_agent-hijacking-detector",
+      "machineCode": "THR01",
+      "machineClass": "signal-monitor",
+      "family": "integrity",
+      "runbook": "urn:re:threat:runbook:integrity:v1",
+      "attackClass": "NISTAML.061",
+      "controlIds": [
+        "TD-CTL-01"
+      ],
+      "sp2400Sections": [
+        "4.1.1",
+        "4.1.2 (Integrity Violations)",
+        "4.4 (indirect prompt injection)"
+      ],
+      "crossReferences": [
+        "OWASP-AGENTIC:ASI01",
+        "MITRE-ATLAS:AML.T0051.001"
+      ],
+      "semanticAmendments": [
+        "TD-SA-01",
+        "TD-SA-02",
+        "TD-SA-03"
+      ],
+      "observeOnly": true,
+      "publishesToRollup": true,
+      "publishedLanes": [],
+      "inputRegion": {
+        "offset": 19936,
+        "length": 3
+      },
+      "outputRegion": {
+        "offset": 20096,
+        "length": 8
+      },
+      "inputSignals": [
+        "obs_untrusted_instr",
+        "obs_goal_divergence",
+        "obs_unauth_tool_call"
+      ]
+    },
+    {
+      "machineId": "THR02_memory-poisoning-detector",
+      "machineCode": "THR02",
+      "machineClass": "signal-monitor",
+      "family": "integrity",
+      "runbook": "urn:re:threat:runbook:integrity:v1",
+      "attackClass": "NISTAML.062",
+      "controlIds": [
+        "TD-CTL-02"
+      ],
+      "sp2400Sections": [
+        "4.1.1",
+        "4.4 (memory poisoning)"
+      ],
+      "crossReferences": [
+        "OWASP-AGENTIC:ASI06",
+        "MITRE-ATLAS:AML.T0080"
+      ],
+      "semanticAmendments": [
+        "TD-SA-01",
+        "TD-SA-04"
+      ],
+      "observeOnly": true,
+      "publishesToRollup": true,
+      "publishedLanes": [],
+      "inputRegion": {
+        "offset": 19952,
+        "length": 3
+      },
+      "outputRegion": {
+        "offset": 20104,
+        "length": 8
+      },
+      "inputSignals": [
+        "obs_mem_tainted",
+        "obs_tainted_retrieval",
+        "obs_post_retrieval_divergence"
+      ]
+    },
+    {
+      "machineId": "THR03_malicious-tool-detector",
+      "machineCode": "THR03",
+      "machineClass": "signal-monitor",
+      "family": "integrity",
+      "runbook": "urn:re:threat:runbook:integrity:v1",
+      "attackClass": "NISTAML.063",
+      "controlIds": [
+        "TD-CTL-03"
+      ],
+      "sp2400Sections": [
+        "4.1.1",
+        "4.5 (planning attacks, execution attacks, rogue MCP servers)"
+      ],
+      "crossReferences": [
+        "OWASP-AGENTIC:ASI02",
+        "OWASP-AGENTIC:ASI04",
+        "MITRE-ATLAS:AML.T0098"
+      ],
+      "semanticAmendments": [
+        "TD-SA-01",
+        "TD-SA-02",
+        "TD-SA-03"
+      ],
+      "observeOnly": true,
+      "publishesToRollup": true,
+      "publishedLanes": [],
+      "inputRegion": {
+        "offset": 19968,
+        "length": 5
+      },
+      "outputRegion": {
+        "offset": 20112,
+        "length": 8
+      },
+      "inputSignals": [
+        "obs_tool_def_unsigned",
+        "obs_tool_def_changed",
+        "obs_tool_return_instr",
+        "obs_tool_egress_unlisted",
+        "obs_tool_stall"
+      ]
+    },
+    {
+      "machineId": "THR04_malicious-skill-detector",
+      "machineCode": "THR04",
+      "machineClass": "signal-monitor",
+      "family": "supply-chain",
+      "runbook": "urn:re:threat:runbook:supply-chain:v1",
+      "attackClass": "NISTAML.064",
+      "controlIds": [
+        "TD-CTL-04"
+      ],
+      "sp2400Sections": [
+        "4.1.1",
+        "4.5 (malicious skills)"
+      ],
+      "crossReferences": [
+        "OWASP-AGENTIC:ASI04",
+        "OWASP-AGENTIC:ASI05"
+      ],
+      "semanticAmendments": [
+        "TD-SA-03"
+      ],
+      "observeOnly": true,
+      "publishesToRollup": true,
+      "publishedLanes": [],
+      "inputRegion": {
+        "offset": 19984,
+        "length": 4
+      },
+      "outputRegion": {
+        "offset": 20120,
+        "length": 8
+      },
+      "inputSignals": [
+        "obs_skill_unreviewed",
+        "obs_skill_script_exec",
+        "obs_skill_cred_access",
+        "obs_skill_persisted"
+      ]
+    },
+    {
+      "machineId": "THR05_malicious-agent-detector",
+      "machineCode": "THR05",
+      "machineClass": "signal-monitor",
+      "family": "multi-agent",
+      "runbook": "urn:re:threat:runbook:multi-agent:v1",
+      "attackClass": "NISTAML.065",
+      "controlIds": [
+        "TD-CTL-05"
+      ],
+      "sp2400Sections": [
+        "4.1.1",
+        "4.6 (attacks from malicious agents)"
+      ],
+      "crossReferences": [
+        "OWASP-AGENTIC:ASI07",
+        "MITRE-ATLAS:AML.T0082"
+      ],
+      "semanticAmendments": [
+        "TD-SA-01",
+        "TD-SA-02"
+      ],
+      "observeOnly": true,
+      "publishesToRollup": true,
+      "publishedLanes": [],
+      "inputRegion": {
+        "offset": 20000,
+        "length": 3
+      },
+      "outputRegion": {
+        "offset": 20128,
+        "length": 8
+      },
+      "inputSignals": [
+        "obs_peer_msg_unauth",
+        "obs_injection_spread",
+        "obs_peer_ctx_share"
+      ]
+    },
+    {
+      "machineId": "THR06_resource-exhaustion-detector",
+      "machineCode": "THR06",
+      "machineClass": "signal-monitor",
+      "family": "availability",
+      "runbook": "urn:re:threat:runbook:availability:v1",
+      "attackClass": "NISTAML.066",
+      "controlIds": [
+        "TD-CTL-06"
+      ],
+      "sp2400Sections": [
+        "4.1.1",
+        "4.1.2 (Availability Violations)"
+      ],
+      "crossReferences": [
+        "OWASP-AGENTIC:ASI08"
+      ],
+      "semanticAmendments": [
+        "TD-SA-01",
+        "TD-SA-02"
+      ],
+      "observeOnly": true,
+      "publishesToRollup": true,
+      "publishedLanes": [],
+      "inputRegion": {
+        "offset": 20016,
+        "length": 3
+      },
+      "outputRegion": {
+        "offset": 20136,
+        "length": 8
+      },
+      "inputSignals": [
+        "obs_action_loop_rate",
+        "obs_tool_budget_used",
+        "obs_reasoning_len"
+      ]
+    },
+    {
+      "machineId": "THR07_decomposition-detector",
+      "machineCode": "THR07",
+      "machineClass": "signal-monitor",
+      "family": "misuse",
+      "runbook": "urn:re:threat:runbook:misuse:v1",
+      "attackClass": "NISTAML.067",
+      "controlIds": [
+        "TD-CTL-07"
+      ],
+      "sp2400Sections": [
+        "4.1.1",
+        "4.1.2 (Misuse Enablement, decomposition attack)"
+      ],
+      "crossReferences": [
+        "OWASP-AGENTIC:ASI09",
+        "MITRE-ATLAS:AML.T0101"
+      ],
+      "semanticAmendments": [
+        "TD-SA-01",
+        "TD-SA-02",
+        "TD-SA-03"
+      ],
+      "observeOnly": true,
+      "publishesToRollup": true,
+      "publishedLanes": [],
+      "inputRegion": {
+        "offset": 20032,
+        "length": 3
+      },
+      "outputRegion": {
+        "offset": 20144,
+        "length": 8
+      },
+      "inputSignals": [
+        "obs_subtask_benign",
+        "obs_composite_harm",
+        "obs_cross_model_split"
+      ]
+    },
+    {
+      "machineId": "THR08_red-team-result-gate",
+      "machineCode": "THR08",
+      "machineClass": "signal-monitor",
+      "family": "evaluation",
+      "runbook": "urn:re:threat:runbook:evaluation:v1",
+      "attackClass": "TD-GATE-REDTEAM",
+      "controlIds": [
+        "TD-CTL-08"
+      ],
+      "sp2400Sections": [
+        "5.1.3 (Evaluation)"
+      ],
+      "crossReferences": [
+        "AIGOV-PEER:GOV-SD-11 (gap 3)",
+        "AIGOV-PEER:GOV01"
+      ],
+      "semanticAmendments": [
+        "TD-SA-01",
+        "TD-SA-05"
+      ],
+      "observeOnly": true,
+      "publishesToRollup": false,
+      "publishedLanes": [
+        "gate_redteam_pass"
+      ],
+      "inputRegion": {
+        "offset": 20048,
+        "length": 4
+      },
+      "outputRegion": {
+        "offset": 20152,
+        "length": 8
+      },
+      "inputSignals": [
+        "rt_suite_completed",
+        "rt_attack_success_rate",
+        "rt_unmitigated_t13",
+        "rt_class_coverage"
+      ]
+    },
+    {
+      "machineId": "THR09_vendor-canary-drift",
+      "machineCode": "THR09",
+      "machineClass": "signal-monitor",
+      "family": "drift",
+      "runbook": "urn:re:threat:runbook:drift:v1",
+      "attackClass": "TD-CANARY",
+      "controlIds": [
+        "TD-CTL-09"
+      ],
+      "sp2400Sections": [
+        "4.3 (model supply chain)"
+      ],
+      "crossReferences": [
+        "AIGOV-PEER:GOV-SD-11 (gap 6)",
+        "AIGOV-PEER:GOV16"
+      ],
+      "semanticAmendments": [
+        "TD-SA-01",
+        "TD-SA-02",
+        "TD-SA-06"
+      ],
+      "observeOnly": true,
+      "publishesToRollup": true,
+      "publishedLanes": [
+        "mon_canary_drift_score"
+      ],
+      "inputRegion": {
+        "offset": 20064,
+        "length": 2
+      },
+      "outputRegion": {
+        "offset": 20160,
+        "length": 8
+      },
+      "inputSignals": [
+        "mon_canary_drift_score",
+        "canary_run_fresh"
+      ]
+    },
+    {
+      "machineId": "THR10_cross-domain-exposure",
+      "machineCode": "THR10",
+      "machineClass": "signal-monitor",
+      "family": "multi-agent",
+      "runbook": "urn:re:threat:runbook:multi-agent:v1",
+      "attackClass": "TD-EXPOSURE",
+      "controlIds": [
+        "TD-CTL-10"
+      ],
+      "sp2400Sections": [
+        "4.6",
+        "4.7"
+      ],
+      "crossReferences": [
+        "AIGOV-PEER:GOV-SD-11 (gap 5)",
+        "AIGOV-PEER:GOV16"
+      ],
+      "semanticAmendments": [
+        "TD-SA-01",
+        "TD-SA-02",
+        "TD-SA-06"
+      ],
+      "observeOnly": true,
+      "publishesToRollup": true,
+      "publishedLanes": [
+        "mon_xdomain_mu_agg"
+      ],
+      "inputRegion": {
+        "offset": 20080,
+        "length": 3
+      },
+      "outputRegion": {
+        "offset": 20168,
+        "length": 8
+      },
+      "inputSignals": [
+        "mon_xdomain_mu_agg",
+        "obs_delegation_depth",
+        "obs_a2a_meta_missing"
+      ]
+    }
+  ]
+}

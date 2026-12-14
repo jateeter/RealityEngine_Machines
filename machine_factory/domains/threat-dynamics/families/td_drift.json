@@ -1,0 +1,32 @@
+{
+  "schemaVersion": "1.0.0",
+  "domain": "threat-dynamics",
+  "packageVersion": "0.1.0",
+  "familyId": "td_drift",
+  "machineFamily": "drift",
+  "title": "Vendor Canary Drift Observation (SP 2400-102 4.3, Gap 6)",
+  "ownerName": "THREAT::Canary Drift Observer Lead",
+  "reviewerName": "AIGOV::Threat-to-Governance Escalation Reviewer",
+  "runbookRef": "urn:re:threat:runbook:drift:v1",
+  "runbookPath": "runbooks/td_drift.md",
+  "observeOnly": true,
+  "decides": false,
+  "agentIds": [],
+  "accountableAssetTypeIds": [],
+  "mission": "Observe behavioral drift on vendor canary prompts and canary schedule freshness (THR09 / governance gap 6), mirroring GOV16's 0.10 / 0.15 bands (TD-SA-06).",
+  "machineIds": [
+    "THR09_vendor-canary-drift"
+  ],
+  "controlIds": [
+    "TD-CTL-09"
+  ],
+  "publishedLanes": [
+    "mon_canary_drift_score"
+  ],
+  "operationalSteps": [
+    "Confirm canary harness Sources feed THR09 cells [20064:20065] and mon_canary_drift_score mirrors into GOV16 cell 19697.",
+    "On THREAT_SUSPECTED (drift in (0.10, 0.15] or stale canary run), check localAIStack /observations/drift scheduler health.",
+    "On THREAT_CONFIRMED (drift >0.15 for 3 consecutive runs, TD-SA-02/TD-SA-06), publish to THR00; GOV16 independently decides revocation."
+  ],
+  "escalationAndBoundary": "Observe only (TD-SD-02). Vendor model quarantine or rule-epoch revocation belongs to ai-governance-regime W3/W4."
+}

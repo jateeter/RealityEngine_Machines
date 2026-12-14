@@ -62,9 +62,9 @@ and the verifier fails if they drift.
 
 | Signal | Gap | From | To |
 |---|---|---|---|
-| `gate_redteam_pass` | 3 | THR08 `GATE_PASS` (cell 17662) | GOV01 element 14 (cell 16974), as a frame fact the asset lifecycle writes (GOV-R19) |
-| `mon_canary_drift_score` | 6 | the canary harness Source | THR09 element 0 and GOV16 element 1 (cell 17201) |
-| `mon_xdomain_mu_agg` | 5 | the exposure aggregator Source | THR10 element 0 and GOV16 element 0 (cell 17200) |
+| `gate_redteam_pass` | 3 | THR08 `GATE_PASS` (cell 20158) | GOV01 element 14 (cell 19470), as a frame fact the asset lifecycle writes (GOV-R19) |
+| `mon_canary_drift_score` | 6 | the canary harness Source | THR09 element 0 and GOV16 element 1 (cell 19697) |
+| `mon_xdomain_mu_agg` | 5 | the exposure aggregator Source | THR10 element 0 and GOV16 element 0 (cell 19696) |
 
 ## 5. Inputs are Sources
 
@@ -90,7 +90,7 @@ the CESs it fires, and what it must and must never assert. Classes:
   burst against a 3-step debounce, or a value inside the suspected band;
 - `nominal`: every input at its nominal value.
 
-The voting engines, 3-of-3, are the authority on every expected output.
+The voting engines, 5-of-5 (RealityEngine_CI#839), are the authority on every expected output.
 
 ## 6. Not decided here
 
