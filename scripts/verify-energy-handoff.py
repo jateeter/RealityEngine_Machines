@@ -644,6 +644,48 @@ def r06_authority_fault_packet(tracked):
     assert finding['transactionEvents'][-1]=='ROLLED_BACK' and finding['authorityOrAgreementGuardWeakened'] is False;checks+=1
     return checks
 
+
+def r06_restart_scope_packet(tracked):
+    rel='docs/handoffs/energy-infrastructure/r06-restart-scope-evidence.json';assert rel in tracked
+    value=json.loads((ROOT/rel).read_text());checks=0
+    assert value['kind']=='R06_F10_SOURCE_PINNED_FRESH_ENROLLMENT_SCOPE_EVIDENCE'
+    assert value['windowId']=='R06-F10' and value['result']=='PASS_STOP_INSPECT_PENDING_RECONCILIATION' and value['supervisorExitCode']==2
+    for key in ['allWindowsQualified','automaticRecoveryQualified','currentEngineMainQualified','reviewerDecisionRecorded','domainAdmission']:assert value[key] is False
+    assert value['fullAcceptanceCasesRun']==0;checks+=1
+    rows=value['origins'];assert [r['origin'] for r in rows]==['pending-source-present','ack-source-removed']
+    first_build=rows[0]['workerBuild'];assert first_build['reused'] is False and rows[1]['workerBuild']['reused'] is True
+    for row,events,stage,intent,registered in zip(rows,[0,1],['ACTION_PENDING','ACKNOWLEDGED'],['PENDING','ACKNOWLEDGED'],[True,False]):
+        crash=row['crash'];inspection=row['inspection'];proof=inspection['restartIdentityProof']
+        assert crash['ownerExitCode']==89 and crash['workerCount']==4 and crash['workersTerminatedOnOwnerLoss'] is True
+        assert len({crash['ownerPid'],crash['supervisorPid'],inspection['pid']})==3
+        assert proof['pid']==inspection['pid'] and proof['deadOwnerPid']==inspection['deadOwnerPid']==crash['ownerPid']
+        assert proof['kind']=='R06_FRESH_EXPLICIT_ENROLLMENT_SCOPE_PROOF' and proof['origin']==row['origin']
+        assert crash['plantEventCount']==inspection['plantEventCount']==events and crash['serviceStage']==inspection['serviceStage']==stage
+        assert crash['intentState']==inspection['intentState']==intent and crash['sourceRegistered']==registered
+        for old,new in [('oldEnrollmentSHA256','freshEnrollmentSHA256'),('oldWriterRevision','freshWriterRevision'),('oldEpochSHA256','freshEpochSHA256'),('oldSourceIdSHA256','freshSourceIdSHA256')]:
+            assert len(proof[old])==len(proof[new])==64 and proof[old]!=proof[new]
+            assert proof[old]==crash[old]
+        assert proof['oldSourceRegisteredAtCheckpoint'] is registered and proof['nativeScope']=='FRESH_OWNER_CPP_CORE_ONLY'
+        for key in ['sameCertificatePin','freshSourceRegistered','explicitFreshEnrollmentActive','samePinnedSourceCode','oldIntentScopeBindingRefused']:assert proof[key] is True
+        for key in ['freshSourceActive','freshCommandCapabilityMinted','oldCapabilityRestored','oldCommandDispatched','oldLeaseRestored','operationalAuthorizationIssued']:assert proof[key] is False
+        assert proof['nativeAfterScopeProbe']['simulationInvoked'] is False and proof['nativeAfterScopeProbe']['simulationCallbacks']==0
+        assert inspection['nativeColdAttempt']['simulationInvoked'] is False and inspection['nativeColdAttempt']['simulationCallbacks']==0
+        for key in ['serviceScopeStillBlocked','oldWriterRegrantRefused','negativeTestSourceRemoved','freshNegativeTestEnrollmentIssuedAndRevoked']:assert inspection[key] is True
+        for key in ['nativeLeaseRestored','commandCapabilityMinted','commandDispatched','automaticServiceRetirementPerformed','domainAdmission']:assert inspection[key] is False
+        assert row['workerBuild']['fileInventorySHA256']==first_build['fileInventorySHA256'] and row['workerBuild']['originProvenanceSHA256']==first_build['originProvenanceSHA256']
+        checks+=1
+    commit=value['executionInputCommit'];subprocess.run(['git','merge-base','--is-ancestor',commit,'HEAD'],cwd=ROOT,check=True)
+    prefix='machine_factory/domains/energyInfrastructure/'
+    def blob(name):return subprocess.check_output(['git','show',commit+':'+prefix+name],cwd=ROOT)
+    assert digest(blob('asset-manifest.json'))==value['executionAssetManifestSHA256'];checks+=1
+    for group in [value['qualifierSourceSHA256'],value['orderAudit']['sourceSHA256'],value['inspectionCppProvenance']['ownedPins']]:
+        for name,sha in group.items():
+            assert name.startswith(('tools/','candidate-machines/')) and '..' not in name
+            assert digest(blob(name))==sha;checks+=1
+    assert value['dependencyVerification']['unchanged'] is True and value['dependencyVerification']['installationPerformed'] is False
+    assert digest(subprocess.check_output(['git','show',commit+':package-lock.json'],cwd=ROOT))==value['packageLockSHA256'];checks+=1
+    return checks
+
 def main():
     index=json.loads(local('artifact-index.json'));checks=0
     tracked=set(subprocess.check_output(['git','ls-files','-z'],cwd=ROOT).decode().split('\0'))
@@ -667,5 +709,6 @@ def main():
     checks+=r06_service_ack_packet(tracked)
     checks+=r06_source_removed_packet(tracked)
     checks+=r06_authority_fault_packet(tracked)
+    checks+=r06_restart_scope_packet(tracked)
     print(json.dumps({'result':'PASS','checks':checks,'usesOriginalWorktreePaths':False,'verification':'BYTE_INTEGRITY_NOT_APPROVAL'}))
 if __name__=='__main__':main()
