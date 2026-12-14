@@ -275,3 +275,43 @@ replay-tested and trusted-owner bypass is not sandboxed. Accountable reconciliat
 external cleanup, remaining scope/reviews and a reviewed complete AC01 run remain
 open, followed by separate acceptance, certification and admission. Next is an
 accountable reconciliation/retirement policy without committed-command replay.
+
+
+### Read-only interrupted-service assessment and proposed reconciliation policy
+
+The [policy and remaining work sequence](../../../machine_factory/domains/energyInfrastructure/documents/workflow/r06-accountable-reconciliation.md)
+define accountable review and safe retirement prerequisites. The
+[assessment receipt](r06-reconciliation-assessment-evidence.json) records 12 real
+SQLite/simulator tests and read-only assessment of the two retained F10 stores.
+Their results are PENDING_NO_MATCHING_COMPLETION and
+ACK_MATCHING_COMPLETION_SERVICE_ACKNOWLEDGED. All database bytes remain unchanged;
+neither result approves retirement, supplies missing ACKs or restores permission.
+The synthetic test service events are not native Source observations. These are
+retained-state assessments, not new native runs or full AC01 acceptance.
+
+Reproduction uses `tools/test_operating_reconciliation.py` for synthetic fixtures.
+For retained private stores, export the complete factory package from the
+receipt's simulatorInputCommit and import its existing durable/service helpers
+before loading `tools/operating_reconciliation.py` from assessmentInputCommit.
+Call `assess(service_directory, intent_directory, plant_directory,
+original_writer_revision, original_run_id)` with the original private paths.
+Preserve the plant binding: do not relocate/reseed the stores, alter source pins
+or overwrite evidence. Read original coordinates from the retained private
+request/checkpoint; do not publish those credentials. Compare every database
+byte before/after. Exact package reconstruction is required: attempting the old
+F10 journal from current factory sources refused at the source-pin guard, and
+that refusal was retained rather than bypassed. Original private stores are not
+available through this Git repository; the portable receipt cannot independently
+reproduce or authenticate them without owner-controlled access.
+
+The inherited tracked Node dependency link points back to itself. Initial tests
+could not load Ajv. Existing CI MCP dependencies enabled development checks but
+had fast-uri 3.1.2 instead of locked 3.1.3. With explicit owner approval, the final
+assessment tests and retained-state reads used a separate task-owned repository-
+lock installation with lifecycle scripts disabled. No shared checkout, global
+configuration or trust store changed. The link finding remains unfixed here.
+
+R06-C04 remains OPEN. Authority revocation, current native/external Source removal,
+pre-intent/utility joins, accountable disposition, its guarded retirement API and
+fault qualification remain next, before a reviewed complete-case run and separate
+acceptance/certification/admission. The policy is a proposal, not reviewer approval.
