@@ -221,3 +221,31 @@ Eight bounded windows do not close R06-C04, authorize automatic reconciliation
 or establish worker/universe cleanup, current-main quorum, full AC01 acceptance,
 independent review, certification or admission. Next is F09's expiry/revocation
 faults around begin/commit.
+
+
+### R06-F09 four authority fault boundaries
+
+[Portable evidence](r06-authority-faults-evidence.json) records expiry/revocation
+before begin, coupled expiry after speculative UPDATE before commit, and
+revocation before the authority fence. Actual refusals and fresh inspection
+preserve consumed utility, zero plant events and blocked service scopes, with
+empty or PENDING intent as appropriate. Speculative UPDATE rolls back; pre-fence
+revocation prevents plant-transaction entry. Native C++ denial, replay/regrant
+refusal and one-shot gateway refusal are explicit. No command, ACK, retirement
+or permission is restored. Adjacent F08 also passed on the same input.
+
+The batch reused one fully inventoried build while keeping state, PKI and worker
+processes fresh. Existing dependencies were linked, not installed, and their
+bytes verified unchanged. Raw build/dependency inventories and credentials/state
+remain private; source pins and hashes persist here. F01–F07 native prefixes were
+not rerun; prior pinned evidence is retained.
+
+Earlier rejected [dependency](r06-f09-preparation-finding.json),
+[inspection](r06-f09-inspection-finding.json) and
+[expiry-boundary](r06-f09-expiry-boundary-finding.json) runs remain documented.
+The final case expressly couples Source inactivity and actual command deadline
+expiry; no TTL-only/lease-only or five-voter expiry claim is made. The real fence
+serializes authority writes, so revocation is injected before acquisition; a
+SQLite test verifies contention is never acknowledged as successful revocation.
+R06-C04, F10, accountable reconciliation, external cleanup, full acceptance,
+independent review, certification and admission remain open.
