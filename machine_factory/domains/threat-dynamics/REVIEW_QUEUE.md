@@ -9,7 +9,7 @@
 | TD-R05 | Continuous cells are 8-bit on the engines | engines | **confirmed for the 45 simulations 2026-11-26**: every continuous value landed in its band on five engines; re-check when values change |
 | TD-R06 | No engine has loaded these machines | engines | **live run 2026-11-26**: 45 of 45 simulations agree across all 5 engines (`acceptance/live-run-2026-11-26.json`). **Extension-corpus boot 2026-11-27**: RealityEngine_CI regression run `20261127T000353Z` (`--machine-corpus extension`, TLS lane) booted the 11 candidates with the regression corpus; Rust and Go agreed on all 11 compared stages after RealityEngine_CI#880; non-gating 5-of-5 factory CES shards added in RealityEngine_CI#1033 and relocated to `[19936:20255]` in RealityEngine_CI#1047. Remaining: re-run TLS 5-of-5 extension-corpus verification at relocated band `[19936:20255]` |
 | TD-R08 | An output region keeps its last vector on a step where nothing asserts | evaluator, specification | **closed 2026-11-27**: the output is latched (owner, TD-SD-08); the evaluator models it, and its expectations equal the engines' traces for all 45 simulations on five engines |
-| TD-R07 | `gate_redteam_pass` reaches GOV01 only through the lifecycle's frame-fact writer | lifecycle | localAssetStorageStack, with GOV-R19 |
+| TD-R07 | `gate_redteam_pass` reaches GOV01 only through the lifecycle's frame-fact writer | lifecycle | **closed 2026-12-14** (`localAssetStorageStack#52`, with GOV-R19): `PUT /frames/:id/facts` + `factsMapping` on `POST /frames/:id/clones` projects `gate_redteam_pass` to GOV01 clone cell 14 |
 
 ## TD-R08: output persistence (closed)
 

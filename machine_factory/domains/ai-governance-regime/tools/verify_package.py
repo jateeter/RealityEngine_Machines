@@ -36,6 +36,7 @@ AUTHORED = {
     "source-requirements.json", "source-reference-map.json", "runbook-resolution.json",
     "tools/build_requirements.py", "tools/verify_requirements.py",
     "tools/build_families.py", "tools/verify_families.py",
+    "tools/build_acceptance.py", "tools/verify_acceptance.py",
 }
 
 
