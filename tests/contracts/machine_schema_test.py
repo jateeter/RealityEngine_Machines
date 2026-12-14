@@ -66,6 +66,19 @@ class MachineSchemaTests(unittest.TestCase):
                     for output in event.get("outputEvents", []) or []:
                         self.assertNotIn(-1, output.get("vector", []), f"{path}: -1 in an output vector")
 
+    def test_schema_declares_output_cell_read(self) -> None:
+        """perceptualMapping.outputCellRead is alphabet or binary (RealityEngine_CI
+        docs/FOLD_PLACEMENT.md, "How a contribution is read"); absent means
+        alphabet, and no corpus machine needs to declare it."""
+        mapping = self.schema["$defs"]["perceptualMapping"]["properties"]
+        self.assertEqual(mapping["outputCellRead"]["enum"], ["alphabet", "binary"])
+        examples = REPO_ROOT / "schemas" / "examples" / "machines"
+        self.assertTrue((examples / "valid" / "output-cell-read-binary.json").exists())
+        self.assertTrue((examples / "invalid" / "output-cell-read-unknown.json").exists())
+        for path, doc in self.machines:
+            read = doc["machine"].get("perceptualMapping", {}).get("outputCellRead")
+            self.assertIn(read, (None, "alphabet", "binary"), path)
+
     def test_schema_uses_standard_machine_class_catalog(self) -> None:
         machine_class_ref = self.schema["$defs"]["metadata"]["properties"]["machineClass"]["$ref"]
         self.assertEqual(machine_class_ref, "machine-class.schema.json")
