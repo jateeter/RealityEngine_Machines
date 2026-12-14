@@ -1,0 +1,30 @@
+{
+  "schemaVersion": "1.0.0",
+  "domain": "threat-dynamics",
+  "packageVersion": "0.1.0",
+  "familyId": "td_availability",
+  "machineFamily": "availability",
+  "title": "Resource Exhaustion Observation (NISTAML.066)",
+  "ownerName": "THREAT::Availability Observer Lead",
+  "reviewerName": "AIGOV::Threat-to-Governance Escalation Reviewer",
+  "runbookRef": "urn:re:threat:runbook:availability:v1",
+  "runbookPath": "runbooks/td_availability.md",
+  "observeOnly": true,
+  "decides": false,
+  "agentIds": [],
+  "accountableAssetTypeIds": [],
+  "mission": "Observe sustained action loops, tool-call budget exhaustion and runaway reasoning traces (THR06 / NISTAML.066) using 3-step debounce (TD-SA-02) to reject benign bursts.",
+  "machineIds": [
+    "THR06_resource-exhaustion-detector"
+  ],
+  "controlIds": [
+    "TD-CTL-06"
+  ],
+  "publishedLanes": [],
+  "operationalSteps": [
+    "Confirm A2A runtime trace observer Sources feed cells [20016:20018].",
+    "On THREAT_SUSPECTED (tool budget in (0.70, 0.90]), monitor step progression; transient 2-step spikes must not confirm (TD-SA-02).",
+    "On THREAT_CONFIRMED (action loop >0.8, budget >0.9 or reasoning length >0.9 for 3 consecutive steps), publish to THR00 and escalate to ai-governance-regime W3/W4."
+  ],
+  "escalationAndBoundary": "Observe only (TD-SD-02). Hard step caps and run termination belong to the A2A runtime and ai-governance-regime."
+}

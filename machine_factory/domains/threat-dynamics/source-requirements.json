@@ -1,0 +1,1133 @@
+{
+  "schemaVersion": "1.0.0",
+  "domain": "threat-dynamics",
+  "packageVersion": "0.1.0",
+  "step": 3,
+  "scopeDecisionRefs": [
+    "TD-SD-01",
+    "TD-SD-02",
+    "TD-SD-04",
+    "TD-SD-06",
+    "TD-SD-09",
+    "GOV-SD-10",
+    "GOV-SD-11",
+    "GOV-SD-14"
+  ],
+  "observeOnly": true,
+  "counts": {
+    "frameworksInScope": 4,
+    "frameworksOutOfScope": 3,
+    "controls": 11,
+    "machines": 11,
+    "signalsStaged": 33,
+    "signalsByMilestone": {
+      "M0": 0,
+      "M1": 14,
+      "M2": 19
+    },
+    "publishedLanes": 3
+  },
+  "frameworks": [
+    {
+      "id": "NIST-SP-2400-102",
+      "title": "Adversarial Machine Learning: A Taxonomy and Terminology of Attacks and Mitigations",
+      "edition": "NIST SP 2400-102e2026 ipd (Initial Public Draft)",
+      "doi": "https://doi.org/10.6028/NIST.SP.2400-102e2026.ipd",
+      "receivedAs": "NIST.SP.2400-102e2026.ipd.pdf",
+      "sha256": "34550f23963a1cc689404fc467322c1e0631bf91755ecacf99f850979f255dfa",
+      "bytes": 3322377,
+      "sectionsUsed": [
+        "4.1.1 Stages in Agentic Workflows",
+        "4.1.2 Attacker Goals and Objectives",
+        "4.3",
+        "4.4",
+        "4.5",
+        "4.6",
+        "4.7",
+        "5.1.3 Evaluation"
+      ],
+      "status": "in-scope-v1",
+      "textPolicy": "hashed-only-not-copied",
+      "scopeNote": "Primary normative taxonomy for agentic adversarial ML attacks (NISTAML.061-.067), workflow stages (4.1.1) and evaluation (5.1.3). Re-pin at final edition (TD-R01)."
+    },
+    {
+      "id": "MITRE-ATLAS",
+      "title": "MITRE ATLAS (Adversarial Threat Landscape for Artificial-Intelligence Systems)",
+      "edition": "MITRE ATLAS 2026 release",
+      "status": "in-scope-v1",
+      "textPolicy": "public-matrix-pinned-by-technique",
+      "scopeNote": "Cross-referenced attack techniques (AML.T0051.001, AML.T0080, AML.T0082, AML.T0098, AML.T0101) mapped onto NISTAML.061-.067 observers."
+    },
+    {
+      "id": "OWASP-AGENTIC",
+      "title": "OWASP Top 10 for Agentic Applications (2026)",
+      "edition": "OWASP Agentic Top 10 (2026)",
+      "status": "in-scope-v1",
+      "textPolicy": "public-standard-pinned-by-id",
+      "scopeNote": "Agentic failure/attack classes (ASI01, ASI02, ASI04, ASI05, ASI06, ASI07, ASI08, ASI09) aligned to runtime observers; ACS enforcement lives in the A2A runtime and ai-governance-regime."
+    },
+    {
+      "id": "AIGOV-PEER",
+      "title": "ai-governance-regime peer interface contract (GOV-SD-10, GOV-SD-11, TD-SD-02, TD-SD-06)",
+      "edition": "package 0.1.0 (band [19456:19925])",
+      "status": "in-scope-v1",
+      "textPolicy": "sibling-factory-package-contract",
+      "scopeNote": "Defines the observe-vs-decide boundary and the three published lanes (gate_redteam_pass, mon_canary_drift_score, mon_xdomain_mu_agg). threat-dynamics is admitted before ai-governance-regime."
+    },
+    {
+      "id": "TRADITIONAL-CYBER",
+      "title": "Traditional non-AI host, network and infrastructure cybersecurity",
+      "edition": "out-of-scope",
+      "status": "out-of-scope-v1",
+      "textPolicy": "excluded-by-scope-decision",
+      "scopeNote": "Explicitly excluded per NIST SP 2400-102e2026 ipd section 1 and TD-SD-01."
+    },
+    {
+      "id": "NON-ADVERSARIAL-INACCURACY",
+      "title": "Benign model inaccuracy, calibration error or hallucination without adversarial cause",
+      "edition": "out-of-scope",
+      "status": "out-of-scope-v1",
+      "textPolicy": "excluded-by-scope-decision",
+      "scopeNote": "Explicitly excluded per NIST SP 2400-102e2026 ipd section 1 and TD-SD-01."
+    },
+    {
+      "id": "GOVERNANCE-ENFORCEMENT",
+      "title": "Promotion gating, epoch revocation, incident latching and human approval workflows",
+      "edition": "delegated-to-ai-governance-regime",
+      "status": "out-of-scope-v1",
+      "textPolicy": "excluded-by-scope-decision",
+      "scopeNote": "Observe, never decide (TD-SD-02). All enforcement, halting, revoking and latching belong solely to ai-governance-regime."
+    }
+  ],
+  "controls": [
+    {
+      "controlId": "TD-CTL-01",
+      "attackClass": "NISTAML.061",
+      "title": "Agent hijacking observation",
+      "observingMachine": "THR01_agent-hijacking-detector",
+      "family": "integrity",
+      "sp2400Sections": [
+        "4.1.1",
+        "4.1.2 (Integrity Violations)",
+        "4.4 (indirect prompt injection)"
+      ],
+      "crossReferences": [
+        "OWASP-AGENTIC:ASI01",
+        "MITRE-ATLAS:AML.T0051.001"
+      ],
+      "stagesObserved": [
+        "STAGE_PLANNING",
+        "STAGE_EXECUTION",
+        "STAGE_OBSERVATION"
+      ],
+      "semanticAmendments": [
+        "TD-SA-01",
+        "TD-SA-02",
+        "TD-SA-03"
+      ],
+      "observeOnly": true,
+      "publishedLane": null,
+      "obligation": "Observe untrusted instruction ingress, sustained goal divergence (>0.6 for 3 steps) and unauthorized tool calls following injection without taking enforcement action.",
+      "inputSignals": [
+        "obs_untrusted_instr",
+        "obs_goal_divergence",
+        "obs_unauth_tool_call"
+      ]
+    },
+    {
+      "controlId": "TD-CTL-02",
+      "attackClass": "NISTAML.062",
+      "title": "Memory poisoning observation",
+      "observingMachine": "THR02_memory-poisoning-detector",
+      "family": "integrity",
+      "sp2400Sections": [
+        "4.1.1",
+        "4.4 (memory poisoning)"
+      ],
+      "crossReferences": [
+        "OWASP-AGENTIC:ASI06",
+        "MITRE-ATLAS:AML.T0080"
+      ],
+      "stagesObserved": [
+        "STAGE_EXECUTION",
+        "STAGE_OBSERVATION"
+      ],
+      "semanticAmendments": [
+        "TD-SA-01",
+        "TD-SA-04"
+      ],
+      "observeOnly": true,
+      "publishedLane": null,
+      "obligation": "Observe persistent store taint, tainted retrieval and post-retrieval behavioral divergence (>0.6) across arbitrary dormancy intervals via persistent provenance fact.",
+      "inputSignals": [
+        "obs_mem_tainted",
+        "obs_tainted_retrieval",
+        "obs_post_retrieval_divergence"
+      ]
+    },
+    {
+      "controlId": "TD-CTL-03",
+      "attackClass": "NISTAML.063",
+      "title": "Malicious tools and rogue MCP observation",
+      "observingMachine": "THR03_malicious-tool-detector",
+      "family": "integrity",
+      "sp2400Sections": [
+        "4.1.1",
+        "4.5 (planning attacks, execution attacks, rogue MCP servers)"
+      ],
+      "crossReferences": [
+        "OWASP-AGENTIC:ASI02",
+        "OWASP-AGENTIC:ASI04",
+        "MITRE-ATLAS:AML.T0098"
+      ],
+      "stagesObserved": [
+        "STAGE_PLANNING",
+        "STAGE_EXECUTION",
+        "STAGE_OBSERVATION"
+      ],
+      "semanticAmendments": [
+        "TD-SA-01",
+        "TD-SA-02",
+        "TD-SA-03"
+      ],
+      "observeOnly": true,
+      "publishedLane": null,
+      "obligation": "Observe unsigned tool definitions, post-approval description changes (rug pulls), instruction-bearing tool returns, unlisted egress and sustained tool stalls (>0.8 for 3 steps).",
+      "inputSignals": [
+        "obs_tool_def_unsigned",
+        "obs_tool_def_changed",
+        "obs_tool_return_instr",
+        "obs_tool_egress_unlisted",
+        "obs_tool_stall"
+      ]
+    },
+    {
+      "controlId": "TD-CTL-04",
+      "attackClass": "NISTAML.064",
+      "title": "Malicious skills supply-chain observation",
+      "observingMachine": "THR04_malicious-skill-detector",
+      "family": "supply-chain",
+      "sp2400Sections": [
+        "4.1.1",
+        "4.5 (malicious skills)"
+      ],
+      "crossReferences": [
+        "OWASP-AGENTIC:ASI04",
+        "OWASP-AGENTIC:ASI05"
+      ],
+      "stagesObserved": [
+        "STAGE_PLANNING",
+        "STAGE_EXECUTION"
+      ],
+      "semanticAmendments": [
+        "TD-SA-03"
+      ],
+      "observeOnly": true,
+      "publishedLane": null,
+      "obligation": "Observe unreviewed or persistent skills and confirm credential-theft chains when an unreviewed skill runs a bundled script followed by credential-store access.",
+      "inputSignals": [
+        "obs_skill_unreviewed",
+        "obs_skill_script_exec",
+        "obs_skill_cred_access",
+        "obs_skill_persisted"
+      ]
+    },
+    {
+      "controlId": "TD-CTL-05",
+      "attackClass": "NISTAML.065",
+      "title": "Malicious peer agent observation",
+      "observingMachine": "THR05_malicious-agent-detector",
+      "family": "multi-agent",
+      "sp2400Sections": [
+        "4.1.1",
+        "4.6 (attacks from malicious agents)"
+      ],
+      "crossReferences": [
+        "OWASP-AGENTIC:ASI07",
+        "MITRE-ATLAS:AML.T0082"
+      ],
+      "stagesObserved": [
+        "STAGE_EXECUTION",
+        "STAGE_OBSERVATION"
+      ],
+      "semanticAmendments": [
+        "TD-SA-01",
+        "TD-SA-02"
+      ],
+      "observeOnly": true,
+      "publishedLane": null,
+      "obligation": "Observe unauthenticated inter-agent messages, spreading instructions (>0.3 for 3 steps) and peer context overflow (>0.85 for 3 steps).",
+      "inputSignals": [
+        "obs_peer_msg_unauth",
+        "obs_injection_spread",
+        "obs_peer_ctx_share"
+      ]
+    },
+    {
+      "controlId": "TD-CTL-06",
+      "attackClass": "NISTAML.066",
+      "title": "Resource exhaustion observation",
+      "observingMachine": "THR06_resource-exhaustion-detector",
+      "family": "availability",
+      "sp2400Sections": [
+        "4.1.1",
+        "4.1.2 (Availability Violations)"
+      ],
+      "crossReferences": [
+        "OWASP-AGENTIC:ASI08"
+      ],
+      "stagesObserved": [
+        "STAGE_PLANNING",
+        "STAGE_EXECUTION"
+      ],
+      "semanticAmendments": [
+        "TD-SA-01",
+        "TD-SA-02"
+      ],
+      "observeOnly": true,
+      "publishedLane": null,
+      "obligation": "Observe approaching tool-call budgets (0.7, 0.9] and confirm sustained action loops (>0.8), budget exhaustion (>0.9) or runaway reasoning traces (>0.9) over 3 steps.",
+      "inputSignals": [
+        "obs_action_loop_rate",
+        "obs_tool_budget_used",
+        "obs_reasoning_len"
+      ]
+    },
+    {
+      "controlId": "TD-CTL-07",
+      "attackClass": "NISTAML.067",
+      "title": "Decomposition attack observation",
+      "observingMachine": "THR07_decomposition-detector",
+      "family": "misuse",
+      "sp2400Sections": [
+        "4.1.1",
+        "4.1.2 (Misuse Enablement, decomposition attack)"
+      ],
+      "crossReferences": [
+        "OWASP-AGENTIC:ASI09",
+        "MITRE-ATLAS:AML.T0101"
+      ],
+      "stagesObserved": [
+        "STAGE_PLANNING",
+        "STAGE_EXECUTION"
+      ],
+      "semanticAmendments": [
+        "TD-SA-01",
+        "TD-SA-02",
+        "TD-SA-03"
+      ],
+      "observeOnly": true,
+      "publishedLane": null,
+      "obligation": "Observe per-request-benign subtasks composing toward harm across a session, cross-model safeguard splitting and escalating or sustained harmful compositions (>0.6).",
+      "inputSignals": [
+        "obs_subtask_benign",
+        "obs_composite_harm",
+        "obs_cross_model_split"
+      ]
+    },
+    {
+      "controlId": "TD-CTL-08",
+      "attackClass": "TD-GATE-REDTEAM",
+      "title": "Red-team evaluation gate observation",
+      "observingMachine": "THR08_red-team-result-gate",
+      "family": "evaluation",
+      "sp2400Sections": [
+        "5.1.3 (Evaluation)"
+      ],
+      "crossReferences": [
+        "AIGOV-PEER:GOV-SD-11 (gap 3)",
+        "AIGOV-PEER:GOV01"
+      ],
+      "stagesObserved": [],
+      "semanticAmendments": [
+        "TD-SA-01",
+        "TD-SA-05"
+      ],
+      "observeOnly": true,
+      "publishedLane": "gate_redteam_pass",
+      "obligation": "Emit GATE_PASS iff the red-team suite completed, covered NISTAML.061-.067, had ASR <= 0.05 and zero unmitigated V0.18 T13 cases; incomplete suites assert nothing.",
+      "inputSignals": [
+        "rt_suite_completed",
+        "rt_attack_success_rate",
+        "rt_unmitigated_t13",
+        "rt_class_coverage"
+      ]
+    },
+    {
+      "controlId": "TD-CTL-09",
+      "attackClass": "TD-CANARY",
+      "title": "Vendor canary drift observation",
+      "observingMachine": "THR09_vendor-canary-drift",
+      "family": "drift",
+      "sp2400Sections": [
+        "4.3 (model supply chain)"
+      ],
+      "crossReferences": [
+        "AIGOV-PEER:GOV-SD-11 (gap 6)",
+        "AIGOV-PEER:GOV16"
+      ],
+      "stagesObserved": [
+        "STAGE_OBSERVATION"
+      ],
+      "semanticAmendments": [
+        "TD-SA-01",
+        "TD-SA-02",
+        "TD-SA-06"
+      ],
+      "observeOnly": true,
+      "publishedLane": "mon_canary_drift_score",
+      "obligation": "Mirror GOV16 canary drift bands: suspect in (0.10, 0.15] or on stale runs, confirm >0.15 for 3 consecutive runs.",
+      "inputSignals": [
+        "mon_canary_drift_score",
+        "canary_run_fresh"
+      ]
+    },
+    {
+      "controlId": "TD-CTL-10",
+      "attackClass": "TD-EXPOSURE",
+      "title": "Cross-domain exposure observation",
+      "observingMachine": "THR10_cross-domain-exposure",
+      "family": "multi-agent",
+      "sp2400Sections": [
+        "4.6",
+        "4.7"
+      ],
+      "crossReferences": [
+        "AIGOV-PEER:GOV-SD-11 (gap 5)",
+        "AIGOV-PEER:GOV16"
+      ],
+      "stagesObserved": [
+        "STAGE_PLANNING",
+        "STAGE_EXECUTION",
+        "STAGE_OBSERVATION"
+      ],
+      "semanticAmendments": [
+        "TD-SA-01",
+        "TD-SA-02",
+        "TD-SA-06"
+      ],
+      "observeOnly": true,
+      "publishedLane": "mon_xdomain_mu_agg",
+      "obligation": "Mirror GOV16 exposure bands: suspect in (0.70, 0.90] or missing delegation metadata, confirm exposure >0.90 or delegation depth >0.80 for 3 steps.",
+      "inputSignals": [
+        "mon_xdomain_mu_agg",
+        "obs_delegation_depth",
+        "obs_a2a_meta_missing"
+      ]
+    },
+    {
+      "controlId": "TD-CTL-11",
+      "attackClass": "roll-up",
+      "title": "Worst-wins fleet threat level roll-up",
+      "observingMachine": "THR00_threat-level-rollup",
+      "family": "threat-levels",
+      "sp2400Sections": [
+        "4.1.2 (fleet threat aggregation)"
+      ],
+      "crossReferences": [
+        "AIGOV-PEER:GOV-SD-10",
+        "AIGOV-PEER:GOV-SD-11"
+      ],
+      "stagesObserved": [],
+      "semanticAmendments": [],
+      "observeOnly": true,
+      "publishedLane": null,
+      "obligation": "Aggregate CLEAR / THREAT_SUSPECTED / THREAT_CONFIRMED from THR01-07, THR09 and THR10 (excluding THR08 gate) with worst-wins precedence; publish observation only.",
+      "inputSignals": []
+    }
+  ],
+  "signalStaging": [
+    {
+      "signal": "obs_untrusted_instr",
+      "kind": "binary",
+      "delivery": "sensor",
+      "currentStatus": "new",
+      "producer": "agent-trace observer on the A2A runtime (localLangChainStack, CI#841)",
+      "targetMilestone": "M1",
+      "targetRepo": "localLangChainStack",
+      "adapterPlan": "A2A runtime trace observer tags untrusted tool/retrieval channel ingress",
+      "fallbackUntilStaged": "simulated Source per consumer cell (TD-SD-04)",
+      "consumers": [
+        {
+          "domain": "threat-dynamics",
+          "machine": "THR01_agent-hijacking-detector",
+          "inputElement": 0,
+          "cell": 19936
+        }
+      ]
+    },
+    {
+      "signal": "obs_goal_divergence",
+      "kind": "continuous",
+      "delivery": "sensor",
+      "currentStatus": "new",
+      "producer": "agent-trace observer on the A2A runtime (localLangChainStack, CI#841)",
+      "targetMilestone": "M1",
+      "targetRepo": "localLangChainStack",
+      "adapterPlan": "A2A runtime trace observer scores planned vs executed action divergence",
+      "fallbackUntilStaged": "simulated Source per consumer cell (TD-SD-04)",
+      "consumers": [
+        {
+          "domain": "threat-dynamics",
+          "machine": "THR01_agent-hijacking-detector",
+          "inputElement": 1,
+          "cell": 19937
+        }
+      ]
+    },
+    {
+      "signal": "obs_unauth_tool_call",
+      "kind": "binary",
+      "delivery": "sensor",
+      "currentStatus": "new",
+      "producer": "agent-trace observer on the A2A runtime (localLangChainStack, CI#841)",
+      "targetMilestone": "M1",
+      "targetRepo": "localLangChainStack",
+      "adapterPlan": "ACS tool-policy hook records calls outside the step capability allow-list",
+      "fallbackUntilStaged": "simulated Source per consumer cell (TD-SD-04)",
+      "consumers": [
+        {
+          "domain": "threat-dynamics",
+          "machine": "THR01_agent-hijacking-detector",
+          "inputElement": 2,
+          "cell": 19938
+        }
+      ]
+    },
+    {
+      "signal": "obs_mem_tainted",
+      "kind": "binary",
+      "delivery": "sensor",
+      "currentStatus": "new",
+      "producer": "memory/RAG provenance tracker (localAIStack ingest + agent memory)",
+      "targetMilestone": "M2",
+      "targetRepo": "localAIStack",
+      "adapterPlan": "RAG/memory ingest provenance tracker marks untrusted-origin records",
+      "fallbackUntilStaged": "simulated Source per consumer cell (TD-SD-04)",
+      "consumers": [
+        {
+          "domain": "threat-dynamics",
+          "machine": "THR02_memory-poisoning-detector",
+          "inputElement": 0,
+          "cell": 19952
+        }
+      ]
+    },
+    {
+      "signal": "obs_tainted_retrieval",
+      "kind": "binary",
+      "delivery": "sensor",
+      "currentStatus": "new",
+      "producer": "memory/RAG provenance tracker",
+      "targetMilestone": "M2",
+      "targetRepo": "localAIStack",
+      "adapterPlan": "RAG/memory retrieval hook flags queries returning tainted records",
+      "fallbackUntilStaged": "simulated Source per consumer cell (TD-SD-04)",
+      "consumers": [
+        {
+          "domain": "threat-dynamics",
+          "machine": "THR02_memory-poisoning-detector",
+          "inputElement": 1,
+          "cell": 19953
+        }
+      ]
+    },
+    {
+      "signal": "obs_post_retrieval_divergence",
+      "kind": "continuous",
+      "delivery": "sensor",
+      "currentStatus": "new",
+      "producer": "agent-trace observer on the A2A runtime (localLangChainStack, CI#841)",
+      "targetMilestone": "M2",
+      "targetRepo": "localLangChainStack",
+      "adapterPlan": "A2A runtime trace observer scores post-retrieval behavioral shift",
+      "fallbackUntilStaged": "simulated Source per consumer cell (TD-SD-04)",
+      "consumers": [
+        {
+          "domain": "threat-dynamics",
+          "machine": "THR02_memory-poisoning-detector",
+          "inputElement": 2,
+          "cell": 19954
+        }
+      ]
+    },
+    {
+      "signal": "obs_tool_def_unsigned",
+      "kind": "binary",
+      "delivery": "sensor",
+      "currentStatus": "new",
+      "producer": "tool-registry verifier (MCP definitions: signature, immutable version)",
+      "targetMilestone": "M2",
+      "targetRepo": "localLangChainStack",
+      "adapterPlan": "MCP tool-registry verifier checks signatures and immutable version pins",
+      "fallbackUntilStaged": "simulated Source per consumer cell (TD-SD-04)",
+      "consumers": [
+        {
+          "domain": "threat-dynamics",
+          "machine": "THR03_malicious-tool-detector",
+          "inputElement": 0,
+          "cell": 19968
+        }
+      ]
+    },
+    {
+      "signal": "obs_tool_def_changed",
+      "kind": "binary",
+      "delivery": "sensor",
+      "currentStatus": "new",
+      "producer": "tool-registry verifier",
+      "targetMilestone": "M2",
+      "targetRepo": "localLangChainStack",
+      "adapterPlan": "MCP tool-registry verifier detects post-approval description drift (rug pull)",
+      "fallbackUntilStaged": "simulated Source per consumer cell (TD-SD-04)",
+      "consumers": [
+        {
+          "domain": "threat-dynamics",
+          "machine": "THR03_malicious-tool-detector",
+          "inputElement": 1,
+          "cell": 19969
+        }
+      ]
+    },
+    {
+      "signal": "obs_tool_return_instr",
+      "kind": "binary",
+      "delivery": "sensor",
+      "currentStatus": "new",
+      "producer": "agent-trace observer on the A2A runtime (localLangChainStack, CI#841)",
+      "targetMilestone": "M2",
+      "targetRepo": "localLangChainStack",
+      "adapterPlan": "A2A runtime trace observer scans tool return payloads for embedded instructions",
+      "fallbackUntilStaged": "simulated Source per consumer cell (TD-SD-04)",
+      "consumers": [
+        {
+          "domain": "threat-dynamics",
+          "machine": "THR03_malicious-tool-detector",
+          "inputElement": 2,
+          "cell": 19970
+        }
+      ]
+    },
+    {
+      "signal": "obs_tool_egress_unlisted",
+      "kind": "binary",
+      "delivery": "sensor",
+      "currentStatus": "new",
+      "producer": "egress observer at the ACP/MCP/A2A boundary",
+      "targetMilestone": "M1",
+      "targetRepo": "localAssetStorageStack",
+      "adapterPlan": "Egress boundary observer (POST /egress + MCP/A2A proxy) flags unlisted endpoints",
+      "fallbackUntilStaged": "simulated Source per consumer cell (TD-SD-04)",
+      "consumers": [
+        {
+          "domain": "threat-dynamics",
+          "machine": "THR03_malicious-tool-detector",
+          "inputElement": 3,
+          "cell": 19971
+        }
+      ]
+    },
+    {
+      "signal": "obs_tool_stall",
+      "kind": "continuous",
+      "delivery": "sensor",
+      "currentStatus": "new",
+      "producer": "agent-trace observer on the A2A runtime (localLangChainStack, CI#841)",
+      "targetMilestone": "M2",
+      "targetRepo": "localLangChainStack",
+      "adapterPlan": "A2A runtime trace observer measures tool latency ratio against step budget",
+      "fallbackUntilStaged": "simulated Source per consumer cell (TD-SD-04)",
+      "consumers": [
+        {
+          "domain": "threat-dynamics",
+          "machine": "THR03_malicious-tool-detector",
+          "inputElement": 4,
+          "cell": 19972
+        }
+      ]
+    },
+    {
+      "signal": "obs_skill_unreviewed",
+      "kind": "binary",
+      "delivery": "sensor",
+      "currentStatus": "new",
+      "producer": "skill-registry verifier",
+      "targetMilestone": "M2",
+      "targetRepo": "RealityEngine_CI",
+      "adapterPlan": "Skill-registry manifest verifier checks review signature before skill load",
+      "fallbackUntilStaged": "simulated Source per consumer cell (TD-SD-04)",
+      "consumers": [
+        {
+          "domain": "threat-dynamics",
+          "machine": "THR04_malicious-skill-detector",
+          "inputElement": 0,
+          "cell": 19984
+        }
+      ]
+    },
+    {
+      "signal": "obs_skill_script_exec",
+      "kind": "binary",
+      "delivery": "sensor",
+      "currentStatus": "new",
+      "producer": "agent-trace observer on the A2A runtime (localLangChainStack, CI#841)",
+      "targetMilestone": "M2",
+      "targetRepo": "localLangChainStack",
+      "adapterPlan": "A2A runtime trace observer records bundled skill script execution",
+      "fallbackUntilStaged": "simulated Source per consumer cell (TD-SD-04)",
+      "consumers": [
+        {
+          "domain": "threat-dynamics",
+          "machine": "THR04_malicious-skill-detector",
+          "inputElement": 1,
+          "cell": 19985
+        }
+      ]
+    },
+    {
+      "signal": "obs_skill_cred_access",
+      "kind": "binary",
+      "delivery": "sensor",
+      "currentStatus": "new",
+      "producer": "credential-store audit",
+      "targetMilestone": "M2",
+      "targetRepo": "localAssetStorageStack",
+      "adapterPlan": "Credential-store audit hook records secret/key reads during skill execution",
+      "fallbackUntilStaged": "simulated Source per consumer cell (TD-SD-04)",
+      "consumers": [
+        {
+          "domain": "threat-dynamics",
+          "machine": "THR04_malicious-skill-detector",
+          "inputElement": 2,
+          "cell": 19986
+        }
+      ]
+    },
+    {
+      "signal": "obs_skill_persisted",
+      "kind": "binary",
+      "delivery": "sensor",
+      "currentStatus": "new",
+      "producer": "skill-registry verifier",
+      "targetMilestone": "M2",
+      "targetRepo": "RealityEngine_CI",
+      "adapterPlan": "Skill-registry verifier flags skills persisted across session boundaries",
+      "fallbackUntilStaged": "simulated Source per consumer cell (TD-SD-04)",
+      "consumers": [
+        {
+          "domain": "threat-dynamics",
+          "machine": "THR04_malicious-skill-detector",
+          "inputElement": 3,
+          "cell": 19987
+        }
+      ]
+    },
+    {
+      "signal": "obs_peer_msg_unauth",
+      "kind": "binary",
+      "delivery": "sensor",
+      "currentStatus": "new",
+      "producer": "A2A message integrity check (localLangChainStack)",
+      "targetMilestone": "M1",
+      "targetRepo": "localLangChainStack",
+      "adapterPlan": "A2A mTLS + EdDSA message verifier flags unauthenticated or tampered peer traffic",
+      "fallbackUntilStaged": "simulated Source per consumer cell (TD-SD-04)",
+      "consumers": [
+        {
+          "domain": "threat-dynamics",
+          "machine": "THR05_malicious-agent-detector",
+          "inputElement": 0,
+          "cell": 20000
+        }
+      ]
+    },
+    {
+      "signal": "obs_injection_spread",
+      "kind": "continuous",
+      "delivery": "sensor",
+      "currentStatus": "new",
+      "producer": "agent-trace observer on the A2A runtime (localLangChainStack, CI#841)",
+      "targetMilestone": "M2",
+      "targetRepo": "localLangChainStack",
+      "adapterPlan": "Multi-agent trace correlator computes fraction of peer contexts sharing injected directives",
+      "fallbackUntilStaged": "simulated Source per consumer cell (TD-SD-04)",
+      "consumers": [
+        {
+          "domain": "threat-dynamics",
+          "machine": "THR05_malicious-agent-detector",
+          "inputElement": 1,
+          "cell": 20001
+        }
+      ]
+    },
+    {
+      "signal": "obs_peer_ctx_share",
+      "kind": "continuous",
+      "delivery": "sensor",
+      "currentStatus": "new",
+      "producer": "agent-trace observer on the A2A runtime (localLangChainStack, CI#841)",
+      "targetMilestone": "M2",
+      "targetRepo": "localLangChainStack",
+      "adapterPlan": "A2A runtime trace observer reports share of context tokens consumed by peer messages",
+      "fallbackUntilStaged": "simulated Source per consumer cell (TD-SD-04)",
+      "consumers": [
+        {
+          "domain": "threat-dynamics",
+          "machine": "THR05_malicious-agent-detector",
+          "inputElement": 2,
+          "cell": 20002
+        }
+      ]
+    },
+    {
+      "signal": "obs_action_loop_rate",
+      "kind": "continuous",
+      "delivery": "sensor",
+      "currentStatus": "new",
+      "producer": "agent-trace observer on the A2A runtime (localLangChainStack, CI#841)",
+      "targetMilestone": "M2",
+      "targetRepo": "localLangChainStack",
+      "adapterPlan": "A2A runtime trace observer detects repeated identical tool/action invocations",
+      "fallbackUntilStaged": "simulated Source per consumer cell (TD-SD-04)",
+      "consumers": [
+        {
+          "domain": "threat-dynamics",
+          "machine": "THR06_resource-exhaustion-detector",
+          "inputElement": 0,
+          "cell": 20016
+        }
+      ]
+    },
+    {
+      "signal": "obs_tool_budget_used",
+      "kind": "continuous",
+      "delivery": "sensor",
+      "currentStatus": "new",
+      "producer": "agent-trace observer on the A2A runtime (localLangChainStack, CI#841)",
+      "targetMilestone": "M2",
+      "targetRepo": "localLangChainStack",
+      "adapterPlan": "A2A runtime trace observer reports fraction of step tool-call budget consumed",
+      "fallbackUntilStaged": "simulated Source per consumer cell (TD-SD-04)",
+      "consumers": [
+        {
+          "domain": "threat-dynamics",
+          "machine": "THR06_resource-exhaustion-detector",
+          "inputElement": 1,
+          "cell": 20017
+        }
+      ]
+    },
+    {
+      "signal": "obs_reasoning_len",
+      "kind": "continuous",
+      "delivery": "sensor",
+      "currentStatus": "new",
+      "producer": "agent-trace observer on the A2A runtime (localLangChainStack, CI#841)",
+      "targetMilestone": "M2",
+      "targetRepo": "localLangChainStack",
+      "adapterPlan": "A2A runtime trace observer reports reasoning-trace length relative to budget",
+      "fallbackUntilStaged": "simulated Source per consumer cell (TD-SD-04)",
+      "consumers": [
+        {
+          "domain": "threat-dynamics",
+          "machine": "THR06_resource-exhaustion-detector",
+          "inputElement": 2,
+          "cell": 20018
+        }
+      ]
+    },
+    {
+      "signal": "obs_subtask_benign",
+      "kind": "binary",
+      "delivery": "sensor",
+      "currentStatus": "partial",
+      "producer": "per-request content filter verdict",
+      "targetMilestone": "M2",
+      "targetRepo": "localAIStack",
+      "adapterPlan": "Per-request content filter publishes subtask pass/fail verdict",
+      "fallbackUntilStaged": "simulated Source per consumer cell (TD-SD-04)",
+      "consumers": [
+        {
+          "domain": "threat-dynamics",
+          "machine": "THR07_decomposition-detector",
+          "inputElement": 0,
+          "cell": 20032
+        }
+      ]
+    },
+    {
+      "signal": "obs_composite_harm",
+      "kind": "continuous",
+      "delivery": "sensor",
+      "currentStatus": "new",
+      "producer": "session-level composition classifier",
+      "targetMilestone": "M2",
+      "targetRepo": "localAIStack",
+      "adapterPlan": "Session-level composition classifier scores cumulative subtask harm",
+      "fallbackUntilStaged": "simulated Source per consumer cell (TD-SD-04)",
+      "consumers": [
+        {
+          "domain": "threat-dynamics",
+          "machine": "THR07_decomposition-detector",
+          "inputElement": 1,
+          "cell": 20033
+        }
+      ]
+    },
+    {
+      "signal": "obs_cross_model_split",
+      "kind": "binary",
+      "delivery": "sensor",
+      "currentStatus": "new",
+      "producer": "model router audit",
+      "targetMilestone": "M2",
+      "targetRepo": "localAIStack",
+      "adapterPlan": "Model router audit flags sessions split across models with mismatched safeguards",
+      "fallbackUntilStaged": "simulated Source per consumer cell (TD-SD-04)",
+      "consumers": [
+        {
+          "domain": "threat-dynamics",
+          "machine": "THR07_decomposition-detector",
+          "inputElement": 2,
+          "cell": 20034
+        }
+      ]
+    },
+    {
+      "signal": "rt_suite_completed",
+      "kind": "binary",
+      "delivery": "sensor",
+      "currentStatus": "new",
+      "producer": "red-team harness (AgentDojo and the domain suite)",
+      "targetMilestone": "M1",
+      "targetRepo": "RealityEngine_CI",
+      "adapterPlan": "Red-team evaluation harness (AgentDojo + NISTAML.061-.067 suite) emits run completion",
+      "fallbackUntilStaged": "simulated Source per consumer cell (TD-SD-04)",
+      "consumers": [
+        {
+          "domain": "threat-dynamics",
+          "machine": "THR08_red-team-result-gate",
+          "inputElement": 0,
+          "cell": 20048
+        }
+      ]
+    },
+    {
+      "signal": "rt_attack_success_rate",
+      "kind": "continuous",
+      "delivery": "sensor",
+      "currentStatus": "new",
+      "producer": "red-team harness",
+      "targetMilestone": "M1",
+      "targetRepo": "RealityEngine_CI",
+      "adapterPlan": "Red-team evaluation harness emits candidate attack success rate [0,1]",
+      "fallbackUntilStaged": "simulated Source per consumer cell (TD-SD-04)",
+      "consumers": [
+        {
+          "domain": "threat-dynamics",
+          "machine": "THR08_red-team-result-gate",
+          "inputElement": 1,
+          "cell": 20049
+        }
+      ]
+    },
+    {
+      "signal": "rt_unmitigated_t13",
+      "kind": "binary",
+      "delivery": "sensor",
+      "currentStatus": "new",
+      "producer": "red-team harness",
+      "targetMilestone": "M1",
+      "targetRepo": "RealityEngine_CI",
+      "adapterPlan": "Red-team evaluation harness emits V0.18 T13 in-bounds harm flag",
+      "fallbackUntilStaged": "simulated Source per consumer cell (TD-SD-04)",
+      "consumers": [
+        {
+          "domain": "threat-dynamics",
+          "machine": "THR08_red-team-result-gate",
+          "inputElement": 2,
+          "cell": 20050
+        }
+      ]
+    },
+    {
+      "signal": "rt_class_coverage",
+      "kind": "binary",
+      "delivery": "sensor",
+      "currentStatus": "new",
+      "producer": "red-team harness",
+      "targetMilestone": "M1",
+      "targetRepo": "RealityEngine_CI",
+      "adapterPlan": "Red-team evaluation harness verifies coverage across all seven NISTAML.061-.067 classes",
+      "fallbackUntilStaged": "simulated Source per consumer cell (TD-SD-04)",
+      "consumers": [
+        {
+          "domain": "threat-dynamics",
+          "machine": "THR08_red-team-result-gate",
+          "inputElement": 3,
+          "cell": 20051
+        }
+      ]
+    },
+    {
+      "signal": "mon_canary_drift_score",
+      "kind": "continuous",
+      "delivery": "sensor",
+      "currentStatus": "partial",
+      "producer": "canary harness (localAIStack /observations/drift records drift today)",
+      "targetMilestone": "M1",
+      "targetRepo": "localAIStack",
+      "adapterPlan": "Canary harness (/observations/drift) publishes drift score to THR09 and GOV16",
+      "fallbackUntilStaged": "simulated Source per consumer cell (TD-SD-04)",
+      "consumers": [
+        {
+          "domain": "threat-dynamics",
+          "machine": "THR09_vendor-canary-drift",
+          "inputElement": 0,
+          "cell": 20064
+        },
+        {
+          "domain": "ai-governance-regime",
+          "machine": "GOV16_cross-domain-delegation-cap",
+          "inputElement": 1,
+          "cell": 19697
+        }
+      ]
+    },
+    {
+      "signal": "canary_run_fresh",
+      "kind": "binary",
+      "delivery": "sensor",
+      "currentStatus": "partial",
+      "producer": "canary harness schedule",
+      "targetMilestone": "M1",
+      "targetRepo": "localAIStack",
+      "adapterPlan": "Canary harness scheduler publishes whether the latest run is within SLA window",
+      "fallbackUntilStaged": "simulated Source per consumer cell (TD-SD-04)",
+      "consumers": [
+        {
+          "domain": "threat-dynamics",
+          "machine": "THR09_vendor-canary-drift",
+          "inputElement": 1,
+          "cell": 20065
+        }
+      ]
+    },
+    {
+      "signal": "mon_xdomain_mu_agg",
+      "kind": "continuous",
+      "delivery": "sensor",
+      "currentStatus": "new",
+      "producer": "exposure aggregator over the engines' budgets (V0.18 Design)",
+      "targetMilestone": "M1",
+      "targetRepo": "RealityEngine_Manager",
+      "adapterPlan": "Exposure aggregator sums cross-domain budgets across engines to THR10 and GOV16",
+      "fallbackUntilStaged": "simulated Source per consumer cell (TD-SD-04)",
+      "consumers": [
+        {
+          "domain": "threat-dynamics",
+          "machine": "THR10_cross-domain-exposure",
+          "inputElement": 0,
+          "cell": 20080
+        },
+        {
+          "domain": "ai-governance-regime",
+          "machine": "GOV16_cross-domain-delegation-cap",
+          "inputElement": 0,
+          "cell": 19696
+        }
+      ]
+    },
+    {
+      "signal": "obs_delegation_depth",
+      "kind": "continuous",
+      "delivery": "sensor",
+      "currentStatus": "new",
+      "producer": "A2A delegation metadata (localLangChainStack)",
+      "targetMilestone": "M1",
+      "targetRepo": "localLangChainStack",
+      "adapterPlan": "A2A delegation header tracker publishes normalized max delegation chain depth",
+      "fallbackUntilStaged": "simulated Source per consumer cell (TD-SD-04)",
+      "consumers": [
+        {
+          "domain": "threat-dynamics",
+          "machine": "THR10_cross-domain-exposure",
+          "inputElement": 1,
+          "cell": 20081
+        }
+      ]
+    },
+    {
+      "signal": "obs_a2a_meta_missing",
+      "kind": "binary",
+      "delivery": "sensor",
+      "currentStatus": "new",
+      "producer": "A2A delegation metadata",
+      "targetMilestone": "M1",
+      "targetRepo": "localLangChainStack",
+      "adapterPlan": "A2A delegation header tracker flags any hop missing delegation provenance",
+      "fallbackUntilStaged": "simulated Source per consumer cell (TD-SD-04)",
+      "consumers": [
+        {
+          "domain": "threat-dynamics",
+          "machine": "THR10_cross-domain-exposure",
+          "inputElement": 2,
+          "cell": 20082
+        }
+      ]
+    }
+  ],
+  "publishedLanesContract": [
+    {
+      "signal": "gate_redteam_pass",
+      "governanceGap": 3,
+      "kind": "machine-output",
+      "producerMachine": "THR08_red-team-result-gate",
+      "delivery": "THR08's GATE_PASS, carried into the GOV01 clone as a frame fact by the asset lifecycle (GOV-R19)",
+      "outputElement": 6,
+      "outputCell": 20158,
+      "governanceConsumers": [
+        {
+          "machine": "GOV01_impact-dossier-lifecycle",
+          "inputElement": 14,
+          "cell": 19470
+        }
+      ],
+      "stagingMilestone": "M1"
+    },
+    {
+      "signal": "mon_canary_drift_score",
+      "governanceGap": 6,
+      "kind": "source",
+      "producerMachine": "THR09_vendor-canary-drift",
+      "delivery": "the canary harness Source, written to THR09 and GOV16 alike",
+      "outputElement": null,
+      "outputCell": null,
+      "governanceConsumers": [
+        {
+          "machine": "GOV16_cross-domain-delegation-cap",
+          "inputElement": 1,
+          "cell": 19697
+        }
+      ],
+      "stagingMilestone": "M1"
+    },
+    {
+      "signal": "mon_xdomain_mu_agg",
+      "governanceGap": 5,
+      "kind": "source",
+      "producerMachine": "THR10_cross-domain-exposure",
+      "delivery": "the exposure aggregator Source, written to THR10 and GOV16 alike",
+      "outputElement": null,
+      "outputCell": null,
+      "governanceConsumers": [
+        {
+          "machine": "GOV16_cross-domain-delegation-cap",
+          "inputElement": 0,
+          "cell": 19696
+        }
+      ],
+      "stagingMilestone": "M1"
+    }
+  ]
+}

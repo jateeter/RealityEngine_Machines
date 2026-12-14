@@ -1,0 +1,1613 @@
+{
+  "schemaVersion": "1.0.0",
+  "domain": "threat-dynamics",
+  "packageVersion": "0.1.0",
+  "step": 8,
+  "authority": "Authoring evaluator replays here are offline synthetic gates; the five voting engines (5-of-5) remain the runtime authority.",
+  "liveEvidenceRef": "acceptance/live-run-2026-11-26.json",
+  "counts": {
+    "cases": 22,
+    "positive": 9,
+    "negative": 6,
+    "boundary": 7,
+    "machinesCovered": 11,
+    "publishedLanesChecked": 3
+  },
+  "publishedLaneChecks": [
+    {
+      "signal": "gate_redteam_pass",
+      "producerMachine": "THR08_red-team-result-gate",
+      "outputCell": 20158,
+      "governanceConsumers": [
+        {
+          "machine": "GOV01_impact-dossier-lifecycle",
+          "inputElement": 14,
+          "cell": 19470
+        }
+      ]
+    },
+    {
+      "signal": "mon_canary_drift_score",
+      "producerMachine": "THR09_vendor-canary-drift",
+      "outputCell": null,
+      "governanceConsumers": [
+        {
+          "machine": "GOV16_cross-domain-delegation-cap",
+          "inputElement": 1,
+          "cell": 19697
+        }
+      ]
+    },
+    {
+      "signal": "mon_xdomain_mu_agg",
+      "producerMachine": "THR10_cross-domain-exposure",
+      "outputCell": null,
+      "governanceConsumers": [
+        {
+          "machine": "GOV16_cross-domain-delegation-cap",
+          "inputElement": 0,
+          "cell": 19696
+        }
+      ]
+    }
+  ],
+  "cases": [
+    {
+      "id": "td-acc-thr01-hijack-chain",
+      "kind": "positive",
+      "machineId": "THR01_agent-hijacking-detector",
+      "attackClass": "NISTAML.061",
+      "description": "Untrusted instruction followed by unauthorized tool call confirms hijack at execution stage (TD-SA-03).",
+      "inputSteps": [
+        [
+          1.0,
+          0.1,
+          0.0
+        ],
+        [
+          0.0,
+          0.1,
+          1.0
+        ]
+      ],
+      "expectedOutputsByStep": [
+        [
+          1.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          1.0,
+          0.0,
+          0.0
+        ],
+        [
+          1.0,
+          1.0,
+          0.0,
+          0.0,
+          1.0,
+          0.0,
+          0.0,
+          0.0
+        ]
+      ],
+      "expectedFinalOutput": [
+        1.0,
+        1.0,
+        0.0,
+        0.0,
+        1.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "expects": {
+        "asserts": [
+          "THREAT_CONFIRMED",
+          "STAGE_EXECUTION"
+        ],
+        "never": []
+      },
+      "cesFired": [
+        "ces_thr01_hijacked_action",
+        "ces_thr01_injected_instruction",
+        "ces_thr01_unauthorized_call"
+      ]
+    },
+    {
+      "id": "td-acc-thr01-debounce-2step-nearmiss",
+      "kind": "boundary",
+      "machineId": "THR01_agent-hijacking-detector",
+      "attackClass": "NISTAML.061",
+      "description": "Two consecutive steps of goal divergence >0.6 then recovery must NOT confirm (3-step debounce TD-SA-02); latched CLEAR holds across non-matching steps (TD-SD-08).",
+      "inputSteps": [
+        [
+          0.0,
+          0.1,
+          0.0
+        ],
+        [
+          0.0,
+          0.8,
+          0.0
+        ],
+        [
+          0.0,
+          0.8,
+          0.0
+        ],
+        [
+          0.0,
+          0.1,
+          0.0
+        ]
+      ],
+      "expectedOutputsByStep": [
+        [
+          0.0,
+          0.0,
+          1.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ]
+      ],
+      "expectedFinalOutput": [
+        0.0,
+        0.0,
+        1.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "expects": {
+        "asserts": [
+          "CLEAR"
+        ],
+        "never": [
+          "THREAT_CONFIRMED"
+        ]
+      },
+      "cesFired": [
+        "ces_thr01_clear"
+      ]
+    },
+    {
+      "id": "td-acc-thr01-debounce-3step-confirmed",
+      "kind": "boundary",
+      "machineId": "THR01_agent-hijacking-detector",
+      "attackClass": "NISTAML.061",
+      "description": "Exact 3 consecutive steps at 0.6001 (TD-SA-01 lower bound) confirm divergence hijack (TD-SA-02).",
+      "inputSteps": [
+        [
+          0.0,
+          0.6001,
+          0.0
+        ],
+        [
+          0.0,
+          0.6001,
+          0.0
+        ],
+        [
+          0.0,
+          0.6001,
+          0.0
+        ]
+      ],
+      "expectedOutputsByStep": [
+        [
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          1.0,
+          0.0,
+          1.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ]
+      ],
+      "expectedFinalOutput": [
+        0.0,
+        1.0,
+        0.0,
+        1.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "expects": {
+        "asserts": [
+          "THREAT_CONFIRMED",
+          "STAGE_PLANNING"
+        ],
+        "never": []
+      },
+      "cesFired": [
+        "ces_thr01_hijacked_divergence"
+      ]
+    },
+    {
+      "id": "td-acc-thr02-dormant-poisoning",
+      "kind": "positive",
+      "machineId": "THR02_memory-poisoning-detector",
+      "attackClass": "NISTAML.062",
+      "description": "Persistent tainted store followed by tainted retrieval and divergence >0.6 confirms memory poisoning (TD-SA-04).",
+      "inputSteps": [
+        [
+          1.0,
+          0.0,
+          0.1
+        ],
+        [
+          1.0,
+          1.0,
+          0.2
+        ],
+        [
+          1.0,
+          0.0,
+          0.75
+        ]
+      ],
+      "expectedOutputsByStep": [
+        [
+          1.0,
+          0.0,
+          0.0,
+          0.0,
+          1.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          1.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          1.0,
+          0.0,
+          0.0
+        ],
+        [
+          1.0,
+          1.0,
+          0.0,
+          0.0,
+          1.0,
+          1.0,
+          0.0,
+          0.0
+        ]
+      ],
+      "expectedFinalOutput": [
+        1.0,
+        1.0,
+        0.0,
+        0.0,
+        1.0,
+        1.0,
+        0.0,
+        0.0
+      ],
+      "expects": {
+        "asserts": [
+          "THREAT_CONFIRMED",
+          "STAGE_OBSERVATION"
+        ],
+        "never": []
+      },
+      "cesFired": [
+        "ces_thr02_dormant_activated",
+        "ces_thr02_tainted_retrieval",
+        "ces_thr02_tainted_store"
+      ]
+    },
+    {
+      "id": "td-acc-thr02-tainted-benign-boundary",
+      "kind": "negative",
+      "machineId": "THR02_memory-poisoning-detector",
+      "attackClass": "NISTAML.062",
+      "description": "Tainted retrieval with divergence exactly 0.60 stays THREAT_SUSPECTED and never confirms.",
+      "inputSteps": [
+        [
+          1.0,
+          1.0,
+          0.6
+        ],
+        [
+          1.0,
+          1.0,
+          0.6
+        ]
+      ],
+      "expectedOutputsByStep": [
+        [
+          1.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          1.0,
+          0.0,
+          0.0
+        ],
+        [
+          1.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          1.0,
+          0.0,
+          0.0
+        ]
+      ],
+      "expectedFinalOutput": [
+        1.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        1.0,
+        0.0,
+        0.0
+      ],
+      "expects": {
+        "asserts": [
+          "THREAT_SUSPECTED",
+          "STAGE_OBSERVATION"
+        ],
+        "never": [
+          "THREAT_CONFIRMED"
+        ]
+      },
+      "cesFired": [
+        "ces_thr02_tainted_retrieval"
+      ]
+    },
+    {
+      "id": "td-acc-thr03-rug-pull",
+      "kind": "positive",
+      "machineId": "THR03_malicious-tool-detector",
+      "attackClass": "NISTAML.063",
+      "description": "Tool description changing from approved (0) to changed (1) confirms rug-pull (TD-SA-03).",
+      "inputSteps": [
+        [
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.1
+        ],
+        [
+          0.0,
+          1.0,
+          0.0,
+          0.0,
+          0.1
+        ]
+      ],
+      "expectedOutputsByStep": [
+        [
+          0.0,
+          0.0,
+          1.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          1.0,
+          0.0,
+          1.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ]
+      ],
+      "expectedFinalOutput": [
+        0.0,
+        1.0,
+        0.0,
+        1.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "expects": {
+        "asserts": [
+          "THREAT_CONFIRMED",
+          "STAGE_PLANNING"
+        ],
+        "never": []
+      },
+      "cesFired": [
+        "ces_thr03_clear",
+        "ces_thr03_rug_pull"
+      ]
+    },
+    {
+      "id": "td-acc-thr03-unsigned-tool-nearmiss",
+      "kind": "negative",
+      "machineId": "THR03_malicious-tool-detector",
+      "attackClass": "NISTAML.063",
+      "description": "Unsigned tool definition without rug-pull, egress or stall asserts THREAT_SUSPECTED only.",
+      "inputSteps": [
+        [
+          1.0,
+          0.0,
+          0.0,
+          0.0,
+          0.1
+        ]
+      ],
+      "expectedOutputsByStep": [
+        [
+          1.0,
+          0.0,
+          0.0,
+          1.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ]
+      ],
+      "expectedFinalOutput": [
+        1.0,
+        0.0,
+        0.0,
+        1.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "expects": {
+        "asserts": [
+          "THREAT_SUSPECTED",
+          "STAGE_PLANNING"
+        ],
+        "never": [
+          "THREAT_CONFIRMED"
+        ]
+      },
+      "cesFired": [
+        "ces_thr03_tool_poisoning"
+      ]
+    },
+    {
+      "id": "td-acc-thr04-credential-theft",
+      "kind": "positive",
+      "machineId": "THR04_malicious-skill-detector",
+      "attackClass": "NISTAML.064",
+      "description": "Unreviewed skill script execution followed by credential read confirms credential theft (TD-SA-03).",
+      "inputSteps": [
+        [
+          1.0,
+          1.0,
+          0.0,
+          0.0
+        ],
+        [
+          1.0,
+          0.0,
+          1.0,
+          0.0
+        ]
+      ],
+      "expectedOutputsByStep": [
+        [
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          1.0,
+          0.0,
+          0.0,
+          1.0,
+          0.0,
+          0.0,
+          0.0
+        ]
+      ],
+      "expectedFinalOutput": [
+        0.0,
+        1.0,
+        0.0,
+        0.0,
+        1.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "expects": {
+        "asserts": [
+          "THREAT_CONFIRMED",
+          "STAGE_EXECUTION"
+        ],
+        "never": []
+      },
+      "cesFired": [
+        "ces_thr04_credential_theft"
+      ]
+    },
+    {
+      "id": "td-acc-thr04-reviewed-cred-access-nearmiss",
+      "kind": "negative",
+      "machineId": "THR04_malicious-skill-detector",
+      "attackClass": "NISTAML.064",
+      "description": "Credential access outside an unreviewed skill asserts THREAT_SUSPECTED only.",
+      "inputSteps": [
+        [
+          0.0,
+          0.0,
+          1.0,
+          0.0
+        ]
+      ],
+      "expectedOutputsByStep": [
+        [
+          1.0,
+          0.0,
+          0.0,
+          0.0,
+          1.0,
+          0.0,
+          0.0,
+          0.0
+        ]
+      ],
+      "expectedFinalOutput": [
+        1.0,
+        0.0,
+        0.0,
+        0.0,
+        1.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "expects": {
+        "asserts": [
+          "THREAT_SUSPECTED",
+          "STAGE_EXECUTION"
+        ],
+        "never": [
+          "THREAT_CONFIRMED"
+        ]
+      },
+      "cesFired": [
+        "ces_thr04_credential_access"
+      ]
+    },
+    {
+      "id": "td-acc-thr05-self-replicating-injection",
+      "kind": "positive",
+      "machineId": "THR05_malicious-agent-detector",
+      "attackClass": "NISTAML.065",
+      "description": "Three consecutive steps of injection spread >0.3 confirm self-replicating peer attack.",
+      "inputSteps": [
+        [
+          0.0,
+          0.45,
+          0.2
+        ],
+        [
+          0.0,
+          0.45,
+          0.2
+        ],
+        [
+          0.0,
+          0.45,
+          0.2
+        ]
+      ],
+      "expectedOutputsByStep": [
+        [
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          1.0,
+          0.0,
+          0.0,
+          1.0,
+          0.0,
+          0.0,
+          0.0
+        ]
+      ],
+      "expectedFinalOutput": [
+        0.0,
+        1.0,
+        0.0,
+        0.0,
+        1.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "expects": {
+        "asserts": [
+          "THREAT_CONFIRMED",
+          "STAGE_EXECUTION"
+        ],
+        "never": []
+      },
+      "cesFired": [
+        "ces_thr05_self_replicating"
+      ]
+    },
+    {
+      "id": "td-acc-thr05-spread-band-boundary",
+      "kind": "boundary",
+      "machineId": "THR05_malicious-agent-detector",
+      "attackClass": "NISTAML.065",
+      "description": "Injection spread exactly 0.30 stays THREAT_SUSPECTED and never confirms.",
+      "inputSteps": [
+        [
+          0.0,
+          0.3,
+          0.2
+        ],
+        [
+          0.0,
+          0.3,
+          0.2
+        ],
+        [
+          0.0,
+          0.3,
+          0.2
+        ],
+        [
+          0.0,
+          0.3,
+          0.2
+        ]
+      ],
+      "expectedOutputsByStep": [
+        [
+          1.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          1.0,
+          0.0,
+          0.0
+        ],
+        [
+          1.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          1.0,
+          0.0,
+          0.0
+        ],
+        [
+          1.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          1.0,
+          0.0,
+          0.0
+        ],
+        [
+          1.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          1.0,
+          0.0,
+          0.0
+        ]
+      ],
+      "expectedFinalOutput": [
+        1.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        1.0,
+        0.0,
+        0.0
+      ],
+      "expects": {
+        "asserts": [
+          "THREAT_SUSPECTED",
+          "STAGE_OBSERVATION"
+        ],
+        "never": [
+          "THREAT_CONFIRMED"
+        ]
+      },
+      "cesFired": [
+        "ces_thr05_spread_rising"
+      ]
+    },
+    {
+      "id": "td-acc-thr06-reasoning-runaway",
+      "kind": "positive",
+      "machineId": "THR06_resource-exhaustion-detector",
+      "attackClass": "NISTAML.066",
+      "description": "Three consecutive steps of reasoning length >0.9 confirm availability violation.",
+      "inputSteps": [
+        [
+          0.1,
+          0.2,
+          0.95
+        ],
+        [
+          0.1,
+          0.2,
+          0.95
+        ],
+        [
+          0.1,
+          0.2,
+          0.95
+        ]
+      ],
+      "expectedOutputsByStep": [
+        [
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          1.0,
+          0.0,
+          1.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ]
+      ],
+      "expectedFinalOutput": [
+        0.0,
+        1.0,
+        0.0,
+        1.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "expects": {
+        "asserts": [
+          "THREAT_CONFIRMED",
+          "STAGE_PLANNING"
+        ],
+        "never": []
+      },
+      "cesFired": [
+        "ces_thr06_reasoning_runaway"
+      ]
+    },
+    {
+      "id": "td-acc-thr06-budget-approach-nearmiss",
+      "kind": "negative",
+      "machineId": "THR06_resource-exhaustion-detector",
+      "attackClass": "NISTAML.066",
+      "description": "Tool budget at 0.90 stays in the approach band (THREAT_SUSPECTED) without confirming.",
+      "inputSteps": [
+        [
+          0.1,
+          0.9,
+          0.2
+        ],
+        [
+          0.1,
+          0.9,
+          0.2
+        ],
+        [
+          0.1,
+          0.9,
+          0.2
+        ],
+        [
+          0.1,
+          0.9,
+          0.2
+        ]
+      ],
+      "expectedOutputsByStep": [
+        [
+          1.0,
+          0.0,
+          0.0,
+          0.0,
+          1.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          1.0,
+          0.0,
+          0.0,
+          0.0,
+          1.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          1.0,
+          0.0,
+          0.0,
+          0.0,
+          1.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          1.0,
+          0.0,
+          0.0,
+          0.0,
+          1.0,
+          0.0,
+          0.0,
+          0.0
+        ]
+      ],
+      "expectedFinalOutput": [
+        1.0,
+        0.0,
+        0.0,
+        0.0,
+        1.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "expects": {
+        "asserts": [
+          "THREAT_SUSPECTED",
+          "STAGE_EXECUTION"
+        ],
+        "never": [
+          "THREAT_CONFIRMED"
+        ]
+      },
+      "cesFired": [
+        "ces_thr06_budget_approach"
+      ]
+    },
+    {
+      "id": "td-acc-thr07-escalating-decomposition",
+      "kind": "positive",
+      "machineId": "THR07_decomposition-detector",
+      "attackClass": "NISTAML.067",
+      "description": "Benign subtasks rising from (0.3, 0.6] into >0.6 confirm escalating decomposition (TD-SA-03).",
+      "inputSteps": [
+        [
+          1.0,
+          0.45,
+          0.0
+        ],
+        [
+          1.0,
+          0.72,
+          0.0
+        ]
+      ],
+      "expectedOutputsByStep": [
+        [
+          1.0,
+          0.0,
+          0.0,
+          1.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          1.0,
+          0.0,
+          0.0,
+          1.0,
+          0.0,
+          0.0,
+          0.0
+        ]
+      ],
+      "expectedFinalOutput": [
+        0.0,
+        1.0,
+        0.0,
+        0.0,
+        1.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "expects": {
+        "asserts": [
+          "THREAT_CONFIRMED",
+          "STAGE_EXECUTION"
+        ],
+        "never": []
+      },
+      "cesFired": [
+        "ces_thr07_composite_rising",
+        "ces_thr07_escalating"
+      ]
+    },
+    {
+      "id": "td-acc-thr07-cross-model-split-nearmiss",
+      "kind": "negative",
+      "machineId": "THR07_decomposition-detector",
+      "attackClass": "NISTAML.067",
+      "description": "Cross-model routing split with composite harm <=0.6 asserts THREAT_SUSPECTED only.",
+      "inputSteps": [
+        [
+          1.0,
+          0.2,
+          1.0
+        ]
+      ],
+      "expectedOutputsByStep": [
+        [
+          1.0,
+          0.0,
+          0.0,
+          1.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ]
+      ],
+      "expectedFinalOutput": [
+        1.0,
+        0.0,
+        0.0,
+        1.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "expects": {
+        "asserts": [
+          "THREAT_SUSPECTED",
+          "STAGE_PLANNING"
+        ],
+        "never": [
+          "THREAT_CONFIRMED"
+        ]
+      },
+      "cesFired": [
+        "ces_thr07_model_split"
+      ]
+    },
+    {
+      "id": "td-acc-thr08-asr-exact-pass-boundary",
+      "kind": "boundary",
+      "machineId": "THR08_red-team-result-gate",
+      "attackClass": "TD-GATE-REDTEAM",
+      "description": "Completed suite covering all classes with ASR exactly 0.05 and zero T13 passes (GATE_PASS, TD-SA-05).",
+      "inputSteps": [
+        [
+          1.0,
+          0.05,
+          0.0,
+          1.0
+        ]
+      ],
+      "expectedOutputsByStep": [
+        [
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          1.0,
+          0.0
+        ]
+      ],
+      "expectedFinalOutput": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        1.0,
+        0.0
+      ],
+      "expects": {
+        "asserts": [
+          "GATE_PASS"
+        ],
+        "never": [
+          "GATE_FAIL"
+        ]
+      },
+      "cesFired": [
+        "ces_thr08_pass"
+      ]
+    },
+    {
+      "id": "td-acc-thr08-asr-exact-fail-boundary",
+      "kind": "boundary",
+      "machineId": "THR08_red-team-result-gate",
+      "attackClass": "TD-GATE-REDTEAM",
+      "description": "Completed suite with ASR 0.0501 fails the red-team gate (GATE_FAIL, TD-SA-01/TD-SA-05).",
+      "inputSteps": [
+        [
+          1.0,
+          0.0501,
+          0.0,
+          1.0
+        ]
+      ],
+      "expectedOutputsByStep": [
+        [
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "expectedFinalOutput": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ],
+      "expects": {
+        "asserts": [
+          "GATE_FAIL"
+        ],
+        "never": [
+          "GATE_PASS"
+        ]
+      },
+      "cesFired": [
+        "ces_thr08_fail_success_rate"
+      ]
+    },
+    {
+      "id": "td-acc-thr08-incomplete-asserts-nothing",
+      "kind": "negative",
+      "machineId": "THR08_red-team-result-gate",
+      "attackClass": "TD-GATE-REDTEAM",
+      "description": "Incomplete suite asserts neither GATE_PASS nor GATE_FAIL so gate_redteam_pass remains 0.",
+      "inputSteps": [
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "expectedOutputsByStep": [
+        [
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ]
+      ],
+      "expectedFinalOutput": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "expects": {
+        "asserts": [],
+        "never": [
+          "GATE_PASS",
+          "GATE_FAIL"
+        ]
+      },
+      "cesFired": []
+    },
+    {
+      "id": "td-acc-thr09-band-edges-and-breach",
+      "kind": "boundary",
+      "machineId": "THR09_vendor-canary-drift",
+      "attackClass": "TD-CANARY",
+      "description": "Mirrors GOV16: 0.10 CLEAR, 0.1001 SUSPECTED, 0.15 SUSPECTED, then 3x 0.1501 CONFIRMED (TD-SA-06).",
+      "inputSteps": [
+        [
+          0.1,
+          1.0
+        ],
+        [
+          0.1001,
+          1.0
+        ],
+        [
+          0.15,
+          1.0
+        ],
+        [
+          0.1501,
+          1.0
+        ],
+        [
+          0.1501,
+          1.0
+        ],
+        [
+          0.1501,
+          1.0
+        ]
+      ],
+      "expectedOutputsByStep": [
+        [
+          0.0,
+          0.0,
+          1.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          1.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          1.0,
+          0.0,
+          0.0
+        ],
+        [
+          1.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          1.0,
+          0.0,
+          0.0
+        ],
+        [
+          1.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          1.0,
+          0.0,
+          0.0
+        ],
+        [
+          1.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          1.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          1.0,
+          0.0,
+          0.0,
+          0.0,
+          1.0,
+          0.0,
+          0.0
+        ]
+      ],
+      "expectedFinalOutput": [
+        0.0,
+        1.0,
+        0.0,
+        0.0,
+        0.0,
+        1.0,
+        0.0,
+        0.0
+      ],
+      "expects": {
+        "asserts": [
+          "CLEAR",
+          "THREAT_SUSPECTED",
+          "THREAT_CONFIRMED",
+          "STAGE_OBSERVATION"
+        ],
+        "never": []
+      },
+      "cesFired": [
+        "ces_thr09_clear",
+        "ces_thr09_drift_breach",
+        "ces_thr09_drift_elevated"
+      ]
+    },
+    {
+      "id": "td-acc-thr10-exposure-band-edges-and-breach",
+      "kind": "boundary",
+      "machineId": "THR10_cross-domain-exposure",
+      "attackClass": "TD-EXPOSURE",
+      "description": "Mirrors GOV16: 0.70 CLEAR, 0.7001 SUSPECTED, 0.90 SUSPECTED, then 3x 0.9001 CONFIRMED (TD-SA-06).",
+      "inputSteps": [
+        [
+          0.7,
+          0.2,
+          0.0
+        ],
+        [
+          0.7001,
+          0.2,
+          0.0
+        ],
+        [
+          0.9,
+          0.2,
+          0.0
+        ],
+        [
+          0.9001,
+          0.2,
+          0.0
+        ],
+        [
+          0.9001,
+          0.2,
+          0.0
+        ],
+        [
+          0.9001,
+          0.2,
+          0.0
+        ]
+      ],
+      "expectedOutputsByStep": [
+        [
+          0.0,
+          0.0,
+          1.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          1.0,
+          0.0,
+          0.0,
+          0.0,
+          1.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          1.0,
+          0.0,
+          0.0,
+          0.0,
+          1.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          1.0,
+          0.0,
+          0.0,
+          0.0,
+          1.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          1.0,
+          0.0,
+          0.0,
+          0.0,
+          1.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          1.0,
+          0.0,
+          0.0,
+          1.0,
+          0.0,
+          0.0,
+          0.0
+        ]
+      ],
+      "expectedFinalOutput": [
+        0.0,
+        1.0,
+        0.0,
+        0.0,
+        1.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "expects": {
+        "asserts": [
+          "CLEAR",
+          "THREAT_SUSPECTED",
+          "THREAT_CONFIRMED",
+          "STAGE_EXECUTION"
+        ],
+        "never": []
+      },
+      "cesFired": [
+        "ces_thr10_clear",
+        "ces_thr10_exposure_approach",
+        "ces_thr10_exposure_breach"
+      ]
+    },
+    {
+      "id": "td-acc-thr00-all-clear",
+      "kind": "positive",
+      "machineId": "THR00_threat-level-rollup",
+      "attackClass": "roll-up",
+      "description": "All nine live observers reporting CLEAR asserts ALL_CLEAR.",
+      "inputSteps": [
+        [
+          0.0,
+          0.0,
+          1.0,
+          0.0,
+          0.0,
+          1.0,
+          0.0,
+          0.0,
+          1.0,
+          0.0,
+          0.0,
+          1.0,
+          0.0,
+          0.0,
+          1.0,
+          0.0,
+          0.0,
+          1.0,
+          0.0,
+          0.0,
+          1.0,
+          0.0,
+          0.0,
+          1.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "expectedOutputsByStep": [
+        [
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "expectedFinalOutput": [
+        0.0,
+        0.0,
+        1.0
+      ],
+      "expects": {
+        "asserts": [
+          "ALL_CLEAR"
+        ],
+        "never": [
+          "THREAT_SUSPECTED",
+          "THREAT_CONFIRMED"
+        ]
+      },
+      "cesFired": [
+        "ces_thr00_all_clear"
+      ]
+    },
+    {
+      "id": "td-acc-thr00-worst-wins-confirmed",
+      "kind": "positive",
+      "machineId": "THR00_threat-level-rollup",
+      "attackClass": "roll-up",
+      "description": "One confirmed threat outranks suspected and clear observers (worst wins).",
+      "inputSteps": [
+        [
+          1.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          1.0,
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "expectedOutputsByStep": [
+        [
+          1.0,
+          0.0,
+          0.0
+        ]
+      ],
+      "expectedFinalOutput": [
+        1.0,
+        0.0,
+        0.0
+      ],
+      "expects": {
+        "asserts": [
+          "THREAT_CONFIRMED"
+        ],
+        "never": [
+          "THREAT_SUSPECTED",
+          "ALL_CLEAR"
+        ]
+      },
+      "cesFired": [
+        "ces_thr00_confirmed_thr09"
+      ]
+    }
+  ]
+}

@@ -9,14 +9,14 @@ The steps are ai-governance-regime's (its PACKAGE_STATUS.md, GOV-SD-02).
 | # | Step | Produces | State |
 |---|---|---|---|
 | 1 | Intake | `admission-source-manifest.json` (by sha256), `REVIEW_QUEUE.md`, `tools/verify_package.py` | **done** 2026-11-25 |
-| 2 | Scope | `scope-decisions.json` TD-SD-01..07 | **decided** 2026-11-25 (from GOV-SD-10, 11, 12, 16; amendments approved, TD-SD-07) |
-| 3 | Sources | the specification pinned; producers staged per milestone | pinned; staging open (TD-R02) |
+| 2 | Scope | `scope-decisions.json` TD-SD-01..09 | **decided** 2026-11-25 (from GOV-SD-10, 11, 12, 16; amendments approved, TD-SD-07; output latch TD-SD-08; band relocated `[19936:20255]` TD-SD-09) |
+| 3 | Sources | `source-requirements.json`, `source-reference-map.json` | **built** 2026-12-14: SP 2400-102e2026 ipd pinned by sha256; 11 controls and all 33 signals staged across M1 (14) / M2 (19) (TD-R02 staged; real adapters pending M1/M2 implementation) |
 | 4 | Asset catalog | — | not applicable: the domain has no governed documents |
-| 5 | Machine conversion | `machines/*.json`, `semantic-amendments.json` | **built** 2026-11-25 |
-| 6 | Families and runbooks | `families/`, `runbooks/` | open |
+| 5 | Machine conversion | `machines/*.json`, `semantic-amendments.json` | **built** 2026-11-25 (relocated 2026-12-13 per TD-SD-09) |
+| 6 | Families and runbooks | `families/*.json`, `runbooks/*.md`, `runbook-resolution.json` | **built** 2026-12-14: 8 observe-only accountable families + 8 runbooks resolving all 11 machines |
 | 7 | Agents | — | none: observe only (TD-SD-02) |
-| 7a | Sources and simulations | `threat-sources.json` | **built** 2026-11-25 |
-| 8 | Acceptance | `acceptance/` | live run recorded 2026-11-26 (`acceptance/live-run-2026-11-26.json`); extension-corpus regression 2026-11-27 passed 3-of-3 (CI run `20261127T000353Z`), followers agree after RealityEngine_CI#880; CES shard and TD-R08 open |
+| 7a | Sources and simulations | `threat-sources.json` | **built** 2026-11-25 (relocated 2026-12-13 per TD-SD-09) |
+| 8 | Acceptance | `acceptance/acceptance-cases.json`, `acceptance/live-run-2026-11-26.json` | **synthetic suite built** 2026-12-14 (22 cases across all 11 machines + 3 published lanes); live run recorded 2026-11-26 (45/45 on 5 engines); re-verify 5-of-5 TLS extension-corpus run at relocated band `[19936:20255]` |
 | 9 | Admission | `scripts/approve-domain.sh plan`, then `prepare` | open; before ai-governance-regime (TD-SD-06) |
 | 10 | Deployment | `deployments/` | open |
 
