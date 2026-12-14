@@ -716,6 +716,38 @@ def r06_reconciliation_packet(tracked):
     deps=value['localDependencies'];assert len(deps)==6 and all(d['actualVersion']==d['lockVersion'] for d in deps);checks+=1
     return checks
 
+def r06_preintent_utility_packet(tracked):
+    rel='docs/handoffs/energy-infrastructure/r06-preintent-utility-evidence.json';assert rel in tracked
+    value=json.loads((ROOT/rel).read_text());checks=0
+    assert value['kind']=='R06_PREINTENT_SIGNED_UTILITY_ASSESSMENT_EVIDENCE'
+    for key in ['freshNativeRun','accountableDispositionRecorded','automaticRecoveryQualified','domainAdmission','installationPerformed']:assert value[key] is False
+    assert value['fullAcceptanceCasesRun']==0 and value['assessmentTestsPassed']==15;checks+=1
+    commit=value['assessmentInputCommit'];subprocess.run(['git','merge-base','--is-ancestor',commit,'HEAD'],cwd=ROOT,check=True)
+    prefix='machine_factory/domains/energyInfrastructure/'
+    for name,sha in value['sourceSHA256'].items():
+        assert name in ['tools/preintent_reconciliation.py','tools/test_preintent_reconciliation.py','tools/operating_reconciliation.py','documents/workflow/r06-preintent-utility-assessment.md','asset-manifest.json']
+        assert digest(subprocess.check_output(['git','show',commit+':'+prefix+name],cwd=ROOT))==sha;checks+=1
+    assert [r['windowId'] for r in value['rows']]==['R06-F01','R06-F02']
+    for row,name,step in zip(value['rows'],['r06-first-window-evidence.json','r06-pre-intake-evidence.json'],[1,0]):
+        prior=json.loads((HANDOFF/name).read_text());report=row['assessment']
+        assert row['simulatorInputCommit']==prior['executionInputCommit'] and row['originalCheckpointSHA256']==prior['rawSHA256']['work/r06-checkpoint.json']
+        assert row['freshNativeRun'] is False and row['databaseBytesUnchanged'] is True
+        expected='PREINTENT_UTILITY_CONSUMED_REQUIRES_REVIEW' if step else 'PREINTENT_UTILITY_UNCONSUMED_REQUIRES_REVIEW'
+        assert report['kind']=='TEST_ONLY_PREINTENT_UTILITY_ASSESSMENT' and report['classification']==expected and report['serviceStage']=='PROVISIONED'
+        assert report['intentStorageStatus']=='ABSENT_AT_BOTH_OBSERVATIONS_NOT_HISTORICAL_PROOF' and report['utilityNextStep']==prior['crash']['utilityNextStep']==step
+        assert report['journalSHA256']==prior['crash']['journalSHA256'] and len(report['scope'])==len(report['capturedEvidenceSHA256'])==64
+        assert report['signatureStatus']=='PINNED_TEST_SIGNER_RECHECKED_NOT_CURRENT_AUTHORITY' and report['currentUtilityFreshness']=='NOT_ASSESSED'
+        assert report['sourceRemovalStatus']==report['authorityStatus']=='NOT_ASSESSED' and report['accountableReviewStatus']=='PENDING'
+        assert report['serviceScopeStillBlocked'] is True and report['controlAction']=='DENY' and report['fullAcceptanceCasesRun']==0
+        for key in ['utilityConsumedByAssessor','commandRetried','ackWritten','serviceRetired','permissionRestored','operationalAuthorizationIssued','domainAdmission']:assert report[key] is False
+        if step:assert report['utilityRequestSHA256']==prior['crash']['utilityRequestSHA256'] and len(report['utilityReceiptSHA256'])==64
+        else:assert report['utilityReceiptSHA256'] is None
+        checks+=1
+    previous=json.loads((HANDOFF/'r06-reconciliation-assessment-evidence.json').read_text())
+    assert value['existingApprovedLockDependenciesUnchanged'] is True and value['dependencyInventorySHA256']==previous['dependencyInventorySHA256']
+    assert value['packageLockSHA256']==previous['packageLockSHA256']==digest(subprocess.check_output(['git','show',commit+':package-lock.json'],cwd=ROOT));checks+=1
+    return checks
+
 def main():
     index=json.loads(local('artifact-index.json'));checks=0
     tracked=set(subprocess.check_output(['git','ls-files','-z'],cwd=ROOT).decode().split('\0'))
@@ -741,5 +773,6 @@ def main():
     checks+=r06_authority_fault_packet(tracked)
     checks+=r06_restart_scope_packet(tracked)
     checks+=r06_reconciliation_packet(tracked)
+    checks+=r06_preintent_utility_packet(tracked)
     print(json.dumps({'result':'PASS','checks':checks,'usesOriginalWorktreePaths':False,'verification':'BYTE_INTEGRITY_NOT_APPROVAL'}))
 if __name__=='__main__':main()
