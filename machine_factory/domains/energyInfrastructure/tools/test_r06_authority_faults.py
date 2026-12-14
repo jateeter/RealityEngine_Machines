@@ -14,7 +14,7 @@ class AuthorityFaultTests(unittest.TestCase):
         audit=[{'event':name} for name in spec['audit']]
         if audit:audit[0]['beforeJournalSHA256']='journal';audit[1]['transactionReadbackMatched']=True
         return {'kind':'R06_AUTHORITY_FAULT_CRASH_CHECKPOINT','faultCase':case,'fault':{'kind':spec['kind'],'boundary':spec['boundary'],'firstSource':first,'sourceAfterFault':after,
-          'ownerGrantActiveAfterFault':spec['kind']=='EXPIRY','ownerGrantWallLifetimeStillValid':True,'attempts':[copy.deepcopy(denial),copy.deepcopy(denial)],'nativeScope':'OWNER_CPP_CORE_ONLY','isolatedTTLOrNativeLeaseCausationQualified':False},
+          'ownerGrantActiveAfterFault':spec['kind']=='EXPIRY','ownerGrantWallLifetimeStillValid':True,'attempts':[copy.deepcopy(denial),copy.deepcopy(denial)],'nativeScope':'OWNER_CPP_CORE_ONLY','isolatedTTLOrNativeLeaseCausationQualified':False,'commandDeadlineExpired':case=='expire-before-commit'},
           'error':spec['error'],'plantEventCount':0,'stateSHA256':'state','expectedStateSHA256':'state','journalSHA256':'journal','expectedJournalSHA256':'journal',
           'writerRevision':'owner','service':[{'stage':spec['stage'],'scope':'owner','events':[{'event':'NATIVE_SOURCE_PROVISIONED'}]+([event] if pending else [])}],
           'utility':{'nextStep':1,'lastReceipt':receipt},'intentState':spec['intent'],'intent':{'commandSHA256':digest(record),'state':'PENDING','receiptSHA256':None} if pending else None,
@@ -35,6 +35,8 @@ class AuthorityFaultTests(unittest.TestCase):
                 with self.subTest(case=case,label=label),self.assertRaises(ValueError):validate_checkpoint(v,case)
     def test_speculative_commit_must_roll_back(self):
         case='expire-before-commit';v=self.checkpoint(case);v['transactionAudit'][-1]['event']='COMMITTED'
+        with self.assertRaises(ValueError):validate_checkpoint(v,case)
+        v=self.checkpoint(case);v['fault']['commandDeadlineExpired']=False
         with self.assertRaises(ValueError):validate_checkpoint(v,case)
         v=self.checkpoint(case);v['plantEventCount']=1
         with self.assertRaises(ValueError):validate_checkpoint(v,case)

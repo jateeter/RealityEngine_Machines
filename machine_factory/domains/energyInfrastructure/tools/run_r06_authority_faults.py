@@ -67,6 +67,7 @@ def validate_checkpoint(value,case):
         from command_intent_store import digest
         event=rows[0]['events'][-1];expected={'plantBindingSHA256':event['plantBindingSHA256'],'command':event['command']}
         if len(rows[0]['events'])!=2 or event['event']!='GOVERNED_ACTION_PENDING' or event['utilityRequestSHA256']!=receipt['requestSHA256'] or event['command']['id']!=receipt['statement']['commandId'] or value['intentCommand']!=expected or value['intent']!={'commandSHA256':digest(expected),'state':'PENDING','receiptSHA256':None} or value['adapterCalls']!=1:raise ValueError('Commit refusal command join differs')
+    if case=='expire-before-commit' and fault.get('commandDeadlineExpired') is not True:raise ValueError('Coupled commit expiry must observe the actual command deadline')
     audit=value['transactionAudit']
     if [r['event'] for r in audit]!=spec['audit']:raise ValueError('Fault transaction audit differs')
     if audit and (audit[0]['beforeJournalSHA256']!=value['journalSHA256'] or audit[1]['transactionReadbackMatched'] is not True):raise ValueError('Speculative update/rollback not proven')
@@ -92,7 +93,10 @@ def crash_child(request):
         return actual_begin(self,profile)
     def qualified(self):
         state['protectedCalls']+=1
-        if case=='expire-before-commit' and state['protectedCalls']==2:state['fault']=inject(state['service'],request,case)
+        if case=='expire-before-commit' and state['protectedCalls']==2:
+            state['fault']=inject(state['service'],request,case)
+            while time.monotonic()<self._deadline:time.sleep(.01)
+            state['fault']['commandDeadlineExpired']=time.monotonic()>=self._deadline
         return actual_qualified(self)
     def adapter_execute(self,command,authorize):
         if case=='revoke-before-commit-fence':state['fault']=inject(state['service'],request,case)

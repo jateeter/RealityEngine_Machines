@@ -7,7 +7,7 @@ production guards. Each faults only the first nominal coupled operating step.
 | --- | --- | --- |
 | expire-before-begin | Wait for registered Source inactivity while the durable owner grant remains active, then invoke real begin | PROVISIONED, empty intent, consumed utility, zero plant events |
 | revoke-before-begin | Commit real owner revocation while Source is active, then invoke real begin | PROVISIONED, empty intent, consumed utility, zero plant events |
-| expire-before-commit | At the second protected authorization, after speculative UPDATE/readback, wait for inactivity and invoke the actual authorizer | ACTION_PENDING, PENDING intent, candidate ROLLED_BACK, zero plant events |
+| expire-before-commit | At the second protected authorization, after speculative UPDATE/readback, wait for inactivity and actual command deadline expiry, then invoke the actual authorizer | ACTION_PENDING, PENDING intent, candidate ROLLED_BACK, zero plant events |
 | revoke-before-commit-fence | Commit real owner revocation immediately before entering the authority execution fence | ACTION_PENDING, PENDING intent, fence refusal before plant transaction, zero events |
 
 Actual owner C++ core attempts must deny without callback growth. Expiry keeps
