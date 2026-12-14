@@ -68,6 +68,11 @@ class ReviewRulesTests(unittest.TestCase):
         self.assertFalse(reviewer["mayWaiveExclusion"])
         self.assertNotIn("pod:write", ifrs["agentScopes"])
 
+    def test_ifrs_approve_is_a_disposition_with_a_validated_approver(self) -> None:
+        dispositions = load(RULES / "ifrs-accounting.json")["dispositions"]
+        self.assertIn("approve", dispositions["decisions"])
+        self.assertEqual(dispositions["approverExcludes"], "preparer")
+
     def test_schema_is_draft_2020_12(self) -> None:
         schema = load(SCHEMA)
         self.assertEqual(schema["$schema"], "https://json-schema.org/draft/2020-12/schema")
