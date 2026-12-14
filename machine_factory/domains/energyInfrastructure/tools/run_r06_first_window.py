@@ -230,7 +230,7 @@ def terminate_owned_group(pgid):
 
 class ExpectedWindowStop(Exception):pass
 
-def execute(args, *, driver_path=__file__, utility_consumed=True, action_pending=False, intent_pending=False, plant_committed=False, intent_acknowledged=False, service_acknowledged=False, source_removed=False):
+def execute(args, *, driver_path=__file__, utility_consumed=True, action_pending=False, intent_pending=False, plant_committed=False, intent_acknowledged=False, service_acknowledged=False, source_removed=False, fault_case=None, worker_build=None):
     if source_removed and not service_acknowledged:raise ValueError('Source removal requires service ACK')
     if service_acknowledged and not intent_acknowledged:raise ValueError('Service ACK requires intent ACK')
     if intent_acknowledged and not plant_committed:raise ValueError('Intent ACK requires committed plant')
@@ -241,10 +241,15 @@ def execute(args, *, driver_path=__file__, utility_consumed=True, action_pending
     pins=source_snapshot()
     references={name:subprocess.check_output(['git','-C',str(getattr(args,name+'_root')),'rev-parse','HEAD'],text=True).strip() for name in ['cpp','lsp','scala','rust','go']}
     order=audit();path=ROOT/'tools/run_ac01_dispatch.py';spec=importlib.util.spec_from_file_location('_r06_nominal',path);nominal=importlib.util.module_from_spec(spec);spec.loader.exec_module(nominal)
+    if worker_build is not None:nominal.build=worker_build
+    if fault_case is not None:
+        from run_r06_authority_faults import case_spec
+        case_spec(fault_case)
     captured={}
     def intercept(request):
         if request['ac01Step']!=0:raise ValueError('Only the first pre-action window is selected')
         request=deepcopy(request);request.update(checkpoint=str(args.work_dir/'r06-checkpoint.json'),inspectionDirectory=str(args.work_dir/'r06-inspection'))
+        if fault_case is not None:request['r06AuthorityFault']=fault_case
         request_path=args.work_dir/'r06-private-request.json';write(request_path,request)
         with (args.work_dir/'r06-crash-child.log').open('w') as log:
             child=subprocess.Popen([sys.executable,str(driver_path),'--crash-child',str(request_path)],stdout=log,stderr=subprocess.STDOUT,start_new_session=True)
@@ -265,7 +270,11 @@ def execute(args, *, driver_path=__file__, utility_consumed=True, action_pending
             try:inspect_code=inspector.wait(timeout=300)
             finally:terminate_owned_group(inspector.pid)
         if inspect_code!=0:raise ValueError('Fresh inspection failed; inspect retained log')
-        result=validate_inspection(load(Path(request['inspectionDirectory'])/'result.json'),utility_consumed=utility_consumed,action_pending=action_pending,intent_pending=intent_pending,plant_committed=plant_committed,intent_acknowledged=intent_acknowledged,service_acknowledged=service_acknowledged,source_removed=source_removed)
+        if fault_case is not None:
+            from run_r06_authority_faults import validate_inspection as validate_fault
+            result=validate_fault(load(Path(request['inspectionDirectory'])/'result.json'),fault_case)
+        else:
+            result=validate_inspection(load(Path(request['inspectionDirectory'])/'result.json'),utility_consumed=utility_consumed,action_pending=action_pending,intent_pending=intent_pending,plant_committed=plant_committed,intent_acknowledged=intent_acknowledged,service_acknowledged=service_acknowledged,source_removed=source_removed)
         if result['pid'] in (saved['pid'],os.getpid()):raise ValueError('Distinct recovery inspection process required')
         captured.update(checkpoint=saved,inspection=result,exitCode=code)
         raise ExpectedWindowStop('R06 expected crash window completed; nominal schedule deliberately not continued')
@@ -287,7 +296,8 @@ def execute(args, *, driver_path=__file__, utility_consumed=True, action_pending
     if intent_acknowledged:result.update(kind='R06_INTENT_ACK_ACTUAL_CRASH_AND_INSPECTION_NOT_ACCEPTANCE',windowId='R06-F06')
     if service_acknowledged:result.update(kind='R06_SERVICE_ACK_ACTUAL_CRASH_AND_INSPECTION_NOT_ACCEPTANCE',windowId='R06-F07')
     if source_removed:result.update(kind='R06_SOURCE_REMOVED_ACTUAL_CRASH_AND_INSPECTION_NOT_ACCEPTANCE',windowId='R06-F08')
-    write(args.work_dir/('r06-source-removed-result.json' if source_removed else 'r06-service-ack-result.json' if service_acknowledged else 'r06-intent-ack-result.json' if intent_acknowledged else 'r06-plant-committed-result.json' if plant_committed else 'r06-intent-pending-result.json' if intent_pending else 'r06-action-pending-result.json' if action_pending else 'r06-first-window-result.json' if utility_consumed else 'r06-pre-intake-result.json'),result);return result
+    if fault_case is not None:result.update(kind='R06_AUTHORITY_FAULT_ACTUAL_CRASH_AND_INSPECTION_NOT_ACCEPTANCE',windowId='R06-F09',faultCase=fault_case)
+    write(args.work_dir/('r06-authority-fault-result.json' if fault_case is not None else 'r06-source-removed-result.json' if source_removed else 'r06-service-ack-result.json' if service_acknowledged else 'r06-intent-ack-result.json' if intent_acknowledged else 'r06-plant-committed-result.json' if plant_committed else 'r06-intent-pending-result.json' if intent_pending else 'r06-action-pending-result.json' if action_pending else 'r06-first-window-result.json' if utility_consumed else 'r06-pre-intake-result.json'),result);return result
 
 if __name__=='__main__':
     if len(sys.argv)==3 and sys.argv[1] in ('--crash-child','--inspect-child'):
