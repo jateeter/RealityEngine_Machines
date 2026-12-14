@@ -686,6 +686,36 @@ def r06_restart_scope_packet(tracked):
     assert digest(subprocess.check_output(['git','show',commit+':package-lock.json'],cwd=ROOT))==value['packageLockSHA256'];checks+=1
     return checks
 
+def r06_reconciliation_packet(tracked):
+    rel='docs/handoffs/energy-infrastructure/r06-reconciliation-assessment-evidence.json';assert rel in tracked
+    value=json.loads((ROOT/rel).read_text());checks=0
+    assert value['kind']=='R06_READ_ONLY_RECONCILIATION_ASSESSMENT_EVIDENCE'
+    for key in ['freshNativeRun','accountableDispositionRecorded','automaticRecoveryQualified','domainAdmission']:assert value[key] is False
+    assert value['fullAcceptanceCasesRun']==0 and value['assessmentTestsPassed']==12;checks+=1
+    commit=value['assessmentInputCommit'];subprocess.run(['git','merge-base','--is-ancestor',commit,'HEAD'],cwd=ROOT,check=True)
+    prefix='machine_factory/domains/energyInfrastructure/'
+    for name,sha in value['sourceSHA256'].items():
+        assert name in ['tools/operating_reconciliation.py','tools/test_operating_reconciliation.py','documents/workflow/r06-accountable-reconciliation.md','asset-manifest.json']
+        assert digest(subprocess.check_output(['git','show',commit+':'+prefix+name],cwd=ROOT))==sha;checks+=1
+    previous=json.loads((HANDOFF/'r06-restart-scope-evidence.json').read_text())
+    assert value['simulatorInputCommit']==previous['executionInputCommit'];checks+=1
+    assert [r['origin'] for r in value['rows']]==['pending-source-present','ack-source-removed']
+    for row,old,classification in zip(value['rows'],previous['origins'],['PENDING_NO_MATCHING_COMPLETION','ACK_MATCHING_COMPLETION_SERVICE_ACKNOWLEDGED']):
+        report=row['assessment'];assert row['databaseBytesUnchanged'] is True and report['classification']==classification
+        assert report['scope']==old['crash']['oldWriterRevision'] and report['serviceStage']==old['crash']['serviceStage'] and report['intentState']==old['crash']['intentState']
+        assert report['kind']=='TEST_ONLY_INTERRUPTED_SERVICE_ASSESSMENT' and report['controlAction']=='DENY' and report['serviceScopeStillBlocked'] is True
+        for key in ['commandRetried','ackWritten','serviceRetired','permissionRestored','operationalAuthorizationIssued','domainAdmission']:assert report[key] is False
+        assert report['sourceRemovalStatus']==report['authorityStatus']=='NOT_ASSESSED' and report['accountableReviewStatus']=='PENDING' and report['fullAcceptanceCasesRun']==0
+        assert len(report['capturedEvidenceSHA256'])==64
+        assert report['commandSHA256']==old['crash']['intent']['commandSHA256']
+        if report['intentState']=='ACKNOWLEDGED':
+            prior=old['inspection']['readOnlyReconciliation'];assert report['matchedEventSHA256']==prior['matchedEventSHA256'] and report['journalHeadSHA256']==prior['journalHeadSHA256']
+        else:assert report['matchedEventSHA256'] is None
+        checks+=1
+    assert value['installationPerformed'] is True and value['installationScope']=='APPROVED_TASK_OWNED_LOCK_PINNED_SCRIPTS_DISABLED'
+    deps=value['localDependencies'];assert len(deps)==6 and all(d['actualVersion']==d['lockVersion'] for d in deps);checks+=1
+    return checks
+
 def main():
     index=json.loads(local('artifact-index.json'));checks=0
     tracked=set(subprocess.check_output(['git','ls-files','-z'],cwd=ROOT).decode().split('\0'))
@@ -710,5 +740,6 @@ def main():
     checks+=r06_source_removed_packet(tracked)
     checks+=r06_authority_fault_packet(tracked)
     checks+=r06_restart_scope_packet(tracked)
+    checks+=r06_reconciliation_packet(tracked)
     print(json.dumps({'result':'PASS','checks':checks,'usesOriginalWorktreePaths':False,'verification':'BYTE_INTEGRITY_NOT_APPROVAL'}))
 if __name__=='__main__':main()
