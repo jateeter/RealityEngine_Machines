@@ -63,6 +63,18 @@ class AuthorityFaultTests(unittest.TestCase):
                 with self.assertRaises(sqlite3.OperationalError):store.revoke(identity)
                 self.assertTrue(store.is_active(identity,scope))
             store.revoke(identity);self.assertFalse(store.is_active(identity,scope))
+    def test_revoked_inspection_uses_authority_store_not_active_scoped_ingress(self):
+        import uuid
+        from types import SimpleNamespace
+        from writer_authority import WriterAuthority
+        from run_r06_authority_faults import verify_revoked_authority
+        with tempfile.TemporaryDirectory() as tmp:
+            store=WriterAuthority.create_test_only(Path(tmp)/'authority')
+            scope={'inboxId':str(uuid.uuid4()),'configurationSHA256':'a'*64,'certificateSHA256':'b'*64,'epoch':'inspect.1','sourcePins':{'tools/test.py':'c'*64}}
+            identity=store.enroll_test_only(scope);boot=SimpleNamespace(authority_directory=store.path.parent,authority_id=store.authority_id)
+            saved={'authorityId':store.authority_id,'enrollmentId':identity,'scope':scope}
+            with self.assertRaises(ValueError):verify_revoked_authority(boot,saved)
+            store.revoke(identity);verify_revoked_authority(boot,saved)
     def test_unknown_case_refused(self):
         with self.assertRaises(ValueError):case_spec('accept-all')
     def test_task_build_inventory_detects_mutation(self):

@@ -129,6 +129,12 @@ def crash_child(request):
     PreparedProtectedStorageAdapter.execute=adapter_execute
     runtime.owner(request);raise ValueError('Authority fault boundary was not reached')
 
+def verify_revoked_authority(boot,saved):
+    from writer_authority import WriterAuthority
+    authority=WriterAuthority(boot.authority_directory,boot.authority_id)
+    if saved['authorityId']!=boot.authority_id or authority.is_active(saved['enrollmentId'],saved['scope']):raise ValueError('Old faulted authority not revoked')
+
+
 def inspect_child(request):
     from run_sunspec_peer_probe import module,environment,pin
     from projection_tls import session
@@ -139,8 +145,7 @@ def inspect_child(request):
     if saved['sourceManifestSHA256']!=hashlib.sha256((ROOT/'asset-manifest.json').read_bytes()).hexdigest():raise ValueError('Frozen fault package required')
     with environment({'RE_PKI_DIR':request['pkiDirectory']}),session(pki.paths('projection'),pki.paths('ac01-collector'),profile):
         plant=DurableStorageStore(Path(request['plantDirectory']),request['runId']);before=plant.export();boot=boot_for(request)
-        authority=boot.scoped_ingress(saved['scope'])
-        if authority.is_active(saved['enrollmentId'],saved['scope']):raise ValueError('Old faulted authority not revoked')
+        verify_revoked_authority(boot,saved)
         utility=UtilityRequestSource(request['ac01UtilityDirectory'],request['ac01UtilitySignerSHA256'],plant_binding(plant))
         ledger=CommandIntentStore(Path(request['directory'])/'intent',saved['writerRevision']);services=service_inspect(Path(request['ac01OperatingServiceDirectory']))
         def unchanged():
@@ -159,7 +164,7 @@ def inspect_child(request):
                 else:raise ValueError('Fault intent slot reused')
             reservation_refused=True
         old=ObservationInbox(Path(saved['inboxDirectory']),saved['inboxConfiguration'])
-        try:WriterGrant.issue_test_only(old,authority,lease_ms=1000)
+        try:WriterGrant.issue_test_only(old,boot.scoped_ingress(saved['scope']),lease_ms=1000)
         except ValueError:pass
         else:raise ValueError('Faulted writer regranted')
         root=Path(request['inspectionDirectory']);root.mkdir(mode=0o700)
