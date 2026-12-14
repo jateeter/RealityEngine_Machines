@@ -437,3 +437,30 @@ complete AC01 run. No automatic recovery, overall R06 acceptance, independent
 review, certification or domain admission is issued. **Next: engineering-reviewable
 accountable reconciliation policy for interrupted service scopes**, preserving
 exact durable intent/receipt/plant joins without re-executing committed commands.
+
+
+## 2026-12-14 — accountable reconciliation assessment, no disposition endpoint
+
+The [proposed reconciliation policy](documents/workflow/r06-accountable-reconciliation.md)
+now defines accountable reviewer responsibilities, exact evidence bindings,
+classification limits and the remaining safe-retirement implementation sequence.
+`tools/operating_reconciliation.py` supplies read-only assessment of existing
+service, intent and source-bound plant stores. It holds local DELETE-mode read
+transactions during reconstruction and checks exact contract/plant/writer/action,
+command, completion and ACK/readback joins. Empty/no-match intent remains
+unresolved; a found completion never retries or synthesizes an ACK. Reports keep
+DENY, pending review and blocked scope. Authority and current Source removal are
+explicitly unassessed. No retirement or permission-changing endpoint is added.
+
+Twelve actual SQLite/simulator tests cover five classifications, unchanged
+database bytes, foreign scopes/plants, corrupt receipt/service joins, missing
+stores, concurrent-write refusal and already-retired scope refusal. Service
+Source events in these tests are synthetic fixtures, not native observations.
+The existing 63 recovery tests and three R06 review regressions remain passing.
+The durable handoff records execution provenance and dependency limits.
+
+**R06-C04 remains OPEN.** This is the assessment/policy step, not completed
+reconciliation or acceptance. Next is pre-intent/utility evidence coverage and
+trusted old-authority/Source-removal evidence, followed by an accountable,
+stale-evidence-resistant disposition API and its fault tests. Complete-case
+execution, review, certification and admission remain separate.
