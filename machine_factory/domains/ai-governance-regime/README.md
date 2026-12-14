@@ -56,6 +56,7 @@ settled before conversion.
 | `tools/verify_contracts.py` | Schemas under Ajv strict mode, fixtures per layer, release shapes via pyshacl (`RE_SHACL_PYTHON`), V0.19 baseline checks |
 | [source-requirements.json](source-requirements.json) + [source-reference-map.json](source-reference-map.json) | Step 3 pinned framework editions (7 in-scope / 6 out-of-scope), 24 controls (GOV-R28), milestone Source producer staging, and 18-machine reference map (`tools/build_requirements.py`, `tools/verify_requirements.py`) |
 | `families/` + `runbooks/` + [runbook-resolution.json](runbook-resolution.json) | Step 6 accountable families and operational runbooks for W1–W7 covering all 18 machines, 16 agents and 21 asset types (`tools/build_families.py`, `tools/verify_families.py`) |
+| `acceptance/acceptance-cases.json` | Step 8 deterministic synthetic acceptance suite covering all 18 machines, W1–W7, 5-of-5 parity, DWELL=2, DEBOUNCE=3, T15/T16, Art. 50/73 and published lanes (`tools/build_acceptance.py`, `tools/verify_acceptance.py`) |
 
 The received files were renamed and moved, not edited. The documents still
 refer to each other by their received names; `admission-source-manifest.json`
@@ -70,6 +71,7 @@ python3 tools/verify_assets.py     # the asset catalog
 python3 tools/verify_contracts.py  # the schemas, templates and release shapes (RE_SHACL_PYTHON for the shapes run)
 python3 tools/verify_requirements.py --self-test-mutations  # Step 3 framework requirements, crosswalk and staging
 python3 tools/verify_families.py --self-test-mutations      # Step 6 accountable families and operational runbooks
+python3 tools/verify_acceptance.py --self-test-mutations    # Step 8 synthetic acceptance suite (18 machines, W1-W7)
 ```
 
 `verify_machines.py` runs the repository's own schema (Ajv), one-CES-one-pattern

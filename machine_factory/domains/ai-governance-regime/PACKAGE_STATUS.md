@@ -19,7 +19,7 @@ same path. Directories appear when their step produces content
 | 5 | Machine conversion: canonical candidate files | `machines/*.json` here, `machine-import-manifest.json`, `semantic-amendments.json` | **built** 2026-11-21; copied to `machines/domains/` at admission |
 | 6 | Families and runbooks: one accountable family per workflow | `families/`, `runbooks/` | **built** 2026-12-14: 7 accountable families (`W1`–`W7`), 7 operational runbooks, and `runbook-resolution.json` covering all 7 workflows, 18 machines, 16 agents and 21 asset types |
 | 7 | Agent candidates and the workflow contract | `agent-candidates/`, `agentic-workflow-contract.json`, `governance-sources.json` | **built** 2026-11-21: 16 neutral behaviors, W1–W7, 38 Sources |
-| 8 | Acceptance: synthetic cases, positive/negative/boundary | `acceptance/` | open |
+| 8 | Acceptance: synthetic cases, positive/negative/boundary | `acceptance/acceptance-cases.json`, `acceptance/contract-fixtures/`, `acceptance/live-run-*.json` | **synthetic suite built** 2026-12-14 (39 cases covering all 18 machines, W1–W7, 5-of-5 parity, DWELL=2, DEBOUNCE=3, T15/T16, Art. 50/73, published lanes; 33 contract fixtures); live 5-of-5 TLS extension-corpus re-run at relocated band `[19456:19925]` pending |
 | 9 | Admission: `scripts/approve-domain.sh plan`, then `prepare` | `domains/approvals/ai-governance-regime/...` | open |
 | 10 | Deployment | `deployments/`, `DEPLOYMENT.md` | open |
 
