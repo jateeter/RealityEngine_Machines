@@ -302,3 +302,44 @@ three other windows, dedicated TTL/external cleanup, accountable reconciliation
 and full R06/AC01 acceptance. No current-main quorum, independent review,
 certification or admission is established. Next is **R06-F08: actual Source
 removal before durable RETIRED**, preserving the unfinished service scope.
+
+
+## R06-F08 Source removed before RETIRED persistence — 2026-12-13
+
+The [post-removal qualifier](documents/workflow/r06-source-removed-recovery-window.md)
+has [portable evidence](../../../docs/handoffs/energy-infrastructure/r06-source-removed-evidence.json).
+The real retirement method verified inactivity/denial and removed the owner C++
+PE Source, then the owner exited abruptly at entry to the RETIRED transition.
+Exactly one retirement method body and zero RETIRED transition bodies ran. Actual
+Source readback reported registered=false/source=null before owner death. Two
+post-removal native attempts denied without callback growth. Both ACKs, the exact
+receipt/readback and the single committed plant event remained intact.
+
+Distinct authenticated inspection reconstructed the same durable records,
+verified the before-death removal checkpoint and refused ACK/reservation rewrites,
+utility replay, old regrant, cold invocation and service-scope reuse. It did not
+query a dead in-process Source or claim external absence. The unfinished service
+stayed ACKNOWLEDGED and blocked, not RETIRED. Only the separately enrolled
+negative-test Source/enrollment was cleaned up; no command or durable retirement
+was resumed and no permission was restored.
+
+F08 passed bounded STOP/INSPECT in 270.92 seconds; adjacent F07 passed in 270.43
+seconds, preserving its registered pre-removal Source. Both ran alone and
+intentionally exit 2. Forty-five qualifier tests and three R06 review regressions
+pass. F01–F06 native prefixes were not rerun; their pinned packets remain
+unchanged, as do original review/workplan and nominal owner/runner. No authority,
+agreement or timing guard was weakened.
+
+The [metadata finding](../../../docs/handoffs/energy-infrastructure/r06-source-removal-metadata-finding.json)
+retains a discrepancy: frozen C++ denial replies hard-code
+nativePeCoreSourceRegistered=true even after removal. F08 uses the authoritative
+source_state query (registered=false/source=null), removal event and stable
+callbacks instead. The flag was not corrected here; its shared native-interface
+semantics and validators need coordinated review. No five-runtime metadata or
+cleanup claim follows from this owner C++ case.
+
+Eight mapped boundaries now have limited evidence. **R06-C04 remains OPEN** for
+two other windows, dedicated expiry/authority faults, external cleanup,
+accountable reconciliation and full R06/AC01 acceptance. No current-main quorum,
+independent review, certification or admission is established. Next is
+**R06-F09: native lease expiry or owner revocation around begin/commit**.
