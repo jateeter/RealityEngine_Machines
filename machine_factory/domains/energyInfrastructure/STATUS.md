@@ -343,3 +343,57 @@ two other windows, dedicated expiry/authority faults, external cleanup,
 accountable reconciliation and full R06/AC01 acceptance. No current-main quorum,
 independent review, certification or admission is established. Next is
 **R06-F09: native lease expiry or owner revocation around begin/commit**.
+
+
+## R06-F09 expiry/revocation around begin/commit — 2026-12-14
+
+The [authority-fault qualifier](documents/workflow/r06-authority-fault-windows.md)
+has [portable evidence](../../../docs/handoffs/energy-infrastructure/r06-authority-faults-evidence.json)
+for four real-owner cases: expiry and committed owner revocation before begin;
+coupled expiry at the second protected authorization after speculative UPDATE;
+and owner revocation before the authority execution fence. All actual refusals
+preserved consumed utility step 1 and zero durable plant events. Begin faults
+retained PROVISIONED service/empty intent; commit faults retained ACTION_PENDING
+service/PENDING intent. Speculative UPDATE rolled back in the commit-expiry case;
+pre-fence revocation refused before any plant transaction. Used gateways refused
+reuse. Actual owner C++ native probes denied without callback growth.
+
+Fresh authenticated processes preserved those records, refused utility replay,
+old regrant and replacement service scope, and verified cold denial. PENDING
+intent rewrites refused; empty intent slots were left unreserved. No command,
+ACK, retirement or permission was restored. Only separate negative-test Sources
+and enrollments were cleaned up. Interrupted service scopes remain blocked.
+
+The final batch passed bounded STOP/INSPECT in 695.33 seconds, including adjacent
+F08's real Source-removal regression. One fresh reference-worker build was reused
+only after checking every file/digest/mode and build argument; its complete
+inventory is retained privately and hashed publicly. Each execution used fresh
+state, PKI, owners, worker processes and inspection. Existing lock-matched Node
+dependencies were linked into the isolated checkout without installation; all
+1,403 dependency files verified unchanged before/after. Fifty-five qualifier
+tests and three R06 review regressions pass. F01–F07 native prefixes were not
+rerun; pinned evidence remains unchanged, as do original review/workplan and
+nominal owner/runner. All successes intentionally exit 2, not acceptance PASS.
+
+The retained [dependency preparation](../../../docs/handoffs/energy-infrastructure/r06-f09-preparation-finding.json),
+[revoked-ingress inspector](../../../docs/handoffs/energy-infrastructure/r06-f09-inspection-finding.json)
+and [expiry-boundary](../../../docs/handoffs/energy-infrastructure/r06-f09-expiry-boundary-finding.json)
+findings describe earlier rejected runs. They were not waived, reseeded or
+promoted. The inspector now reads revoked authority without requesting active
+ingress. The commit-expiry case observes actual command deadline expiry as well
+as Source inactivity before delegating to the unchanged authorizer. Source TTL,
+native validity lease and command deadline causation remain coupled. No native,
+authority or agreement guard was weakened.
+
+The authority execution fence serializes revocation and commit. A real SQLite
+test verifies that mid-fence revocation surfaces contention rather than being
+acknowledged; the native revocation case is explicitly before fence acquisition.
+This does not qualify revocation winning inside a held fence or distributed
+atomic updates. Native denial witnesses are owner C++ core only, not current-main
+five-voter expiry qualification. External cleanup and accountable reconciliation
+remain open.
+
+Nine mapped windows now have limited evidence. **R06-C04 remains OPEN** for F10,
+remaining scope/reconciliation requirements and complete R06/AC01 acceptance. No
+independent review, certification or domain admission is issued. Next is
+**R06-F10: restart with unfinished scope and a fresh explicit enrollment**.

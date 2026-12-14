@@ -569,6 +569,81 @@ def r06_source_removed_packet(tracked):
     assert finding['metadataFixApplied'] is False and finding['guardsWeakened'] is False;checks+=1
     return checks
 
+
+def r06_authority_fault_packet(tracked):
+    rel='docs/handoffs/energy-infrastructure/r06-authority-faults-evidence.json'
+    assert rel in tracked
+    value=json.loads((ROOT/rel).read_text());checks=0
+    assert value['kind']=='R06_F09_SOURCE_PINNED_AUTHORITY_FAULT_EVIDENCE'
+    assert value['windowId']=='R06-F09' and value['result']=='PASS_STOP_INSPECT_PENDING_RECONCILIATION' and value['supervisorExitCode']==2
+    for key in ['allWindowsQualified','automaticRecoveryQualified','currentEngineMainQualified','reviewerDecisionRecorded','domainAdmission']:
+        assert value[key] is False,'Authority fault evidence cannot promote '+key
+    assert value['fullAcceptanceCasesRun']==0;checks+=1
+    expected={
+      'expire-before-begin':('EXPIRY','BEFORE_SERVICE_BEGIN','PROVISIONED','EMPTY',[]),
+      'revoke-before-begin':('REVOCATION','BEFORE_SERVICE_BEGIN','PROVISIONED','EMPTY',[]),
+      'expire-before-commit':('EXPIRY','SECOND_PROTECTED_AUTHORIZATION_AFTER_CANDIDATE_UPDATE','ACTION_PENDING','PENDING',['BEGIN','CANDIDATE_UPDATED','ROLLED_BACK']),
+      'revoke-before-commit-fence':('REVOCATION','BEFORE_AUTHORITY_EXECUTION_FENCE','ACTION_PENDING','PENDING',[])}
+    assert [r['case'] for r in value['cases']]==list(expected)
+    build=value['cases'][0]['workerBuild'];assert build['reused'] is False
+    for row in value['cases']:
+        kind,boundary,stage,intent,audit=expected[row['case']];crash=row['crash'];inspection=row['inspection'];fault=crash['fault']
+        assert crash['ownerExitCode']==89 and crash['workerCount']==4 and crash['workersTerminatedOnOwnerLoss'] is True
+        assert len({crash['ownerPid'],crash['supervisorPid'],inspection['pid']})==3 and inspection['deadOwnerPid']==crash['ownerPid']
+        assert crash['plantEventCount']==inspection['plantEventCount']==0 and crash['stateSHA256']==crash['expectedStateSHA256'] and crash['journalSHA256']==crash['expectedJournalSHA256']
+        assert crash['serviceStage']==inspection['serviceStage']==stage and crash['intentState']==inspection['intentState']==intent
+        assert fault['kind']==kind and fault['boundary']==boundary and fault['firstSource']['registered'] is True and fault['firstSource']['source']['active'] is True
+        assert fault['sourceAfterFault']['registered'] is True and fault['firstSource']['sourceId']==fault['sourceAfterFault']['sourceId']
+        attempts=fault['attempts'];assert len(attempts)==2 and all(r['simulationInvoked'] is False and r['controlAction']=='DENY' for r in attempts)
+        assert attempts[0]['simulationCallbacks']==attempts[1]['simulationCallbacks']
+        assert fault['ownerGrantWallLifetimeStillValid'] is True and fault['nativeScope']=='OWNER_CPP_CORE_ONLY' and fault['isolatedTTLOrNativeLeaseCausationQualified'] is False
+        assert fault['ownerGrantActiveAfterFault'] is (kind=='EXPIRY')
+        assert attempts[0]['reason']==('SOURCE_OR_LEASE_INVALID' if kind=='EXPIRY' else 'OWNER_INVALID_AT_USE')
+        if kind=='EXPIRY':assert fault['sourceAfterFault']['source']['active'] is False
+        assert [r['event'] for r in crash['transactionAudit']]==audit
+        assert crash['utility']['nextStep']==1 and crash['utility']['lastReceipt']['statement']['stateSHA256']==crash['stateSHA256'] and crash['utility']['lastReceipt']['statement']['journalSHA256']==crash['journalSHA256']
+        if intent=='EMPTY':assert crash['intent'] is None and crash['intentCommand'] is None and crash['adapterCalls']==0 and crash['gatewayReuseRefused'] is False
+        else:
+            assert crash['intent']['state']=='PENDING' and crash['intent']['receiptSHA256'] is None and crash['adapterCalls']==1 and crash['gatewayReuseRefused'] is True
+            command=crash['intentCommand'];assert digest(json.dumps(command,sort_keys=True,separators=(',',':')).encode())==crash['intent']['commandSHA256']
+            assert command['command']==crash['serviceCommand'] and crash['serviceUtilityRequestSHA256']==crash['utility']['lastReceipt']['requestSHA256']
+        if row['case']=='expire-before-commit':assert fault['commandDeadlineExpired'] is True
+        if audit:assert crash['transactionAudit'][0]['beforeJournalSHA256']==crash['journalSHA256'] and crash['transactionAudit'][1]['transactionReadbackMatched'] is True
+        for key in ['serviceScopeStillBlocked','utilityConsumedPreserved','utilityReplayRefused','oldWriterRegrantRefused','negativeTestSourceRemoved']:assert inspection[key] is True
+        for key in ['commandDispatched','capabilityRestored','intentOrServiceAckWritten','serviceRetired','domainAdmission']:assert inspection[key] is False
+        for key in ['reservationProbesPerformed','reservationRewriteRefused']:assert inspection[key] is (intent=='PENDING')
+        assert inspection['nativeColdAttempt']['simulationInvoked'] is False and inspection['nativeColdAttempt']['simulationCallbacks']==0
+        assert row['workerBuild']['fileInventorySHA256']==build['fileInventorySHA256'] and row['workerBuild']['originProvenanceSHA256']==build['originProvenanceSHA256']
+        checks+=1
+    adjacent=value['adjacentF08'];assert adjacent['windowId']=='R06-F08' and adjacent['result']=='PASS_STOP_INSPECT_PENDING_RECONCILIATION'
+    assert adjacent['plantEventCount']==1 and adjacent['sourceRegistered'] is False and adjacent['sourceIsNull'] is True and adjacent['serviceStage']=='ACKNOWLEDGED'
+    assert adjacent['retiredTransitionBodyCalls']==0 and adjacent['serviceScopeStillBlocked'] is True and adjacent['workerBuild']['reused'] is True
+    assert adjacent['workerBuild']['fileInventorySHA256']==build['fileInventorySHA256'];checks+=1
+    commit=value['executionInputCommit'];subprocess.run(['git','merge-base','--is-ancestor',commit,'HEAD'],cwd=ROOT,check=True)
+    prefix='machine_factory/domains/energyInfrastructure/'
+    def blob(name):return subprocess.check_output(['git','show',commit+':'+prefix+name],cwd=ROOT)
+    assert digest(blob('asset-manifest.json'))==value['executionAssetManifestSHA256'];checks+=1
+    for group in [value['qualifierSourceSHA256'],value['orderAudit']['sourceSHA256'],value['inspectionCppProvenance']['ownedPins']]:
+        for name,sha in group.items():
+            assert name.startswith(('tools/','candidate-machines/')) and '..' not in name
+            assert digest(blob(name))==sha;checks+=1
+    assert value['oneVerifiedWorkerBuildReused'] is True
+    assert value['dependencyVerification']['unchanged'] is True and value['dependencyVerification']['installationPerformed'] is False
+    assert digest(subprocess.check_output(['git','show',commit+':package-lock.json'],cwd=ROOT))==value['packageLockSHA256']
+    rel='docs/handoffs/energy-infrastructure/r06-f09-preparation-finding.json';assert rel in tracked
+    raw=(ROOT/rel).read_bytes();assert digest(raw)==value['preparationFindingSHA256']
+    finding=json.loads(raw);assert finding['faultOwnersStarted']==finding['faultCheckpointsProduced']==0
+    assert finding['installationPerformed'] is False and finding['authorityChecksChanged'] is False;checks+=1
+    rel='docs/handoffs/energy-infrastructure/r06-f09-inspection-finding.json';assert rel in tracked
+    raw=(ROOT/rel).read_bytes();assert digest(raw)==value['inspectionFindingSHA256']
+    finding=json.loads(raw);assert finding['freshInspectionPassed'] is False and finding['durablePlantEvents']==0
+    assert finding['authorityChecksWeakened'] is False and finding['oldStateReseededOrRetried'] is False;checks+=1
+    rel='docs/handoffs/energy-infrastructure/r06-f09-expiry-boundary-finding.json';assert rel in tracked
+    raw=(ROOT/rel).read_bytes();assert digest(raw)==value['expiryFindingSHA256']
+    finding=json.loads(raw);assert finding['acceptedAsQualification'] is False and finding['durablePlantEvents']==0
+    assert finding['transactionEvents'][-1]=='ROLLED_BACK' and finding['authorityOrAgreementGuardWeakened'] is False;checks+=1
+    return checks
+
 def main():
     index=json.loads(local('artifact-index.json'));checks=0
     tracked=set(subprocess.check_output(['git','ls-files','-z'],cwd=ROOT).decode().split('\0'))
@@ -591,5 +666,6 @@ def main():
     checks+=r06_intent_ack_packet(tracked)
     checks+=r06_service_ack_packet(tracked)
     checks+=r06_source_removed_packet(tracked)
+    checks+=r06_authority_fault_packet(tracked)
     print(json.dumps({'result':'PASS','checks':checks,'usesOriginalWorktreePaths':False,'verification':'BYTE_INTEGRITY_NOT_APPROVAL'}))
 if __name__=='__main__':main()
