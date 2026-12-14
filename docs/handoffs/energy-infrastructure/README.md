@@ -315,3 +315,39 @@ R06-C04 remains OPEN. Authority revocation, current native/external Source remov
 pre-intent/utility joins, accountable disposition, its guarded retirement API and
 fault qualification remain next, before a reviewed complete-case run and separate
 acceptance/certification/admission. The policy is a proposal, not reviewer approval.
+
+
+### First-window pre-intent and signed utility joins
+
+[Portable evidence](r06-preintent-utility-evidence.json) and the
+[assessment contract](../../../machine_factory/domains/energyInfrastructure/documents/workflow/r06-preintent-utility-assessment.md)
+cover PROVISIONED/event-free-plant F01/F02 snapshots. The assessor rechecks the
+pinned utility signature, full journal/state/scenario/candidate/command joins,
+exact consumption receipt and replay clock. It distinguishes consumed and
+unconsumed utility requests without consuming either. Intent-path absence is
+observed twice, never treated as historical proof, an empty slot or retry permission.
+Current utility freshness, old authority and current Source removal remain unassessed.
+
+Fifteen new real signature/SQLite/simulator tests pass, along with 12 assessment,
+7 utility-intake, 63 recovery and 3 R06 review regressions. Retained F01/F02 reads
+use their complete original simulator packages and original private coordinates;
+all database bytes remain unchanged. These are not fresh native runs. Existing
+approved isolated lock-pinned dependency files verified unchanged; no further
+installation was performed. An initial test overlapped a package reseal and
+refused changed source pins; that failed log is retained and final qualification
+was rerun after sealing, without guard changes.
+
+Reproduce synthetic checks with `test_preintent_reconciliation.py`. For retained
+snapshots, export each original factory package at simulatorInputCommit, place
+its tools directory before the new assessor's tools directory in PYTHONPATH,
+and call `assess_preintent` with original coordinates, scope, run, utility pin,
+certificate and signed envelope from the private request/checkpoint. Preserve
+plant-path bindings and original source pins. Neither raw credentials/state nor
+local coordinates are published here; sanitized hashes do not provide independent
+access or authenticate trusted-owner data. Read locks do not prove filesystem
+absence history or freeze native/remote authority state.
+
+R06-C04 remains OPEN. Next is trusted old-enrollment revocation and current
+native/external Source-removal evidence; later-window utility joins, accountable
+disposition and its fault qualification, then the reviewed complete AC01 run and
+separate acceptance/certification/admission remain required.
