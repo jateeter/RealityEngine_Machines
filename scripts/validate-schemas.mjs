@@ -13,6 +13,7 @@
  *   - domains/clone-space.json      -> clone-space.schema.json
  *   - domains/lane-contracts.json   -> lane-contract.schema.json
  *   - schemas/source-kinds/*.json   -> source-kinds.schema.json
+ *   - domains/review-rules/*.json   -> review-rules.schema.json
  *   - schemas/examples/klines/valid/*   -> re-kline (/1, -v2 for /2) / re-kline-event / re-isre-composition,
  *                                          and the bundle headers re-kline-bundle (/1, -v2) / re-isre-bundle
  *     schemas/examples/klines/invalid/* -> each must be refused by its schema
@@ -114,6 +115,11 @@ validateSet("lane-contracts", [join(REPO, "domains/lane-contracts.json")], "lane
 // half: ISRE composition"). A PE refuses to boot without its version.
 const sourceKindsDir = join(SCHEMA_DIR, "source-kinds");
 validateSet("source-kind taxonomy", existsSync(sourceKindsDir) ? walk(sourceKindsDir) : [], "source-kinds.schema.json");
+
+// The domains' review rules, enacted by the localAssetStorageStack lifecycle
+// (owner, 2026-12-14; localAssetStorageStack#8).
+const reviewRulesDir = join(REPO, "domains", "review-rules");
+validateSet("domain review rules", existsSync(reviewRulesDir) ? walk(reviewRulesDir) : [], "review-rules.schema.json");
 
 // The K-line records (RealityEngine_CI#603, SURFACE_SPEC.md "Record" and "The
 // PE half: ISRE composition"): every valid example must pass its schema, and
