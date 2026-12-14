@@ -464,3 +464,32 @@ reconciliation or acceptance. Next is pre-intent/utility evidence coverage and
 trusted old-authority/Source-removal evidence, followed by an accountable,
 stale-evidence-resistant disposition API and its fault tests. Complete-case
 execution, review, certification and admission remain separate.
+
+
+## 2026-12-14 — first-window pre-intent and signed utility assessment
+
+The [pre-intent utility assessment](documents/workflow/r06-preintent-utility-assessment.md)
+adds read-only F01/F02 evidence joins: initial PROVISIONED service, historical
+inactive original Source, event-free reconstructed plant, original signed first
+utility request, pinned signer, state/full-journal/scenario/candidate/command and
+exact consumption receipt/replay state. Absent intent is observed twice through
+the original owner directory; existing empty/partial stores and dangling links
+refuse. Absence is not historical proof or a safe permission to retry.
+
+Fifteen actual signature/SQLite/simulator tests cover both consumed and unconsumed
+classifications, byte preservation, signed binding/signature/signer substitution,
+receipt/replay/clock corruption, unexpected plant events, missing stores,
+foreign Source and concurrent intent creation/utility writes. Source events in
+these tests are synthetic. The durable handoff records pinned retained-state
+assessment and regression results separately from fresh native execution.
+
+All reports keep DENY, blocked scope, pending reviewer decision and unassessed
+current utility freshness, old authority and Source-removal status. No utility
+consumption, ACK, retirement, command replay or permission change occurs. Local
+read locks do not freeze native/authority state or prove filesystem history;
+owner-private hashes are not authentication or rollback defense.
+
+**R06-C04 remains OPEN.** Next is trusted old-enrollment revocation and current
+native/external Source-removal evidence. Later-window utility joins, guarded
+accountable disposition/fault tests, a reviewed fresh complete AC01 run and
+separate acceptance/certification/admission remain required.
