@@ -158,6 +158,7 @@ def _inspect_state(request, *, utility_consumed=True, action_pending=False, inte
     else:raise ValueError('Old writer authority restored')
     root=Path(request['inspectionDirectory']);root.mkdir(mode=0o700)
     pki=module('r06_inspect_pki',Path(request['ciRoot'])/'scripts/lib/re_pki.py')
+    restart_proof=None
     with environment({'RE_PKI_DIR':request['pkiDirectory']}),build_native_library(Path(request['cppRoot'])) as (library,provenance):
         meter=pki.paths('meter');inbox=ObservationInbox.create(root/'negative-inbox',configuration(pin(meter['cert']),30000,simulator_epoch='r06.negative.only',reading_profile='REF01_COUPLED'))
         scope=WriterGrant.scope_for(inbox);enrollment=boot.admin().enroll_test_only(scope);grant=WriterGrant.issue_test_only(inbox,boot.scoped_ingress(scope),lease_ms=1000)
@@ -165,6 +166,9 @@ def _inspect_state(request, *, utility_consumed=True, action_pending=False, inte
         try:
             core.bind_owner(grant.durable_active);cold=core.attempt_simulation();source=core.source_state()
             if cold['simulationInvoked'] or cold['simulationCallbacks'] or source['source']['active']:raise ValueError('Fresh inspection restored a Source lease')
+            if request.get('r06RestartOrigin') is not None:
+                from run_r06_restart_scope import probe_fresh_identity
+                restart_proof=probe_fresh_identity(core,grant,saved,ledger,plant.state_token()['expectedStateSHA256'],request['r06RestartOrigin'])
             try:OperatingServiceSession(Path(request['ac01OperatingServiceDirectory']),core,grant,plant_binding(plant))
             except ValueError as error:
                 if str(error)!='Existing operating Source/action requires retirement or reconciliation':raise
@@ -180,7 +184,7 @@ def _inspect_state(request, *, utility_consumed=True, action_pending=False, inte
     if intent_acknowledged and read_ack_receipt(ledger)!=saved['intentReceipt']:raise ValueError('Inspection changed ACK receipt')
     result={'kind':'R06_FRESH_PROCESS_INSPECTION_ONLY','result':'PASS_STOP_INSPECT_NO_REPLAY','pid':os.getpid(),'deadOwnerPid':saved['pid'],
        'utilityState':saved['utility'],'utilityConsumedPreserved':utility_consumed,'utilityUnconsumedPreserved':not utility_consumed,'utilityReplayProbePerformed':utility_consumed,'plantEventCount':1 if plant_committed else 0,'plantCompletionPreserved':plant_committed,'readOnlyReconciliation':completion,'intentExists':action_pending,'intentAckReceiptPreserved':intent_acknowledged,'intentAckRewriteRefused':intent_acknowledged,'intentAcksPerformedByInspector':0,'serviceAcksPerformedByInspector':0,'intentState':'ACKNOWLEDGED' if intent_acknowledged else 'PENDING' if intent_pending else 'EMPTY' if action_pending else 'ABSENT','intentReserved':intent_pending,'intentReservationPreserved':intent_pending,'intentReplayReservationRefused':intent_pending,'intentReplacementRefused':intent_pending,'intentReservationsPerformedByInspector':0,'originalSourceRemovalCheckpointVerified':source_removed,'originalSourceRemovalScope':'OWNER_CPP_CORE_BEFORE_OWNER_DEATH' if source_removed else 'NOT_QUALIFIED','retiredTransitionPerformedByInspector':False,'serviceAckPreserved':service_acknowledged,'serviceRetirementPerformed':False,'serviceStage':'ACKNOWLEDGED' if service_acknowledged else 'ACTION_PENDING' if action_pending else 'PROVISIONED','serviceScopeStillBlocked':True,
-       'oldWriterRegrantRefused':True,'utilityReplayRefused':utility_consumed,'utilityReplayProbeClock':'CONSUMPTION_EVALUATION_TIME_ISOLATES_REPLAY_FROM_EXPIRY' if utility_consumed else 'NOT_PROBED_UNCONSUMED_REQUEST_NOT_SUBMITTED','nativeColdAttempt':cold,'negativeTestSourceRemoved':True,
+       'oldWriterRegrantRefused':True,'utilityReplayRefused':utility_consumed,'utilityReplayProbeClock':'CONSUMPTION_EVALUATION_TIME_ISOLATES_REPLAY_FROM_EXPIRY' if utility_consumed else 'NOT_PROBED_UNCONSUMED_REQUEST_NOT_SUBMITTED','nativeColdAttempt':cold,'negativeTestSourceRemoved':True,'restartIdentityProof':restart_proof,
        'freshNegativeTestEnrollmentIssuedAndRevoked':True,'oldNativeSourceLifetime':'OWNER_PROCESS_TERMINATED_IN_PROCESS_SOURCE_INSTANCE',
        'activeSourceTTLExpiryQualified':False,'automaticServiceRetirementPerformed':False,'commandCapabilityMinted':False,'commandDispatched':False,
        'nativeLeaseRestored':False,'domainAdmission':False,'cppProvenance':provenance}
@@ -230,7 +234,7 @@ def terminate_owned_group(pgid):
 
 class ExpectedWindowStop(Exception):pass
 
-def execute(args, *, driver_path=__file__, utility_consumed=True, action_pending=False, intent_pending=False, plant_committed=False, intent_acknowledged=False, service_acknowledged=False, source_removed=False, fault_case=None, worker_build=None):
+def execute(args, *, driver_path=__file__, utility_consumed=True, action_pending=False, intent_pending=False, plant_committed=False, intent_acknowledged=False, service_acknowledged=False, source_removed=False, fault_case=None, worker_build=None, restart_origin=None):
     if source_removed and not service_acknowledged:raise ValueError('Source removal requires service ACK')
     if service_acknowledged and not intent_acknowledged:raise ValueError('Service ACK requires intent ACK')
     if intent_acknowledged and not plant_committed:raise ValueError('Intent ACK requires committed plant')
@@ -250,6 +254,7 @@ def execute(args, *, driver_path=__file__, utility_consumed=True, action_pending
         if request['ac01Step']!=0:raise ValueError('Only the first pre-action window is selected')
         request=deepcopy(request);request.update(checkpoint=str(args.work_dir/'r06-checkpoint.json'),inspectionDirectory=str(args.work_dir/'r06-inspection'))
         if fault_case is not None:request['r06AuthorityFault']=fault_case
+        if restart_origin is not None:request['r06RestartOrigin']=restart_origin
         request_path=args.work_dir/'r06-private-request.json';write(request_path,request)
         with (args.work_dir/'r06-crash-child.log').open('w') as log:
             child=subprocess.Popen([sys.executable,str(driver_path),'--crash-child',str(request_path)],stdout=log,stderr=subprocess.STDOUT,start_new_session=True)
@@ -275,6 +280,9 @@ def execute(args, *, driver_path=__file__, utility_consumed=True, action_pending
             result=validate_fault(load(Path(request['inspectionDirectory'])/'result.json'),fault_case)
         else:
             result=validate_inspection(load(Path(request['inspectionDirectory'])/'result.json'),utility_consumed=utility_consumed,action_pending=action_pending,intent_pending=intent_pending,plant_committed=plant_committed,intent_acknowledged=intent_acknowledged,service_acknowledged=service_acknowledged,source_removed=source_removed)
+        if restart_origin is not None:
+            from run_r06_restart_scope import validate_restart_result
+            validate_restart_result(result,restart_origin)
         if result['pid'] in (saved['pid'],os.getpid()):raise ValueError('Distinct recovery inspection process required')
         captured.update(checkpoint=saved,inspection=result,exitCode=code)
         raise ExpectedWindowStop('R06 expected crash window completed; nominal schedule deliberately not continued')
@@ -297,7 +305,8 @@ def execute(args, *, driver_path=__file__, utility_consumed=True, action_pending
     if service_acknowledged:result.update(kind='R06_SERVICE_ACK_ACTUAL_CRASH_AND_INSPECTION_NOT_ACCEPTANCE',windowId='R06-F07')
     if source_removed:result.update(kind='R06_SOURCE_REMOVED_ACTUAL_CRASH_AND_INSPECTION_NOT_ACCEPTANCE',windowId='R06-F08')
     if fault_case is not None:result.update(kind='R06_AUTHORITY_FAULT_ACTUAL_CRASH_AND_INSPECTION_NOT_ACCEPTANCE',windowId='R06-F09',faultCase=fault_case)
-    write(args.work_dir/('r06-authority-fault-result.json' if fault_case is not None else 'r06-source-removed-result.json' if source_removed else 'r06-service-ack-result.json' if service_acknowledged else 'r06-intent-ack-result.json' if intent_acknowledged else 'r06-plant-committed-result.json' if plant_committed else 'r06-intent-pending-result.json' if intent_pending else 'r06-action-pending-result.json' if action_pending else 'r06-first-window-result.json' if utility_consumed else 'r06-pre-intake-result.json'),result);return result
+    if restart_origin is not None:result.update(kind='R06_FRESH_ENROLLMENT_RESTART_NOT_ACCEPTANCE',windowId='R06-F10',restartOrigin=restart_origin)
+    write(args.work_dir/('r06-restart-scope-result.json' if restart_origin is not None else 'r06-authority-fault-result.json' if fault_case is not None else 'r06-source-removed-result.json' if source_removed else 'r06-service-ack-result.json' if service_acknowledged else 'r06-intent-ack-result.json' if intent_acknowledged else 'r06-plant-committed-result.json' if plant_committed else 'r06-intent-pending-result.json' if intent_pending else 'r06-action-pending-result.json' if action_pending else 'r06-first-window-result.json' if utility_consumed else 'r06-pre-intake-result.json'),result);return result
 
 if __name__=='__main__':
     if len(sys.argv)==3 and sys.argv[1] in ('--crash-child','--inspect-child'):

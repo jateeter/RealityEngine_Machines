@@ -249,3 +249,29 @@ serializes authority writes, so revocation is injected before acquisition; a
 SQLite test verifies contention is never acknowledged as successful revocation.
 R06-C04, F10, accountable reconciliation, external cleanup, full acceptance,
 independent review, certification and admission remain open.
+
+
+### R06-F10 fresh enrollment against unfinished scopes
+
+[Portable evidence](r06-restart-scope-evidence.json) covers actual owner death
+with PENDING intent/registered Source and with ACKNOWLEDGED intent/service after
+actual Source removal. Two distinct authenticated inspectors obtained fresh
+identity joins while retaining code/certificate pins. The actual command
+constructor rejected old-intent/new-writer binding before token creation; cold
+native attempts denied without callbacks. Old scopes stayed blocked and durable
+records remained unchanged. No command, permission, lease, ACK or retirement was
+restored. Only separate negative-test Sources/enrollments were cleaned up.
+
+Both cases passed bounded STOP/INSPECT in 380.41 seconds (exit 2), with one
+verified build and fresh state/PKI/processes. Sixty-three recovery tests and three
+R06 review regressions pass; 1,403 existing dependency files verified unchanged
+with no installation. Prior native windows were not rerun. Private raw evidence
+is retained separately; its hashes do not make it portable or independently
+verified. Source pins and sanitized joins persist in this repository.
+
+All ten mapped windows having bounded evidence does not close R06-C04. Native
+witnesses are fresh-owner C++ core only; old capabilities are not persisted or
+replay-tested and trusted-owner bypass is not sandboxed. Accountable reconciliation,
+external cleanup, remaining scope/reviews and a reviewed complete AC01 run remain
+open, followed by separate acceptance, certification and admission. Next is an
+accountable reconciliation/retirement policy without committed-command replay.

@@ -397,3 +397,43 @@ Nine mapped windows now have limited evidence. **R06-C04 remains OPEN** for F10,
 remaining scope/reconciliation requirements and complete R06/AC01 acceptance. No
 independent review, certification or domain admission is issued. Next is
 **R06-F10: restart with unfinished scope and a fresh explicit enrollment**.
+
+
+## 2026-12-14 — R06-F10 fresh enrollment retains unfinished-scope blocks
+
+[Portable evidence](../../../docs/handoffs/energy-infrastructure/r06-restart-scope-evidence.json)
+and the [qualifier workflow](documents/workflow/r06-restart-scope-window.md)
+record two actual abrupt-owner-death origins: PENDING intent/ACTION_PENDING
+service with the old Source registered and zero plant events; and ACKNOWLEDGED
+intent/service with one plant event and actual Source removal before RETIRED.
+Each distinct authenticated inspector obtained a fresh enrollment, writer
+revision, epoch and owner C++ Source identity with unchanged certificate/code
+pins. The actual command constructor refused the old intent/new writer binding
+before token creation. Fresh Sources stayed inactive and native attempts denied
+without callbacks. Old regrant, replay and service-scope reuse refused. Both old
+scopes remained blocked; only separate negative-test Sources/enrollments were
+removed/revoked. No command, permission, lease, ACK or retirement was restored.
+
+Both bounded STOP/INSPECT cases passed in 380.41 seconds with intentional exit 2.
+One fully inventoried reference build was reused after verifying its files;
+state, PKI and processes were fresh for each case. All 1,403 existing dependency
+files verified unchanged; no installation occurred. Sixty-three recovery tests
+and three R06 review regressions pass. Prior native prefixes were not rerun;
+their pinned receipts and the original nominal owner/runner, review and workplan
+remain unchanged. Raw state, credentials, logs and complete file inventories stay
+private; this receipt publishes sanitized joins, source revisions and hashes,
+not independent access to raw evidence.
+
+Native scope witnesses are fresh-owner C++ core only, not current-main five-voter
+restart qualification. Old capabilities are not persisted or replay-tested;
+proof covers no restoration and refusal before replacement-token minting. This
+is workflow enforcement, not a sandbox against trusted owner code bypassing it.
+Coupled expiry/lease limits and external/universe cleanup remain unqualified.
+
+All ten mapped fault windows now have bounded evidence. **R06-C04 remains OPEN**:
+accountable reconciliation and safe retirement/recovery policy must be defined
+and tested, with remaining scope/review requirements and a reviewed fresh
+complete AC01 run. No automatic recovery, overall R06 acceptance, independent
+review, certification or domain admission is issued. **Next: engineering-reviewable
+accountable reconciliation policy for interrupted service scopes**, preserving
+exact durable intent/receipt/plant joins without re-executing committed commands.
