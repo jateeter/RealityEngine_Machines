@@ -13,7 +13,7 @@ step in [PACKAGE_STATUS.md](PACKAGE_STATUS.md) is redone. Findings marked
 | GOV-R04 | The region-allocation patch does not apply | allocation | layout decided (GOV-SD-05, amended by GOV-SD-33 to `[19456:19925]` above `mutation-notification`); allocation through the admission workflow |
 | GOV-R05 | Corpus-315 declares itself `accepted` | admission | **closed 2026-11-21**: candidates are `candidate-not-admitted` |
 | GOV-R06 | Two meanings of "quorum" | specification | **closed 2026-11-25**: approval quorum vs engine quorum (GOV-SD-13, updated to 5-of-5 per GOV-SD-34 / RealityEngine_CI#839) |
-| GOV-R07 | Framework alignment has no pinned sources | every alignment claim | **decided 2026-11-25**: ifrs pattern, scope per milestone (GOV-SD-14); `source-requirements.json` is step 3 work |
+| GOV-R07 | Framework alignment has no pinned sources | every alignment claim | **closed 2026-12-14**: pinned edition registry (7 in-scope / 6 out-of-scope), 24 controls and milestone staging built in `source-requirements.json` and `source-reference-map.json` (`tools/verify_requirements.py` passes, 5/5 mutations caught) |
 | GOV-R08 | The authoritative baseline (V0.18) is not in the workspace | every citation | **closed 2026-11-25**: pinned at `intake/BASELINE-V0.18-NIST.md` (GOV-SD-15) |
 | GOV-R09 | Designed mechanisms are described as if they exist | workplan, specification | **decided 2026-11-25**: simulated Sources until producers exist, producers staged by milestone (GOV-SD-16) |
 | GOV-R10 | Generated-text residue and stale cross-references | documents | mechanical |
@@ -34,7 +34,7 @@ step in [PACKAGE_STATUS.md](PACKAGE_STATUS.md) is redone. Findings marked
 | GOV-R25 | GOV12 containment drives engines to a domain fail-safe vector | engine/arbiter, Phase 2 | confirm s_safe in the implementation; if absent, an engine feature on the five voters |
 | GOV-R26 | GOV13's evidence pack reads the lifecycle's hash-chained log; the engine's own record is Design | lifecycle, engines | GOV13's producer reads the lifecycle log (implemented); the engine-side hash chain is staged with GOV13 |
 | GOV-R27 | An agent must never resume an approval continuation (T15) | agent runtime | an explicit check in the A2A work: agents hold task-scoped capabilities only |
-| GOV-R28 | The ISO 42001 / EU AI Act crosswalk needs re-deriving | alignment | step 3 `source-requirements.json`, per milestone (GOV-SD-14) |
+| GOV-R28 | The ISO 42001 / EU AI Act crosswalk needs re-deriving | alignment | **closed 2026-12-14**: re-derived in `source-requirements.json` and `document-asset-catalog.json` (separation of duties under A.3.2–A.3.3, runtime oversight under A.9.2–A.9.4, event logging under A.6.2.8; verified by `tools/verify_requirements.py`) |
 | GOV-R30 | An output region keeps its last vector when nothing asserts (threat-dynamics TD-R08) | machines, fixtures | **resolved 2026-11-27**: outputs are latched (GOV-SD-19); the evaluator models it; GOV-SA-23 clears a decision when its condition ends |
 | GOV-R31 | GOV-SA-23 needs owner review | specification | **closed 2026-11-27**: approved as recommended (GOV-SD-20) |
 | GOV-R33 | GOV-SA-04 split `or` guards on a reading of the one-pattern rule that was too strict | machines | **closed 2026-11-27, merged**: GOV05's split pairs are one CES each, with an initial event per request (GOV-SA-25, GOV-SD-23) |

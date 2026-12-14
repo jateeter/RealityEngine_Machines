@@ -353,22 +353,32 @@ EDGES = [
     ("STATEMENT-OF-APPLICABILITY", "AUDITOR-EVIDENCE-PACK", "the crosswalk the pack is assembled against"),
 ]
 
-# The crosswalk as received (the draft's per-artifact lines and
-# SPECIFICATION.md section 6). Not pinned: the editions are step 3 work
-# (GOV-R07) and the mapping needs re-deriving (GOV-R28).
+# Crosswalk pinned by published edition identifier in source-requirements.json
+# (GOV-SD-14, GOV-R28; fixes GOV-R22 filing of A.3.2-A.3.3, A.6.2.8 and A.9.2-A.9.4).
 FRAMEWORK_REFS = {
-    "TASK-SUFFICIENCY-DOSSIER": {"iso42001": ["A.5.2", "A.5.3", "A.5.4", "A.5.5"], "euAiAct": ["Art. 9", "Art. 27"]},
-    "AIBOM": {"iso42001": ["A.4.2", "A.4.3", "A.7.2", "A.7.3", "A.7.4", "A.7.5"], "euAiAct": ["Art. 10", "Art. 11", "Art. 53", "Annex IV"]},
-    "CONTINUATION-RECEIPT-LEDGER": {"iso42001": ["A.6.2.6", "A.6.2.8", "Clause 9.1"], "euAiAct": ["Art. 12", "Art. 14", "Art. 26(2)", "Art. 26(6)"]},
-    "QUORUM-LEDGER": {"iso42001": ["A.3.2", "A.3.3", "A.6.2.4"], "euAiAct": ["Art. 15(4)", "Art. 17"]},
-    "PARITY-CERTIFICATE": {"iso42001": ["A.6.2.2", "A.6.2.3"], "euAiAct": ["Art. 15(1)", "Art. 15(2)", "Art. 15(3)"]},
-    "EGRESS-PROVENANCE-LOG": {"iso42001": ["A.8.2", "A.8.3", "A.8.4", "A.8.5"], "euAiAct": ["Art. 13", "Art. 50"]},
-    "INCIDENT-ARCHIVE": {"iso42001": ["Clause 10.2", "A.6.2.7"], "euAiAct": ["Art. 72", "Art. 73"]},
-    "IMPACT-ASSESSMENT": {"iso42001": ["A.5.2", "A.5.3", "A.5.4", "A.5.5"], "euAiAct": []},
+    "TASK-SUFFICIENCY-ANALYSIS": {"iso42001": ["A.5.2", "A.6.2.2"], "euAiAct": ["Art. 9"]},
+    "IMPACT-ASSESSMENT": {"iso42001": ["A.5.2", "A.5.3", "A.5.4", "A.5.5"], "iso42005": ["Cl. 5-7"], "euAiAct": []},
     "FUNDAMENTAL-RIGHTS-IMPACT-ASSESSMENT": {"iso42001": [], "euAiAct": ["Art. 27"]},
+    "BIAS-AUDIT": {"iso42001": ["A.7.2", "A.7.3", "A.7.4", "A.7.5"], "euAiAct": ["Art. 10"]},
+    "TASK-SUFFICIENCY-DOSSIER": {"iso42001": ["A.2.2", "A.3.2", "A.5.2", "A.5.3", "A.5.4", "A.5.5"], "iso42005": ["Cl. 5-7"], "euAiAct": ["Art. 9", "Art. 27"]},
+    "AIBOM": {"iso42001": ["A.4.2", "A.4.3", "A.7.2", "A.7.3", "A.7.4", "A.7.5", "A.10.2"], "euAiAct": ["Art. 10", "Art. 11", "Art. 53", "Annex IV"]},
+    "CANDIDATE-RULE-SET": {"iso42001": ["A.6.1.2", "A.6.1.3"], "euAiAct": []},
+    "REPLAY-REPORT": {"iso42001": ["A.6.1.2", "A.6.1.3"], "euAiAct": []},
+    "PARITY-CERTIFICATE": {"iso42001": ["A.4.2", "A.6.1.3", "A.6.2.2", "A.6.2.3"], "euAiAct": ["Art. 15(1)", "Art. 15(2)", "Art. 15(3)"]},
+    "PROVEN-RULE-SET": {"iso42001": ["A.6.1.3"], "euAiAct": ["Art. 15(1)", "Art. 17"]},
+    "QUORUM-LEDGER": {"iso42001": ["A.2.2", "A.3.2", "A.3.3", "A.6.1.3", "A.6.2.4", "A.6.2.6"], "euAiAct": ["Art. 14", "Art. 15(4)", "Art. 17"]},
+    "INCIDENT-TRIAGE-SUMMARY": {"iso42001": ["A.9.2", "A.9.3", "A.9.4"], "euAiAct": ["Art. 72"]},
+    "NEAR-MISS-CLASSIFICATION": {"iso42001": ["A.9.2", "A.9.3", "A.9.4"], "euAiAct": ["Art. 72"]},
+    "EGRESS-PROVENANCE-LOG": {"iso42001": ["A.8.2", "A.8.3", "A.8.4", "A.8.5"], "euAiAct": ["Art. 13", "Art. 50"]},
+    "INCIDENT-ARCHIVE": {"iso42001": ["Clause 10.2", "A.3.3", "A.6.2.7", "A.9.4"], "euAiAct": ["Art. 72", "Art. 73"]},
     "SERIOUS-INCIDENT-NOTICE": {"iso42001": ["A.8.4"], "euAiAct": ["Art. 73"]},
+    "CONTINUATION-RECEIPT-LEDGER": {"iso42001": ["A.6.2.6", "A.6.2.8", "Clause 9.1"], "euAiAct": ["Art. 12", "Art. 14", "Art. 26(2)", "Art. 26(6)"]},
+    "STATEMENT-OF-APPLICABILITY": {"iso42001": ["A.2.2", "A.6.2.7", "Clause 9.1"], "euAiAct": ["Art. 11"]},
+    "AUDITOR-EVIDENCE-PACK": {"iso42001": ["A.6.2.7", "A.6.2.8", "Clause 9.1", "Clause 10.2"], "euAiAct": ["Art. 12", "Art. 14"]},
+    "EMERGENCY-EPOCH-RECORD": {"iso42001": ["A.6.2.4", "A.6.2.5"], "euAiAct": ["Art. 15(4)", "Art. 17"]},
+    "QUORUM-KEYRING": {"iso42001": ["A.3.2", "A.10.2"], "euAiAct": ["Art. 15(4)", "Art. 17"]},
 }
-FRAMEWORK_STATUS = "as received, not pinned: editions are step 3 work (GOV-R07); the mapping needs re-deriving (GOV-R28)"
+FRAMEWORK_STATUS = "pinned by edition identifier in source-requirements.json (step 3, GOV-SD-14, GOV-R28); licensed external standard text not copied; external certification out of engine scope"
 
 
 # ---- received-contract parsing ---------------------------------------------

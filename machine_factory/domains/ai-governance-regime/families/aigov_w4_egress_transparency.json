@@ -1,0 +1,55 @@
+{
+  "schemaVersion": "1.0.0",
+  "familyId": "aigov_w4_egress_transparency",
+  "workflowId": "W4",
+  "title": "Egress Transparency & Anti-Bias Review Stewardship",
+  "ownerName": "AIGOV::Egress & Transparency Lead",
+  "reviewerName": "AIGOV::Distinct Release Approver",
+  "identityBinding": "role-and-webid-distinct-principal",
+  "runbookRef": "urn:re:aigov:runbook:w4-egress-transparency:v1",
+  "runbookPath": "runbooks/aigov_w4_egress_transparency.md",
+  "mission": "Enforce EU AI Act Art. 50 machine-readable AI provenance on outbound external A2A/MCP messages (GOV10) and canonical diff rendering with dwell on every human approval step (GOV11).",
+  "governs": "the A2A/MCP boundary",
+  "gate": "an unmarked external message is held",
+  "frameContract": "one frame per outbound external message; GOV11 as the review step of every approving workflow",
+  "openedBy": "an outbound message (req_egress)",
+  "machineIds": [
+    "GOV10_synthetic-transparency-gate",
+    "GOV11_human-review-anti-bias-gate"
+  ],
+  "agentIds": [
+    "aigov-egress-provenance-tagger",
+    "aigov-diff-renderer"
+  ],
+  "accountableAssetTypeIds": [
+    "EGRESS-PROVENANCE-LOG"
+  ],
+  "controlIds": [
+    "GOV-CTL-02",
+    "GOV-CTL-08",
+    "GOV-CTL-11",
+    "GOV-CTL-17",
+    "GOV-CTL-19",
+    "GOV-CTL-22"
+  ],
+  "assetWorkflows": [
+    {
+      "assetTypeId": "EGRESS-PROVENANCE-LOG",
+      "storage": "lifecycle-log",
+      "schemaPath": "schemas/egress-log.schema.json",
+      "templatePath": "templates/egress-log.md",
+      "dependencies": [],
+      "approval": "release of a held message by a human"
+    }
+  ],
+  "operationalSteps": [
+    "On req_egress=1 at the A2A/MCP boundary, evaluate GOV10: internal messages (egress_external_comm=0) or already marked external messages (egress_art50_marked=1) permit release.",
+    "For unmarked external messages, hold outbound delivery and dispatch aigov-egress-provenance-tagger to attach machine-readable Art. 50 provenance or keep the message held for human disposition.",
+    "Record every GOV10 decision asynchronously in EGRESS-PROVENANCE-LOG via localAssetStorageStack POST /egress (GOV-SD-28, off the release critical path).",
+    "For every approving workflow (W1, W2, W5, W6), run GOV11 deterministic diff renderer (aigov-diff-renderer) and verify lane_diff_rendered=1 through dwell before accepting human approval."
+  ],
+  "failureAndRecovery": "If provenance tagging fails, GOV10 holds the outbound message fail-closed (HALT_PROMOTION/REWORK). If the lifecycle POST /egress write fails after release, flag the gap per GOV-SD-28 until engine-side WAL (GOV-R26) closes the durability window.",
+  "crossFamilyPolicy": "Each governed asset type has one primary accountable family; shared review (GOV11) and verdict aggregation (GOV00) operate strictly through frames, continuations and declared buses.",
+  "autonomyBoundary": "Agents prepare drafts, analyses and frame returns under task-scoped EdDSA capabilities only; no agent approves, resumes an approval continuation, or self-signs (T15, GOV-R27).",
+  "adapterStatus": "CANDIDATES_BUILT_NOT_ADMITTED"
+}

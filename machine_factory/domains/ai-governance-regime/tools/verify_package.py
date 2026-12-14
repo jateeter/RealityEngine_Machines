@@ -33,6 +33,9 @@ AUTHORED = {
     "tools/build_asset_catalog.py", "tools/verify_assets.py",
     "tools/governance_contracts.py", "tools/build_contracts.py", "tools/verify_contracts.py",
     "tools/validate_contracts.mjs", "tools/run_shapes.py",
+    "source-requirements.json", "source-reference-map.json", "runbook-resolution.json",
+    "tools/build_requirements.py", "tools/verify_requirements.py",
+    "tools/build_families.py", "tools/verify_families.py",
 }
 
 
@@ -95,7 +98,7 @@ def main():
         elif sha256(p) != entry["sha256"]:
             errors.append(f"changed: {entry['path']} (received bytes must stay as received)")
     for rel in package_files():
-        if rel not in listed and rel not in AUTHORED and rel not in generated and not rel.startswith(("machines/", "agent-candidates/", "acceptance/")):
+        if rel not in listed and rel not in AUTHORED and rel not in generated and not rel.startswith(("machines/", "agent-candidates/", "acceptance/", "families/", "runbooks/")):
             errors.append(f"unlisted: {rel} (add it to admission-source-manifest.json)")
         if rel.endswith(".json"):
             try:
