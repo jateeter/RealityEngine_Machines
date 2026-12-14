@@ -36,7 +36,6 @@ import subprocess
 import sys
 import unittest
 import urllib.error
-import urllib.request
 from pathlib import Path
 
 
@@ -46,6 +45,7 @@ EXPORTER = REPO_ROOT / "scripts" / "export-runtime-trace.py"
 ONTOLOGY = REPO_ROOT / "semantics" / "ontology" / "re-core.ttl"
 sys.path.insert(0, str(REPO_ROOT / "scripts"))
 from registry_url import registry_url  # noqa: E402
+import engine_tls  # noqa: E402
 
 REGISTRY = registry_url()
 
@@ -69,12 +69,33 @@ M4_EVENT_CLASSES = [
 ]
 
 
-def universe_is_up() -> bool:
+def universe_state() -> tuple[bool, str | None]:
+    """(up, problem). Nothing listening is (False, None): no universe, and the
+    live tests skip. Anything else that stops the read is (False, problem): a
+    universe answers but cannot be read, which is a failure, never a skip
+    (RealityEngine_Machines#514: on the TLS lane a plain urlopen could not verify
+    the lane CA, the tests skipped, and unittest reported OK)."""
+    import errno
     try:
-        with urllib.request.urlopen(REGISTRY, timeout=5) as r:
-            return bool(json.loads(r.read()).get("instances"))
-    except Exception:
-        return False
+        with engine_tls.urlopen(REGISTRY, timeout=5) as r:
+            return bool(json.loads(r.read()).get("instances")), None
+    except urllib.error.URLError as e:
+        reason = e.reason
+        if isinstance(reason, ConnectionRefusedError) or getattr(reason, "errno", None) in (
+                errno.ECONNREFUSED, errno.EHOSTUNREACH, errno.ENETUNREACH):
+            return False, None
+        return False, f"{type(reason).__name__}: {reason}"
+    except ConnectionRefusedError:
+        return False, None
+    except Exception as e:  # noqa: BLE001 — named in the failure
+        return False, f"{type(e).__name__}: {e}"
+
+
+def universe_is_up() -> bool:
+    up, problem = universe_state()
+    if problem:
+        raise AssertionError(f"the instance registry at {REGISTRY} answers but cannot be read: {problem}")
+    return up
 
 
 def run_exporter(*args: str) -> subprocess.CompletedProcess[str]:
