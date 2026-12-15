@@ -515,3 +515,19 @@ qualification remains pending. Shared MQTT bridges and restarted-owner adoption
 refuse. Scope-specific cleanup grants no new control or service-retirement
 authority and deletes no evidence. R06-C04's accepted local nominal scope stands;
 R06-C05/full AC01, independent certification and corpus admission remain separate.
+
+
+## 15 December 2026 — R06-C05 current readiness and complete-case plan
+
+The [ordered workplan](../../../machine_factory/domains/energyInfrastructure/documents/workflow/ac01-r06-c05-completion-workplan.md)
+and [machine-readable inventory](../../../machine_factory/domains/energyInfrastructure/acceptance/ac01-r06-c05-readiness-plan.json)
+record current R07/R08 decisions, all twelve original execution/dependency rows,
+ten criterion joins and seven completion steps. Old review snapshots are retained;
+later owner dispositions and native/advisory evidence are joined additively.
+The accepted nominal C04 closure and six R07/R08 ongoing requirements stand.
+No complete runner exists; its partial predecessor still returns 2, and AC01
+remains NOT_RUN. Thirty-one review tests and the zero-execution refusal preflight
+pass. C05-P01 (read-only review/admission overlay) is the immediate implementation.
+Current five-voter comparisons, not old follower-role labels, govern new quorum
+claims. MQTT/LoRa/wrapper work is deferred under Machines #547 / CI #1066; a live
+MQTT endpoint is not an immediate requirement. No certification/admission follows.
