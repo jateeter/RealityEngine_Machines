@@ -551,3 +551,26 @@ accountable review of external resource scope, followed by approved existing
 connector bindings and actual readback qualification. Service/intent/plant/reviewer
 joins, guarded disposition/fault tests, later-window utility joins, complete AC01
 review/run and separate certification/admission remain required.
+
+
+## 2026-12-14 — explicit pinned-nominal reconciliation API
+
+The [nominal reconciliation API](documents/workflow/r06-nominal-reconciliation-api.md)
+implements signed proposal approval, fresh evidence recheck, exact service
+compare-and-swap and atomic retirement/audit commit. Original plant, intent/ACK,
+utility cursor and revoked authority are retained; no committed command is replayed
+and no old permission is restored. Duplicate requests are idempotent; conflicting
+or stale decisions refuse. Lost responses recover through durable receipt readback.
+
+The route is explicitly limited to the original same-host/boot five-process
+in-memory native boundary and local coupled simulator. Original live capture,
+terminated processes and committed revocation are mandatory. Wider BACnet/MQTT
+inventory and external cleanup remain separate; they are not additional gates for
+this nominal C04 scope. Fixtures do not enroll a real reviewer or claim independent
+approval. Operator-supplied reviewer trust is required for actual decisions.
+
+Transaction/crash tests and a fresh F01–F10 native reconciliation qualification
+are recorded in the durable handoff. **R06-C04's implementation and technical
+qualification must be assessed within this nominal scope, then dispositioned by
+the accountable reviewer.** R06-C05, full AC01 execution/acceptance, independent
+review, certification and domain admission retain their own separate gates.
