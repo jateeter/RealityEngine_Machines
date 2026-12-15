@@ -425,3 +425,60 @@ without stopping shared providers, deleting retained evidence or treating physic
 assets as cleanup targets. Then join service/intent/plant/reviewer evidence, add
 guarded disposition/fault tests and complete the reviewed fresh AC01 run before
 separate acceptance, independent review, certification and admission.
+
+
+### Accountable reconciliation API: pinned nominal ten-window qualification
+
+The [API contract](../../../machine_factory/domains/energyInfrastructure/documents/workflow/r06-nominal-reconciliation-api.md)
+and [source-pinned qualification evidence](r06-nominal-reconciliation-evidence.json)
+now implement the original **R06-C04** reconciliation requirement for the exact
+PINNED_AC01_FIRST_WINDOW_LOCAL_SIMULATION profile. This supersedes earlier entries'
+next-step recommendations for that profile: broader external connector discovery
+is not an additional blocker for this explicitly local, isolated simulation.
+The ten original fault windows were exercised through **14 fresh native origins**
+in 1654.48 seconds, intentional bounded exit 2.
+Nine retained zero plant commits, one retained its committed result with missing ACK,
+and four preserved their existing ACK. Every original service retired exactly once;
+all plant, intent, utility and authority database bytes remained unchanged.
+No committed command was replayed and no ACK was fabricated.
+
+The live original owner captured all five isolated native process identities,
+host/boot and creation-code context before fault injection. The API requires their
+termination plus original committed revocation, exact durable joins and an explicit
+signed proposal approval. This proves ended in-memory instance lifetimes for these
+pinned implementations; it does not claim an explicit remove-source RPC or removal
+of persistent external BACnet/MQTT Sources. Retirement and its approval/audit receipt
+commit together in one FULL-synchronous service-database transaction. Read evidence
+locks span commit. Inspect and duplicate approved calls recover the same receipt;
+no old grant, intent or schedule is automatically resumed.
+
+Eighteen API tests pass, including six abrupt-exit phases, stale/unsigned/tampered/
+expired approvals, live/unrevoked owners, concurrent callers and evidence contention.
+Another 116 existing regressions pass (134 total). Package integrity passes 8,003
+checks for 1,148 assets. Native and unit runtime bytes are pinned to
+`78b402b6f565aa30536128b2a0b6298977672190`; reference workers use the historical
+commits in the evidence, not an asserted current-main five-voter release gate.
+Existing approved simulator dependencies were reused; no installation occurred.
+The [development findings](r06-nominal-api-development-findings.json) retain the
+initial F09 checkpoint-schema refusal after eight successful origins and the test
+harness correction. The refused state was not reset or promoted into a pass.
+
+**R06-C04 technical recommendation: satisfied for this exact pinned nominal
+fault workplan, subject to accountable author/owner review.** Qualification uses
+explicit TEST_ONLY reviewer signatures. It does not record a John Teeter decision,
+independent review or a production reviewer key binding; the shipped reviewer
+allowlist is empty. Owner-private stores/local clocks are not rollback-proof or
+independently certified. Later-step/general/deployed recovery is outside this
+profile. **R06-C05** (remaining reviews and fresh complete AC01 execution), independent
+certification and corpus admission remain separate; this batch ran zero complete
+acceptance cases and grants no new operating authority.
+
+Reproduce with `tools/run_nominal_reconciliation.py --test-only`, the source-pinned
+reference build inputs and fresh protected state, using RE_FREE_PORTS=true and
+caffeinate. Use the API tests via unittest discovery. The portable handoff verifier
+checks published fixture signatures, exact source/manifest hashes, all 14 outcomes
+and immutable receipt joins without depending on the retained original worktree.
+All 348 portable checks pass; six negative mutations (retirement, authority, scope,
+missing origin, signature and outcome) are refused.
+Private state, keys and raw logs remain protected; their published hashes alone do
+not make raw evidence independently accessible or certify its author.
