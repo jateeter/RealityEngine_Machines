@@ -7,7 +7,12 @@ from ac01_review_overlay import ROOT, sha
 from build_ac01_parent_packets import INDEX, DIRECTORY, PREFIX, check as check_packets
 
 RECEIPTS = ['acceptance/ac01-r02-parent-owner-disposition.json',
-            'acceptance/ac01-r03-parent-owner-disposition.json']
+            'acceptance/ac01-r03-parent-owner-disposition.json',
+            'acceptance/ac01-r04-parent-owner-disposition.json']
+METERING_BASIS = {'boundary':'FACILITY_SIDE_PCC','directions':['IMPORT','EXPORT'],'quantumWh':'0.01',
+    'counterQuantization':'CUMULATIVE_FLOOR_WITH_RETAINED_RESIDUE','differences':'SAME_EPOCH_ENDPOINTS',
+    'refusal':['DISCONTINUITY','OVERFLOW'],'separateAccounting':['FEEDER_LOSS','CAPACITOR_BALANCE','STORAGE_ENERGY'],
+    'physicalMeasurementUncertainty':'NOT_QUALIFIED','electricityCarbonIntensity':'UNCOMPUTED'}
 STATUS = 'acceptance/ac01-current-owner-review-status.json'
 NO_AUTHORITY = ['historicalReviewRecordsChanged','otherParentDispositionsChanged','conditionClosureIssued',
     'executionAuthorized','completeCaseExecuted','caseBaselineUpdated','caseAccepted',
@@ -28,7 +33,7 @@ def validate(receipt, root=ROOT):
     root = Path(root).resolve(strict=True)
     rid = receipt['reviewId']
     if (receipt['kind']!='AC01_EXPLICIT_OWNER_PARENT_WORKFLOW_PROOF_DISPOSITION_NOT_EXECUTION_AUTHORIZATION'
-        or rid not in ['R02','R03'] or receipt['requestPacket']!=DIRECTORY+rid.lower()+'.json'
+        or rid not in ['R02','R03','R04'] or receipt['requestPacket']!=DIRECTORY+rid.lower()+'.json'
         or receipt['requestIndex']!=INDEX
         or receipt['disposition']!='ACCEPT_EXACT_NOMINAL_SCOPE_WITH_CONTINUING_CONDITIONS_FOR_WORKFLOW_PROOF'
         or receipt['acceptedScope']!='PINNED_NOMINAL_SOFTWARE_SIMULATION_FOR_DOMAIN_ACCEPTANCE_WORKFLOW_PROOF'
@@ -48,8 +53,9 @@ def validate(receipt, root=ROOT):
     packet,_ = read(root,receipt['requestPacket'])
     expected = [{k:r[k] for k in ['id','status','conditionText']} for r in packet['conditions']]
     rows = {r['id']:r for r in expected}
-    if receipt['continuingConditionDispositions']!=expected or rows[rid+'-C04']['status']!='OPEN':
-        raise ValueError('Continuing conditions or C04 status changed')
+    open_condition=rid+('-C05' if rid=='R04' else '-C04')
+    if receipt['continuingConditionDispositions']!=expected or rows[open_condition]['status']!='OPEN':
+        raise ValueError('Continuing conditions or open execution dependency changed')
     if rid=='R02':
         if receipt['responseProfile']!={'responseDelayMs':500,'slewRateWPerSecond':1000,'settlingToleranceW':50,'settlingDeadlineMs':4000,'settlingMeaning':'ENTRY_INTO_BAND_NOT_EXACT_TARGET_ARRIVAL'}:
             raise ValueError('Reviewed response model widened')
@@ -58,21 +64,24 @@ def validate(receipt, root=ROOT):
             or receipt['rationaleSource']!='EXPLICIT_REVIEWER_RESPONSE_VERBATIM'):
             raise ValueError('Exact reviewer responses required; no invented credentials or rationale')
     else:
-        profile,pin = read(root,'assets/ac01-electrical-profile.json')
-        if (receipt['electricalProfile']!=profile or packet['sourcePins'][PREFIX+'assets/ac01-electrical-profile.json']!=pin
-            or rows['R03-C05']['status']!='SATISFIED'):
-            raise ValueError('Pinned electrical model or local-regression satisfaction changed')
+        if rid=='R03':
+            profile,pin = read(root,'assets/ac01-electrical-profile.json')
+            if (receipt['electricalProfile']!=profile or packet['sourcePins'][PREFIX+'assets/ac01-electrical-profile.json']!=pin
+                or rows['R03-C05']['status']!='SATISFIED'):
+                raise ValueError('Pinned electrical model or local-regression satisfaction changed')
+        elif receipt['meteringBasis']!=METERING_BASIS:
+            raise ValueError('Pinned metering scope, uncertainty limit or carbon restriction changed')
         if (receipt['explicitUserResponse']!='Accept nominal workflow-proof scope with continuing conditions'
             or receipt['explicitRationaleResponse'] is not None or receipt['rationaleQuestion'] is not None
             or receipt['rationaleSource']!='EXPLICIT_ACCEPTANCE_OF_PRESENTED_WORKFLOW_PROOF_SCOPE'):
-            raise ValueError('Do not manufacture a separate R03 rationale or experience statement')
-        if receipt['purposeContextReceipt']!=RECEIPTS[0] or receipt['purposeContextUse']!='PRIOR_EXPLICIT_PURPOSE_NOT_NEW_R03_STATEMENT':
+            raise ValueError('Do not manufacture a separate rationale or experience statement')
+        if receipt['purposeContextReceipt']!=RECEIPTS[0] or receipt['purposeContextUse']!='PRIOR_EXPLICIT_PURPOSE_NOT_NEW_'+rid+'_STATEMENT':
             raise ValueError('Prior purpose must be explicitly attributed')
         prior,pin = read(root,RECEIPTS[0])
         if pin!=receipt['purposeContextReceiptSHA256'] or prior['reviewerIdentity']!=receipt['reviewerIdentity']:
             raise ValueError('Prior purpose receipt or reviewer differs')
         validate(prior,root)
-    if receipt['nextReviewId']!=('R03' if rid=='R02' else 'R04'):raise ValueError('Next pending parent changed')
+    if receipt['nextReviewId']!={'R02':'R03','R03':'R04','R04':'R05'}[rid]:raise ValueError('Next pending parent changed')
     return {'result':'VALIDATED_SCOPED_OWNER_RESPONSE_NOT_EXECUTION_AUTHORIZATION','reviewId':rid,
             'reviewerStatementsAuthenticatedByTool':False,'executionAuthorized':False,'domainAdmission':False}
 

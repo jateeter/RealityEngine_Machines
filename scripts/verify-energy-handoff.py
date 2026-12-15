@@ -896,21 +896,24 @@ def parent_workflow_disposition(tracked,review_id):
         assert receipt['explicitUserResponse']=='Accept exact nominal scope with continuing conditions'
         assert receipt['explicitRationaleResponse']=='approved for purposes of proof of entire workflow of domain acceptance'
     else:
-        assert review_id=='R03' and receipt['explicitUserResponse']=='Accept nominal workflow-proof scope with continuing conditions'
-        assert receipt['explicitRationaleResponse'] is None and receipt['purposeContextUse']=='PRIOR_EXPLICIT_PURPOSE_NOT_NEW_R03_STATEMENT'
+        assert review_id in ['R03','R04'] and receipt['explicitUserResponse']=='Accept nominal workflow-proof scope with continuing conditions'
+        assert receipt['explicitRationaleResponse'] is None and receipt['purposeContextUse']=='PRIOR_EXPLICIT_PURPOSE_NOT_NEW_'+review_id+'_STATEMENT'
         assert digest((ROOT/prefix/receipt['purposeContextReceipt']).read_bytes())==receipt['purposeContextReceiptSHA256']
     checks+=1
     assert receipt['engineeringCompetenceEstablished'] is False and receipt['relevantExperienceProvided'] is None;checks+=1
     assert receipt['disposition']=='ACCEPT_EXACT_NOMINAL_SCOPE_WITH_CONTINUING_CONDITIONS_FOR_WORKFLOW_PROOF';checks+=1
     assert status['sourcePins']['acceptance/ac01-'+review_id.lower()+'-parent-owner-disposition.json']==digest((ROOT/receipt_name).read_bytes());checks+=1
-    assert status['ownerWorkflowDecisionsRecorded']==2 and status['pendingWorkflowProofReviews']==['R%02d'%i for i in range(4,9)];checks+=1
+    assert status['ownerWorkflowDecisionsRecorded']==3 and status['pendingWorkflowProofReviews']==['R%02d'%i for i in range(5,9)];checks+=1
     for key in ['executionAuthorized','completeCaseExecuted','caseBaselineUpdated','caseAccepted','independentReviewCompleted','signedCertificateIssued','domainAdmission']:
         assert receipt[key] is False
         if key in status:assert status[key] is False
         checks+=1
     rows={r['id']:r for r in receipt['continuingConditionDispositions']}
-    assert rows[review_id+'-C04']['status']=='OPEN';checks+=1
+    assert rows[review_id+('-C05' if review_id=='R04' else '-C04')]['status']=='OPEN';checks+=1
     if review_id=='R03':assert rows['R03-C05']['status']=='SATISFIED'
+    if review_id=='R04':
+        assert receipt['meteringBasis']['quantumWh']=='0.01' and receipt['meteringBasis']['physicalMeasurementUncertainty']=='NOT_QUALIFIED'
+        assert receipt['meteringBasis']['electricityCarbonIntensity']=='UNCOMPUTED'
     return checks
 
 
@@ -946,6 +949,6 @@ def main():
     complete=runpy.run_path(str(ROOT/'scripts/verify-ac01-complete-runner.py'))
     assert complete['EVIDENCE'].relative_to(ROOT).as_posix() in tracked,'Complete rehearsal evidence must be tracked'
     checks+=complete['verify'](json.loads(complete['EVIDENCE'].read_text()))['checks']
-    for review_id in ['R02','R03']:checks+=parent_workflow_disposition(tracked,review_id)
+    for review_id in ['R02','R03','R04']:checks+=parent_workflow_disposition(tracked,review_id)
     print(json.dumps({'result':'PASS','checks':checks,'usesOriginalWorktreePaths':False,'verification':'BYTE_INTEGRITY_NOT_APPROVAL'}))
 if __name__=='__main__':main()
