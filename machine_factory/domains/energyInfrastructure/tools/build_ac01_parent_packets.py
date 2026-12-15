@@ -130,6 +130,15 @@ def build(root=ROOT):
     for row in original['rows']:names.add(row['source'])
     for row in review['decisions'][1:]:
         names.update(row['sourceRefs']);names.add(row['technicalAssessment']['report']);names.add(row['technicalAssessment']['document'])
+        assessment = read(row['technicalAssessment']['report'])
+        worksheet = 'tools/review_ac01_'+row['id'].lower()+'.py'
+        if sha(source(root,PREFIX+worksheet))!=assessment['worksheetSHA256']:
+            raise ValueError('Historical assessment worksheet changed: '+row['id'])
+        names.add(worksheet)
+        for name,pin in assessment.get('additionalSourceHashes',{}).items():
+            if sha(source(root,PREFIX+name))!=pin:
+                raise ValueError('Historical assessment supplementary source changed: '+name)
+            names.add(name)
     pins = {PREFIX+n:sha(source(root,PREFIX+n)) for n in sorted(names)}
     pins[REHEARSAL] = sha(source(root,REHEARSAL))
     applicability = {'kind':'AC01_CURRENT_APPLICABILITY_SUPPLEMENT_NOT_CONFORMANCE',

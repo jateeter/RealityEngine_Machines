@@ -73,7 +73,7 @@ class ParentPacketTests(unittest.TestCase):
             with self.assertRaises(ValueError):check(self.root)
 
     def test_stale_runtime_or_historical_advisory_pin_refuses(self):
-        for name in ['tools/ac01_complete_execution.py','agent-candidates/energy-advisory/live-qualification.json']:
+        for name in ['tools/ac01_complete_execution.py','agent-candidates/energy-advisory/live-qualification.json','assets/fsgim-integration-context.json']:
             path=self.root/name;old=path.read_bytes();path.write_bytes(old+b'\n')
             try:
                 with self.assertRaises(ValueError):check(self.root)
