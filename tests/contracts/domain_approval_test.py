@@ -78,4 +78,24 @@ class AdmissionGuards(unittest.TestCase):
     def test_reviewed_ledger_binds_version_and_run(self):
         state={'runId':'changed','machinesSnapshot':{},'ciSnapshot':{}}
         with self.assertRaises(ValueError):a.validate_bound_state({'runId':'reviewed'},state)
+    def test_region_allocation_rebuilt_after_bus_inventory(self):
+        # build-region-allocation.py reads the semantic-bus registry; a new published bus
+        # (threat-dynamics.levels) left the first build stale at the strict-corpus gate.
+        class Rec:
+            def __init__(self):self.calls=[]
+            def python(self,label,script,*args,repo=None):self.calls.append((label,script,args))
+        for prefix in ['','admitted-']:
+            with self.subTest(prefix=prefix):
+                r=Rec();a.regenerate(r,ROOT,prefix);scripts=[s for _,s,_ in r.calls]
+                self.assertEqual([s for s in scripts if s!='build-region-allocation.py'],
+                                 [s for s in a.GENERATORS if s!='build-region-allocation.py'])
+                self.assertEqual(scripts[:len(a.GENERATORS[:a.GENERATORS.index('inventory-semantic-buses.py')+1])],
+                                 a.GENERATORS[:a.GENERATORS.index('inventory-semantic-buses.py')+1])
+                bus=scripts.index('inventory-semantic-buses.py')
+                self.assertEqual(scripts[bus+1],'build-region-allocation.py')
+                for reader in ['backfill-lane-contracts.py','project-lanes.py']:
+                    self.assertGreater(scripts.index(reader),bus+1)
+                labels=[l for l,_,_ in r.calls];self.assertEqual(len(labels),len(set(labels)))
+                self.assertTrue(all(l.startswith(prefix) for l in labels))
+                self.assertTrue(all(args==('--write',) for _,_,args in r.calls))
 if __name__=='__main__':unittest.main()

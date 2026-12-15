@@ -24,6 +24,17 @@ MACHINES=Path(__file__).resolve().parents[2]
 GENERATORS=['build-corpus-index.py','build-region-allocation.py',
             'build-arbitration-registry.py','inventory-semantic-buses.py',
             'backfill-lane-contracts.py','project-lanes.py','compile-decision-table.py']
+# build-region-allocation.py reads domains/semantic-bus-registry.json, which
+# inventory-semantic-buses.py regenerates after it: a domain that publishes a
+# new bus leaves the first region allocation stale. Rebuild it once the bus
+# registry is current, before backfill-lane-contracts.py and project-lanes.py
+# read it. The order above is unchanged.
+REBUILD_AFTER={'inventory-semantic-buses.py':'build-region-allocation.py'}
+def regenerate(run,repo,prefix=''):
+    for script in GENERATORS:
+        run.python(prefix+script[:-3],script,'--write',repo=repo)
+        if script in REBUILD_AFTER:
+            again=REBUILD_AFTER[script];run.python(prefix+again[:-3]+'-after-'+script[:-3],again,'--write',repo=repo)
 # Authored domain/arbiter semantics are inputs. Never fabricate them from counts.
 DERIVED=['domains/corpus-index.json','domains/region-allocation.json',
          'domains/arbitration-registry.json','domains/semantic-bus-registry.json',
@@ -190,7 +201,7 @@ def prepare(args):
         run.execute('corpus-count-transition',['python3',repo/'scripts/corpus_contract.py','--repo',repo,'prepare','--domain',args.domain,'--version',args.version,'--approval-context','PRODUCTION_CANDIDATE','--write'],repo)
         state['corpusContractSHA256']=filehash(repo/'domains/corpus-contract.json')
         write(folder/'state.json',state)
-        for script in GENERATORS:run.python(script[:-3],script,'--write',repo=repo)
+        regenerate(run,repo)
         # Remove only orphan ABoxes, never authored ontology/shapes/action maps.
         for ttl in (repo/'semantics/abox').glob('*/*.ttl'):
             source=repo/'machines/domains'/ttl.parent.name/(ttl.stem+'.json')
@@ -251,7 +262,7 @@ def prepare(args):
         ensure(entry['currentMachineCount']==len(p['candidateMachines']),'Author/review the manifest machine count before admission')
         entry['status']='accepted';write(repo/'domains/domain-manifest.json',manifest)
         # Status changes can influence generated provenance; regenerate and recheck.
-        for script in GENERATORS:run.python('admitted-'+script[:-3],script,'--write',repo=repo)
+        regenerate(run,repo,'admitted-')
         run.python('admitted-owl-manifest','generate-owl.py','--manifest-write','--strict-actions',repo=repo)
         run.python('admitted-cesgen','build-ces-contract-registry.py','--write',repo=repo)
         run.execute('accepted-candidate-gate',[BASH,repo/'scripts/validate-corpus.sh'],repo,env)
