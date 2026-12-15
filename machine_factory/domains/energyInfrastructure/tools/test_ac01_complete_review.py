@@ -7,7 +7,7 @@ import subprocess
 import tempfile
 import unittest
 import uuid
-from ac01_complete_review import verify_execution_review, digest, SCOPE, repository_pin
+from ac01_complete_review import verify_execution_review, digest, SCOPE, repository_pin, node_dependencies
 from ac01_review_overlay import canonical, sha
 
 
@@ -130,6 +130,27 @@ class CompleteReviewTests(unittest.TestCase):
             (root/'wiki').mkdir()
             with self.assertRaises(ValueError):repository_pin(root,False)
             self.assertEqual(repository_pin(root,False,('scripts',))['trackedSourceScope'],['scripts'])
+
+    def test_node_dependencies_are_locked_content_bound_and_unambiguous(self):
+        with tempfile.TemporaryDirectory() as directory:
+            repo=Path(directory);domain=repo/'domain';domain.mkdir()
+            lock={'packages':{}}
+            for name in ('ajv','ajv-formats'):
+                p=repo/'node_modules'/name;p.mkdir(parents=True)
+                (p/'package.json').write_text(json.dumps({'version':'1.0.0'}));(p/'index.js').write_text('// fixture\n')
+                lock['packages']['node_modules/'+name]={'version':'1.0.0','integrity':'fixture'}
+            (repo/'package-lock.json').write_text(json.dumps(lock))
+            before=node_dependencies(repo,domain)
+            (repo/'node_modules/ajv/index.js').write_text('// changed\n')
+            self.assertNotEqual(before,node_dependencies(repo,domain))
+            (domain/'node_modules').mkdir()
+            with self.assertRaises(ValueError):node_dependencies(repo,domain)
+
+    def test_missing_root_node_dependencies_refuse_before_build(self):
+        with tempfile.TemporaryDirectory() as directory:
+            repo=Path(directory);domain=repo/'domain';domain.mkdir()
+            (repo/'package-lock.json').write_text('{"packages":{}}')
+            with self.assertRaises(FileNotFoundError):node_dependencies(repo,domain)
 
 
 if __name__ == '__main__':unittest.main()

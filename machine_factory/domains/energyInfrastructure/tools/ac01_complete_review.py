@@ -36,6 +36,36 @@ def repository_pin(path, require_clean=True, prefixes=()):
             'trackedSourceScope': list(prefixes) if prefixes else 'ALL_TRACKED_FILES'}
 
 
+def node_dependencies(repo=ROOT.parents[2], domain=ROOT):
+    repo=Path(repo);domain=Path(domain)
+    lock=json.loads((repo/'package-lock.json').read_text())
+    modules=(repo/'node_modules').resolve(strict=True)
+    current=domain
+    while current!=repo:
+        candidate=current/'node_modules'
+        if (candidate.exists() or candidate.is_symlink()) and candidate.resolve(strict=True)!=modules:
+            raise ValueError('Ambiguous simulator/schema dependency resolution')
+        current=current.parent
+        if not current.is_relative_to(repo):raise ValueError('Domain must be within its package repository')
+    pending=['ajv','ajv-formats'];pins={}
+    while pending:
+        name=pending.pop()
+        if name in pins:continue
+        expected=lock['packages']['node_modules/'+name]
+        package=modules/name
+        if not package.resolve(strict=True).is_relative_to(modules) or (package/'node_modules').exists():
+            raise ValueError('Reviewed flat simulator dependency layout required')
+        actual=json.loads((package/'package.json').read_text())
+        if actual['version']!=expected['version']:raise ValueError('Simulator dependency differs from lock: '+name)
+        files={str(p.relative_to(package)):sha(p.read_bytes()) for p in package.rglob('*') if p.is_file()}
+        if any(p.is_symlink() for p in package.rglob('*')):
+            raise ValueError('Unreviewed nested dependency link')
+        pins[name]={'version':actual['version'],'lockIntegrity':expected.get('integrity'),
+                    'filesSHA256':digest(files)}
+        pending.extend(expected.get('dependencies',{}))
+    return {'lockSHA256':sha((repo/'package-lock.json').read_bytes()),'packages':pins}
+
+
 def runtime_inputs(args):
     names = voting_set(args.ci_root)
     repos = {}
@@ -55,6 +85,7 @@ def runtime_inputs(args):
     tools['rustc'] = sha((Path(args.cargo_bin).resolve().parent/'rustc').read_bytes())
     tools['openssl'] = sha(Path(args.openssl).resolve(strict=True).read_bytes())
     return {'voters': list(names), 'repositories': repos, 'toolFilesSHA256': tools,
+            'simulatorDependencies':node_dependencies(),
             'integrationSources': {'ci': repository_pin(args.ci_root, False, ('scripts', 'config', 'certs')),
                                    'localai': repository_pin(args.localai_root, False)},
             'votingSetSHA256': sha((args.ci_root / 'scripts/lib/voting_set.py').read_bytes()),
