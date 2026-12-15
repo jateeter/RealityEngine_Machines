@@ -1,6 +1,20 @@
 # Energy-infrastructure current supplement — 15 December 2026
 
-## Current R03 owner disposition — 15 December 2026
+## Current R04 owner disposition — 15 December 2026
+
+[R04 is accepted for nominal facility-side PCC metering/accounting workflow proof](documents/workflow/ac01-r04-parent-owner-disposition.md).
+The exact response is “Accept nominal workflow-proof scope with continuing
+conditions”. C01–C04 continue and C05 stays OPEN. Physical measurement uncertainty
+remains unqualified; electricity carbon intensity remains uncomputed. Prior R02
+purpose is attributed as context; no new rationale, competence or independence is inferred.
+
+The current owner view records three workflow-proof acceptances and four pending
+parents (R05–R08). Earlier receipts, prepared requests, original engineering and
+condition records, baseline and trust policy remain unchanged. Execution authority,
+case acceptance, certification and admission remain separate. R05 is next.
+
+
+## Earlier R03 owner disposition — 15 December 2026
 
 [R03 is accepted for the pinned balanced RMS/RC model and independent numerical
 oracle solely for nominal workflow proof](documents/workflow/ac01-r03-parent-owner-disposition.md).

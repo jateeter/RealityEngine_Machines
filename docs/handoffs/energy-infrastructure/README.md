@@ -622,3 +622,19 @@ The current owner-review status now has two nominal workflow-proof acceptances
 (R02/R03) and five pending (R04–R08). Runtime authority, case acceptance,
 certification and admission remain ungranted. Historical requests/decisions,
 the case baseline and default trust policy are preserved. R04 is next.
+
+## 15 December 2026 — R04 workflow-proof response recorded
+
+The [R04 disposition](../../../machine_factory/domains/energyInfrastructure/documents/workflow/ac01-r04-parent-owner-disposition.md)
+records “Accept nominal workflow-proof scope with continuing conditions” against
+the exact PR #552 metering/accounting packet. C01–C04 continue; C05 stays OPEN.
+Facility-side directional PCC counters retain 0.01 Wh floor quantization, residue,
+same-epoch differences and discontinuity/overflow refusal; feeder/capacitor/storage
+accounting remains separate. Physical uncertainty is unqualified and electricity
+carbon intensity is uncomputed. Prior R02 purpose is attributed as context without
+inventing new rationale or credentials.
+
+The current owner view records three workflow-proof acceptances (R02–R04) and
+four pending (R05–R08). Historical records, earlier receipts, baseline and trust
+policy remain unchanged. No runtime authority, case acceptance, certification or
+admission follows. R05 is next.
