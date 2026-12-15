@@ -786,6 +786,41 @@ def r06_removal_witness_packet(tracked):
     assert failed['underlyingCauseConfirmed'] is False and failed['nativeWitnessQualified'] is False and failed['domainAdmission'] is False;checks+=1
     return checks
 
+def r06_cleanup_inventory_packet(tracked):
+    rel='docs/handoffs/energy-infrastructure/r06-cleanup-inventory-evidence.json';assert rel in tracked
+    value=json.loads((ROOT/rel).read_text());checks=0
+    assert value['kind']=='R06_REQUIRED_CLEANUP_INVENTORY_ASSERTION_PROFILE_EVIDENCE' and value['syntheticOnly'] is True
+    for key in ['originalOwnerInventoryCaptured','freshNativeRun','liveExternalConnectorQualified','inventoryComplete','allSourcesRemoved','dispositionAuthorized','domainAdmission','installationPerformed']:assert value[key] is False
+    assert value['fullAcceptanceCasesRun']==0 and value['approvedProductionConnectorCount']==0 and value['testsPassed']=={'inventory':17,'sameOwnerWitness':12,'writerAuthority':14,'specialistCertification':7,'recovery':63,'R06Review':3};checks+=1
+    commit=value['executionInputCommit'];subprocess.run(['git','merge-base','--is-ancestor',commit,'HEAD'],cwd=ROOT,check=True)
+    prefix='machine_factory/domains/energyInfrastructure/'
+    def blob(name):return subprocess.check_output(['git','show',commit+':'+prefix+name],cwd=ROOT)
+    for name,sha in value['sourceSHA256'].items():
+        assert name.startswith(('tools/','assets/','acceptance/','documents/')) or name=='asset-manifest.json'
+        assert '..' not in name and digest(blob(name))==sha;checks+=1
+    inventory=value['fixtureInventory'];rows=inventory['resources'];members=['cpp','lsp','scala','rust','go']
+    assert [r['member'] for r in rows]==members and len({r['runtimeInstanceSHA256'] for r in rows})==5
+    assert inventory['kind']=='TEST_ONLY_REQUIRED_SOURCE_CLEANUP_INVENTORY' and inventory['externalDiscovery']=='PENDING_ACCOUNTABLE_SCOPE_INVENTORY'
+    assert inventory['inventoryComplete'] is False and inventory['sharedProviderShutdownAuthorized'] is False and inventory['domainAdmission'] is False
+    assert inventory['profileSHA256']==value['sourceSHA256']['assets/r06-cleanup-inventory-profile.json']
+    assert digest(json.dumps(inventory,sort_keys=True,separators=(',',':'),allow_nan=False).encode())==value['fixtureInventorySHA256'];checks+=1
+    profile=json.loads(blob('assets/r06-cleanup-inventory-profile.json'));operating=json.loads(blob('assets/ac01-operating-service.json'))
+    for row,entry in zip(rows,profile['requiredNativeMembers']):
+        assert row['member']==entry['member'] and row['sourceFile']==entry['sourceFile'] and row['sourceFileSHA256']==digest(blob(entry['sourceFile']))
+        expected=operating['nativeSourcePrefix']+inventory['scope'][:12] if row['member']=='cpp' else 'energy.source'
+        assert row['sourceId']==expected;checks+=1
+    policy=json.loads(blob('acceptance/r06-cleanup-connector-policy.json'));assert policy['connectors']=={} and policy['status']=='NO_CONNECTOR_BINDINGS_APPROVED';checks+=1
+    for name,complete in [('shippedEmptyPolicyAssessment',False),('syntheticSignedAssessment',True)]:
+        report=value[name];assert report['kind']=='TEST_ONLY_CLEANUP_INVENTORY_ASSESSMENT' and report['inventorySHA256']==value['fixtureInventorySHA256']
+        assert report['requiredNativeAssertionsPresent'] is complete and report['missingRequiredMembers']==([] if complete else members)
+        assert [r['member'] for r in report['verifiedReceipts']]==(members if complete else [])
+        assert all(r['assertionStatus']=='SIGNATURE_VERIFIED_NOT_CONNECTOR_QUALIFICATION' for r in report['verifiedReceipts'])
+        assert report['connectorLiveQualification']=='NOT_ESTABLISHED_BY_SIGNATURE' and report['externalDiscovery']=='PENDING_ACCOUNTABLE_SCOPE_INVENTORY'
+        assert report['serviceScopeStillBlocked'] is True and report['controlAction']=='DENY' and report['fullAcceptanceCasesRun']==0
+        for key in ['inventoryComplete','allSourcesRemoved','dispositionAuthorized','sourceRemovedByAssessor','sharedProviderShutdownAuthorized','permissionRestored','domainAdmission']:assert report[key] is False
+        checks+=1
+    return checks
+
 def main():
     index=json.loads(local('artifact-index.json'));checks=0
     tracked=set(subprocess.check_output(['git','ls-files','-z'],cwd=ROOT).decode().split('\0'))
@@ -813,5 +848,6 @@ def main():
     checks+=r06_reconciliation_packet(tracked)
     checks+=r06_preintent_utility_packet(tracked)
     checks+=r06_removal_witness_packet(tracked)
+    checks+=r06_cleanup_inventory_packet(tracked)
     print(json.dumps({'result':'PASS','checks':checks,'usesOriginalWorktreePaths':False,'verification':'BYTE_INTEGRITY_NOT_APPROVAL'}))
 if __name__=='__main__':main()
