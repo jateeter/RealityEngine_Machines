@@ -482,3 +482,19 @@ All 348 portable checks pass; six negative mutations (retirement, authority, sco
 missing origin, signature and outcome) are refused.
 Private state, keys and raw logs remain protected; their published hashes alone do
 not make raw evidence independently accessible or certify its author.
+
+
+John Teeter subsequently responded **“Accept R06-C04 for the pinned nominal
+scope.”** The [additive scoped disposition](../../../machine_factory/domains/energyInfrastructure/acceptance/ac01-r06-c04-owner-disposition.json)
+binds that exact response, author/owner conflict and qualification hashes.
+**R06-C04 is satisfied within the accepted nominal scope.** The evidence packet
+remains the immutable pre-disposition execution snapshot; its false owner-decision
+flag describes the fixture batch, not this later decision. No original condition
+decision, review/workplan or execution manifest is rewritten. R06-C05 is next;
+full AC01 acceptance and independent certification/admission remain separate.
+
+Post-disposition metadata resealing passes 8,009 offline integrity checks for
+1,149 assets. The portable verifier now passes 349 checks, including the exact
+owner-response/evidence join. The executed 1,148-asset manifest remains pinned in
+the immutable qualification packet; no native execution of changed metadata is
+claimed or required to establish the unchanged tested runtime bytes.

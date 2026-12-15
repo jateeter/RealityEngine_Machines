@@ -869,6 +869,16 @@ def r06_nominal_reconciliation_packet(tracked):
     policy=json.loads(subprocess.check_output(['git','show',unit+':'+prefix+'acceptance/r06-nominal-reconciliation-reviewer-policy.json'],cwd=ROOT));assert policy['reviewers']=={} and policy['commandExecutionAuthorized'] is False;checks+=1
     failed=json.loads((ROOT/finding).read_text());assert failed['firstNativeBatchExitCode']==1 and len(failed['completedBeforeRefusal'])==8 and failed['stoppedAt']=='F09-expire-before-begin'
     assert failed['failedScopeStage']=='PROVISIONED' and failed['failedScopeDispositionCommitted'] is False and failed['allWindowsQualifiedByThisAttempt'] is False;checks+=1
+    decision_path=ROOT/'machine_factory/domains/energyInfrastructure/acceptance/ac01-r06-c04-owner-disposition.json'
+    assert decision_path.relative_to(ROOT).as_posix() in tracked
+    decision=json.loads(decision_path.read_text())
+    assert decision['conditionId']=='R06-C04' and decision['explicitUserResponse']=='Accept R06-C04 for the pinned nominal scope'
+    assert decision['reviewerIdentity']=='john.teeter@urban.systems' and decision['reviewClass']=='AUTHOR_OWNER_REVIEW_NOT_INDEPENDENT'
+    assert decision['conditionSatisfiedForAcceptedScope'] is True and decision['acceptedScope']==value['scope']
+    assert decision['evidencePath']==rel and decision['evidenceSHA256']==digest((ROOT/rel).read_bytes())
+    assert decision['executionInputCommit']==native and decision['executionAssetManifestSHA256']==value['nativeExecutionAssetManifestSHA256']
+    for key in ['broaderRecoveryQualified','automaticRecoveryQualified','R06ParentApproved','R06C05Satisfied','AC01Accepted','independentReviewCompleted','signedCertificateIssued','domainAdmission']:assert decision[key] is False
+    assert decision['priorConditionDecisionRecordSHA256']==digest((ROOT/prefix/'acceptance/ac01-condition-decisions.json').read_bytes());checks+=1
     return checks
 
 def main():

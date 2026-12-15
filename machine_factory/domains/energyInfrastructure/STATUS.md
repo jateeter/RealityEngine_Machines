@@ -574,3 +574,20 @@ are recorded in the durable handoff. **R06-C04's implementation and technical
 qualification must be assessed within this nominal scope, then dispositioned by
 the accountable reviewer.** R06-C05, full AC01 execution/acceptance, independent
 review, certification and domain admission retain their own separate gates.
+
+
+## 2026-12-14 — R06-C04 accepted within pinned nominal scope
+
+The [author/owner disposition](acceptance/ac01-r06-c04-owner-disposition.json)
+records John Teeter's explicit response: “Accept R06-C04 for the pinned nominal
+scope.” **R06-C04 is SATISFIED for PINNED_AC01_FIRST_WINDOW_LOCAL_SIMULATION**,
+bound to the exact qualification evidence and execution-input manifest. All 14
+fresh native origins cover the ten fault windows; no committed command was
+replayed, ACK invented or authority restored. The decision is author/owner review,
+not independent review, a runtime signing authorization or a certificate.
+
+This supersedes earlier OPEN entries only within that accepted scope. Broader
+later-step/deployed recovery remains unqualified. R06-C05, R06 overall, full AC01
+acceptance, independent certification and corpus admission are not approved by
+this disposition. Next: inventory the remaining R07/R08 and complete-case runner
+review requirements for R06-C05, then prepare the reviewed fresh AC01 execution.
