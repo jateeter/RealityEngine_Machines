@@ -3,10 +3,11 @@
 import argparse
 import json
 from pathlib import Path
-from ac01_review_overlay import ROOT, canonical, sha
-from build_ac01_parent_packets import INDEX, DIRECTORY, check as check_packets
+from ac01_review_overlay import ROOT, sha
+from build_ac01_parent_packets import INDEX, DIRECTORY, PREFIX, check as check_packets
 
-RECEIPTS = ['acceptance/ac01-r02-parent-owner-disposition.json']
+RECEIPTS = ['acceptance/ac01-r02-parent-owner-disposition.json',
+            'acceptance/ac01-r03-parent-owner-disposition.json']
 STATUS = 'acceptance/ac01-current-owner-review-status.json'
 NO_AUTHORITY = ['historicalReviewRecordsChanged','otherParentDispositionsChanged','conditionClosureIssued',
     'executionAuthorized','completeCaseExecuted','caseBaselineUpdated','caseAccepted',
@@ -25,13 +26,14 @@ def read(root, name):
 
 def validate(receipt, root=ROOT):
     root = Path(root).resolve(strict=True)
+    rid = receipt['reviewId']
     if (receipt['kind']!='AC01_EXPLICIT_OWNER_PARENT_WORKFLOW_PROOF_DISPOSITION_NOT_EXECUTION_AUTHORIZATION'
-        or receipt['reviewId']!='R02' or receipt['requestPacket']!=DIRECTORY+'r02.json'
+        or rid not in ['R02','R03'] or receipt['requestPacket']!=DIRECTORY+rid.lower()+'.json'
         or receipt['requestIndex']!=INDEX
         or receipt['disposition']!='ACCEPT_EXACT_NOMINAL_SCOPE_WITH_CONTINUING_CONDITIONS_FOR_WORKFLOW_PROOF'
         or receipt['acceptedScope']!='PINNED_NOMINAL_SOFTWARE_SIMULATION_FOR_DOMAIN_ACCEPTANCE_WORKFLOW_PROOF'
         or receipt['parentDecisionRecorded'] is not True or receipt['parentTechnicalScopeAcceptedForWorkflowProof'] is not True):
-        raise ValueError('Exact R02 workflow-proof disposition required')
+        raise ValueError('Exact recorded parent workflow-proof disposition required')
     for key in NO_AUTHORITY:
         if receipt[key] is not False:raise ValueError('Disposition cannot promote '+key)
     if receipt['reviewClass']!='AUTHOR_OWNER_REVIEW_NOT_INDEPENDENT' or receipt['relevantExperienceProvided'] is not None:
@@ -45,16 +47,33 @@ def validate(receipt, root=ROOT):
     if receipt['reviewerIdentity']!=appointment['reviewerIdentity']:raise ValueError('Appointed reviewer differs')
     packet,_ = read(root,receipt['requestPacket'])
     expected = [{k:r[k] for k in ['id','status','conditionText']} for r in packet['conditions']]
-    if receipt['continuingConditionDispositions']!=expected or expected[-1]['id']!='R02-C04' or expected[-1]['status']!='OPEN':
+    rows = {r['id']:r for r in expected}
+    if receipt['continuingConditionDispositions']!=expected or rows[rid+'-C04']['status']!='OPEN':
         raise ValueError('Continuing conditions or C04 status changed')
-    if receipt['responseProfile']!={'responseDelayMs':500,'slewRateWPerSecond':1000,'settlingToleranceW':50,'settlingDeadlineMs':4000,'settlingMeaning':'ENTRY_INTO_BAND_NOT_EXACT_TARGET_ARRIVAL'}:
-        raise ValueError('Reviewed response model widened')
-    if (receipt['explicitUserResponse']!='Accept exact nominal scope with continuing conditions'
-        or receipt['explicitRationaleResponse']!='approved for purposes of proof of entire workflow of domain acceptance'
-        or receipt['rationaleSource']!='EXPLICIT_REVIEWER_RESPONSE_VERBATIM'):
-        raise ValueError('Exact reviewer responses required; no invented credentials or rationale')
-    if receipt['nextReviewId']!='R03':raise ValueError('Next pending parent changed')
-    return {'result':'VALIDATED_SCOPED_OWNER_RESPONSE_NOT_EXECUTION_AUTHORIZATION','reviewId':'R02',
+    if rid=='R02':
+        if receipt['responseProfile']!={'responseDelayMs':500,'slewRateWPerSecond':1000,'settlingToleranceW':50,'settlingDeadlineMs':4000,'settlingMeaning':'ENTRY_INTO_BAND_NOT_EXACT_TARGET_ARRIVAL'}:
+            raise ValueError('Reviewed response model widened')
+        if (receipt['explicitUserResponse']!='Accept exact nominal scope with continuing conditions'
+            or receipt['explicitRationaleResponse']!='approved for purposes of proof of entire workflow of domain acceptance'
+            or receipt['rationaleSource']!='EXPLICIT_REVIEWER_RESPONSE_VERBATIM'):
+            raise ValueError('Exact reviewer responses required; no invented credentials or rationale')
+    else:
+        profile,pin = read(root,'assets/ac01-electrical-profile.json')
+        if (receipt['electricalProfile']!=profile or packet['sourcePins'][PREFIX+'assets/ac01-electrical-profile.json']!=pin
+            or rows['R03-C05']['status']!='SATISFIED'):
+            raise ValueError('Pinned electrical model or local-regression satisfaction changed')
+        if (receipt['explicitUserResponse']!='Accept nominal workflow-proof scope with continuing conditions'
+            or receipt['explicitRationaleResponse'] is not None or receipt['rationaleQuestion'] is not None
+            or receipt['rationaleSource']!='EXPLICIT_ACCEPTANCE_OF_PRESENTED_WORKFLOW_PROOF_SCOPE'):
+            raise ValueError('Do not manufacture a separate R03 rationale or experience statement')
+        if receipt['purposeContextReceipt']!=RECEIPTS[0] or receipt['purposeContextUse']!='PRIOR_EXPLICIT_PURPOSE_NOT_NEW_R03_STATEMENT':
+            raise ValueError('Prior purpose must be explicitly attributed')
+        prior,pin = read(root,RECEIPTS[0])
+        if pin!=receipt['purposeContextReceiptSHA256'] or prior['reviewerIdentity']!=receipt['reviewerIdentity']:
+            raise ValueError('Prior purpose receipt or reviewer differs')
+        validate(prior,root)
+    if receipt['nextReviewId']!=('R03' if rid=='R02' else 'R04'):raise ValueError('Next pending parent changed')
+    return {'result':'VALIDATED_SCOPED_OWNER_RESPONSE_NOT_EXECUTION_AUTHORIZATION','reviewId':rid,
             'reviewerStatementsAuthenticatedByTool':False,'executionAuthorized':False,'domainAdmission':False}
 
 
@@ -82,7 +101,8 @@ def build(root=ROOT):
 def check(root=ROOT):
     expected = build(root)
     if read(root,STATUS)[0]!=expected:raise ValueError('Current owner-review status differs from exact receipts')
-    return {'result':'PASS','ownerWorkflowDecisionsRecorded':1,'pendingWorkflowProofReviews':6,
+    return {'result':'PASS','ownerWorkflowDecisionsRecorded':expected['ownerWorkflowDecisionsRecorded'],
+            'pendingWorkflowProofReviews':len(expected['pendingWorkflowProofReviews']),
             'engineeringCompetenceEstablished':False,'executionAuthorized':False,'domainAdmission':False}
 
 

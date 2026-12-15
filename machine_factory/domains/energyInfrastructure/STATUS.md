@@ -1,6 +1,21 @@
 # Energy-infrastructure current supplement — 15 December 2026
 
-## Current R02 owner disposition — 15 December 2026
+## Current R03 owner disposition — 15 December 2026
+
+[R03 is accepted for the pinned balanced RMS/RC model and independent numerical
+oracle solely for nominal workflow proof](documents/workflow/ac01-r03-parent-owner-disposition.md).
+The explicit response is “Accept nominal workflow-proof scope with continuing
+conditions”. C01–C03 continue, C05 stays satisfied for local regression, and C04
+remains OPEN pending fresh complete-path evidence. Prior R02 purpose is attributed
+as context; no new rationale, credentials or independent-review statement is inferred.
+
+The current owner-review view records two workflow-proof acceptances and five
+pending parents (R04–R08). Historical records, exact prepared packets, baseline and
+trust policy are unchanged; execution authority, case acceptance, certification
+and admission remain separate. R04 is the next accountable parent review.
+
+
+## Earlier R02 owner disposition — 15 December 2026
 
 [R02 is accepted for the pinned nominal software simulation for workflow proof](documents/workflow/ac01-r02-parent-owner-disposition.md).
 The explicit rationale is “approved for purposes of proof of entire workflow of
