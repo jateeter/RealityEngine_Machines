@@ -71,9 +71,18 @@ def owner(request):
                 actual=worker_type(name,grant,server,material,context(tls,server,True),profile,
                     work/('native-'+name),request['commands'][name],env,control_fence=True)
                 members[name]=TracedNativeMember(name,actual,trace)
-            group=RoleSeparatedNative(RequiredNativeFanout(VOTERS,{k:members[k] for k in VOTERS},
-                scope='TEST_ONLY_THREE_RUNTIME_AGREEMENT_NOT_DEPLOYED_QUORUM'),
-                {k:members[k] for k in FOLLOWERS},lambda:revoke_role_scope(grant))
+            if request.get('completeVotingProfile'):
+                from ac01_complete_native import CompleteNativeGroup,voting_set,PROFILE
+                if (request['completeVotingProfile']!=PROFILE or request.get('continuationStage')!='ac01-dispatch'
+                        or not request.get('ac01OperatingService') or request.get('die')
+                        or request.get('prior') or request.get('quarantine')):
+                    raise ValueError('Exact complete nominal owner profile required')
+                group=CompleteNativeGroup(voting_set(request['ciRoot']),members,
+                    lambda:revoke_role_scope(grant),request['completeReviewExpiresAtMs'])
+            else:
+                group=RoleSeparatedNative(RequiredNativeFanout(VOTERS,{k:members[k] for k in VOTERS},
+                    scope='TEST_ONLY_THREE_RUNTIME_AGREEMENT_NOT_DEPLOYED_QUORUM'),
+                    {k:members[k] for k in FOLLOWERS},lambda:revoke_role_scope(grant))
             ingress=AuthenticatedObservationIngress(inbox,grant,group)
             cold=group.attempt_simulation()
             if cold['simulationInvoked'] or cold['simulationCallbacks']!=0:raise ValueError('Restart restored native permission')
@@ -157,6 +166,10 @@ def owner(request):
                     'commandDispatched':bool(continuation and continuation['commandDispatched']),
                     'capabilityMinted':bool(continuation and continuation['capabilityMinted']),
                     'continuation':continuation,'followersVote':False,'operatingService':service_proof}
+            if request.get('completeVotingProfile'):
+                result['votingProfile']=request['completeVotingProfile']
+                result['voters']=list(group.required_members);result['followers']=[]
+                result.pop('followersVote',None)
             if request.get('continuationStage') not in ('commit','refusal-recovery','ac01-dispatch') and plant.export()!=before:
                 raise ValueError('Observation-only restart mutated plant')
             path=work/'result.json';path.write_text(json.dumps(result,indent=2)+'\n');path.chmod(0o600)

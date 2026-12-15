@@ -1,0 +1,109 @@
+from copy import deepcopy
+import base64
+import json
+from pathlib import Path
+import shutil
+import subprocess
+import tempfile
+import unittest
+import uuid
+from ac01_complete_review import verify_execution_review, digest, SCOPE
+from ac01_review_overlay import canonical, sha
+
+
+class CompleteReviewTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.temp = tempfile.TemporaryDirectory();cls.root = Path(cls.temp.name)
+        cls.openssl = shutil.which('openssl')
+        subprocess.run([cls.openssl, 'genpkey', '-algorithm', 'EC', '-pkeyopt', 'ec_paramgen_curve:P-384', '-out', str(cls.root/'key')], check=True, capture_output=True)
+        subprocess.run([cls.openssl, 'pkey', '-in', str(cls.root/'key'), '-pubout', '-out', str(cls.root/'public')], check=True, capture_output=True)
+
+    @classmethod
+    def tearDownClass(cls):cls.temp.cleanup()
+
+    def setUp(self):
+        self.overlay = {'overlaySHA256': 'a'*64, 'conditions': [{'id': 'R06-C04', 'status': 'SATISFIED_EXACT_PINNED_NOMINAL_SCOPE'}],
+                        'pendingParentReviews': ['R%02d' % n for n in range(2, 9)]}
+        self.contract = {'runtimeInputs': {'fixture': True}, 'overlaySHA256': self.overlay['overlaySHA256'],
+                         'executionId': str(uuid.uuid4()), 'privateWorkBindingSHA256': 'b'*64}
+        self.body = {'kind': 'AC01_NOMINAL_EXECUTION_REVIEW_DECISION', 'decisionId': str(uuid.uuid4()),
+                     'decision': 'AUTHORIZE_EXACT_NOMINAL_SIMULATION_EXECUTION', 'scope': SCOPE,
+                     'reviewerPrincipal': 'TEST_ONLY_REVIEW_FIXTURE', 'reviewClass': 'AUTHOR_OWNER_REVIEW_NOT_INDEPENDENT',
+                     'contractSHA256': digest(self.contract), 'overlaySHA256': self.overlay['overlaySHA256'],
+                     'conditionsSHA256': digest(self.overlay['conditions']),
+                     'parentReviews': {n: 'ACCEPT_FOR_EXACT_EXECUTION_SCOPE_WITH_CONTINUING_CONDITIONS' for n in self.overlay['pendingParentReviews']},
+                     'competenceStatement': 'Synthetic test actor; no engineering qualification claim',
+                     'conflictStatement': 'Fixture authored by implementation author; not independent',
+                     'rationale': 'Exercise exact-scope signature verification only',
+                     'issuedAtMs': 1000, 'expiresAtMs': 2000, 'qualificationFixture': True}
+        self.policy = {'kind': 'TRUSTED_AC01_COMPLETE_REVIEW_POLICY', 'maxApprovalLifetimeMs': 1000,
+                       'reviewers': {'TEST_ONLY_REVIEW_FIXTURE': {'enabled': True,
+                         'reviewClass': self.body['reviewClass'], 'mayAuthorizeNominalSimulation': True,
+                         'qualificationOnly': True, 'allowQualificationFixture': True,
+                         'publicKeyFile': str(self.root/'public'), 'publicKeyFileSHA256': sha((self.root/'public').read_bytes())}}}
+
+    def signed(self, body=None):
+        body = self.body if body is None else body
+        (self.root/'payload').write_bytes(canonical(body))
+        signature = subprocess.run([self.openssl, 'dgst', '-sha384', '-sign', str(self.root/'key'), str(self.root/'payload')], check=True, capture_output=True).stdout
+        return {'payload': deepcopy(body), 'signature': base64.b64encode(signature).decode()}
+
+    def verify(self, envelope, **kw):
+        return verify_execution_review(kw.pop('contract', self.contract), self.overlay, envelope,
+            kw.pop('policy', self.policy), openssl=self.openssl, now_ms=kw.pop('now_ms', 1500),
+            rehearsal=kw.pop('rehearsal', True), **kw)
+
+    def test_real_signature_is_scoped_rehearsal_not_acceptance(self):
+        result = self.verify(self.signed())
+        self.assertTrue(result['qualificationFixture']);self.assertFalse(result['domainAdmission'])
+        self.assertEqual(result['parentDecisionsScope'], 'EXECUTION_ONLY_NOT_CASE_ACCEPTANCE')
+
+    def test_unsigned_unknown_and_wrong_key_refuse(self):
+        with self.assertRaises(ValueError):self.verify({'payload': self.body, 'signature': ''})
+        policy = deepcopy(self.policy);policy['reviewers'] = {}
+        with self.assertRaises(ValueError):self.verify(self.signed(), policy=policy)
+        policy = deepcopy(self.policy);policy['reviewers'][self.body['reviewerPrincipal']]['publicKeyFileSHA256'] = '0'*64
+        with self.assertRaises(ValueError):self.verify(self.signed(), policy=policy)
+
+    def test_tampered_approval_signature_refuses(self):
+        value = self.signed();value['payload']['rationale'] = 'tampered'
+        with self.assertRaises(ValueError):self.verify(value)
+
+    def test_stale_or_future_or_overlong_reviews_refuse(self):
+        for now in (999, 2000, 3000):
+            with self.subTest(now=now):
+                with self.assertRaises(ValueError):self.verify(self.signed(), now_ms=now)
+        body = deepcopy(self.body);body['expiresAtMs'] += 1
+        with self.assertRaises(ValueError):self.verify(self.signed(body))
+
+    def test_missing_parent_approval_refuses(self):
+        body = deepcopy(self.body);body['parentReviews'].pop('R08')
+        with self.assertRaises(ValueError):self.verify(self.signed(body))
+
+    def test_changed_runtime_execution_id_or_work_binding_refuses(self):
+        envelope = self.signed()
+        for key in ('runtimeInputs', 'executionId', 'privateWorkBindingSHA256'):
+            contract = deepcopy(self.contract);contract[key] = 'changed'
+            with self.subTest(key=key):
+                with self.assertRaises(ValueError):self.verify(envelope, contract=contract)
+
+    def test_fixture_cannot_authorize_real_case(self):
+        with self.assertRaises(ValueError):self.verify(self.signed(), rehearsal=False)
+        body = deepcopy(self.body);body['qualificationFixture'] = False
+        with self.assertRaises(ValueError):self.verify(self.signed(body), rehearsal=False)
+
+    def test_missing_competence_and_changed_class_refuse(self):
+        body = deepcopy(self.body);body['competenceStatement'] = ''
+        with self.assertRaises(ValueError):self.verify(self.signed(body))
+        body = deepcopy(self.body);body['reviewClass'] = 'INDEPENDENT_ENGINEERING_REVIEW'
+        with self.assertRaises(ValueError):self.verify(self.signed(body))
+
+    def test_model_supplied_extra_authority_or_changed_condition_refuses(self):
+        body = deepcopy(self.body);body['domainAdmission'] = True
+        with self.assertRaises(ValueError):self.verify(self.signed(body))
+        envelope = self.signed();self.overlay['conditions'][0]['status'] = 'OPEN'
+        with self.assertRaises(ValueError):self.verify(envelope)
+
+
+if __name__ == '__main__':unittest.main()
