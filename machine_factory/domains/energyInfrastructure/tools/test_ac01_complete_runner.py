@@ -6,7 +6,7 @@ import tempfile
 import unittest
 from unittest.mock import patch
 from ac01_dispatch import criterion_report
-from ac01_complete_validation import validate_native_bundle
+from ac01_complete_validation import validate_native_bundle, criterion_results
 from run_ac01_complete import blocked_preflight, execute, private_json, write_new
 
 
@@ -63,6 +63,13 @@ class CompleteRunnerTests(unittest.TestCase):
             p=Path(directory)/'raw.json';p.write_text(json.dumps({'fixture':'a'*1100000}));p.chmod(0o600)
             with self.assertRaises(ValueError):private_json(p)
             self.assertIn('fixture',private_json(p,33554432))
+
+    def test_fixture_criterion_never_claims_actual_engineering_approval(self):
+        rows=criterion_results({'qualificationFixture':True})
+        self.assertEqual(next(r['status'] for r in rows if r['id']=='PRE03'),'FIXTURE_REVIEW_ONLY_NOT_APPROVED')
+        self.assertFalse(any(r['status']=='OBSERVED_PASS_REVIEWED_SIMULATION' for r in rows))
+        self.assertTrue(all(r['status']=='OBSERVED_PASS_REVIEWED_SIMULATION' for r in criterion_results({'qualificationFixture':False})))
+        with self.assertRaises(ValueError):criterion_results({})
 
 
 if __name__=='__main__':unittest.main()

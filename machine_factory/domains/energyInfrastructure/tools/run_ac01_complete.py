@@ -61,6 +61,8 @@ def execute(args):
     validation = validate_native_bundle(bundle, args, admission, openssl=args.openssl)
     if guard() != admission:raise ValueError('Review expired/revoked during validation')
     rehearsal = args.qualification_rehearsal
+    if not rehearsal and any(r['status']!='OBSERVED_PASS_REVIEWED_SIMULATION' for r in validation['criteria']):
+        raise ValueError('Every complete-case criterion requires genuine scoped review and observed evidence')
     report = {'kind': 'AC01_REVIEWED_COMPLETE_NOMINAL_SIMULATION_RESULT',
               'executionStatus': 'QUALIFICATION_REHEARSAL_COMPLETE' if rehearsal else 'EXECUTED_COMPLETE_SIMULATION_PASS',
               'executionId': contract['executionId'], 'contractSHA256': contract_sha,

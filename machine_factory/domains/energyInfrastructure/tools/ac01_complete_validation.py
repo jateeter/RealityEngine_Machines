@@ -7,6 +7,7 @@ from pathlib import Path
 import ssl
 import subprocess
 import tempfile
+from copy import deepcopy
 from ac01_dispatch import CRITERIA, load_scenario
 from ac01_complete_native import PROFILE, voting_set
 from ac01_complete_review import digest
@@ -50,9 +51,15 @@ def validate_votes(owner, names):
                 raise ValueError('Native trace/audit/time join differs')
 
 
-def verify_utility(envelope, certificate, receipt, step, event, openssl):
+def verify_utility(envelope, certificate, receipt, step, event, openssl, journal):
+    from ac01_utility_source import statement
     body = envelope['statement']
+    prefix = deepcopy(journal);prefix['events'] = journal['events'][:step]
+    prefix['headSHA256'] = event['previousSHA256']
+    expected = statement(body['plantBindingSHA256'], event['payload']['expectedStateSHA256'],
+                         journal_sha(prefix), step, body['issuedAtMs'])
     if (set(envelope) != {'statement', 'signature'} or body != receipt['statement']
+            or body != expected
             or receipt['requestSHA256'] != hashlib.sha256(encoded(envelope)).hexdigest()
             or receipt['step'] != step or body['step'] != step
             or body['commandId'] != event['payload']['id']
@@ -69,6 +76,14 @@ def verify_utility(envelope, certificate, receipt, step, event, openssl):
         verified = subprocess.run([str(openssl), 'dgst', '-sha384', '-verify', str(p/'public'),
                                    '-signature', str(p/'signature'), str(p/'body')], capture_output=True)
         if verified.returncode:raise ValueError('Utility signature failed independent verification')
+
+
+def criterion_results(admission):
+    if type(admission.get('qualificationFixture')) is not bool:
+        raise ValueError('Explicit authenticated review classification required')
+    fixture = admission['qualificationFixture']
+    return [{'id': name, 'status': ('FIXTURE_REVIEW_ONLY_NOT_APPROVED' if name=='PRE03' else 'OBSERVED_PASS_FIXTURE_REHEARSAL')
+             if fixture else 'OBSERVED_PASS_REVIEWED_SIMULATION'} for name in CRITERIA]
 
 
 def validate_trip(trip, oracle):
@@ -138,7 +153,7 @@ def validate_native_bundle(bundle, args, admission, *, openssl):
         if (state['nextStep'] != step+1 or state['lastReceipt'] != utility
                 or not 0 <= state['lastEvaluationMs']-utility['statement']['issuedAtMs'] <= 120000):
             raise ValueError('Actual utility replay cursor/age differs')
-        verify_utility(observed['utilityEnvelope'], observed['utilityCertificatePEM'], utility, step, event, openssl)
+        verify_utility(observed['utilityEnvelope'], observed['utilityCertificatePEM'], utility, step, event, openssl, journal)
         if utility['statement']['scenarioSHA256'] != scenario_sha or utility['statement']['plantBindingSHA256'] != plant_binding(plant):
             raise ValueError('Signed utility scenario/plant differs')
         lifecycle = services[owner['writerRevision']];history = lifecycle['events']
@@ -174,7 +189,7 @@ def validate_native_bundle(bundle, args, admission, *, openssl):
         raise ValueError('Protection trip is not the actual committed plant receipt')
     protection = protection_oracle(ROOT)
     validate_trip(trip, protection)
-    return {'kind': 'AC01_COMPLETE_CRITERION_VALIDATION', 'criteria': [{'id': name, 'status': 'OBSERVED_PASS_REVIEWED_SIMULATION'} for name in CRITERIA],
+    return {'kind': 'AC01_COMPLETE_CRITERION_VALIDATION', 'criteria': criterion_results(admission),
             'independentElectricalChecks': electrical['independentElectricalChecks'],
             'independentRampNumericChecks': ramp['independentNumericChecks'],
             'protectionOracle': protection, 'voters': list(names), 'followers': [],
