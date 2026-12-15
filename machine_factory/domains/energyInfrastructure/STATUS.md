@@ -523,3 +523,31 @@ trusted connector evidence for external cleanup, then service/intent/plant
 joins and an authorized disposition API with stale-evidence/fault qualification.
 Later-window utility joins, reviewed complete AC01 execution, independent review,
 certification and admission remain separate requirements.
+
+
+## 2026-12-14 — required native Source inventory and cleanup assertion gate
+
+The [cleanup inventory contract](documents/workflow/r06-cleanup-source-inventory.md)
+freezes the five native instances in the pinned reference-owner setup and hashes
+their actual creation sites. Four worker-local energy.source identifiers remain
+separate through original runtime identity and writer scope. Missing/substituted
+members or runtime bindings refuse; no caller-defined subset qualifies.
+
+The signed-assertion verifier binds original Source/runtime/writer identity,
+operator-configured connector/endpoint/key, inventory, random challenge and bounded
+observation times. It rejects untrusted, duplicate, stale or substituted receipts.
+The shipped connector allowlist is empty. Seventeen real-signature tests use synthetic
+assertions; neither they nor a valid signature qualify a live cleanup connector.
+The durable handoff records exact source pins and regression/qualification limits.
+
+Every result retains DENY, blocked service, pending external discovery,
+inventoryComplete=false, allSourcesRemoved=false and no disposition authorization.
+Scope-specific BACnet/MQTT and other external producer/subscription discovery is
+still required. Evidence records, shared providers and physical assets are not
+cleanup targets merely because an operating scope was interrupted.
+
+**R06-C04 remains OPEN.** Next is original-owner session inventory capture and
+accountable review of external resource scope, followed by approved existing
+connector bindings and actual readback qualification. Service/intent/plant/reviewer
+joins, guarded disposition/fault tests, later-window utility joins, complete AC01
+review/run and separate certification/admission remain required.
