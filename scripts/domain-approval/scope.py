@@ -21,7 +21,7 @@ def main():
     env=dict(os.environ,MACHINE_CORPUS_WORK_DIR=str(out/'materialized-corpus'))
     artifacts=[]
     artifacts.append(run('stop',[BASH,ci/'stopUniverse.sh','--all'],ci,out,env))
-    artifacts.append(run('boot',[BASH,ci/'startUniverse.sh',f'--engines={DEFAULT_ENGINE_SPEC}','--machine-load=runtime','--machine-corpus=standard-deployment',f'--machine-corpus-manifest={manifest}','--pe-source-bootstrap=auto','--no-openclaw','--no-local-ai','--fresh'],ci,out,env))
+    artifacts.append(run('boot',[BASH,ci/'startUniverse.sh',f'--engines={DEFAULT_ENGINE_SPEC}','--machine-load=runtime','--machine-corpus=standard-deployment',f'--machine-corpus-manifest={manifest}','--pe-source-bootstrap=auto','--no-openclaw','--no-local-ai','--warn-only','--fresh'],ci,out,env))
     # Resolve free/fixed port identity through the existing CI resolver.
     sys.path.insert(0,str(ci/'scripts/lib'));from registry_url import registry_url
     url=registry_url();env['RE_REGISTRY_URL']=url

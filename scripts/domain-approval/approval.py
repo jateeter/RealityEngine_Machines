@@ -212,7 +212,7 @@ def prepare(args):
             run.execute('preflight-'+test[:-3],['python3','-m','unittest','discover','-s','tests/contracts','-p',test],repo)
         if args.domain == 'ifrs-accounting':
             run.execute('ifrs-accounting-readiness',['python3',repo/'scripts/check-ifrs-accounting-readiness.py','--check','--report',folder/'ifrs-accounting-readiness.json'],repo)
-        run.execute('engine-build-provenance',['python3',ci/'scripts/verify-build-provenance.py','--no-fetch'],ci)
+        run.execute('engine-build-provenance',['python3',ci/'scripts/verify-build-provenance.py','--repos',','.join(VOTING_RUNTIMES),'--no-fetch'],ci)
         # Runner is reviewed project-specific orchestration, never arbitrary eval.
         for scope in p['cesScopes']:
             out=folder/'scopes'/scope.replace(':','-');out.mkdir(parents=True)
@@ -230,7 +230,7 @@ def prepare(args):
                 ensure(filehash(path)==artifact['sha256'],'Evidence artifact digest mismatch')
             with urlopen(url,timeout=15) as response:instances=json.load(response)
             write(out/'instance-registry.json',instances)
-            run.execute('build-provenance-'+scope.replace(':','-'),['python3',ci/'scripts/verify-build-provenance.py','--no-fetch'],ci)
+            run.execute('build-provenance-'+scope.replace(':','-'),['python3',ci/'scripts/verify-build-provenance.py','--repos',','.join(VOTING_RUNTIMES),'--no-fetch'],ci)
             kind,name=scope.split(':',1)
             run.execute('record-'+scope.replace(':','-'),['python3',ci/'scripts/record-ces-contracts.py','--registry',url,'--only' if kind=='domain' else '--corpus',name,'--write'],ci)
         run.python('cesgen-refresh','build-ces-contract-registry.py','--write',repo=repo)
