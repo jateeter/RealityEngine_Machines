@@ -748,6 +748,44 @@ def r06_preintent_utility_packet(tracked):
     assert value['packageLockSHA256']==previous['packageLockSHA256']==digest(subprocess.check_output(['git','show',commit+':package-lock.json'],cwd=ROOT));checks+=1
     return checks
 
+def r06_removal_witness_packet(tracked):
+    rel='docs/handoffs/energy-infrastructure/r06-revocation-removal-evidence.json';finding='docs/handoffs/energy-infrastructure/r06-removal-startup-finding.json'
+    assert rel in tracked and finding in tracked
+    value=json.loads((ROOT/rel).read_text());checks=0
+    assert value['kind']=='R06_LIVE_CPP_REVOCATION_REMOVAL_WITNESS_QUALIFICATION_NOT_ACCEPTANCE' and value['result']=='PASS_BOUNDED_WITNESS_NOT_ACCEPTANCE'
+    assert value['supervisorExitCode']==2 and value['nativeLibraryBuiltFresh'] is True and value['fullAcceptanceCasesRun']==0 and value['unitTestsPassed']==12
+    for key in ['sourceRemovalPerformedByAssessor','authorityModifiedByAssessor','externalSourcesQualified','currentEngineMainQualified','dispositionAuthorized','serviceRetirementPerformed','automaticRecoveryQualified','domainAdmission','installationPerformed']:assert value[key] is False
+    assert value['cppProvenance']['cppWorktreeDirty'] is False;checks+=1
+    negatives=value['negativeCases'];assert set(negatives)=={'registeredSourceRefused','reusedWitnessRefused','activeAuthorityRefused','replacementCoreRefused','closedOriginalCoreRefused'} and all(x is True for x in negatives.values());checks+=1
+    assert [p['case'] for p in value['proofs']]==['registered-then-explicit-removal','removed-then-explicit-revocation']
+    assert len({p['witness']['scope'] for p in value['proofs']})==2
+    for row in value['proofs']:
+        proof=row['witness'];authority=proof['authority'];denial=row['nativeAfterCapture']
+        assert row['authorityBytesUnchangedByCapture'] is True and row['removalPerformedByHarness'] is True and row['revocationPerformedByHarness'] is True
+        assert proof['kind']=='TEST_ONLY_SAME_OWNER_CPP_REMOVAL_WITNESS' and proof['pid']==value['pid'] and proof['controlAction']=='DENY'
+        assert proof['nativeCoverage']=='ORIGINAL_OWNER_CPP_CORE_ONLY' and proof['externalSourceCoverage']=='NOT_ASSESSED' and proof['nativeReads']==2 and proof['fullAcceptanceCasesRun']==0
+        assert proof['finishedMonotonicNs']>=proof['startedMonotonicNs']
+        for key in ['sameLiveOwnerCore','nativeSourceValueIsNull','authoritySnapshotHeldDuringNativeReads']:assert proof[key] is True
+        for key in ['nativeSourceRegistered','allSourcesRemoved','dispositionAuthorized','sourceRemovedByAssessor','authorityModified','commandRetried','serviceRetired','permissionRestored','domainAdmission']:assert proof[key] is False
+        assert authority['kind']=='TEST_ONLY_READ_ONLY_REVOCATION_SNAPSHOT' and authority['scope']==proof['scope'] and authority['terminalRevocationPresent'] is True and authority['revocationStatus']=='ENROLLMENT_REVOKED'
+        assert authority['clockStatus']=='LOCAL_UNQUALIFIED' and authority['authorityModified'] is False and authority['permissionRestored'] is False and authority['controlAction']=='DENY'
+        for key in ['scope','sourceIdSHA256','anchorSHA256','nativeReadbackSHA256']:assert len(proof[key])==64
+        for key in ['authoritySHA256','enrollmentSHA256','enrollmentScopeSHA256','authorityEvidenceSHA256']:assert len(authority[key])==64
+        assert denial['simulationInvoked'] is False and denial['simulationCallbacks']==0 and denial['controlAction']=='DENY';checks+=1
+    commit=value['executionInputCommit'];subprocess.run(['git','merge-base','--is-ancestor',commit,'HEAD'],cwd=ROOT,check=True)
+    prefix='machine_factory/domains/energyInfrastructure/'
+    assert digest(subprocess.check_output(['git','show',commit+':'+prefix+'asset-manifest.json'],cwd=ROOT))==value['executionAssetManifestSHA256'];checks+=1
+    for group in [value['qualifierSourceSHA256'],value['helperSourceSHA256'],value['cppProvenance']['ownedPins']]:
+        for name,sha in group.items():
+            assert name.startswith(('tools/','candidate-machines/')) and '..' not in name
+            assert digest(subprocess.check_output(['git','show',commit+':'+prefix+name],cwd=ROOT))==sha;checks+=1
+    old=json.loads((HANDOFF/'r06-reconciliation-assessment-evidence.json').read_text())
+    assert value['existingApprovedLockDependenciesUnchanged'] is True and value['dependencyInventorySHA256']==old['dependencyInventorySHA256']
+    assert value['packageLockSHA256']==old['packageLockSHA256']==digest(subprocess.check_output(['git','show',commit+':package-lock.json'],cwd=ROOT));checks+=1
+    failed=json.loads((ROOT/finding).read_text());assert failed['executionInputCommit']==commit and failed['result']=='REJECTED_BEFORE_NATIVE_BUILD' and failed['exitCode']==1
+    assert failed['underlyingCauseConfirmed'] is False and failed['nativeWitnessQualified'] is False and failed['domainAdmission'] is False;checks+=1
+    return checks
+
 def main():
     index=json.loads(local('artifact-index.json'));checks=0
     tracked=set(subprocess.check_output(['git','ls-files','-z'],cwd=ROOT).decode().split('\0'))
@@ -774,5 +812,6 @@ def main():
     checks+=r06_restart_scope_packet(tracked)
     checks+=r06_reconciliation_packet(tracked)
     checks+=r06_preintent_utility_packet(tracked)
+    checks+=r06_removal_witness_packet(tracked)
     print(json.dumps({'result':'PASS','checks':checks,'usesOriginalWorktreePaths':False,'verification':'BYTE_INTEGRITY_NOT_APPROVAL'}))
 if __name__=='__main__':main()

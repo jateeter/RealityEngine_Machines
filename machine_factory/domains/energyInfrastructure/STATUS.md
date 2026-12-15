@@ -493,3 +493,33 @@ owner-private hashes are not authentication or rollback defense.
 native/external Source-removal evidence. Later-window utility joins, guarded
 accountable disposition/fault tests, a reviewed fresh complete AC01 run and
 separate acceptance/certification/admission remain required.
+
+
+## 2026-12-14 — local revocation and same-owner removal evidence
+
+The [revocation/removal witness contract](documents/workflow/r06-revocation-removal-witness.md)
+adds read-only committed-revocation snapshots joined to original authority,
+enrollment, source pins and writer revision. Expiry alone never supplies that
+record. A removal witness anchors the original registered inactive C++ Source
+before removal, then reads that same still-live core twice under its lock and
+the authority snapshot. Both readbacks must show original Source absence with
+terminal original-scope revocation. Assessor capture never removes a Source,
+updates authority, retries commands, retires a service or restores permission.
+
+Twelve actual authority SQLite tests pass. A separate source-pinned native probe
+qualifies the same-core witnesses and refusal boundaries; execution details and
+source/dependency provenance are in the durable handoff. Test-harness removal
+and revocation are explicit isolated setup, not an automated recovery endpoint.
+
+All results retain DENY, no disposition authorization and
+externalSourceCoverage=NOT_ASSESSED/allSourcesRemoved=false. Missing, closed,
+replacement or dead-owner cores cannot establish current old-core removal.
+The known hard-coded denial registration flag remains separate; actual
+source_state readback is the native witness. Owner-private storage/objects are
+not rollback-proof or sandboxed against their trusted owner.
+
+**R06-C04 remains OPEN.** Next is an explicit required Source inventory and
+trusted connector evidence for external cleanup, then service/intent/plant
+joins and an authorized disposition API with stale-evidence/fault qualification.
+Later-window utility joins, reviewed complete AC01 execution, independent review,
+certification and admission remain separate requirements.
