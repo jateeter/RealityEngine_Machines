@@ -593,3 +593,18 @@ Parent responses require exact packet/source hashes, rationale, relevant compete
 and conflicts; record them separately from the generated requests. A new reviewed
 runtime execution contract is still required before genuine execution. The case
 baseline, reviewer allowlist, independent certification and admission remain unchanged.
+
+## 15 December 2026 — R02 limited-purpose owner response recorded
+
+The [R02 disposition](../../../machine_factory/domains/energyInfrastructure/documents/workflow/ac01-r02-parent-owner-disposition.md)
+memorializes the explicit selection “Accept exact nominal scope with continuing
+conditions” and the verbatim rationale “approved for purposes of proof of entire
+workflow of domain acceptance”. The exact PR #552 request and source index are
+pinned. R02-C01–C03 continue and C04 stays OPEN. No experience/credential statement
+was supplied; none is inferred, and author/owner conflicts remain explicit.
+
+The [current owner-review status](../../../machine_factory/domains/energyInfrastructure/acceptance/ac01-current-owner-review-status.json)
+distinguishes this accepted workflow-proof scope from unchanged historical parent
+records. R03–R08 remain pending for workflow proof. Neither this disposition nor
+its verifier grants runtime authority, signs/enrolls trust, closes the case or
+issues certification/admission. The next accountable parent review is R03.

@@ -881,6 +881,31 @@ def r06_nominal_reconciliation_packet(tracked):
     assert decision['priorConditionDecisionRecordSHA256']==digest((ROOT/prefix/'acceptance/ac01-condition-decisions.json').read_bytes());checks+=1
     return checks
 
+def r02_parent_workflow_disposition(tracked):
+    prefix='machine_factory/domains/energyInfrastructure/';checks=0
+    receipt_name=prefix+'acceptance/ac01-r02-parent-owner-disposition.json'
+    status_name=prefix+'acceptance/ac01-current-owner-review-status.json'
+    assert receipt_name in tracked and status_name in tracked;checks+=1
+    receipt=json.loads((ROOT/receipt_name).read_text());status=json.loads((ROOT/status_name).read_text())
+    commit=receipt['requestPublicationCommit']
+    subprocess.run(['git','merge-base','--is-ancestor',commit,'HEAD'],cwd=ROOT,check=True)
+    for name,key in [(receipt['requestPacket'],'requestPacketSHA256'),(receipt['requestIndex'],'requestIndexSHA256')]:
+        raw=subprocess.check_output(['git','show',commit+':'+prefix+name],cwd=ROOT)
+        assert digest(raw)==receipt[key]==digest((ROOT/prefix/name).read_bytes());checks+=1
+    assert receipt['explicitUserResponse']=='Accept exact nominal scope with continuing conditions'
+    assert receipt['explicitRationaleResponse']=='approved for purposes of proof of entire workflow of domain acceptance';checks+=1
+    assert receipt['engineeringCompetenceEstablished'] is False and receipt['relevantExperienceProvided'] is None;checks+=1
+    assert receipt['disposition']=='ACCEPT_EXACT_NOMINAL_SCOPE_WITH_CONTINUING_CONDITIONS_FOR_WORKFLOW_PROOF';checks+=1
+    assert status['sourcePins']['acceptance/ac01-r02-parent-owner-disposition.json']==digest((ROOT/receipt_name).read_bytes());checks+=1
+    assert status['ownerWorkflowDecisionsRecorded']==1 and status['pendingWorkflowProofReviews']==['R%02d'%i for i in range(3,9)];checks+=1
+    for key in ['executionAuthorized','completeCaseExecuted','caseBaselineUpdated','caseAccepted','independentReviewCompleted','signedCertificateIssued','domainAdmission']:
+        assert receipt[key] is False
+        if key in status:assert status[key] is False
+        checks+=1
+    assert receipt['continuingConditionDispositions'][-1]['id']=='R02-C04' and receipt['continuingConditionDispositions'][-1]['status']=='OPEN';checks+=1
+    return checks
+
+
 def main():
     index=json.loads(local('artifact-index.json'));checks=0
     tracked=set(subprocess.check_output(['git','ls-files','-z'],cwd=ROOT).decode().split('\0'))
@@ -913,5 +938,6 @@ def main():
     complete=runpy.run_path(str(ROOT/'scripts/verify-ac01-complete-runner.py'))
     assert complete['EVIDENCE'].relative_to(ROOT).as_posix() in tracked,'Complete rehearsal evidence must be tracked'
     checks+=complete['verify'](json.loads(complete['EVIDENCE'].read_text()))['checks']
+    checks+=r02_parent_workflow_disposition(tracked)
     print(json.dumps({'result':'PASS','checks':checks,'usesOriginalWorktreePaths':False,'verification':'BYTE_INTEGRITY_NOT_APPROVAL'}))
 if __name__=='__main__':main()

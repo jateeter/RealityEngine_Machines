@@ -1,0 +1,92 @@
+#!/usr/bin/env python3
+"""Join explicit owner workflow decisions; no reviewer credentials or authority inferred."""
+import argparse
+import json
+from pathlib import Path
+from ac01_review_overlay import ROOT, canonical, sha
+from build_ac01_parent_packets import INDEX, DIRECTORY, check as check_packets
+
+RECEIPTS = ['acceptance/ac01-r02-parent-owner-disposition.json']
+STATUS = 'acceptance/ac01-current-owner-review-status.json'
+NO_AUTHORITY = ['historicalReviewRecordsChanged','otherParentDispositionsChanged','conditionClosureIssued',
+    'executionAuthorized','completeCaseExecuted','caseBaselineUpdated','caseAccepted',
+    'independentReviewCompleted','cryptographicSignatureVerified','signingAuthorityEnrolled',
+    'signedCertificateIssued','domainAcceptanceWorkflowProvenByThisDecision','domainAdmission',
+    'engineeringCompetenceEstablished']
+
+
+def read(root, name):
+    root = Path(root).resolve(strict=True)
+    path = (root/name).resolve(strict=True)
+    if not path.is_relative_to(root) or not path.is_file() or path.stat().st_size>1048576:
+        raise ValueError('Bounded disposition source required')
+    raw = path.read_bytes();return json.loads(raw),sha(raw)
+
+
+def validate(receipt, root=ROOT):
+    root = Path(root).resolve(strict=True)
+    if (receipt['kind']!='AC01_EXPLICIT_OWNER_PARENT_WORKFLOW_PROOF_DISPOSITION_NOT_EXECUTION_AUTHORIZATION'
+        or receipt['reviewId']!='R02' or receipt['requestPacket']!=DIRECTORY+'r02.json'
+        or receipt['requestIndex']!=INDEX
+        or receipt['disposition']!='ACCEPT_EXACT_NOMINAL_SCOPE_WITH_CONTINUING_CONDITIONS_FOR_WORKFLOW_PROOF'
+        or receipt['acceptedScope']!='PINNED_NOMINAL_SOFTWARE_SIMULATION_FOR_DOMAIN_ACCEPTANCE_WORKFLOW_PROOF'
+        or receipt['parentDecisionRecorded'] is not True or receipt['parentTechnicalScopeAcceptedForWorkflowProof'] is not True):
+        raise ValueError('Exact R02 workflow-proof disposition required')
+    for key in NO_AUTHORITY:
+        if receipt[key] is not False:raise ValueError('Disposition cannot promote '+key)
+    if receipt['reviewClass']!='AUTHOR_OWNER_REVIEW_NOT_INDEPENDENT' or receipt['relevantExperienceProvided'] is not None:
+        raise ValueError('Retain actual author/owner scope and absence of a supplied experience statement')
+    for name,field in [(receipt['requestPacket'],'requestPacketSHA256'),(INDEX,'requestIndexSHA256'),
+        ('acceptance/ac01-reviewer-appointment.json','reviewerAppointmentSHA256'),
+        ('acceptance/ac01-engineering-review.json','originalReviewRecordSHA256'),
+        ('acceptance/ac01-condition-decisions.json','originalConditionDecisionsSHA256')]:
+        if read(root,name)[1]!=receipt[field]:raise ValueError('Disposition source changed: '+name)
+    appointment,_ = read(root,'acceptance/ac01-reviewer-appointment.json')
+    if receipt['reviewerIdentity']!=appointment['reviewerIdentity']:raise ValueError('Appointed reviewer differs')
+    packet,_ = read(root,receipt['requestPacket'])
+    expected = [{k:r[k] for k in ['id','status','conditionText']} for r in packet['conditions']]
+    if receipt['continuingConditionDispositions']!=expected or expected[-1]['id']!='R02-C04' or expected[-1]['status']!='OPEN':
+        raise ValueError('Continuing conditions or C04 status changed')
+    if receipt['responseProfile']!={'responseDelayMs':500,'slewRateWPerSecond':1000,'settlingToleranceW':50,'settlingDeadlineMs':4000,'settlingMeaning':'ENTRY_INTO_BAND_NOT_EXACT_TARGET_ARRIVAL'}:
+        raise ValueError('Reviewed response model widened')
+    if (receipt['explicitUserResponse']!='Accept exact nominal scope with continuing conditions'
+        or receipt['explicitRationaleResponse']!='approved for purposes of proof of entire workflow of domain acceptance'
+        or receipt['rationaleSource']!='EXPLICIT_REVIEWER_RESPONSE_VERBATIM'):
+        raise ValueError('Exact reviewer responses required; no invented credentials or rationale')
+    if receipt['nextReviewId']!='R03':raise ValueError('Next pending parent changed')
+    return {'result':'VALIDATED_SCOPED_OWNER_RESPONSE_NOT_EXECUTION_AUTHORIZATION','reviewId':'R02',
+            'reviewerStatementsAuthenticatedByTool':False,'executionAuthorized':False,'domainAdmission':False}
+
+
+def build(root=ROOT):
+    root = Path(root);check_packets(root)
+    request,index_sha = read(root,INDEX);original,original_sha = read(root,'acceptance/ac01-engineering-review.json')
+    decisions = {};pins = {INDEX:index_sha,'acceptance/ac01-engineering-review.json':original_sha}
+    for name in RECEIPTS:
+        receipt,pin = read(root,name);validate(receipt,root)
+        if receipt['reviewId'] in decisions:raise ValueError('Duplicate parent disposition')
+        decisions[receipt['reviewId']] = {'disposition':receipt['disposition'],'receipt':name,'sha256':pin}
+        pins[name] = pin
+    rows = [{'id':r['id'],'workflowProofDisposition':decisions.get(r['id'],{}).get('disposition','PENDING'),
+             'historicalEngineeringDisposition':next(d['disposition'] for d in original['decisions'] if d['id']==r['id']),
+             'decisionEvidence':decisions.get(r['id'])} for r in request['parentReviews']]
+    return {'kind':'AC01_CURRENT_OWNER_WORKFLOW_REVIEW_STATUS_NOT_EXECUTION_AUTHORIZATION',
+            'rows':rows,'ownerWorkflowDecisionsRecorded':len(decisions),
+            'pendingWorkflowProofReviews':[r['id'] for r in rows if r['workflowProofDisposition']=='PENDING'],
+            'historicalEngineeringReviewsPending':[r['id'] for r in rows if r['historicalEngineeringDisposition']=='PENDING'],
+            'sourcePins':pins,'engineeringCompetenceEstablished':False,'independentReviewCompleted':False,
+            'executionAuthorized':False,'completeCaseExecuted':False,'caseAccepted':False,
+            'signedCertificateIssued':False,'domainAdmission':False}
+
+
+def check(root=ROOT):
+    expected = build(root)
+    if read(root,STATUS)[0]!=expected:raise ValueError('Current owner-review status differs from exact receipts')
+    return {'result':'PASS','ownerWorkflowDecisionsRecorded':1,'pendingWorkflowProofReviews':6,
+            'engineeringCompetenceEstablished':False,'executionAuthorized':False,'domainAdmission':False}
+
+
+if __name__=='__main__':
+    parser=argparse.ArgumentParser(description=__doc__);parser.add_argument('--write-status',action='store_true');args=parser.parse_args()
+    if args.write_status:(ROOT/STATUS).write_text(json.dumps(build(),indent=2)+'\n')
+    print(json.dumps(check()))

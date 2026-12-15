@@ -1,5 +1,22 @@
 # Energy-infrastructure current supplement — 15 December 2026
 
+## Current R02 owner disposition — 15 December 2026
+
+[R02 is accepted for the pinned nominal software simulation for workflow proof](documents/workflow/ac01-r02-parent-owner-disposition.md).
+The explicit rationale is “approved for purposes of proof of entire workflow of
+domain acceptance”. R02-C01–C03 continue and C04 stays OPEN. The response does not
+state engineering experience; competence and independence remain unestablished,
+and the author/owner conflict remains explicit. No scope beyond workflow proof,
+runtime authorization, case acceptance, certification or admission is inferred.
+
+The [additive current owner-review view](acceptance/ac01-current-owner-review-status.json)
+records one workflow-proof disposition and six pending workflow-proof parents
+(R03–R08). Original requests and the historical engineering review stay unchanged;
+new receipt/status records carry the current response. R03 is the next parent
+review. Earlier preparation and implementation supplements below are retained.
+
+## Earlier implementation supplement
+
 C05-P01 and the separate complete nominal AC01 runner are implemented. The
 read-only overlay joins all 39 conditions and ten criteria without rewriting
 historical decisions. The runner binds exact signed execution review, source,

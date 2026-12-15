@@ -38,6 +38,7 @@ from currency_context import check as check_currency_context
 from country_context import check as check_country_context
 from verify_compliance_scope import check as check_compliance_scope
 from build_ac01_parent_packets import check as check_current_parent_packets
+from review_ac01_parent_dispositions import check as check_parent_dispositions
 from verify_fsgim_authority import check as check_fsgim_authority
 from audit_bedes_mappings import check as check_bedes_mappings
 from build_bedes_power_binding import check as check_bedes_power_binding
@@ -78,6 +79,7 @@ def check(root: Path) -> dict:
     require(not check_country_context(root), 'ISO3166 authority/crosswalk/profile mismatch')
     require(not check_compliance_scope(root), 'Owner integration compliance scope mismatch')
     require(check_current_parent_packets(root)['result']=='PASS', 'Current parent-review packet/applicability mismatch')
+    require(check_parent_dispositions(root)['result']=='PASS', 'Current owner workflow disposition mismatch')
     require(not check_asset_templates(root), 'Public-model template/source coverage mismatch')
     require(not check_reference_instances(root), 'Reference topology fixture/source mismatch')
     require(not check_threat_templates(root), 'Threat class catalog/source mismatch')
