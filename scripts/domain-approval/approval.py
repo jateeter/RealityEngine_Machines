@@ -22,10 +22,12 @@ def urlopen(url, timeout):
 BASH='/opt/homebrew/bin/bash'
 MACHINES=Path(__file__).resolve().parents[2]
 GENERATORS=['build-corpus-index.py','build-region-allocation.py',
+            'allocate-mutation-cells.py',
             'build-arbitration-registry.py','inventory-semantic-buses.py',
             'backfill-lane-contracts.py','project-lanes.py','compile-decision-table.py']
 # Authored domain/arbiter semantics are inputs. Never fabricate them from counts.
 DERIVED=['domains/corpus-index.json','domains/region-allocation.json',
+         'domains/mutation-bus-allocation.json',
          'domains/arbitration-registry.json','domains/semantic-bus-registry.json',
          'domains/lane-contracts.json','domains/ces-contract-registry.json',
          'domains/corpus-contract.json','domains/corpus-contracts',
@@ -157,6 +159,11 @@ def scope_members(repo,ci,scope):
         if not rel or rel.startswith('#'):continue
         p=repo/'machines'/rel
         if not p.is_file():p=repo.parent/'localAIStack/data/machines'/rel
+        if not p.is_file() and rel.startswith('domains/'):
+            parts=Path(rel).parts
+            if len(parts)==3:
+                cand=repo/'machine_factory/domains'/parts[1]/'machines'/parts[2]
+                if cand.is_file():p=cand
         ensure(p.is_file(),'Unresolved corpus member: '+rel);result[rel]=filehash(p)
     ensure(result,'Empty corpus scope: '+scope);return result
 

@@ -53,6 +53,13 @@ EXPECTED_ISOLATED = {
     "HomeCaregiverSupportResponseInterconnect": "bridge-class, connects nothing — open (#49)",
     "HomeFoodSecurityResponseInterconnect": "bridge-class, connects nothing — open (#49)",
     "CommunityCommandAgent": "no region overlap in either direction — open (#49)",
+
+    # threat-dynamics (TD-SD-02, TD-SD-06): observe-only threat rollup and red-team gate.
+    # THR00 publishes the threat-level bus (metadata.publishedDomainBus.downstreamConsumers -> GOV07/12/16)
+    # composed by PE from THR01-07/09-10; THR08 is an observe-only red-team gate read by ai-governance-regime
+    # once admitted. Neither carries curated intra-domain metadata.interconnections edges.
+    "THR00_threat-level-rollup": "observe-only threat rollup bridge publishing to ai-governance-regime via publishedDomainBus (TD-SD-06)",
+    "THR08_red-team-result-gate": "observe-only red-team result gate consumed by ai-governance-regime once admitted (TD-SD-06)",
 }
 
 
