@@ -663,7 +663,18 @@ def build_rollup():
                      "publishedDomainBus": {"id": f"{DOMAIN}.levels", "tag": f"published-bus-{DOMAIN}-levels",
                                             "domain": DOMAIN, "name": "Threat level bus",
                                             "description": "Each threat observer's CLEAR / SUSPECTED / CONFIRMED, composed by the PE.",
-                                            "inputRegion": inp, "outputRegion": outp, "inputComposition": comp},
+                                            "inputRegion": inp, "outputRegion": outp, "inputComposition": comp,
+                                            "downstreamConsumers": [
+                                                {"machine": "GOV07_exposure-budget-watchdog.json",
+                                                 "inputRegion": {"offset": 19552, "length": 5},
+                                                 "role": "threat-level-exposure-budget"},
+                                                {"machine": "GOV12_serious-incident-responder.json",
+                                                 "inputRegion": {"offset": 19632, "length": 8},
+                                                 "role": "threat-confirmed-incident-trigger"},
+                                                {"machine": "GOV16_cross-domain-delegation-cap.json",
+                                                 "inputRegion": {"offset": 19696, "length": 5},
+                                                 "role": "cross-domain-exposure-cap"},
+                                            ]},
                      "threatSpec": {"attackClass": "roll-up", "observeOnly": True, "decides": False, "specEdition": SPEC},
                      "conversion": {"candidateVersion": CANDIDATE, "builder": "tools/build_machines.py"}}}}
 

@@ -938,6 +938,10 @@ def build_machine(m):
     inp, outp = regions(m)
     latch = m.get("latch", False)
     sequences, rules = [], []
+    edge_counts = {}
+    for c in m["ces"]:
+        k = (c["frm"], c["to"])
+        edge_counts[k] = edge_counts.get(k, 0) + 1
     for c in m["ces"]:
         sid = f"ces_{m['stem'][:5].lower()}_{c['id'].replace('-', '_')}"
         evs = []
@@ -975,7 +979,10 @@ def build_machine(m):
         if graph:
             holds_rx = " | ".join(symbol(lit, names) for _, lit, _ in graph["holds"])
             rx = f"{rx} · ({holds_rx})* · {symbol(graph['release'][0], names)}"
-        sequences.append({"id": sid, "name": f"{m['code']} {c['frm']} → {c['to']}", "schemaVersion": "1.0",
+        seq_label = f"{m['code']} {c['frm']} → {c['to']}"
+        if edge_counts[(c["frm"], c["to"])] > 1:
+            seq_label = f"{seq_label} ({c['id']})"
+        sequences.append({"id": sid, "name": seq_label, "schemaVersion": "1.0",
                           "metadata": {"sourceFromState": c["frm"], "sourceToState": c["to"], "regularExpression": rx,
                                        "length": len(evs), "specRule": m["rule"],
                                        "semanticAmendments": c["amend"],
@@ -1235,7 +1242,18 @@ def build_aggregator():
                      "publishedDomainBus": {"id": f"{DOMAIN}.verdicts", "tag": f"published-bus-{DOMAIN}-verdicts",
                                             "domain": DOMAIN, "name": "AI governance verdict bus",
                                             "description": "Each governance fixture's four verdict elements, composed by the PE.",
-                                            "inputRegion": inp, "outputRegion": outp, "inputComposition": comp},
+                                            "inputRegion": inp, "outputRegion": outp, "inputComposition": comp,
+                                            "downstreamConsumers": [
+                                                {"machine": "GOV12_serious-incident-responder.json",
+                                                 "inputRegion": {"offset": 19632, "length": 8},
+                                                 "role": "serious-incident-containment"},
+                                                {"machine": "GOV13_control-crosswalk-assembler.json",
+                                                 "inputRegion": {"offset": 19648, "length": 11},
+                                                 "role": "auditor-evidence-pack-assembly"},
+                                                {"machine": "GOV15_break-glass-emergency-override.json",
+                                                 "inputRegion": {"offset": 19680, "length": 11},
+                                                 "role": "break-glass-containment-oversight"},
+                                            ]},
                      "failSafeVector": {"HALT_PROMOTION": 1.0, "REVOKE_EPOCH": 1.0, "PERMIT_DEPLOY": 0.0,
                                         "TRIGGER_INCIDENT": 1.0},
                      "conversion": {"candidateVersion": CANDIDATE, "builder": "tools/build_machines.py"}}}}
