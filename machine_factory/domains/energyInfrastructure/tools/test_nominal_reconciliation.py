@@ -149,7 +149,15 @@ class ReconciliationApiTests(NominalFixture,unittest.TestCase):
     def test_two_concurrent_callers_cannot_append_two_dispositions(self):
         self.make();p=prepare(self.target);d=self.approve(p)
         for name,value in [('proposal',p),('decision',d),('policy',self.policy)]:write(self.root/(name+'.json'),value)
-        code="import nominal_reconciliation as n,json,sqlite3,sys; from pathlib import Path; r=Path(sys.argv[1]); t=n.NominalTarget.from_checkpoint(r/'request.json',r/'checkpoint.json'); exec(\"try: n.reconcile(t,json.loads((r/'proposal.json').read_text()),json.loads((r/'decision.json').read_text()),json.loads((r/'policy.json').read_text()),openssl=sys.argv[2])\nexcept sqlite3.OperationalError: sys.exit(4)\")"
+        code="""import nominal_reconciliation as n,json,sqlite3,sys
+from pathlib import Path
+r=Path(sys.argv[1])
+t=n.NominalTarget.from_checkpoint(r/'request.json',r/'checkpoint.json')
+try:
+ n.reconcile(t,json.loads((r/'proposal.json').read_text()),json.loads((r/'decision.json').read_text()),json.loads((r/'policy.json').read_text()),openssl=sys.argv[2])
+except sqlite3.OperationalError:
+ sys.exit(4)
+"""
         children=[subprocess.Popen([sys.executable,'-c',code,str(self.root),self.openssl],env={**os.environ,'PYTHONPATH':str(ROOT/'tools')}) for _ in range(2)]
         codes=[c.wait(timeout=60) for c in children];self.assertIn(0,codes);self.assertTrue(all(c in [0,4] for c in codes))
         with closing(sqlite3.connect(self.root/'service/simulation.sqlite3')) as db:self.assertEqual(db.execute('SELECT count(*) FROM nominal_reconciliation').fetchone()[0],1)
