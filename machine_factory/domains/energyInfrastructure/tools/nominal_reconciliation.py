@@ -90,6 +90,19 @@ def _ended(pid):
     return False  # alive, zombies and PID reuse all keep the scope blocked
 
 
+def checkpoint_intent_exists(saved):
+    if 'intentExists' in saved:
+        if type(saved['intentExists']) is not bool:raise ValueError('Explicit original intent existence required')
+        return saved['intentExists']
+    # The original F09 producer explicitly opens a ledger and records its state,
+    # but predates the separate existence flag. Never infer an empty/missing DB.
+    if saved.get('kind')!='R06_AUTHORITY_FAULT_CRASH_CHECKPOINT' or not {'intentState','intent','intentCommand'}<=set(saved):raise ValueError('Original intent existence evidence missing')
+    state,record,command=saved['intentState'],saved['intent'],saved['intentCommand']
+    if state=='EMPTY' and record is None and command is None:return True
+    if state=='PENDING' and isinstance(command,dict) and record=={'commandSHA256':digest(command),'state':'PENDING','receiptSHA256':None}:return True
+    raise ValueError('Legacy fault intent evidence is contradictory')
+
+
 def _snapshot_nominal(stack,service_db,target):
     if type(target) is not NominalTarget:raise ValueError('Trusted original owner target required')
     request,saved=target.inputs();scope=saved['writerRevision'];profile,sha=contract()
@@ -122,12 +135,17 @@ def _snapshot_nominal(stack,service_db,target):
     expected_config={'signerSHA256':request['ac01UtilitySignerSHA256'],'plantBindingSHA256':binding,'scenarioSHA256':body['scenarioSHA256'],'candidateSHA256':body['candidateSHA256']}
     if config!=canonical(expected_config).decode():raise ValueError('Utility configuration differs')
     intent_dir=Path(request['directory'])/'intent';intent=None
-    if bool(intent_dir.exists() or intent_dir.is_symlink()) is not saved['intentExists']:raise ValueError('Original intent existence changed')
-    if not saved['intentExists']:
+    intent_exists=checkpoint_intent_exists(saved)
+    if bool(intent_dir.exists() or intent_dir.is_symlink()) is not intent_exists:raise ValueError('Original intent existence changed')
+    if not intent_exists:
         assessment=assess_preintent(request['ac01OperatingServiceDirectory'],request['directory'],request['plantDirectory'],request['ac01UtilityDirectory'],scope,request['runId'],request['ac01UtilitySignerSHA256'],request['ac01UtilityCertificate'],request['ac01UtilityEvidence'])
         if intent_dir.exists() or intent_dir.is_symlink():raise ValueError('Unexpected pre-intent storage')
     else:
         _,intent=_snapshot(stack,intent_dir,['SELECT id,value FROM scope','SELECT id,command,command_sha,state,receipt,receipt_sha FROM intent'])
+        if 'intent' in saved:
+            observed=None if not intent[1] else {'commandSHA256':intent[1][0][2],'state':intent[1][0][3],'receiptSHA256':intent[1][0][5]}
+            observed_command=None if not intent[1] else _json(intent[1][0][1],2048)
+            if observed!=saved['intent'] or observed_command!=saved.get('intentCommand'):raise ValueError('Original checkpoint/intent changed')
         assessment=assess(request['ac01OperatingServiceDirectory'],intent_dir,request['plantDirectory'],scope,request['runId'])
         receipt=_json(receipt_text,16384)
         expected_receipt={'kind':'CONSUMED_TEST_ONLY_UTILITY_REQUEST','step':0,'requestSHA256':request_sha,'signerSHA256':request['ac01UtilitySignerSHA256'],'statement':body,'operationallyAuthorized':False}

@@ -29,7 +29,7 @@ class NominalFixture(SensorKeyFixture):
         cls.review_key=base/'review.key';cls.review_public=base/'review.pem'
         command(['genpkey','-algorithm','EC','-pkeyopt','ec_paramgen_curve:secp384r1','-out',str(cls.review_key)])
         command(['pkey','-in',str(cls.review_key),'-pubout','-out',str(cls.review_public)])
-    def make(self,origin='pending',*,leave_worker=False,revoke=True):
+    def make(self,origin='pending',*,leave_worker=False,revoke=True,legacy_fault=False):
         self.tmp=tempfile.TemporaryDirectory();self.addCleanup(self.tmp.cleanup);self.root=Path(self.tmp.name);self.owner=self.root/'owner';self.owner.mkdir(mode=0o700)
         self.plant=DurableStorageStore.create(self.root/'plant','ac01.native.utility',initialization());self.binding=plant_binding(self.plant)
         self.authority=WriterAuthority.create_test_only(self.root/'authority');boot=self.root/'bootstrap';bootsha=AuthorityBootstrap.provision_test_only(boot,self.authority)
@@ -57,6 +57,8 @@ class NominalFixture(SensorKeyFixture):
                     stage='ACKNOWLEDGED';events.append({'event':'ACTUAL_ACTION_ACKNOWLEDGED','intent':self.ledger.inspect(),'journalHeadSHA256':self.plant.export()['headSHA256'],'observation':self.plant.observe()})
         with closing(sqlite3.connect(service/'simulation.sqlite3')) as db:db.execute('INSERT INTO service VALUES(?,?,?,?)',(self.scope,contract()[1],stage,json.dumps(events)));db.commit()
         saved={'sourceManifestSHA256':hashlib.sha256((ROOT/'asset-manifest.json').read_bytes()).hexdigest(),'scope':scope,'workerPids':{},'pid':0,'writerRevision':self.scope,'nativeSource':source,'service':inspect(service),'authorityId':self.authority.authority_id,'enrollmentId':enrollment,'intentExists':has_intent,'journalSHA256':journal_sha(self.plant.export()),'utility':self.utility.inspect()}
+        if legacy_fault:
+            saved.update(kind='R06_AUTHORITY_FAULT_CRASH_CHECKPOINT',intentState='EMPTY' if self.ledger.inspect() is None else self.ledger.inspect()['state'],intent=self.ledger.inspect(),intentCommand=self.ledger.command());saved.pop('intentExists')
         req={'directory':str(self.owner),'plantDirectory':str(self.root/'plant'),'runId':self.plant.run_id,'ac01OperatingServiceDirectory':str(service),'ac01UtilityDirectory':str(self.root/'utility'),'ac01UtilitySignerSHA256':self.pin,'ac01UtilityCertificate':self.certificate,'ac01UtilityEvidence':evidence,'bootstrapPath':str(boot),'bootstrapSHA256':bootsha,'authorityDirectory':str(self.root/'authority'),'stateSHA256':state,'journalSHA256':journal_sha(opening),'ac01Step':0,'ac01ScenarioSHA256':load_scenario()[1],'ac01ElectricalCoupling':True,'ac01DynamicRamp':True,'ac01OperatingService':True}
         self.workers=[subprocess.Popen([sys.executable,'-c','import time; time.sleep(120)']) for _ in range(4)]
         self.addCleanup(self.stop_workers,self.workers)
@@ -87,6 +89,11 @@ class ReconciliationApiTests(NominalFixture,unittest.TestCase):
                 r=reconcile(self.target,proposal,decision,self.policy,openssl=self.openssl)
                 self.assertEqual(self.bytes(),before);self.assertEqual(inspect(self.root/'service')[0]['stage'],'RETIRED');self.assertEqual(inspect_reconciliation(self.target),r['receipt'])
                 for key in ['commandRetried','ackWritten','plantModified','intentModified','utilityModified','oldAuthorityRestored','newOperatingScopeAuthorized','domainAdmission']:self.assertIs(r['receipt'][key],False)
+    def test_legacy_fault_schema_still_requires_original_intent_store(self):
+        self.make('before-begin',legacy_fault=True);p=prepare(self.target);d=self.approve(p)
+        result=reconcile(self.target,p,d,self.policy,openssl=self.openssl);self.assertEqual(result['receipt']['outcome'],'ABORTED_NO_LOCAL_COMMIT')
+        self.make('before-begin',legacy_fault=True);(self.owner/'intent').rename(self.owner/'missing-intent')
+        with self.assertRaises(ValueError):prepare(self.target)
     def test_unknown_or_wrong_key_approval_never_changes_service(self):
         self.make();p=prepare(self.target);d=self.approve(p);before=(self.root/'service/simulation.sqlite3').read_bytes()
         for policy in [{'kind':self.policy['kind'],'reviewers':{}},{**self.policy,'reviewers':{'fixture.owner':{**self.policy['reviewers']['fixture.owner'],'publicKeyFileSHA256':'f'*64}}}]:
