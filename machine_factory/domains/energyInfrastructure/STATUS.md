@@ -591,3 +591,27 @@ later-step/deployed recovery remains unqualified. R06-C05, R06 overall, full AC0
 acceptance, independent certification and corpus admission are not approved by
 this disposition. Next: inventory the remaining R07/R08 and complete-case runner
 review requirements for R06-C05, then prepare the reviewed fresh AC01 execution.
+
+
+## 2026-12-15 — selected BACnet/MQTT cleanup integration
+
+Following the accepted nominal R06-C04 disposition, the owner selected broader
+BACnet/MQTT cleanup as the next integration step.
+[CI PR #1064](https://github.com/jateeter/RealityEngine_CI/pull/1064) adds guarded
+owned-provider cleanup: joined original producers, complete durable Source
+enrollment, pinned PE identity, invalidation readback, deletion and absence
+readback. Three isolated native BACnet/SC provider shutdowns each confirmed
+removal of five owned Sources and preserved baseline Sources. Forty-four local
+tests (zero skips) and 46 native-lane checks passed. Evidence and reproduction
+are persistent in CI's `docs/ENERGY_SCOPED_PRODUCER_CLEANUP.md` and
+`docs/handoffs/energy-infrastructure/scoped-producer-cleanup-evidence.json`.
+
+The dedicated C++ PE MQTT owner API is component-tested and refuses shared or
+changed scopes; **MQTT live authenticated connector/wire qualification remains
+pending**. Shared scoped unsubscribe and restarted MQTT-owner adoption remain
+unqualified. Broker/retained-topic/shared-provider/physical-asset shutdown is not
+authorized by this workflow. No intent, enrollment or review evidence is deleted,
+command replayed, old authority restored or service retirement permission granted.
+This does not reopen the accepted nominal R06-C04 condition or satisfy R06-C05,
+full AC01, independent certification or domain admission. The selected integration
+followup is the isolated authenticated MQTT producer binding and real readback.

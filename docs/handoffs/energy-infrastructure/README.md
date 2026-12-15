@@ -498,3 +498,20 @@ Post-disposition metadata resealing passes 8,009 offline integrity checks for
 owner-response/evidence join. The executed 1,148-asset manifest remains pinned in
 the immutable qualification packet; no native execution of changed metadata is
 claimed or required to establish the unchanged tested runtime bytes.
+
+
+## 15 December 2026 — BACnet/MQTT cleanup followup
+
+The owner selected the broader cleanup integration after accepting nominal
+R06-C04. [CI PR #1064](https://github.com/jateeter/RealityEngine_CI/pull/1064)
+contains the owned-provider implementation, 44 passing local tests with zero
+skips and 46 passing isolated native BACnet/SC/C++ checks. Three real provider
+shutdowns each verified absence of five enrolled Sources and preservation of
+baseline Sources. See CI's [workflow](https://github.com/jateeter/RealityEngine_CI/blob/37c072ec93a32ff45e0e77279c2f78156812e0ef/docs/ENERGY_SCOPED_PRODUCER_CLEANUP.md)
+and [portable evidence](https://github.com/jateeter/RealityEngine_CI/blob/37c072ec93a32ff45e0e77279c2f78156812e0ef/docs/handoffs/energy-infrastructure/scoped-producer-cleanup-evidence.json).
+
+The MQTT owner API has component tests; live authenticated connector/wire
+qualification remains pending. Shared MQTT bridges and restarted-owner adoption
+refuse. Scope-specific cleanup grants no new control or service-retirement
+authority and deletes no evidence. R06-C04's accepted local nominal scope stands;
+R06-C05/full AC01, independent certification and corpus admission remain separate.
