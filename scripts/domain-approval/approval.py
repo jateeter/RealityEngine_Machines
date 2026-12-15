@@ -21,9 +21,9 @@ def urlopen(url, timeout):
 
 BASH='/opt/homebrew/bin/bash'
 MACHINES=Path(__file__).resolve().parents[2]
-GENERATORS=['build-corpus-index.py','build-region-allocation.py',
-            'allocate-mutation-cells.py',
-            'build-arbitration-registry.py','inventory-semantic-buses.py',
+GENERATORS=['build-corpus-index.py','inventory-semantic-buses.py',
+            'build-region-allocation.py','allocate-mutation-cells.py',
+            'build-arbitration-registry.py',
             'backfill-lane-contracts.py','project-lanes.py','compile-decision-table.py']
 # Authored domain/arbiter semantics are inputs. Never fabricate them from counts.
 DERIVED=['domains/corpus-index.json','domains/region-allocation.json',
@@ -127,6 +127,7 @@ class Run:
     def execute(self,label,argv,cwd=MACHINES,env=None):
         log=self.folder/'logs'/f'{len(self.events):03}-{label}.log';log.parent.mkdir(parents=True,exist_ok=True)
         started=now()
+        print(f'[{started}] step {len(self.events):03}: {label}',flush=True)
         with log.open('wb') as stream:
             p=subprocess.run([str(x) for x in argv],cwd=cwd,stdout=stream,stderr=subprocess.STDOUT,env=env)
         event={'step':label,'argv':[str(x) for x in argv],'cwd':str(cwd),'startedAt':started,'finishedAt':now(),
@@ -214,7 +215,8 @@ def prepare(args):
             run.execute('ifrs-accounting-readiness',['python3',repo/'scripts/check-ifrs-accounting-readiness.py','--check','--report',folder/'ifrs-accounting-readiness.json'],repo)
         run.execute('engine-build-provenance',['python3',ci/'scripts/verify-build-provenance.py','--repos',','.join(VOTING_RUNTIMES),'--no-fetch'],ci)
         # Runner is reviewed project-specific orchestration, never arbitrary eval.
-        for scope in p['cesScopes']:
+        for idx,scope in enumerate(p['cesScopes'],1):
+            print(f'[{now()}] scope {idx}/{len(p["cesScopes"])}: {scope}',flush=True)
             out=folder/'scopes'/scope.replace(':','-');out.mkdir(parents=True)
             request={'domain':args.domain,'scope':scope,'candidateMachines':p['candidateMachines'],
                      'testedMachines':scope_members(repo,ci,scope),'candidateCommit':p['candidateCommit'],
