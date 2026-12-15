@@ -7,7 +7,7 @@ import subprocess
 import tempfile
 import unittest
 import uuid
-from ac01_complete_review import verify_execution_review, digest, SCOPE
+from ac01_complete_review import verify_execution_review, digest, SCOPE, repository_pin
 from ac01_review_overlay import canonical, sha
 
 
@@ -104,6 +104,32 @@ class CompleteReviewTests(unittest.TestCase):
         with self.assertRaises(ValueError):self.verify(self.signed(body))
         envelope = self.signed();self.overlay['conditions'][0]['status'] = 'OPEN'
         with self.assertRaises(ValueError):self.verify(envelope)
+
+    def repository(self, root):
+        subprocess.run(['git','init','-q',str(root)],check=True,capture_output=True)
+        (root/'scripts').mkdir();(root/'scripts/runtime.py').write_text('fixture = True\n')
+        (root/'native.rs').write_text('// fixture Rust\n');(root/'native.go').write_text('// fixture Go\n')
+        subprocess.run(['git','-C',str(root),'add','.'],check=True,capture_output=True)
+        subprocess.run(['git','-C',str(root),'-c','user.name=Fixture','-c','user.email=fixture@example.invalid',
+                        'commit','-qm','fixture'],check=True,capture_output=True)
+
+    def test_runtime_fingerprint_covers_rust_go_and_refuses_dirty_input(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root=Path(directory);self.repository(root);before=repository_pin(root)
+            for name in ('native.rs','native.go'):
+                original=(root/name).read_text();(root/name).write_text(original+'// changed\n')
+                with self.assertRaises(ValueError):repository_pin(root)
+                self.assertNotEqual(before['trackedSourceManifestSHA256'],repository_pin(root,False)['trackedSourceManifestSHA256'])
+                (root/name).write_text(original)
+
+    def test_ci_documentation_gitlink_is_not_execution_input(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root=Path(directory);self.repository(root)
+            commit=subprocess.check_output(['git','-C',str(root),'rev-parse','HEAD'],text=True).strip()
+            subprocess.run(['git','-C',str(root),'update-index','--add','--cacheinfo','160000,'+commit+',wiki'],check=True,capture_output=True)
+            (root/'wiki').mkdir()
+            with self.assertRaises(ValueError):repository_pin(root,False)
+            self.assertEqual(repository_pin(root,False,('scripts',))['trackedSourceScope'],['scripts'])
 
 
 if __name__ == '__main__':unittest.main()

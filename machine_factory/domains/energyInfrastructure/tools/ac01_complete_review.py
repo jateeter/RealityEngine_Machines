@@ -19,11 +19,11 @@ SCOPE = 'PINNED_NOMINAL_FIVE_STEP_SIMULATION'
 def digest(value):return sha(canonical(value))
 
 
-def repository_pin(path, require_clean=True):
+def repository_pin(path, require_clean=True, prefixes=()):
     path = Path(path).resolve(strict=True)
     if require_clean and subprocess.check_output(['git', '-C', str(path), 'status', '--porcelain'], text=True):
         raise ValueError('Clean isolated runtime checkout required: ' + path.name)
-    names = subprocess.check_output(['git', '-C', str(path), 'ls-files', '-z']).decode().split('\0')
+    names = subprocess.check_output(['git', '-C', str(path), 'ls-files', '-z', '--', *prefixes]).decode().split('\0')
     pins = {}
     for name in names:
         if not name:continue
@@ -32,7 +32,8 @@ def repository_pin(path, require_clean=True):
             raise ValueError('Tracked runtime input outside its source root')
         pins[name] = sha(item.read_bytes())
     return {'commit': subprocess.check_output(['git', '-C', str(path), 'rev-parse', 'HEAD'], text=True).strip(),
-            'trackedSourceManifestSHA256': digest(pins)}
+            'trackedSourceManifestSHA256': digest(pins),
+            'trackedSourceScope': list(prefixes) if prefixes else 'ALL_TRACKED_FILES'}
 
 
 def runtime_inputs(args):
@@ -54,7 +55,7 @@ def runtime_inputs(args):
     tools['rustc'] = sha((Path(args.cargo_bin).resolve().parent/'rustc').read_bytes())
     tools['openssl'] = sha(Path(args.openssl).resolve(strict=True).read_bytes())
     return {'voters': list(names), 'repositories': repos, 'toolFilesSHA256': tools,
-            'integrationSources': {'ci': repository_pin(args.ci_root, False),
+            'integrationSources': {'ci': repository_pin(args.ci_root, False, ('scripts', 'config', 'certs')),
                                    'localai': repository_pin(args.localai_root, False)},
             'votingSetSHA256': sha((args.ci_root / 'scripts/lib/voting_set.py').read_bytes()),
             'quorumContractSHA256': sha((args.ci_root / 'docs/QUORUM_CONTRACT.md').read_bytes()),
