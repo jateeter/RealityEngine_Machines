@@ -821,6 +821,66 @@ def r06_cleanup_inventory_packet(tracked):
         checks+=1
     return checks
 
+def r06_nominal_reconciliation_packet(tracked):
+    import base64,shutil,tempfile
+    rel='docs/handoffs/energy-infrastructure/r06-nominal-reconciliation-evidence.json';finding='docs/handoffs/energy-infrastructure/r06-nominal-api-development-findings.json'
+    assert rel in tracked and finding in tracked
+    value=json.loads((ROOT/rel).read_text());checks=0
+    assert value['kind']=='R06_C04_PINNED_NOMINAL_RECONCILIATION_API_QUALIFICATION' and value['result']=='PASS_ALL_TEN_WINDOWS_WITH_EXPLICIT_DISPOSITION'
+    assert value['mappedWindows']==10 and value['nativeOrigins']==14 and value['apiTestsPassed']==18
+    assert value['scope']=='PINNED_AC01_FIRST_WINDOW_LOCAL_SIMULATION' and value['C05AndReleaseGatesAreSeparate'] is True
+    assert value['fixtureApprovalKeysOnly'] is True and value['unitAndNativeRuntimeBytesMatch'] is True
+    for key in ['ownerReviewDecisionRecorded','independentReviewCompleted','automaticRecoveryQualified','domainAdmission']:assert value[key] is False
+    assert value['fullAcceptanceCasesRun']==0
+    assert value['apiCrashPoints']==['after_decision','after_evidence','after_audit_insert','after_service_update','before_commit','after_commit'];checks+=1
+    prefix='machine_factory/domains/energyInfrastructure/';native=value['nativeExecutionInputCommit'];unit=value['unitExecutionInputCommit']
+    for commit in [native,unit]:subprocess.run(['git','merge-base','--is-ancestor',commit,'HEAD'],cwd=ROOT,check=True)
+    for name,sha in value['runtimeImplementationSHA256'].items():
+        assert name.startswith(('tools/','assets/')) and '..' not in name
+        for commit in [native,unit]:assert digest(subprocess.check_output(['git','show',commit+':'+prefix+name],cwd=ROOT))==sha
+        checks+=1
+    assert digest(subprocess.check_output(['git','show',native+':'+prefix+'asset-manifest.json'],cwd=ROOT))==value['nativeExecutionAssetManifestSHA256']
+    assert digest(subprocess.check_output(['git','show',unit+':'+prefix+'tools/test_nominal_reconciliation.py'],cwd=ROOT))==value['unitTestSHA256'];checks+=1
+    expected=['F01','F02','F03','F04','F05','F06','F07','F08','F09-expire-before-begin','F09-revoke-before-begin','F09-expire-before-commit','F09-revoke-before-commit-fence','F10-pending-source-present','F10-ack-source-removed']
+    rows=value['rows'];assert [r['origin'] for r in rows]==expected and len({r['receipt']['scope'] for r in rows})==14
+    jsha=lambda x:digest(json.dumps(x,sort_keys=True,separators=(',',':'),allow_nan=False).encode())
+    openssl=shutil.which('openssl');assert openssl,'OpenSSL required to verify fixture approval signatures'
+    with tempfile.TemporaryDirectory(prefix='ei-c04-portable-') as directory:
+        temp=Path(directory);key=temp/'fixture-public.pem';key.write_text(value['fixtureReviewerPublicKeyPEM'])
+        for row in rows:
+            receipt=row['receipt'];proposal=receipt['proposal'];envelope=receipt['decision'];body=envelope['payload'];evidence=receipt['evidence']
+            assert receipt['kind']=='TEST_ONLY_ACCOUNTABLY_RECONCILED_NOMINAL_SCOPE' and receipt['serviceStage']=='RETIRED'
+            assert row['receiptSHA256']==jsha(receipt) and receipt['proposalSHA256']==jsha(proposal)==body['proposalSHA256'] and receipt['decisionSHA256']==jsha(envelope)
+            assert body['reviewerPrincipal']=='TEST_ONLY_QUALIFICATION_ACTOR' and body['decision']=='RETIRE_NOMINAL_SCOPE_WITHOUT_REPLAY'
+            assert proposal['issuedAtMs']<=body['issuedAtMs']<body['expiresAtMs']<=proposal['expiresAtMs'] and proposal['expiresAtMs']-proposal['issuedAtMs']==600000
+            assert proposal['sourceManifestSHA256']==value['nativeExecutionAssetManifestSHA256'] and proposal['scope']==receipt['scope']==evidence['scope']
+            assert evidence=={k:v for k,v in proposal.items() if k not in ['kind','nonce','issuedAtMs','expiresAtMs']}
+            assert evidence['profile']==value['scope'] and evidence['nativeResourceFate']=='ALL_FIVE_ORIGINAL_ISOLATED_PROCESSES_ENDED' and evidence['externalActuationScope']=='NONE_LOCAL_SIMULATOR_ONLY'
+            assert row['otherStoreBytesUnchanged'] is True and row['idempotentReplayVerified'] is True and row['actualOriginalWorkerBirthCaptured'] is True
+            assert len(row['originalProcessBoundarySHA256'])==len(row['workerCreationEvidenceSHA256'])==64
+            for flag in ['commandRetried','ackWritten','plantModified','intentModified','utilityModified','oldAuthorityRestored','newOperatingScopeAuthorized','independentReviewClaimed','domainAdmission']:assert receipt[flag] is False
+            before=row['preDispositionInspection'];assert before['serviceScopeStillBlocked'] is True and before['serviceStage']==proposal['expectedServiceStage']
+            outcome='COMMITTED_ACK_MISSING_RETAINED' if row['origin']=='F05' else 'COMMITTED_ACK_PRESERVED' if row['origin'] in ['F06','F07','F08','F10-ack-source-removed'] else 'ABORTED_NO_LOCAL_COMMIT'
+            assert receipt['outcome']==outcome and before['plantEventCount']==(0 if outcome=='ABORTED_NO_LOCAL_COMMIT' else 1)
+            assert receipt['priorServiceEventsSHA256']==proposal['expectedServiceEventsSHA256']
+            (temp/'payload').write_bytes(json.dumps(body,sort_keys=True,separators=(',',':'),allow_nan=False).encode());(temp/'signature').write_bytes(base64.b64decode(envelope['signature'],validate=True))
+            subprocess.run([openssl,'dgst','-sha384','-verify',str(key),'-signature',str(temp/'signature'),str(temp/'payload')],check=True,capture_output=True)
+            checks+=1
+    policy=json.loads(subprocess.check_output(['git','show',unit+':'+prefix+'acceptance/r06-nominal-reconciliation-reviewer-policy.json'],cwd=ROOT));assert policy['reviewers']=={} and policy['commandExecutionAuthorized'] is False;checks+=1
+    failed=json.loads((ROOT/finding).read_text());assert failed['firstNativeBatchExitCode']==1 and len(failed['completedBeforeRefusal'])==8 and failed['stoppedAt']=='F09-expire-before-begin'
+    assert failed['failedScopeStage']=='PROVISIONED' and failed['failedScopeDispositionCommitted'] is False and failed['allWindowsQualifiedByThisAttempt'] is False;checks+=1
+    decision_path=ROOT/'machine_factory/domains/energyInfrastructure/acceptance/ac01-r06-c04-owner-disposition.json'
+    assert decision_path.relative_to(ROOT).as_posix() in tracked
+    decision=json.loads(decision_path.read_text())
+    assert decision['conditionId']=='R06-C04' and decision['explicitUserResponse']=='Accept R06-C04 for the pinned nominal scope'
+    assert decision['reviewerIdentity']=='john.teeter@urban.systems' and decision['reviewClass']=='AUTHOR_OWNER_REVIEW_NOT_INDEPENDENT'
+    assert decision['conditionSatisfiedForAcceptedScope'] is True and decision['acceptedScope']==value['scope']
+    assert decision['evidencePath']==rel and decision['evidenceSHA256']==digest((ROOT/rel).read_bytes())
+    assert decision['executionInputCommit']==native and decision['executionAssetManifestSHA256']==value['nativeExecutionAssetManifestSHA256']
+    for key in ['broaderRecoveryQualified','automaticRecoveryQualified','R06ParentApproved','R06C05Satisfied','AC01Accepted','independentReviewCompleted','signedCertificateIssued','domainAdmission']:assert decision[key] is False
+    assert decision['priorConditionDecisionRecordSHA256']==digest((ROOT/prefix/'acceptance/ac01-condition-decisions.json').read_bytes());checks+=1
+    return checks
+
 def main():
     index=json.loads(local('artifact-index.json'));checks=0
     tracked=set(subprocess.check_output(['git','ls-files','-z'],cwd=ROOT).decode().split('\0'))
@@ -849,5 +909,6 @@ def main():
     checks+=r06_preintent_utility_packet(tracked)
     checks+=r06_removal_witness_packet(tracked)
     checks+=r06_cleanup_inventory_packet(tracked)
+    checks+=r06_nominal_reconciliation_packet(tracked)
     print(json.dumps({'result':'PASS','checks':checks,'usesOriginalWorktreePaths':False,'verification':'BYTE_INTEGRITY_NOT_APPROVAL'}))
 if __name__=='__main__':main()
