@@ -531,3 +531,47 @@ pass. C05-P01 (read-only review/admission overlay) is the immediate implementati
 Current five-voter comparisons, not old follower-role labels, govern new quorum
 claims. MQTT/LoRa/wrapper work is deferred under Machines #547 / CI #1066; a live
 MQTT endpoint is not an immediate requirement. No certification/admission follows.
+
+## 15 December 2026 — current overlay and complete runner implemented
+
+This supplement supersedes the earlier “no complete runner exists” implementation
+status; the frozen planning JSON remains historical. C05-P01 now provides a
+read-only, hash-bound current overlay and ten-criterion matrix. C05-P04 provides a
+separate complete nominal runner, preserving the partial lane and case baseline.
+The [workflow](../../../machine_factory/domains/energyInfrastructure/documents/workflow/ac01-complete-runner.md)
+explains exact execution-review signing, empty default reviewer policy, source
+pinning, five-voter native comparison, read-only validation and failure behavior.
+
+[Portable rehearsal evidence](ac01-complete-runner-rehearsal-evidence.json) pins
+input commit `9e05536450a3dd68a222a1bf65fc72c998a94ba5` and its 1,164-asset manifest.
+The fresh rehearsal completed in 504.489 seconds: five distinct command owners,
+125 native member calls, five durable ACK/readbacks, five actual Source
+retirements, 1,435 independent electrical checks and 886 ramp checks. The separate
+protection oracle confirms finite service loss and UNKNOWN island frequency.
+Fixture PRE03 remains explicitly unapproved; `completeCaseExecuted`, case
+acceptance, certification and domain admission remain false. The expected exit is 2.
+
+Run `python3 scripts/verify-ac01-complete-runner.py` from the repository root for
+1,349 source/signature/recorded-observation integrity checks, or
+`python3 scripts/verify-energy-handoff.py` for the combined portable packet.
+The verifier reconstructs executed package bytes from Git history; it does not
+need private paths or recreate the native run. Only the fixture public key and
+signed fixture envelope are published. Private keys, trust policy, raw stores
+and original failure logs remain in the retained task run directories. The
+portable extract records their hashes and the distinction between ACK readback
+and the enclosed plant receipt.
+
+After completion, a read-only actual-store inspection repeated both numerical
+oracles and refused five altered utility/voter/service cases, making zero
+adapter calls. The top-level revalidation gate separately refused a missing
+Node path and then a changed CI source/Java-launcher contract. These refusals
+were preserved; review bindings were not relaxed to reuse stale authorization.
+The first two development attempts failed before command dispatch; a third
+successful rehearsal exposed ambiguous fixture criterion wording, corrected
+before the final run. Their original logs and stores are retained.
+
+Next: C05-P02 applicability and parent-review packets, followed by accountable
+review of exact runtime inputs. A genuine reviewed fresh complete execution,
+case acceptance, independent certification and corpus admission remain open.
+This run does not qualify current deployed engine routes, live specialist
+correctness, physical equipment, standard wire interoperability or MQTT TLS.
