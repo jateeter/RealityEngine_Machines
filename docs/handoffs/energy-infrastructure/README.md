@@ -638,3 +638,19 @@ The current owner view records three workflow-proof acceptances (R02–R04) and
 four pending (R05–R08). Historical records, earlier receipts, baseline and trust
 policy remain unchanged. No runtime authority, case acceptance, certification or
 admission follows. R05 is next.
+
+## 15 December 2026 — R05 workflow-proof response recorded
+
+The [R05 disposition](../../../machine_factory/domains/energyInfrastructure/documents/workflow/ac01-r05-parent-owner-disposition.md)
+records “Accept nominal workflow-proof scope with continuing conditions” against
+the exact PR #552 protection/contact packet and original analytical assessment.
+C01–C04 continue; C05 stays OPEN. Assumed contact independence, modeled 5 ms/100 ms
+openings, the 725 ms finite-support cutoff, total/critical unserved energy,
+1 ms/up-to-3 J approximation and UNKNOWN frequency are retained. No physical
+protection, independence, continuity, stable-island or grid-forming claim follows.
+
+The current owner view records four workflow-proof acceptances (R02–R05) and
+three pending (R06–R08). Prior R02 purpose is attributed without inventing new
+rationale/credentials. Earlier receipts and historical records, baseline and trust
+policy remain unchanged. Runtime authority, case acceptance, certification and
+admission remain separate. R06 is next.
