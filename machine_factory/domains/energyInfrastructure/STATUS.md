@@ -615,3 +615,30 @@ command replayed, old authority restored or service retirement permission grante
 This does not reopen the accepted nominal R06-C04 condition or satisfy R06-C05,
 full AC01, independent certification or domain admission. The selected integration
 followup is the isolated authenticated MQTT producer binding and real readback.
+
+
+## 2026-12-15 — R06-C05 readiness audit and ordered completion workplan
+
+The [current workplan](documents/workflow/ac01-r06-c05-completion-workplan.md)
+and [pinned readiness inventory](acceptance/ac01-r06-c05-readiness-plan.json)
+separate historical R07/R08 findings from later implementation and owner decisions.
+R07-C01–C04 and R08-C01–C02 remain accepted ongoing constraints/requirements;
+R07-C05 and R08-C03–C05 remain OPEN. Parent R02–R08 decisions remain pending.
+R06-C04 stays satisfied within its accepted nominal scope. Of the original twelve
+execution/dependency rows, one is scoped-satisfied, one has an accepted nominal
+restriction without broader closure, and ten remain execution/dependency work.
+
+The partial runner now executes dynamic/electrical/service modes but still
+refuses complete-case qualification. Fresh preflight returned exit 2 with zero
+workers/adapters; 31 review tests passed. The separate complete runner and
+validator are not implemented. Immediate work is C05-P01: a read-only current
+review/admission overlay and ten-criterion applicability matrix; then refresh
+review scope, freeze the complete runner contract, implement it, review/freeze
+inputs, execute fresh, verify results and obtain accountable case disposition.
+Current runtime comparisons require all five voters; old three-voter/two-follower
+evidence is historical reference, not current quorum proof.
+
+MQTT TLS/services/simulator, LoRa.x.MQTT and BACnet-wrapper evaluation remain
+V0.0.4 work in Machines #547 / CI #1066, with no immediate endpoint requirement.
+AC01 remains NOT_RUN. This plan supplies no review approval, case receipt,
+certificate, runtime authority or corpus admission.
