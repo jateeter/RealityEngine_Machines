@@ -21,8 +21,8 @@ class ParentDispositionTests(unittest.TestCase):
     @classmethod
     def tearDownClass(cls):cls.temp.cleanup()
 
-    def refuse(self,edit):
-        value=deepcopy(self.receipt);edit(value)
+    def refuse(self,edit,receipt=None):
+        value=deepcopy(self.receipt if receipt is None else receipt);edit(value)
         with self.assertRaises(ValueError):validate(value,self.root)
 
     def test_exact_owner_response_and_purpose_preserved(self):
@@ -33,8 +33,8 @@ class ParentDispositionTests(unittest.TestCase):
 
     def test_current_view_distinguishes_workflow_from_historical_reviews(self):
         value=build(self.root)
-        self.assertEqual(value['ownerWorkflowDecisionsRecorded'],1)
-        self.assertEqual(value['pendingWorkflowProofReviews'],['R%02d'%i for i in range(3,9)])
+        self.assertEqual(value['ownerWorkflowDecisionsRecorded'],2)
+        self.assertEqual(value['pendingWorkflowProofReviews'],['R%02d'%i for i in range(4,9)])
         self.assertEqual(len(value['historicalEngineeringReviewsPending']),7)
         self.assertFalse(value['executionAuthorized']);self.assertFalse(value['domainAdmission'])
 
@@ -69,8 +69,25 @@ class ParentDispositionTests(unittest.TestCase):
         names=['acceptance/ac01-engineering-review.json','acceptance/ac01-condition-decisions.json',
                'acceptance/cases.json','acceptance/ac01-complete-review-policy.json',*RECEIPTS]
         before=[(self.root/n).read_bytes() for n in names]
-        self.assertEqual(build(self.root),build(self.root));self.assertEqual(check(self.root)['ownerWorkflowDecisionsRecorded'],1)
+        self.assertEqual(build(self.root),build(self.root));self.assertEqual(check(self.root)['ownerWorkflowDecisionsRecorded'],2)
         self.assertEqual(before,[(self.root/n).read_bytes() for n in names])
+
+    def test_r03_response_and_attributed_prior_purpose(self):
+        receipt=read(self.root,RECEIPTS[1])[0]
+        self.assertEqual(validate(receipt,self.root)['reviewId'],'R03')
+        self.assertEqual(receipt['explicitUserResponse'],'Accept nominal workflow-proof scope with continuing conditions')
+        self.assertIsNone(receipt['explicitRationaleResponse'])
+        self.assertEqual(receipt['purposeContextReceipt'],RECEIPTS[0])
+        self.refuse(lambda v:v.update(explicitRationaleResponse=self.receipt['explicitRationaleResponse']),receipt)
+        self.refuse(lambda v:v.update(purposeContextReceiptSHA256='0'*64),receipt)
+
+    def test_r03_model_scope_and_c05_local_satisfaction_preserved(self):
+        receipt=read(self.root,RECEIPTS[1])[0]
+        rows={r['id']:r for r in receipt['continuingConditionDispositions']}
+        self.assertEqual(rows['R03-C04']['status'],'OPEN');self.assertEqual(rows['R03-C05']['status'],'SATISFIED')
+        self.refuse(lambda v:v['electricalProfile'].update(integrationStepMs=10),receipt)
+        self.refuse(lambda v:v['continuingConditionDispositions'][3].update(status='SATISFIED'),receipt)
+        self.refuse(lambda v:v['continuingConditionDispositions'][4].update(status='SATISFIED_ALL_PHYSICAL_ELECTRICAL_CLAIMS'),receipt)
 
 
 if __name__=='__main__':unittest.main()

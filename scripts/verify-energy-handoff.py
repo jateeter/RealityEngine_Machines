@@ -881,9 +881,9 @@ def r06_nominal_reconciliation_packet(tracked):
     assert decision['priorConditionDecisionRecordSHA256']==digest((ROOT/prefix/'acceptance/ac01-condition-decisions.json').read_bytes());checks+=1
     return checks
 
-def r02_parent_workflow_disposition(tracked):
+def parent_workflow_disposition(tracked,review_id):
     prefix='machine_factory/domains/energyInfrastructure/';checks=0
-    receipt_name=prefix+'acceptance/ac01-r02-parent-owner-disposition.json'
+    receipt_name=prefix+'acceptance/ac01-'+review_id.lower()+'-parent-owner-disposition.json'
     status_name=prefix+'acceptance/ac01-current-owner-review-status.json'
     assert receipt_name in tracked and status_name in tracked;checks+=1
     receipt=json.loads((ROOT/receipt_name).read_text());status=json.loads((ROOT/status_name).read_text())
@@ -892,17 +892,25 @@ def r02_parent_workflow_disposition(tracked):
     for name,key in [(receipt['requestPacket'],'requestPacketSHA256'),(receipt['requestIndex'],'requestIndexSHA256')]:
         raw=subprocess.check_output(['git','show',commit+':'+prefix+name],cwd=ROOT)
         assert digest(raw)==receipt[key]==digest((ROOT/prefix/name).read_bytes());checks+=1
-    assert receipt['explicitUserResponse']=='Accept exact nominal scope with continuing conditions'
-    assert receipt['explicitRationaleResponse']=='approved for purposes of proof of entire workflow of domain acceptance';checks+=1
+    if review_id=='R02':
+        assert receipt['explicitUserResponse']=='Accept exact nominal scope with continuing conditions'
+        assert receipt['explicitRationaleResponse']=='approved for purposes of proof of entire workflow of domain acceptance'
+    else:
+        assert review_id=='R03' and receipt['explicitUserResponse']=='Accept nominal workflow-proof scope with continuing conditions'
+        assert receipt['explicitRationaleResponse'] is None and receipt['purposeContextUse']=='PRIOR_EXPLICIT_PURPOSE_NOT_NEW_R03_STATEMENT'
+        assert digest((ROOT/prefix/receipt['purposeContextReceipt']).read_bytes())==receipt['purposeContextReceiptSHA256']
+    checks+=1
     assert receipt['engineeringCompetenceEstablished'] is False and receipt['relevantExperienceProvided'] is None;checks+=1
     assert receipt['disposition']=='ACCEPT_EXACT_NOMINAL_SCOPE_WITH_CONTINUING_CONDITIONS_FOR_WORKFLOW_PROOF';checks+=1
-    assert status['sourcePins']['acceptance/ac01-r02-parent-owner-disposition.json']==digest((ROOT/receipt_name).read_bytes());checks+=1
-    assert status['ownerWorkflowDecisionsRecorded']==1 and status['pendingWorkflowProofReviews']==['R%02d'%i for i in range(3,9)];checks+=1
+    assert status['sourcePins']['acceptance/ac01-'+review_id.lower()+'-parent-owner-disposition.json']==digest((ROOT/receipt_name).read_bytes());checks+=1
+    assert status['ownerWorkflowDecisionsRecorded']==2 and status['pendingWorkflowProofReviews']==['R%02d'%i for i in range(4,9)];checks+=1
     for key in ['executionAuthorized','completeCaseExecuted','caseBaselineUpdated','caseAccepted','independentReviewCompleted','signedCertificateIssued','domainAdmission']:
         assert receipt[key] is False
         if key in status:assert status[key] is False
         checks+=1
-    assert receipt['continuingConditionDispositions'][-1]['id']=='R02-C04' and receipt['continuingConditionDispositions'][-1]['status']=='OPEN';checks+=1
+    rows={r['id']:r for r in receipt['continuingConditionDispositions']}
+    assert rows[review_id+'-C04']['status']=='OPEN';checks+=1
+    if review_id=='R03':assert rows['R03-C05']['status']=='SATISFIED'
     return checks
 
 
@@ -938,6 +946,6 @@ def main():
     complete=runpy.run_path(str(ROOT/'scripts/verify-ac01-complete-runner.py'))
     assert complete['EVIDENCE'].relative_to(ROOT).as_posix() in tracked,'Complete rehearsal evidence must be tracked'
     checks+=complete['verify'](json.loads(complete['EVIDENCE'].read_text()))['checks']
-    checks+=r02_parent_workflow_disposition(tracked)
+    for review_id in ['R02','R03']:checks+=parent_workflow_disposition(tracked,review_id)
     print(json.dumps({'result':'PASS','checks':checks,'usesOriginalWorktreePaths':False,'verification':'BYTE_INTEGRITY_NOT_APPROVAL'}))
 if __name__=='__main__':main()

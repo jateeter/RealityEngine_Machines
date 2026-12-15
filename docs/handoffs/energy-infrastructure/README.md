@@ -608,3 +608,17 @@ distinguishes this accepted workflow-proof scope from unchanged historical paren
 records. R03–R08 remain pending for workflow proof. Neither this disposition nor
 its verifier grants runtime authority, signs/enrolls trust, closes the case or
 issues certification/admission. The next accountable parent review is R03.
+
+## 15 December 2026 — R03 workflow-proof response recorded
+
+The [R03 disposition](../../../machine_factory/domains/energyInfrastructure/documents/workflow/ac01-r03-parent-owner-disposition.md)
+memorializes “Accept nominal workflow-proof scope with continuing conditions”
+against the exact PR #552 request. C01–C03 continue, C05 retains local-regression
+satisfaction and C04 remains OPEN for fresh complete-path evidence. The earlier
+R02 purpose is attributed through its original receipt hash, not represented as
+new R03 testimony. No additional rationale, credentials or independence is inferred.
+
+The current owner-review status now has two nominal workflow-proof acceptances
+(R02/R03) and five pending (R04–R08). Runtime authority, case acceptance,
+certification and admission remain ungranted. Historical requests/decisions,
+the case baseline and default trust policy are preserved. R04 is next.
