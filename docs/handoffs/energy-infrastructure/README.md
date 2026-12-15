@@ -351,3 +351,39 @@ R06-C04 remains OPEN. Next is trusted old-enrollment revocation and current
 native/external Source-removal evidence; later-window utility joins, accountable
 disposition and its fault qualification, then the reviewed complete AC01 run and
 separate acceptance/certification/admission remain required.
+
+
+### Local committed-revocation and same-live-owner removal witnesses
+
+[Portable native evidence](r06-revocation-removal-evidence.json) and the
+[witness contract](../../../machine_factory/domains/energyInfrastructure/documents/workflow/r06-revocation-removal-witness.md)
+record a fresh C++ library build and two successful same-core removal/revocation
+captures in 39.56 seconds, intentional exit 2. Actual original-source readbacks
+show registered=false/source=null while a read-only original-authority snapshot
+contains committed revocation. Capture preserves authority database bytes. The
+probe separately performs explicit test-harness removal and revocation; no
+recovery/retirement endpoint is introduced. Native attempts afterward deny with
+zero callbacks. Registered Source, active authority, replacement core, closed
+original core and witness reuse are actually refused.
+
+Twelve new authority tests, 14 authority regressions, 12 assessment regressions,
+15 pre-intent regressions, 63 recovery tests and three R06 review regressions pass.
+Existing approved isolated dependency bytes verified unchanged; no new install.
+The [initial startup finding](r06-removal-startup-finding.json) retains a
+projection-fixture failure before native build. The helper discards worker stderr,
+so its cause is unconfirmed. That state was not reused; the successful fresh
+attempt used the same source input after dependencies were linked/import-checked.
+
+Reproduce with `run_reconciliation_removal_witness.py --test-only`, the receipt's
+pinned reference C++ checkout and a fresh private work directory, with
+RE_FREE_PORTS=true and caffeinate. Raw owner-private state/logs and ephemeral
+fixture material are not published here; sanitized hashes do not authenticate
+trusted-owner data or make raw evidence independently accessible. The known
+hard-coded registration denial flag remains separate from actual source_state
+readback. No historical checkpoint or recreated dead-owner core is promoted.
+
+Every witness keeps externalSourceCoverage=NOT_ASSESSED/allSourcesRemoved=false,
+DENY and no disposition authorization. **R06-C04 remains OPEN.** Next is the
+required Source inventory and trusted connector evidence for external cleanup,
+then service/intent/plant/reviewer joins, guarded accountable disposition/fault
+qualification, complete-case review/run and separate certification/admission.
