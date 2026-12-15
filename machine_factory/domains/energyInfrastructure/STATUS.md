@@ -24,6 +24,22 @@ C05-P02 and accountable review of the frozen execution contract are the next
 work. MQTT TLS/owned services, LoRa.x.MQTT and BACnet-wrapper evaluation remain
 V0.0.4 work under Machines #547 / CI #1066. The dated snapshots below are retained.
 
+## C05-P02 current review packets prepared — 15 December 2026
+
+[Seven parent-review packets and refreshed integration applicability](documents/workflow/ac01-current-parent-reviews.md)
+are now prepared, carrying all 34 R02–R08 condition rows and preserving accepted
+child constraints and scoped satisfactions. The current supplement distinguishes
+required project utility/native simulation from separate BACnet/MCP/A2A/OASIS
+integration targets. Historical live advisory evidence is acknowledged without
+claiming current endpoint health or independent model correctness. No historical
+review record is rewritten and no condition is automatically closed.
+
+The next accountable decision is R02 parent technical scope. All seven parent
+dispositions remain PENDING; relevant competence, rationale, conflicts and exact
+hashes must accompany responses. A new exact runtime execution contract and genuine
+fresh execution remain required. No baseline acceptance, certification or domain
+admission is issued by these prepared requests.
+
 # Energy-infrastructure domain status — 7 December 2026
 
 **The domain is not admitted. AC01 complete acceptance remains outstanding.** This owner-requested status record memorializes the 12 open execution/dependency requirements and their relationship to the recorded condition decisions. It is the current acceptance-focus summary, not a fresh audit of all 43 domain cases or GitHub issues. The active release context remains release-v0.0.4.

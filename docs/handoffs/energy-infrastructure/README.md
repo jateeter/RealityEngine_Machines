@@ -575,3 +575,21 @@ review of exact runtime inputs. A genuine reviewed fresh complete execution,
 case acceptance, independent certification and corpus admission remain open.
 This run does not qualify current deployed engine routes, live specialist
 correctness, physical equipment, standard wire interoperability or MQTT TLS.
+
+## 15 December 2026 — C05-P02 current parent-review packets
+
+The [current review guide](../../../machine_factory/domains/energyInfrastructure/documents/workflow/ac01-current-parent-reviews.md)
+and [machine-readable index](../../../machine_factory/domains/energyInfrastructure/acceptance/ac01-current-parent-review-packet.json)
+now bind seven PENDING parent requests, all 34 R02–R08 condition rows and an
+11-row current integration applicability supplement. Historical R07/R08 profiles
+are retained. The supplement acknowledges BACnet/FSGIM-surrogate and historical
+live A2A evidence without treating either as nominal-runner wire qualification,
+independent numerical truth or operating authority. Accepted child decisions and
+scoped C04 satisfaction are carried forward without duplicate questions.
+
+Packet preparation/verification performs no runtime activity and issues no
+approval. Start reviewer disposition with the [R02 brief](../../../machine_factory/domains/energyInfrastructure/acceptance/ac01-current-parent-reviews/r02.md).
+Parent responses require exact packet/source hashes, rationale, relevant competence
+and conflicts; record them separately from the generated requests. A new reviewed
+runtime execution contract is still required before genuine execution. The case
+baseline, reviewer allowlist, independent certification and admission remain unchanged.
