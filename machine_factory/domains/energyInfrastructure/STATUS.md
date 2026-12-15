@@ -1,6 +1,21 @@
 # Energy-infrastructure current supplement — 15 December 2026
 
-## Current R04 owner disposition — 15 December 2026
+## Current R05 owner disposition — 15 December 2026
+
+[R05 is accepted for nominal protection/contact and finite-service workflow proof](documents/workflow/ac01-r05-parent-owner-disposition.md).
+The exact response is “Accept nominal workflow-proof scope with continuing
+conditions”. C01–C04 continue and C05 stays OPEN. Assumed contact independence,
+modeled 5 ms/100 ms openings, finite support ending at 725 ms, declared unserved
+energy and UNKNOWN island frequency remain explicit. No physical protection,
+independence, continuity, stable-island or grid-forming qualification is inferred.
+
+The current owner view records four workflow-proof acceptances and three pending
+parents (R06–R08). Earlier receipts, prepared requests, original engineering and
+condition records, baseline and trust policy remain unchanged. No runtime authority,
+case acceptance, certification or admission follows. R06 is next.
+
+
+## Earlier R04 owner disposition — 15 December 2026
 
 [R04 is accepted for nominal facility-side PCC metering/accounting workflow proof](documents/workflow/ac01-r04-parent-owner-disposition.md).
 The exact response is “Accept nominal workflow-proof scope with continuing

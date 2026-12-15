@@ -33,8 +33,8 @@ class ParentDispositionTests(unittest.TestCase):
 
     def test_current_view_distinguishes_workflow_from_historical_reviews(self):
         value=build(self.root)
-        self.assertEqual(value['ownerWorkflowDecisionsRecorded'],3)
-        self.assertEqual(value['pendingWorkflowProofReviews'],['R%02d'%i for i in range(5,9)])
+        self.assertEqual(value['ownerWorkflowDecisionsRecorded'],4)
+        self.assertEqual(value['pendingWorkflowProofReviews'],['R%02d'%i for i in range(6,9)])
         self.assertEqual(len(value['historicalEngineeringReviewsPending']),7)
         self.assertFalse(value['executionAuthorized']);self.assertFalse(value['domainAdmission'])
 
@@ -69,7 +69,7 @@ class ParentDispositionTests(unittest.TestCase):
         names=['acceptance/ac01-engineering-review.json','acceptance/ac01-condition-decisions.json',
                'acceptance/cases.json','acceptance/ac01-complete-review-policy.json',*RECEIPTS]
         before=[(self.root/n).read_bytes() for n in names]
-        self.assertEqual(build(self.root),build(self.root));self.assertEqual(check(self.root)['ownerWorkflowDecisionsRecorded'],3)
+        self.assertEqual(build(self.root),build(self.root));self.assertEqual(check(self.root)['ownerWorkflowDecisionsRecorded'],4)
         self.assertEqual(before,[(self.root/n).read_bytes() for n in names])
 
     def test_r03_response_and_attributed_prior_purpose(self):
@@ -106,6 +106,27 @@ class ParentDispositionTests(unittest.TestCase):
         self.refuse(lambda v:v['meteringBasis'].update(differences='CROSS_EPOCH'),receipt)
         self.refuse(lambda v:v.update(purposeContextReceiptSHA256='0'*64),receipt)
         self.refuse(lambda v:v.update(explicitRationaleResponse='Invented additional statement'),receipt)
+
+    def test_r05_exact_protection_basis_and_open_c05(self):
+        receipt=read(self.root,RECEIPTS[3])[0]
+        self.assertEqual(validate(receipt,self.root)['reviewId'],'R05')
+        self.assertEqual(receipt['protectionBasis']['discreteCutoffAfterTripMs'],725)
+        self.assertEqual(receipt['protectionBasis']['islandFrequencyStatus'],'UNKNOWN')
+        self.assertAlmostEqual(receipt['protectionBasis']['totalUnservedEnergyWhAtWindowEnd'],0.229166667,places=8)
+        rows={r['id']:r for r in receipt['continuingConditionDispositions']}
+        self.assertTrue(all(rows['R05-C%02d'%i]['status']=='ACKNOWLEDGED_ONGOING' for i in range(1,5)))
+        self.assertEqual(rows['R05-C05']['status'],'OPEN')
+        self.refuse(lambda v:v['continuingConditionDispositions'][4].update(status='SATISFIED'),receipt)
+
+    def test_r05_no_changed_timing_loss_frequency_or_physical_qualification(self):
+        receipt=read(self.root,RECEIPTS[3])[0]
+        for key,value in [('seriesIsolationAfterTripMs',0),('mechanicalOpenAfterTripMs',0),
+                          ('discreteCutoffAfterTripMs',1000),('totalUnservedEnergyWhAtWindowEnd',0),
+                          ('criticalUnservedEnergyWhAtWindowEnd',0),('islandFrequencyStatus','60_HZ'),
+                          ('physicalContactIndependenceQualified',True),('uninterruptedServiceQualified',True),
+                          ('physicalProtectionPerformanceQualified',True),('gridFormingQualified',True)]:
+            with self.subTest(key=key):self.refuse(lambda v:v['protectionBasis'].update({key:value}),receipt)
+        self.refuse(lambda v:v.update(protectionAssessmentSHA256='0'*64),receipt)
 
 
 if __name__=='__main__':unittest.main()
