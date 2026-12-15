@@ -387,3 +387,41 @@ DENY and no disposition authorization. **R06-C04 remains OPEN.** Next is the
 required Source inventory and trusted connector evidence for external cleanup,
 then service/intent/plant/reviewer joins, guarded accountable disposition/fault
 qualification, complete-case review/run and separate certification/admission.
+
+
+### Required Source inventory and scoped cleanup assertions
+
+The [inventory/evidence contract](../../../machine_factory/domains/energyInfrastructure/documents/workflow/r06-cleanup-source-inventory.md)
+and [qualification receipt](r06-cleanup-inventory-evidence.json) freeze the five
+native instances in the pinned reference-owner setup. Four worker Sources reuse
+energy.source inside different runtime namespaces; original runtime/session
+identity and writer scope are mandatory. The profile links each Source to its
+actual creation code. Caller-shrunk inventories and substituted instances refuse.
+Original-owner runtime binding capture is not implemented here; the receipt's
+binding values are explicitly synthetic fixtures, not a discovered live inventory.
+
+Signed assertions require operator-approved endpoint/member/key bindings, exact
+Source/runtime/scope and inventory/challenge hashes, fresh bounded observations
+and absence/subscription-closure assertions. They reuse the existing signature
+verifier and freeze caller JSON before signature I/O. The shipped connector
+allowlist is empty. Seventeen actual cryptographic tests and 99 regressions pass;
+even five valid fixture signatures retain incomplete inventory, unqualified live
+connectors, blocked service and no disposition authorization. No new installation,
+native run, external readback, removal or permission change is claimed.
+
+Reproduce with `test_cleanup_source_inventory.py` using existing OpenSSL. Unit keys
+and receipt assertions are synthetic; the existing organizational-certifier key
+is not used or enrolled as a connector. The receipt binds exact source/profile/
+policy revisions and creation-code hashes. No raw production endpoint, session
+credential or approved connector has been invented. Existing same-owner native
+witnesses retain their separate qualifications and cannot be replaced by a generic
+signed assertion. Challenge validation does not constitute durable one-use action
+authorization or proof of later freshness.
+
+**R06-C04 remains OPEN.** Next is original-owner creation/session inventory capture
+and accountable external-scope review, followed by actual trusted connector bindings
+and readback qualification. Discover scope-specific BACnet/MQTT and other producers
+without stopping shared providers, deleting retained evidence or treating physical
+assets as cleanup targets. Then join service/intent/plant/reviewer evidence, add
+guarded disposition/fault tests and complete the reviewed fresh AC01 run before
+separate acceptance, independent review, certification and admission.
