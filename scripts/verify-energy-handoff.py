@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Verify portable handoff bytes; never reads the original task directories."""
-import hashlib,json,subprocess
+import hashlib,json,subprocess,runpy
 from pathlib import Path
 ROOT=Path(__file__).resolve().parents[1]
 HANDOFF=ROOT/'docs/handoffs/energy-infrastructure'
@@ -910,5 +910,8 @@ def main():
     checks+=r06_removal_witness_packet(tracked)
     checks+=r06_cleanup_inventory_packet(tracked)
     checks+=r06_nominal_reconciliation_packet(tracked)
+    complete=runpy.run_path(str(ROOT/'scripts/verify-ac01-complete-runner.py'))
+    assert complete['EVIDENCE'].relative_to(ROOT).as_posix() in tracked,'Complete rehearsal evidence must be tracked'
+    checks+=complete['verify'](json.loads(complete['EVIDENCE'].read_text()))['checks']
     print(json.dumps({'result':'PASS','checks':checks,'usesOriginalWorktreePaths':False,'verification':'BYTE_INTEGRITY_NOT_APPROVAL'}))
 if __name__=='__main__':main()

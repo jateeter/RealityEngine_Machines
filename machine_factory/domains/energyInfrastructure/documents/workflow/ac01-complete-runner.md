@@ -104,3 +104,15 @@ evidence. R06-C04's accepted nominal scope stands. MQTT TLS/simulator/services,
 LoRa.x.MQTT and BACnet-wrapper evaluation remain deferred under Machines #547 /
 CI #1066. SOAP/WSDL remain conditional specialist integrations; no new formal
 FSGIM or UCEF/HLA runtime prerequisite is added.
+
+## Recorded implementation qualification — 15 December 2026
+
+The portable [rehearsal packet](../../../../../docs/handoffs/energy-infrastructure/ac01-complete-runner-rehearsal-evidence.json)
+records the frozen runtime input commit, exact execution contract, signed
+TEST_ONLY review, five owner vote/trace extracts, ACK/readback hashes, retired
+Source scopes and finite final service loss. It contains no private key or local
+runtime path. `scripts/verify-ac01-complete-runner.py` checks its source ancestry,
+executed manifest, fixture signature and recorded joins on another checkout.
+This is evidence integrity, not replay or independent approval. All ten criteria
+have observations; PRE03 remains fixture-only and unapproved. A fresh genuine
+execution still requires accountable exact-scope review and enrolled trust.

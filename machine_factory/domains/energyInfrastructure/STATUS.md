@@ -1,3 +1,29 @@
+# Energy-infrastructure current supplement — 15 December 2026
+
+C05-P01 and the separate complete nominal AC01 runner are implemented. The
+read-only overlay joins all 39 conditions and ten criteria without rewriting
+historical decisions. The runner binds exact signed execution review, source,
+toolchain, dependency, policy and work-scope inputs before building or dispatching.
+Its default reviewer allowlist is empty; R02–R08 parent approvals remain pending.
+See the [runner workflow](documents/workflow/ac01-complete-runner.md) and
+[portable evidence](../../../docs/handoffs/energy-infrastructure/ac01-complete-runner-rehearsal-evidence.json).
+
+A fresh fixture-only rehearsal at input commit
+`9e05536450a3dd68a222a1bf65fc72c998a94ba5` completed all five nominal requests
+using C++, LSP, Scala, Rust and Go as voters, with 125 native calls, five actual
+durable ACK/readback joins, five retired Source scopes, 1,435 independent
+electrical checks and 886 independent ramp checks. The final protection trip
+retains UNKNOWN island frequency and finite service loss (0.229166667 Wh).
+The rehearsal took 504.489 seconds, returned 2, and explicitly reports
+`completeCaseExecuted=false`; PRE03 is `FIXTURE_REVIEW_ONLY_NOT_APPROVED`.
+
+This supplies runner implementation and bounded qualification evidence for
+C05-P04. It does not close R06-C05, authorize execution on changed inputs, approve
+the seven parent reviews, accept AC01, certify specialists or admit the domain.
+C05-P02 and accountable review of the frozen execution contract are the next
+work. MQTT TLS/owned services, LoRa.x.MQTT and BACnet-wrapper evaluation remain
+V0.0.4 work under Machines #547 / CI #1066. The dated snapshots below are retained.
+
 # Energy-infrastructure domain status — 7 December 2026
 
 **The domain is not admitted. AC01 complete acceptance remains outstanding.** This owner-requested status record memorializes the 12 open execution/dependency requirements and their relationship to the recorded condition decisions. It is the current acceptance-focus summary, not a fresh audit of all 43 domain cases or GitHub issues. The active release context remains release-v0.0.4.
