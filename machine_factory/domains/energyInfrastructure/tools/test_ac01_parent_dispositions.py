@@ -33,8 +33,8 @@ class ParentDispositionTests(unittest.TestCase):
 
     def test_current_view_distinguishes_workflow_from_historical_reviews(self):
         value=build(self.root)
-        self.assertEqual(value['ownerWorkflowDecisionsRecorded'],5)
-        self.assertEqual(value['pendingWorkflowProofReviews'],['R%02d'%i for i in range(7,9)])
+        self.assertEqual(value['ownerWorkflowDecisionsRecorded'],6)
+        self.assertEqual(value['pendingWorkflowProofReviews'],['R08'])
         self.assertEqual(len(value['historicalEngineeringReviewsPending']),7)
         self.assertFalse(value['executionAuthorized']);self.assertFalse(value['domainAdmission'])
 
@@ -69,7 +69,7 @@ class ParentDispositionTests(unittest.TestCase):
         names=['acceptance/ac01-engineering-review.json','acceptance/ac01-condition-decisions.json',
                'acceptance/cases.json','acceptance/ac01-complete-review-policy.json',*RECEIPTS]
         before=[(self.root/n).read_bytes() for n in names]
-        self.assertEqual(build(self.root),build(self.root));self.assertEqual(check(self.root)['ownerWorkflowDecisionsRecorded'],5)
+        self.assertEqual(build(self.root),build(self.root));self.assertEqual(check(self.root)['ownerWorkflowDecisionsRecorded'],6)
         self.assertEqual(before,[(self.root/n).read_bytes() for n in names])
 
     def test_r03_response_and_attributed_prior_purpose(self):
@@ -160,6 +160,35 @@ class ParentDispositionTests(unittest.TestCase):
         self.refuse(lambda v:v['lifecycleBasis'].update(acceptedRecoveryScope='ALL_STEPS'),receipt)
         self.refuse(lambda v:v.update(recoveryConditionReceiptSHA256='0'*64),receipt)
         self.refuse(lambda v:v['serviceProfile'].update(acceptedDomainActivationAllowed=True),receipt)
+
+    def test_r07_exact_reposted_response_and_integration_scope(self):
+        receipt=read(self.root,RECEIPTS[5])[0]
+        self.assertEqual(validate(receipt,self.root)['reviewId'],'R07')
+        self.assertEqual(receipt['responseChannel'],'DIRECT_USER_CHAT_AFTER_REQUESTED_QUESTION_REPOST')
+        self.assertEqual(len(receipt['applicabilitySelections']),11)
+        self.assertEqual(receipt['integrationBasis']['qualifiedOasisOperations'],[])
+        self.assertFalse(receipt['integrationBasis']['nativeSoapWsdlToolchainRequired'])
+        rows={r['id']:r for r in receipt['continuingConditionDispositions']}
+        self.assertTrue(all(rows['R07-C%02d'%i]['status']=='ACKNOWLEDGED_ONGOING' for i in range(1,5)))
+        self.assertEqual(rows['R07-C05']['status'],'OPEN')
+
+    def test_r07_no_conformance_certification_or_native_toolchain_promotion(self):
+        receipt=read(self.root,RECEIPTS[5])[0]
+        for key,value in [('qualifiedOasisOperations',['EiEvent']),('nativeSoapWsdlToolchainRequired',True),
+                          ('specialistSoapWsdlRequiredWhenSelectedPeerNeedsIt',False),
+                          ('normativeMappingEquivalenceQualified',True),('oasisWireConformanceQualified',True),
+                          ('liveSpecialistCertificationQualified',True),('historicalAdvisoryIndependentOracle',True),
+                          ('currentEndpointHealthChecked',True),('formalFsgimTextRequiredForCurrentImplementation',True),
+                          ('deliveryModel','NATIVE_SOAP_TOOLCHAIN')]:
+            with self.subTest(key=key):self.refuse(lambda v:v['integrationBasis'].update({key:value}),receipt)
+
+    def test_r07_no_altered_applicability_missing_targets_or_c05_closure(self):
+        receipt=read(self.root,RECEIPTS[5])[0]
+        self.refuse(lambda v:v.update(applicabilitySupplementSHA256='0'*64),receipt)
+        self.refuse(lambda v:v['applicabilitySelections'].pop('BACNET_MQTT'),receipt)
+        self.refuse(lambda v:v['applicabilitySelections'].update(MCP_A2A='REQUIRED_LIVE_MODEL_FOR_THIS_RUNNER'),receipt)
+        self.refuse(lambda v:v['continuingConditionDispositions'][4].update(status='SATISFIED'),receipt)
+        self.refuse(lambda v:v.update(responseChannel='INFERRED_AGENT_APPROVAL'),receipt)
 
 
 if __name__=='__main__':unittest.main()

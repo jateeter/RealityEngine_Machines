@@ -671,3 +671,19 @@ pending (R07/R08). Prior R02 purpose is attributed without inventing new rationa
 or credentials. Earlier receipts, requests, historical records, baseline and trust
 policy remain unchanged. Runtime authority, case acceptance, certification and
 admission remain separate. R07 is next.
+
+## 16 December 2026 — R07 workflow-proof response recorded
+
+The [R07 disposition](../../../machine_factory/domains/energyInfrastructure/documents/workflow/ac01-r07-parent-owner-disposition.md)
+records the direct-chat response to the requested question repost: “Accept nominal
+workflow-proof scope with continuing conditions”. The exact PR #552 request/index
+and eleven-row applicability supplement are bound. C01–C04 continue; C05 stays OPEN.
+MCP/A2A remains the delivery path, SOAP/WSDL/XML is peer-conditional, and BACnet/FSGIM
+and other mappings retain their limits. No OASIS wire conformance, normative
+equivalence, current endpoint health or live specialist certification is inferred.
+
+The current view records six workflow-proof acceptances (R02–R07), with R08 pending.
+Prior R02 purpose is attributed without inventing new rationale or credentials.
+Earlier receipts, frozen requests/proposals, historical records, baseline and trust
+policy remain unchanged. Runtime authority, case acceptance, certification and
+admission remain separate. R08 is next.

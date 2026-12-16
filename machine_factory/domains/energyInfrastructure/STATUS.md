@@ -1,6 +1,21 @@
 # Energy-infrastructure current supplement — 16 December 2026
 
-## Current R06 owner disposition — 16 December 2026
+## Current R07 owner disposition — 16 December 2026
+
+[R07 is accepted for the selected nominal integration-applicability workflow proof](documents/workflow/ac01-r07-parent-owner-disposition.md).
+The direct-chat response to the reposted question is “Accept nominal workflow-proof
+scope with continuing conditions”. C01–C04 continue; C05 stays OPEN. MCP/A2A remains
+the integration delivery path, SOAP/WSDL/XML is peer-conditional, and BACnet remains
+the working FSGIM surrogate with explicit provisional mappings. No OASIS wire
+conformance, normative equivalence or live specialist certification is inferred.
+
+The current owner view records six workflow-proof acceptances and R08 pending.
+Earlier receipts, prepared requests/applicability proposal, original engineering
+and condition records, baseline and trust policy remain unchanged. No runtime
+authority, case acceptance, certification or admission follows. R08 is next.
+
+
+## Earlier R06 owner disposition — 16 December 2026
 
 [R06 is accepted for nominal lifecycle and exact recovery workflow proof](documents/workflow/ac01-r06-parent-owner-disposition.md).
 The exact response is “Accept nominal workflow-proof scope with continuing
