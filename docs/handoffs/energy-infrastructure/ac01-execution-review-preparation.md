@@ -57,3 +57,7 @@ revalidation, engineering approval, case acceptance, certification or admission.
 Next: accountable operator review, trusted reviewer enrollment and a fresh signed
 exact execution decision (C05-P03/P05). C05-P06 genuine fresh execution and C05-P07
 accountable acceptance, followed by separate certification/admission, remain open.
+
+The next operator step now has a concrete [signing handoff](ac01-execution-signing-handoff.md),
+with unsigned decision and disabled policy templates. These do not modify this
+contract or enroll trust.
