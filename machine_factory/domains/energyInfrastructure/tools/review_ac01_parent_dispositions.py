@@ -3,15 +3,24 @@
 import argparse
 import json
 from pathlib import Path
-from ac01_review_overlay import ROOT, sha
-from build_ac01_parent_packets import INDEX, DIRECTORY, PREFIX, APPLICABILITY, source, check as check_packets
+from ac01_review_overlay import ROOT, canonical, sha
+from build_ac01_parent_packets import INDEX, DIRECTORY, PREFIX, APPLICABILITY, REHEARSAL, source, check as check_packets
 
 RECEIPTS = ['acceptance/ac01-r02-parent-owner-disposition.json',
             'acceptance/ac01-r03-parent-owner-disposition.json',
             'acceptance/ac01-r04-parent-owner-disposition.json',
             'acceptance/ac01-r05-parent-owner-disposition.json',
             'acceptance/ac01-r06-parent-owner-disposition.json',
-            'acceptance/ac01-r07-parent-owner-disposition.json']
+            'acceptance/ac01-r07-parent-owner-disposition.json',
+            'acceptance/ac01-r08-parent-owner-disposition.json']
+COMPLETE_RUNNER_SOURCES = ['tools/run_ac01_complete.py','tools/ac01_complete_review.py',
+    'tools/ac01_complete_native.py','tools/ac01_complete_execution.py','tools/ac01_complete_validation.py']
+EXECUTION_PREPARATION_BASIS = {'completeRunnerImplemented':True,'allTenCriteriaRequired':True,
+    'exactExecutionContractRequired':True,'signedExecutionReviewRequired':True,
+    'trustedReviewerEnrollmentRequired':True,'independentlyCheckedExpectedObservedJoinsRequired':True,
+    'fixturePRE03ApprovalEstablished':False,'qualificationFixtureIsExecutionApproval':False,
+    'caseBaselineStatus':'NOT_RUN','caseAcceptanceGranted':False,'independentEngineeringReviewEstablished':False,
+    'certificateAndAdmissionSeparate':True,'automaticRetryAllowed':False}
 INTEGRATION_BASIS = {'actualUtilityWire':'PROJECT_AC01UTILITY1_MTLS_SIGNED_JSON',
     'deliveryModel':'MCP_A2A_SPECIALIST_AGENT_INTEGRATION','qualifiedOasisOperations':[],
     'nativeSoapWsdlToolchainRequired':False,'specialistSoapWsdlRequiredWhenSelectedPeerNeedsIt':True,
@@ -58,7 +67,7 @@ def validate(receipt, root=ROOT):
     root = Path(root).resolve(strict=True)
     rid = receipt['reviewId']
     if (receipt['kind']!='AC01_EXPLICIT_OWNER_PARENT_WORKFLOW_PROOF_DISPOSITION_NOT_EXECUTION_AUTHORIZATION'
-        or rid not in ['R02','R03','R04','R05','R06','R07'] or receipt['requestPacket']!=DIRECTORY+rid.lower()+'.json'
+        or rid not in ['R02','R03','R04','R05','R06','R07','R08'] or receipt['requestPacket']!=DIRECTORY+rid.lower()+'.json'
         or receipt['requestIndex']!=INDEX
         or receipt['disposition']!='ACCEPT_EXACT_NOMINAL_SCOPE_WITH_CONTINUING_CONDITIONS_FOR_WORKFLOW_PROOF'
         or receipt['acceptedScope']!='PINNED_NOMINAL_SOFTWARE_SIMULATION_FOR_DOMAIN_ACCEPTANCE_WORKFLOW_PROOF'
@@ -78,7 +87,7 @@ def validate(receipt, root=ROOT):
     packet,_ = read(root,receipt['requestPacket'])
     expected = [{k:r[k] for k in ['id','status','conditionText']} for r in packet['conditions']]
     rows = {r['id']:r for r in expected}
-    open_condition=rid+('-C05' if rid in ['R04','R05','R06','R07'] else '-C04')
+    open_condition=rid+('-C05' if rid in ['R04','R05','R06','R07','R08'] else '-C04')
     if receipt['continuingConditionDispositions']!=expected or rows[open_condition]['status']!='OPEN':
         raise ValueError('Continuing conditions or open execution dependency changed')
     if rid=='R02':
@@ -123,7 +132,7 @@ def validate(receipt, root=ROOT):
                 raise ValueError('Accepted first-window C04 satisfaction cannot be reopened or widened')
             if receipt['lifecycleBasis']!=LIFECYCLE_BASIS:
                 raise ValueError('Clock separation, exact lifecycle joins or recovery restrictions changed')
-        else:
+        elif rid=='R07':
             applicability,pin=read(root,APPLICABILITY);index,_=read(root,INDEX)
             if (receipt['applicabilitySupplement']!=APPLICABILITY or receipt['applicabilitySupplementSHA256']!=pin
                 or index['applicability']!=APPLICABILITY or index['applicabilitySHA256']!=pin
@@ -133,6 +142,27 @@ def validate(receipt, root=ROOT):
                 raise ValueError('Integration-first delivery, provisional mappings or qualification limits changed')
             if receipt['responseChannel']!='DIRECT_USER_CHAT_AFTER_REQUESTED_QUESTION_REPOST':
                 raise ValueError('Preserve the actual direct-chat response provenance')
+        else:
+            if (receipt['executionPreparationBasis']!=EXECUTION_PREPARATION_BASIS
+                or receipt['responseChannel']!='DIRECT_USER_CHAT'
+                or receipt['nextWorkplanStep']!='C05-P03_P05_EXACT_EXECUTION_CONTRACT_PREPARATION'
+                or any(rows['R08-C%02d'%n]['status']!='OPEN' for n in [3,4,5])):
+                raise ValueError('R08 preparation cannot grant execution, condition closure or acceptance')
+            pins={name:sha(source(root,PREFIX+name)) for name in COMPLETE_RUNNER_SOURCES}
+            if receipt['completeRunnerSourcePins']!=pins or any(packet['sourcePins'][PREFIX+n]!=p for n,p in pins.items()):
+                raise ValueError('Reviewed complete-runner source differs')
+            raw=source(root,REHEARSAL);fixture=json.loads(raw)['result']
+            if (receipt['fixtureEvidencePath']!=REHEARSAL or receipt['fixtureEvidenceSHA256']!=sha(raw)
+                or packet['sourcePins'][REHEARSAL]!=sha(raw) or fixture['qualificationFixture'] is not True
+                or fixture['completeCaseExecuted'] is not False or fixture['caseAccepted'] is not False
+                or next(r['status'] for r in fixture['validation']['criteria'] if r['id']=='PRE03')!='FIXTURE_REVIEW_ONLY_NOT_APPROVED'):
+                raise ValueError('Original fixture evidence cannot become genuine approval')
+            prior_status=_build_status(root,RECEIPTS[:-1])
+            if (receipt['priorWorkflowReviewStatus']!=prior_status
+                or receipt['priorWorkflowReviewStatusSHA256']!=sha(canonical(prior_status))
+                or receipt['priorWorkflowReviewStatusFileSHA256']!=sha((json.dumps(prior_status,indent=2)+'\n').encode())
+                or prior_status['ownerWorkflowDecisionsRecorded']!=6 or prior_status['pendingWorkflowProofReviews']!=['R08']):
+                raise ValueError('Exact preceding six scoped owner decisions required')
         if (receipt['explicitUserResponse']!='Accept nominal workflow-proof scope with continuing conditions'
             or receipt['explicitRationaleResponse'] is not None or receipt['rationaleQuestion'] is not None
             or receipt['rationaleSource']!='EXPLICIT_ACCEPTANCE_OF_PRESENTED_WORKFLOW_PROOF_SCOPE'):
@@ -143,16 +173,20 @@ def validate(receipt, root=ROOT):
         if pin!=receipt['purposeContextReceiptSHA256'] or prior['reviewerIdentity']!=receipt['reviewerIdentity']:
             raise ValueError('Prior purpose receipt or reviewer differs')
         validate(prior,root)
-    if receipt['nextReviewId']!={'R02':'R03','R03':'R04','R04':'R05','R05':'R06','R06':'R07','R07':'R08'}[rid]:raise ValueError('Next pending parent changed')
+    if receipt['nextReviewId']!={'R02':'R03','R03':'R04','R04':'R05','R05':'R06','R06':'R07','R07':'R08','R08':None}[rid]:raise ValueError('Next pending parent changed')
     return {'result':'VALIDATED_SCOPED_OWNER_RESPONSE_NOT_EXECUTION_AUTHORIZATION','reviewId':rid,
             'reviewerStatementsAuthenticatedByTool':False,'executionAuthorized':False,'domainAdmission':False}
 
 
 def build(root=ROOT):
     root = Path(root);check_packets(root)
+    return _build_status(root,RECEIPTS)
+
+
+def _build_status(root,receipt_names):
     request,index_sha = read(root,INDEX);original,original_sha = read(root,'acceptance/ac01-engineering-review.json')
     decisions = {};pins = {INDEX:index_sha,'acceptance/ac01-engineering-review.json':original_sha}
-    for name in RECEIPTS:
+    for name in receipt_names:
         receipt,pin = read(root,name);validate(receipt,root)
         if receipt['reviewId'] in decisions:raise ValueError('Duplicate parent disposition')
         decisions[receipt['reviewId']] = {'disposition':receipt['disposition'],'receipt':name,'sha256':pin}

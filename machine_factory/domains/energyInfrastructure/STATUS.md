@@ -1,6 +1,22 @@
 # Energy-infrastructure current supplement — 16 December 2026
 
-## Current R07 owner disposition — 16 December 2026
+## Current R08 owner disposition — 16 December 2026
+
+[R08 is accepted as the complete-runner/evidence basis for nominal workflow proof
+and preparing a new exact execution contract](documents/workflow/ac01-r08-parent-owner-disposition.md).
+The exact direct-chat response is “Accept nominal workflow-proof scope with
+continuing conditions”. C01–C02 continue; C03–C05 remain OPEN for genuine reviewed
+execution, condition joins and accountable acceptance. Historical fixture PRE03
+remains unapproved; no runtime authority or case acceptance is inferred.
+
+All seven R02–R08 parent workflow-proof responses are recorded, with no further
+parent workflow-proof question pending. Earlier receipts, prepared requests,
+historical engineering/condition records, baseline and trust policy are unchanged.
+Exact runtime contract preparation/review (C05-P03/P05), fresh signed-review execution
+(C05-P06), accountable acceptance (C05-P07), certification and admission remain.
+
+
+## Earlier R07 owner disposition — 16 December 2026
 
 [R07 is accepted for the selected nominal integration-applicability workflow proof](documents/workflow/ac01-r07-parent-owner-disposition.md).
 The direct-chat response to the reposted question is “Accept nominal workflow-proof

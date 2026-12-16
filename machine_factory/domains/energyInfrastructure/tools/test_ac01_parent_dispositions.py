@@ -33,8 +33,8 @@ class ParentDispositionTests(unittest.TestCase):
 
     def test_current_view_distinguishes_workflow_from_historical_reviews(self):
         value=build(self.root)
-        self.assertEqual(value['ownerWorkflowDecisionsRecorded'],6)
-        self.assertEqual(value['pendingWorkflowProofReviews'],['R08'])
+        self.assertEqual(value['ownerWorkflowDecisionsRecorded'],7)
+        self.assertEqual(value['pendingWorkflowProofReviews'],[])
         self.assertEqual(len(value['historicalEngineeringReviewsPending']),7)
         self.assertFalse(value['executionAuthorized']);self.assertFalse(value['domainAdmission'])
 
@@ -69,7 +69,7 @@ class ParentDispositionTests(unittest.TestCase):
         names=['acceptance/ac01-engineering-review.json','acceptance/ac01-condition-decisions.json',
                'acceptance/cases.json','acceptance/ac01-complete-review-policy.json',*RECEIPTS]
         before=[(self.root/n).read_bytes() for n in names]
-        self.assertEqual(build(self.root),build(self.root));self.assertEqual(check(self.root)['ownerWorkflowDecisionsRecorded'],6)
+        self.assertEqual(build(self.root),build(self.root));self.assertEqual(check(self.root)['ownerWorkflowDecisionsRecorded'],7)
         self.assertEqual(before,[(self.root/n).read_bytes() for n in names])
 
     def test_r03_response_and_attributed_prior_purpose(self):
@@ -189,6 +189,41 @@ class ParentDispositionTests(unittest.TestCase):
         self.refuse(lambda v:v['applicabilitySelections'].update(MCP_A2A='REQUIRED_LIVE_MODEL_FOR_THIS_RUNNER'),receipt)
         self.refuse(lambda v:v['continuingConditionDispositions'][4].update(status='SATISFIED'),receipt)
         self.refuse(lambda v:v.update(responseChannel='INFERRED_AGENT_APPROVAL'),receipt)
+
+    def test_r08_preparation_only_and_exact_preceding_decisions(self):
+        receipt=read(self.root,RECEIPTS[6])[0]
+        self.assertEqual(validate(receipt,self.root)['reviewId'],'R08')
+        self.assertEqual(receipt['priorWorkflowReviewStatus']['ownerWorkflowDecisionsRecorded'],6)
+        self.assertEqual(receipt['priorWorkflowReviewStatus']['pendingWorkflowProofReviews'],['R08'])
+        self.assertTrue(receipt['executionPreparationBasis']['exactExecutionContractRequired'])
+        self.assertIsNone(receipt['nextReviewId'])
+        self.assertFalse(receipt['executionAuthorized'])
+
+    def test_r08_no_fixture_execution_review_or_acceptance_promotion(self):
+        receipt=read(self.root,RECEIPTS[6])[0]
+        for key,value in [('fixturePRE03ApprovalEstablished',True),('qualificationFixtureIsExecutionApproval',True),
+                          ('allTenCriteriaRequired',False),('signedExecutionReviewRequired',False),
+                          ('trustedReviewerEnrollmentRequired',False),('caseBaselineStatus','PASS'),
+                          ('caseAcceptanceGranted',True),('independentEngineeringReviewEstablished',True),
+                          ('automaticRetryAllowed',True)]:
+            with self.subTest(key=key):self.refuse(lambda v:v['executionPreparationBasis'].update({key:value}),receipt)
+        self.refuse(lambda v:v.update(fixtureEvidenceSHA256='0'*64),receipt)
+
+    def test_r08_no_missing_changed_or_promoted_preceding_scope(self):
+        receipt=read(self.root,RECEIPTS[6])[0]
+        self.refuse(lambda v:v['priorWorkflowReviewStatus']['rows'].pop(),receipt)
+        self.refuse(lambda v:v['priorWorkflowReviewStatus'].update(ownerWorkflowDecisionsRecorded=7),receipt)
+        self.refuse(lambda v:v['priorWorkflowReviewStatus'].update(executionAuthorized=True),receipt)
+        self.refuse(lambda v:v['priorWorkflowReviewStatus']['sourcePins'].update({RECEIPTS[0]:'0'*64}),receipt)
+        self.refuse(lambda v:v.update(priorWorkflowReviewStatusFileSHA256='0'*64),receipt)
+
+    def test_r08_no_execution_dependency_closure_or_source_substitution(self):
+        receipt=read(self.root,RECEIPTS[6])[0]
+        for index in [2,3,4]:
+            self.refuse(lambda v:v['continuingConditionDispositions'][index].update(status='SATISFIED'),receipt)
+        self.refuse(lambda v:v['completeRunnerSourcePins'].pop('tools/run_ac01_complete.py'),receipt)
+        self.refuse(lambda v:v['completeRunnerSourcePins'].update({'tools/ac01_complete_validation.py':'0'*64}),receipt)
+        self.refuse(lambda v:v.update(nextReviewId='R09'),receipt)
 
 
 if __name__=='__main__':unittest.main()
