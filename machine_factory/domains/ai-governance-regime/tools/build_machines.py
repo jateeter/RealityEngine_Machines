@@ -32,12 +32,25 @@ a CES, and publish their verdicts to GOV00.
 from __future__ import annotations
 
 import argparse
+import importlib.util
 import json
 import math
 import sys
 from pathlib import Path
 
 PKG = Path(__file__).resolve().parent.parent
+REPO = PKG.parents[2]
+
+
+def _load_localai_dispatch():
+    spec = importlib.util.spec_from_file_location("audit_corpus", REPO / "scripts" / "audit-corpus.py")
+    assert spec and spec.loader
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod.LOCALAI_ENDPOINT, mod.LOCALAI_TEMPLATE, dict(mod.LOCALAI_DISPATCH_CONTRACT)
+
+
+LOCALAI_ENDPOINT, LOCALAI_TEMPLATE, LOCALAI_DISPATCH_CONTRACT = _load_localai_dispatch()
 OUT = PKG / "machines"
 AGENTS = PKG / "agent-candidates" / "ai-governance-regime"
 DOMAIN = "ai-governance-regime"
@@ -1039,15 +1052,9 @@ def build_machine(m):
     trigger_config = {"processId": m["stem"], "processName": f"{m['code']} {m['title']}", "rules": rules}
     if m.get("agent"):
         trigger_config.update({
-            "endpoint": "http://localhost:4000/graphql",
-            "template": "triggers/graphql_trigger_template.py",
-            "dispatch": {
-                "target": "localAIStack",
-                "transport": "graphql",
-                "mutation": "updateProcessState",
-                "envelopeSchema": "schemas/ai-trigger-envelope.schema.json",
-                "schemaRef": "localAIStack/services/api/routers/graphql_endpoint.py",
-            },
+            "endpoint": LOCALAI_ENDPOINT,
+            "template": LOCALAI_TEMPLATE,
+            "dispatch": dict(LOCALAI_DISPATCH_CONTRACT),
         })
 
     md = {
