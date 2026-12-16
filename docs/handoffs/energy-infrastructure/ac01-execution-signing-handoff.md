@@ -68,3 +68,37 @@ the entire domain acceptance workflow within the accepted nominal scope.” The
 unsigned payload preserves that statement verbatim. The competence field remains
 empty because no experience/limits statement has been supplied. No credentials
 are inferred from ownership or this purpose.
+
+## Local operator helper
+
+`scripts/ac01-owner-execution-review.py --prepared-command <private-command.json>`
+checks the published packet and recomputes actual runtime/source/tool/dependency
+bindings without dispatch or private-key access. Matching inputs return 2 with
+`INPUTS_MATCH_NOT_AUTHORIZED`. Use the same pinned Python and executable search
+path as preparation. Changed inputs refuse and need a fresh contract/review.
+
+To sign, the operator explicitly adds all of:
+
+```bash
+--sign \
+--enroll-author-owner-for-exact-nominal-execution \
+--private-key /owner-private/path/to/signing-key.pem \
+--competence-statement 'Your truthful review capacity, experience and limits' \
+--output-dir /owner-private/fresh-review-directory
+```
+
+The competence statement can describe limited author/owner workflow-review
+capacity; no independent engineering credential is required for this bounded
+workflow proof. The operator supplies and attests it. The helper preserves the
+recorded conflict and rationale, authorizes only the seven exact nominal parent
+execution scopes with continuing conditions, and creates a unique one-hour
+SHA384-signed decision and explicitly scoped private policy. It verifies the
+signature and checks inputs again before publishing any authorization files.
+It never changes default trust, executes commands, accepts the case or issues
+certification/admission. Do not paste or upload the private key.
+
+A fresh output directory contains owner-private `review-decision.json`,
+`review-policy.json` and `execution-command.json`. Inspect these before launching
+the separate runner using that argument array and the original pinned environment.
+The signature window must cover the run; expiry or input drift refuses without
+retry. Merely obtaining a signature does not establish observed execution success.
