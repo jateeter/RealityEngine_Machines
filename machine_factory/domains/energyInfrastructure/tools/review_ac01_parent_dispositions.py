@@ -4,13 +4,21 @@ import argparse
 import json
 from pathlib import Path
 from ac01_review_overlay import ROOT, sha
-from build_ac01_parent_packets import INDEX, DIRECTORY, PREFIX, source, check as check_packets
+from build_ac01_parent_packets import INDEX, DIRECTORY, PREFIX, APPLICABILITY, source, check as check_packets
 
 RECEIPTS = ['acceptance/ac01-r02-parent-owner-disposition.json',
             'acceptance/ac01-r03-parent-owner-disposition.json',
             'acceptance/ac01-r04-parent-owner-disposition.json',
             'acceptance/ac01-r05-parent-owner-disposition.json',
-            'acceptance/ac01-r06-parent-owner-disposition.json']
+            'acceptance/ac01-r06-parent-owner-disposition.json',
+            'acceptance/ac01-r07-parent-owner-disposition.json']
+INTEGRATION_BASIS = {'actualUtilityWire':'PROJECT_AC01UTILITY1_MTLS_SIGNED_JSON',
+    'deliveryModel':'MCP_A2A_SPECIALIST_AGENT_INTEGRATION','qualifiedOasisOperations':[],
+    'nativeSoapWsdlToolchainRequired':False,'specialistSoapWsdlRequiredWhenSelectedPeerNeedsIt':True,
+    'bacnetWorkingFsgimSurrogate':True,'normativeMappingEquivalenceQualified':False,
+    'oasisWireConformanceQualified':False,'liveSpecialistCertificationQualified':False,
+    'historicalAdvisoryIndependentOracle':False,'currentEndpointHealthChecked':False,
+    'formalFsgimTextRequiredForCurrentImplementation':False}
 LIFECYCLE_BASIS = {'utilityMaxAgeMs':120000,'sourceTTLms':1000,'maxCommandLifetimeMs':1000,
     'clockDomains':['UTILITY_INTAKE_FRESHNESS','SOURCE_TTL','NATIVE_COMMAND_LEASE','SIMULATION_TIME'],
     'requiredJoins':['SIGNED_UTILITY','SOURCE','ACTION','OWNER','PLANT','DURABLE_ACK','COMMITTED_READBACK',
@@ -50,7 +58,7 @@ def validate(receipt, root=ROOT):
     root = Path(root).resolve(strict=True)
     rid = receipt['reviewId']
     if (receipt['kind']!='AC01_EXPLICIT_OWNER_PARENT_WORKFLOW_PROOF_DISPOSITION_NOT_EXECUTION_AUTHORIZATION'
-        or rid not in ['R02','R03','R04','R05','R06'] or receipt['requestPacket']!=DIRECTORY+rid.lower()+'.json'
+        or rid not in ['R02','R03','R04','R05','R06','R07'] or receipt['requestPacket']!=DIRECTORY+rid.lower()+'.json'
         or receipt['requestIndex']!=INDEX
         or receipt['disposition']!='ACCEPT_EXACT_NOMINAL_SCOPE_WITH_CONTINUING_CONDITIONS_FOR_WORKFLOW_PROOF'
         or receipt['acceptedScope']!='PINNED_NOMINAL_SOFTWARE_SIMULATION_FOR_DOMAIN_ACCEPTANCE_WORKFLOW_PROOF'
@@ -70,7 +78,7 @@ def validate(receipt, root=ROOT):
     packet,_ = read(root,receipt['requestPacket'])
     expected = [{k:r[k] for k in ['id','status','conditionText']} for r in packet['conditions']]
     rows = {r['id']:r for r in expected}
-    open_condition=rid+('-C05' if rid in ['R04','R05','R06'] else '-C04')
+    open_condition=rid+('-C05' if rid in ['R04','R05','R06','R07'] else '-C04')
     if receipt['continuingConditionDispositions']!=expected or rows[open_condition]['status']!='OPEN':
         raise ValueError('Continuing conditions or open execution dependency changed')
     if rid=='R02':
@@ -97,7 +105,7 @@ def validate(receipt, root=ROOT):
             protection_expected={k:assessment[k] for k in PROTECTION_NUMERIC_KEYS}|PROTECTION_LIMITS
             if receipt['protectionBasis']!=protection_expected:
                 raise ValueError('Protection timing, finite service or qualification limits changed')
-        else:
+        elif rid=='R06':
             name='assets/ac01-operating-service.json';service,pin=read(root,name)
             if (receipt['serviceProfile']!=service or receipt['serviceProfileSHA256']!=pin
                 or packet['sourcePins'][PREFIX+name]!=pin):
@@ -115,6 +123,16 @@ def validate(receipt, root=ROOT):
                 raise ValueError('Accepted first-window C04 satisfaction cannot be reopened or widened')
             if receipt['lifecycleBasis']!=LIFECYCLE_BASIS:
                 raise ValueError('Clock separation, exact lifecycle joins or recovery restrictions changed')
+        else:
+            applicability,pin=read(root,APPLICABILITY);index,_=read(root,INDEX)
+            if (receipt['applicabilitySupplement']!=APPLICABILITY or receipt['applicabilitySupplementSHA256']!=pin
+                or index['applicability']!=APPLICABILITY or index['applicabilitySHA256']!=pin
+                or receipt['applicabilitySelections']!={r['id']:r['selection'] for r in applicability['rows']}):
+                raise ValueError('Exact current integration applicability supplement required')
+            if receipt['integrationBasis']!=INTEGRATION_BASIS:
+                raise ValueError('Integration-first delivery, provisional mappings or qualification limits changed')
+            if receipt['responseChannel']!='DIRECT_USER_CHAT_AFTER_REQUESTED_QUESTION_REPOST':
+                raise ValueError('Preserve the actual direct-chat response provenance')
         if (receipt['explicitUserResponse']!='Accept nominal workflow-proof scope with continuing conditions'
             or receipt['explicitRationaleResponse'] is not None or receipt['rationaleQuestion'] is not None
             or receipt['rationaleSource']!='EXPLICIT_ACCEPTANCE_OF_PRESENTED_WORKFLOW_PROOF_SCOPE'):
@@ -125,7 +143,7 @@ def validate(receipt, root=ROOT):
         if pin!=receipt['purposeContextReceiptSHA256'] or prior['reviewerIdentity']!=receipt['reviewerIdentity']:
             raise ValueError('Prior purpose receipt or reviewer differs')
         validate(prior,root)
-    if receipt['nextReviewId']!={'R02':'R03','R03':'R04','R04':'R05','R05':'R06','R06':'R07'}[rid]:raise ValueError('Next pending parent changed')
+    if receipt['nextReviewId']!={'R02':'R03','R03':'R04','R04':'R05','R05':'R06','R06':'R07','R07':'R08'}[rid]:raise ValueError('Next pending parent changed')
     return {'result':'VALIDATED_SCOPED_OWNER_RESPONSE_NOT_EXECUTION_AUTHORIZATION','reviewId':rid,
             'reviewerStatementsAuthenticatedByTool':False,'executionAuthorized':False,'domainAdmission':False}
 
