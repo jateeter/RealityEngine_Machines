@@ -6,6 +6,7 @@ import runpy
 import unittest
 
 API=runpy.run_path(str(Path(__file__).with_name('verify-ac01-nominal-acceptance.py')))
+BASELINE=runpy.run_path(str(Path(__file__).with_name('materialize-ac01-nominal-baseline.py')))
 
 
 class NominalAcceptanceTests(unittest.TestCase):
@@ -63,6 +64,27 @@ class NominalAcceptanceTests(unittest.TestCase):
     def test_stale_receipt_or_missing_nominal_acceptance_refused(self):
         self.refuse(lambda r,p:p.update(ownerAcceptanceReceiptSHA256='0'*64))
         self.refuse(lambda r,p:r.update(caseAcceptedForNominalWorkflowProof=False))
+
+    def test_applied_scoped_baseline_preserves_canonical_baseline(self):
+        value=json.loads(BASELINE['TARGET'].read_text())
+        result=BASELINE['verify'](self.receipt,self.proposal,value)
+        self.assertTrue(result['scopedBaselineApplied']);self.assertFalse(result['canonicalAcceptanceBaselineChanged'])
+        self.assertEqual(sum(r['scopedStatus'].startswith('ACCEPTED_') for r in value['cases']),1)
+
+    def test_scoped_application_cannot_expand_to_authority_or_canonical_status(self):
+        original=json.loads(BASELINE['TARGET'].read_text())
+        for flag in ('canonicalAcceptanceBaselineChanged','defaultTrustPolicyChanged','currentExecutionAuthorityGranted','independentCertification','domainAdmission'):
+            value=deepcopy(original);value[flag]=True
+            with self.assertRaises(ValueError):BASELINE['verify'](self.receipt,self.proposal,value)
+
+    def test_applied_baseline_rejects_stale_receipt_and_proposal(self):
+        for field in ('ownerAcceptanceReceiptSHA256','baselineProposalSHA256','acceptedExecutionId'):
+            value=json.loads(BASELINE['TARGET'].read_text());value[field]='stale'
+            with self.assertRaises(ValueError):BASELINE['verify'](self.receipt,self.proposal,value)
+
+    def test_applied_baseline_cannot_promote_other_cases(self):
+        value=json.loads(BASELINE['TARGET'].read_text());value['cases'][1]['generalAcceptanceStatus']='PASS'
+        with self.assertRaises(ValueError):BASELINE['verify'](self.receipt,self.proposal,value)
 
 
 if __name__=='__main__':unittest.main()

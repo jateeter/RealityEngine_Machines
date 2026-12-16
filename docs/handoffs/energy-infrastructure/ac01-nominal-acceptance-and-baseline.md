@@ -1,4 +1,4 @@
-# Owner acceptance recorded; scoped baseline receipt proposed
+# Owner acceptance and scoped workflow-proof baseline recorded
 
 16 December 2026. John Teeter explicitly responded:
 
@@ -24,9 +24,12 @@ The next workplan step is concrete: a [scoped baseline receipt proposal](ac01-no
 binds that receipt and the original 43-case baseline. Its proposed projection
 records AC01 as `ACCEPTED_NOMINAL_WORKFLOW_PROOF_WITH_CONTINUING_CONDITIONS`, with
 one scoped result and zero general acceptance passes added. All other 42 rows
-retain their original NOT_RUN status. The proposal is **PROPOSED_NOT_APPLIED**;
-no canonical case, factory asset, default trust policy or condition disposition
-has changed. It is outside the sealed runtime package so the execution-source and
+retain their original NOT_RUN status. The proposal remains an immutable **PROPOSED_NOT_APPLIED** snapshot. Under the
+owner’s explicit acceptance and direction to continue, a separate
+[scoped baseline receipt](ac01-nominal-workflow-proof-baseline.json) has now been
+materialized. It records AC01’s accepted nominal result while preserving the
+original general statuses for all 43 cases. No canonical case, factory asset,
+default trust policy or condition disposition has changed. It is outside the sealed runtime package so the execution-source and
 prepared-contract bindings remain intact.
 
 `python3 scripts/verify-ac01-nominal-acceptance.py` checks the exact response,
@@ -38,7 +41,15 @@ review/signatures, changed evidence or execution IDs, waived conditions, broader
 recovery, other-case promotion and silent baseline application.
 
 C05-P07's accountable disposition and baseline-proposal preparation are complete
-for the accepted nominal author/owner workflow-proof scope. Finalizing that scoped
-baseline proposal is separate from generalized AC01 release acceptance. Independent
+for the accepted nominal author/owner workflow-proof scope. The separate scoped baseline is recorded; generalized AC01 release acceptance
+remains separate. Independent
 engineering review, physical/deployed/protocol qualification, certification and
 corpus admission remain outside this disposition; no such authority is granted.
+
+`python3 scripts/materialize-ac01-nominal-baseline.py` verifies the recorded
+scoped baseline against the exact accepted receipt and proposal. Its explicit
+`--write` mode creates only that separate documentation baseline and refuses
+to overwrite an existing file. It cannot edit canonical cases, apply trust or
+grant execution/certification/admission. The owner’s acceptance and instruction
+to continue are the application authority; no additional reviewer decision is
+inferred or invented.
