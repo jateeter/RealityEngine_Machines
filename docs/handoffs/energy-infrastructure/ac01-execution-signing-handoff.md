@@ -102,3 +102,19 @@ A fresh output directory contains owner-private `review-decision.json`,
 the separate runner using that argument array and the original pinned environment.
 The signature window must cover the run; expiry or input drift refuses without
 retry. Merely obtaining a signature does not establish observed execution success.
+
+## 16 December 2026 — scoped execution-key rotation
+
+The owner approved rotation after forgetting the previous private-key passphrase.
+The [rotation record](ac01-nominal-key-rotation-20261216.json) retains old/new PEM
+fingerprints, the explicit owner direction and the public challenge/signature.
+The new P-384 key was independently checked with SHA384 signature verification.
+Only the disabled nominal execution-policy template selects the new key; the
+old PEM, existing organizational-certification policy, historical review evidence
+and default empty execution allowlist remain unchanged. No compromise or broader
+certification authority is inferred. The new key and sealed source package require
+a newly prepared contract and decision. The owner must still sign locally.
+
+The signer now leaves OpenSSL passphrase prompts visible on the terminal and
+passes canonical payload bytes through an owner-private temporary file rather
+than stdin. Enter the new passphrase only at that local OpenSSL prompt.

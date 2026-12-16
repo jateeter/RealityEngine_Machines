@@ -9,6 +9,7 @@ from pathlib import Path
 import subprocess
 import sys
 import time
+import tempfile
 import uuid
 
 REPO = Path(__file__).resolve().parents[1]
@@ -85,8 +86,12 @@ def signed_review(prepared, draft, disabled, *, private_key, competence, openssl
         parentReviews={name:'ACCEPT_FOR_EXACT_EXECUTION_SCOPE_WITH_CONTINUING_CONDITIONS'
                        for name in prepared['overlay']['pendingParentReviews']})
     reviewer.update(enabled=True,mayAuthorizeNominalSimulation=True,publicKeyFile=str(public.resolve()))
-    result=subprocess.run([str(openssl),'dgst','-sha384','-sign',str(key)],
-        input=canonical(body),capture_output=True,check=True,timeout=60)
+    # Leave terminal prompts visible; stdin must not double as passphrase input.
+    with tempfile.TemporaryDirectory(prefix='ac01-owner-signing-') as directory:
+        payload=Path(directory)/'payload.json'
+        payload.write_bytes(canonical(body));payload.chmod(0o600)
+        result=subprocess.run([str(openssl),'dgst','-sha384','-sign',str(key),str(payload)],
+            stdout=subprocess.PIPE,check=True,timeout=60)
     envelope={'payload':body,'signature':base64.b64encode(result.stdout).decode()}
     verify_execution_review(prepared['contract'],prepared['overlay'],envelope,policy,
         openssl=openssl,now_ms=at,rehearsal=False)

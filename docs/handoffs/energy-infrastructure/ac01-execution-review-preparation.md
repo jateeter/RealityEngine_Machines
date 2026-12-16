@@ -3,10 +3,10 @@
 16 December 2026. All seven owner parent workflow-proof responses are recorded.
 Using the existing separate runner's `--prepare-review-contract` mode, a new
 [public review packet](ac01-current-execution-review-contract.json) was exported
-from the sealed 1,200-asset package and actual pinned runtime/tool/dependency inputs.
+from the sealed 1,201-asset package and actual pinned runtime/tool/dependency inputs.
 
 Contract SHA256:
-`329a374f41d40b76ca7942313d3ac4b01ae9fb3552f6d0b312d48293de7dd7de`
+`48a8c691819c282cf48a00d88f835acdb4e617f422b072b4f45b907a744469d5`
 
 Preparation returned **2 / REVIEW_CONTRACT_PREPARED_NOT_AUTHORIZED**. No native work
 directory, worker, PKI, signing key, trust enrollment, command dispatch or acceptance
@@ -66,3 +66,10 @@ Input revalidation detected a changed CI integration-source digest. The prior
 [candidate](ac01-superseded-execution-review-contract-20261216.json) is retained
 as historical evidence and must not be signed for the current inputs. A new UUID
 and private work binding were prepared. No existing runtime work was reused.
+
+The owner-approved nominal execution-key rotation introduced a versioned public
+PEM and resealed the 1,201-asset package. The prior [pre-rotation candidate](ac01-superseded-execution-review-contract-pre-rotation-20261216.json)
+is retained as historical evidence. The current contract requires a new decision
+signed by the new key; no prior unsigned or signed decision is transferable.
+The default empty execution allowlist and organizational-certification policy
+remain unchanged. See the [rotation record](ac01-nominal-key-rotation-20261216.json).
