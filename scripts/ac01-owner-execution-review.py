@@ -71,7 +71,10 @@ def signed_review(prepared, draft, disabled, *, private_key, competence, openssl
     if not public.is_absolute():public=REPO/public
     if sha(public.read_bytes()) != reviewer['publicKeyFileSHA256']:
         raise ValueError('Operator public-key binding differs')
-    key=Path(private_key).resolve(strict=True)
+    try:
+        key=Path(private_key).expanduser().resolve(strict=True)
+    except FileNotFoundError as error:
+        raise ValueError('Signing key file not found; enter an existing absolute path or ~/path without surrounding quotes') from error
     if any((p/'.git').exists() for p in [key.parent,*key.parents]):
         raise ValueError('Signing key must remain outside source checkouts')
     if key.stat().st_uid != os.getuid() or key.stat().st_mode & 0o077:
@@ -101,7 +104,7 @@ def main():
     args=parser.parse_args()
     packet=json.loads((PACKETS/'ac01-current-execution-review-contract.json').read_text())
     api=runpy.run_path(str(REPO/'scripts/verify-ac01-prepared-contract.py'));api['verify'](packet)
-    prepared=packet['preparedReviewContract'];command=private_json(args.prepared_command)
+    prepared=packet['preparedReviewContract'];command=private_json(args.prepared_command.expanduser())
     native=current_inputs(command,prepared)
     if not args.sign:
         if any((args.private_key,args.competence_statement,args.output_dir,
@@ -112,7 +115,7 @@ def main():
     if not (args.enroll_author_owner_for_exact_nominal_execution and args.private_key
             and args.competence_statement and args.output_dir):
         parser.error('Signing requires explicit enrollment, private-key path, competence/limits and fresh output directory')
-    directory=args.output_dir.absolute()
+    directory=args.output_dir.expanduser().absolute()
     if any((p/'.git').exists() for p in [directory.resolve(),*directory.resolve().parents]):
         raise ValueError('Private output must remain outside source checkouts')
     if directory.exists():raise ValueError('Fresh private output directory required')
