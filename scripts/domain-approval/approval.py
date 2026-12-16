@@ -21,11 +21,13 @@ def urlopen(url, timeout):
 
 BASH='/opt/homebrew/bin/bash'
 MACHINES=Path(__file__).resolve().parents[2]
-GENERATORS=['build-corpus-index.py','build-region-allocation.py',
-            'build-arbitration-registry.py','inventory-semantic-buses.py',
+GENERATORS=['build-corpus-index.py','inventory-semantic-buses.py',
+            'build-region-allocation.py','allocate-mutation-cells.py',
+            'build-arbitration-registry.py',
             'backfill-lane-contracts.py','project-lanes.py','compile-decision-table.py']
 # Authored domain/arbiter semantics are inputs. Never fabricate them from counts.
 DERIVED=['domains/corpus-index.json','domains/region-allocation.json',
+         'domains/mutation-bus-allocation.json',
          'domains/arbitration-registry.json','domains/semantic-bus-registry.json',
          'domains/lane-contracts.json','domains/ces-contract-registry.json',
          'domains/corpus-contract.json','domains/corpus-contracts',
@@ -125,6 +127,7 @@ class Run:
     def execute(self,label,argv,cwd=MACHINES,env=None):
         log=self.folder/'logs'/f'{len(self.events):03}-{label}.log';log.parent.mkdir(parents=True,exist_ok=True)
         started=now()
+        print(f'[{started}] step {len(self.events):03}: {label}',flush=True)
         with log.open('wb') as stream:
             p=subprocess.run([str(x) for x in argv],cwd=cwd,stdout=stream,stderr=subprocess.STDOUT,env=env)
         event={'step':label,'argv':[str(x) for x in argv],'cwd':str(cwd),'startedAt':started,'finishedAt':now(),
@@ -157,6 +160,11 @@ def scope_members(repo,ci,scope):
         if not rel or rel.startswith('#'):continue
         p=repo/'machines'/rel
         if not p.is_file():p=repo.parent/'localAIStack/data/machines'/rel
+        if not p.is_file() and rel.startswith('domains/'):
+            parts=Path(rel).parts
+            if len(parts)==3:
+                cand=repo/'machine_factory/domains'/parts[1]/'machines'/parts[2]
+                if cand.is_file():p=cand
         ensure(p.is_file(),'Unresolved corpus member: '+rel);result[rel]=filehash(p)
     ensure(result,'Empty corpus scope: '+scope);return result
 
@@ -205,9 +213,10 @@ def prepare(args):
             run.execute('preflight-'+test[:-3],['python3','-m','unittest','discover','-s','tests/contracts','-p',test],repo)
         if args.domain == 'ifrs-accounting':
             run.execute('ifrs-accounting-readiness',['python3',repo/'scripts/check-ifrs-accounting-readiness.py','--check','--report',folder/'ifrs-accounting-readiness.json'],repo)
-        run.execute('engine-build-provenance',['python3',ci/'scripts/verify-build-provenance.py','--no-fetch'],ci)
+        run.execute('engine-build-provenance',['python3',ci/'scripts/verify-build-provenance.py','--repos',','.join(VOTING_RUNTIMES),'--no-fetch'],ci)
         # Runner is reviewed project-specific orchestration, never arbitrary eval.
-        for scope in p['cesScopes']:
+        for idx,scope in enumerate(p['cesScopes'],1):
+            print(f'[{now()}] scope {idx}/{len(p["cesScopes"])}: {scope}',flush=True)
             out=folder/'scopes'/scope.replace(':','-');out.mkdir(parents=True)
             request={'domain':args.domain,'scope':scope,'candidateMachines':p['candidateMachines'],
                      'testedMachines':scope_members(repo,ci,scope),'candidateCommit':p['candidateCommit'],
@@ -223,7 +232,7 @@ def prepare(args):
                 ensure(filehash(path)==artifact['sha256'],'Evidence artifact digest mismatch')
             with urlopen(url,timeout=15) as response:instances=json.load(response)
             write(out/'instance-registry.json',instances)
-            run.execute('build-provenance-'+scope.replace(':','-'),['python3',ci/'scripts/verify-build-provenance.py','--no-fetch'],ci)
+            run.execute('build-provenance-'+scope.replace(':','-'),['python3',ci/'scripts/verify-build-provenance.py','--repos',','.join(VOTING_RUNTIMES),'--no-fetch'],ci)
             kind,name=scope.split(':',1)
             run.execute('record-'+scope.replace(':','-'),['python3',ci/'scripts/record-ces-contracts.py','--registry',url,'--only' if kind=='domain' else '--corpus',name,'--write'],ci)
         run.python('cesgen-refresh','build-ces-contract-registry.py','--write',repo=repo)

@@ -159,6 +159,8 @@ def main() -> int:
             failures.append(f"band overlaps reserved range {rb['id']}")
     corpus_max, names = 0, set()
     for cp in (REPO / "machines").rglob("*.json"):
+        if cp.parent.name == "threat-dynamics":
+            continue
         names.add(cp.name)
         try:
             pm = json.loads(cp.read_text())["machine"]["perceptualMapping"]
@@ -175,7 +177,8 @@ def main() -> int:
     # names
     names |= {p.name for p in (GOV / "machines").glob("*.json")}
     failures += [f"filename already used: {p.name}" for p in machines if p.name in names]
-    prefixes = {pre for d in json.loads((REPO / "domains" / "domain-manifest.json").read_text())["domains"].values()
+    prefixes = {pre for slug, d in json.loads((REPO / "domains" / "domain-manifest.json").read_text())["domains"].items()
+                if slug != "threat-dynamics"
                 for pre in d.get("codePrefixes", [])} | {"GOV"}
     if any("THR".startswith(x) or x.startswith("THR") for x in prefixes):
         failures.append("code prefix THR collides with an existing domain prefix")

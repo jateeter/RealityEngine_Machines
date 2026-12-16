@@ -235,7 +235,7 @@ class SharedOutputPositionTests(unittest.TestCase):
 
         binary = [path.name for path, machine in self.corpus
                   if output_alphabet(machine).issubset({0, 1})]
-        self.assertEqual(len(binary), 1325)
+        self.assertEqual(len(binary), 1336)
         for path, machine in self.corpus:
             if output_alphabet(machine).issubset({0, 1}):
                 for index, contributors in shared_positions(machine).items():
@@ -269,6 +269,15 @@ class SharedOutputPositionTests(unittest.TestCase):
             "AIHardwareResilience.json", "AIModelWellness.json",
             "AIPowerEfficiency.json", "AISecurityMonitor.json",
             "AIWellnessCoach.json", "NewPatientInflow.json", "PatientWellness.json",
+            "THR01_agent-hijacking-detector.json",
+            "THR02_memory-poisoning-detector.json",
+            "THR03_malicious-tool-detector.json",
+            "THR05_malicious-agent-detector.json",
+            "THR06_resource-exhaustion-detector.json",
+            "THR07_decomposition-detector.json",
+            "THR08_red-team-result-gate.json",
+            "THR09_vendor-canary-drift.json",
+            "THR10_cross-domain-exposure.json",
         ], "the latent multi-valued surface changed: these machines have shared CES "
            "output positions and headroom above {0,1}, so a value edit makes them "
            "constraint-A violators without tripping the multi-valued segregation")
@@ -317,7 +326,8 @@ class SharedOutputPositionTests(unittest.TestCase):
             sorted([("FallDetection.json", "join"),
                     ("FallSensorMotionPreaggregator.json", "join")] + [
                 (Path(rel).name, "join") for rel in json.loads(
-                    (REPO_ROOT / "domains" / "ifrs-fold-declarations.json").read_text())["machines"]]),
+                    (REPO_ROOT / "domains" / "ifrs-fold-declarations.json").read_text())["machines"]] + [
+                (p.name, "or") for p in sorted((REPO_ROOT / "machines" / "domains" / "threat-dynamics").glob("THR*.json"))]),
             "the set of machines declaring an output merge transformation changed. "
             "Every declaration is a semantic decision about how a machine collapses "
             "concurrent completions, so it is pinned here rather than counted: "

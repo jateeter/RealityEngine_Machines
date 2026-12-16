@@ -23,6 +23,7 @@ AUTHORED = {
     "tools/build_machines.py", "tools/verify_machines.py", "tools/verify_package.py", "tools/validate_schema.mjs",
     "tools/live_probe.py", "tools/build_requirements.py", "tools/verify_requirements.py",
     "tools/build_families.py", "tools/verify_families.py", "tools/build_acceptance.py", "tools/verify_acceptance.py",
+    "tools/domain_integration_gate.py",
 }
 
 

@@ -35,8 +35,8 @@ class SemanticBusRegistryTests(unittest.TestCase):
 
     def test_registry_separates_semantic_from_mechanical_buses(self) -> None:
         counts = self.registry["counts"]
-        self.assertEqual(counts["publishedBuses"], 135)
-        self.assertEqual(counts["semanticBuses"], 29)
+        self.assertEqual(counts["publishedBuses"], 136)
+        self.assertEqual(counts["semanticBuses"], 30)
         self.assertEqual(counts["setAsideMechanicalBuses"], 106)
         self.assertEqual(
             counts["publishedBuses"],

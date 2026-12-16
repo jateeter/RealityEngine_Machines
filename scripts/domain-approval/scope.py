@@ -21,12 +21,12 @@ def main():
     env=dict(os.environ,MACHINE_CORPUS_WORK_DIR=str(out/'materialized-corpus'))
     artifacts=[]
     artifacts.append(run('stop',[BASH,ci/'stopUniverse.sh','--all'],ci,out,env))
-    artifacts.append(run('boot',[BASH,ci/'startUniverse.sh',f'--engines={DEFAULT_ENGINE_SPEC}','--machine-load=runtime','--machine-corpus=standard-deployment',f'--machine-corpus-manifest={manifest}','--pe-source-bootstrap=auto','--no-openclaw','--no-local-ai','--fresh'],ci,out,env))
+    artifacts.append(run('boot',[BASH,ci/'startUniverse.sh',f'--engines={DEFAULT_ENGINE_SPEC}','--machine-load=runtime','--machine-corpus=standard-deployment',f'--machine-corpus-manifest={manifest}','--pe-source-bootstrap=auto','--no-openclaw','--no-local-ai','--no-mcp-http','--no-openapi-swagger','--free-ports','--warn-only','--fresh'],ci,out,env))
     # Resolve free/fixed port identity through the existing CI resolver.
     sys.path.insert(0,str(ci/'scripts/lib'));from registry_url import registry_url
     url=registry_url();env['RE_REGISTRY_URL']=url
     artifacts.append(run('machine-sets',['python3',ci/'scripts/regression-machine-set-parity.py','--registry',url,'--out',out/'machine-sets.json'],ci,out,env))
-    artifacts.append(run('trajectories',['python3',ci/'scripts/regression-trajectory-parity.py','--registry',url,'--out',out/'trajectories.json'],ci,out,env))
+    artifacts.append(run('trajectories',['python3',ci/'scripts/regression-trajectory-parity.py','--registry',url,'--out',out/'trajectories'],ci,out,env))
     # Real domain/provider/tool assertions belong to its owning CI suite. The hook
     # receives native scope+fingerprints and must write integration.json/evidence.
     hook_before=sha(hook)
@@ -38,7 +38,7 @@ def main():
         p=(out/item['path']).resolve()
         if not p.is_relative_to(out) or not p.is_file() or sha(p)!=item['sha256']:raise ValueError('Invalid integration artifact')
     artifacts+=evidence['artifacts']
-    artifacts += [{'path':name,'sha256':sha(out/name)} for name in ['scope-corpus.txt','machine-sets.json','trajectories.json','integration.json']]
+    artifacts += [{'path':name,'sha256':sha(out/name)} for name in ['scope-corpus.txt','machine-sets.json','trajectories/trajectory-summary.json','integration.json']]
     write(out/'receipt.json',{'domain':d['domain'],'scope':d['scope'],'testedMachines':d['testedMachines'],
         'result':'PASS','checks':{'isreParity':'PASS','osreParity':'PASS','domainIntegration':'PASS'},
         'engines':list(VOTING_RUNTIMES),'instanceRegistryURL':url,'integrationGateSHA256':hook_before,'artifacts':artifacts})
