@@ -980,5 +980,8 @@ def main():
     prepared=runpy.run_path(str(ROOT/'scripts/verify-ac01-prepared-contract.py'))
     assert prepared['PACKET'].relative_to(ROOT).as_posix() in tracked,'Prepared execution contract must be tracked'
     checks+=prepared['verify'](json.loads(prepared['PACKET'].read_text()))['checks']
+    rotation=runpy.run_path(str(ROOT/'scripts/verify-ac01-key-rotation.py'))
+    assert rotation['PACKET'].relative_to(ROOT).as_posix() in tracked,'Rotation proof must be tracked'
+    checks+=rotation['verify'](json.loads(rotation['PACKET'].read_text()))['checks']
     print(json.dumps({'result':'PASS','checks':checks,'usesOriginalWorktreePaths':False,'verification':'BYTE_INTEGRITY_NOT_APPROVAL'}))
 if __name__=='__main__':main()

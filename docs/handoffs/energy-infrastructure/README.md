@@ -730,3 +730,14 @@ found a changed CI integration-source digest, so the current contract uses a fre
 UUID/work scope and preserves the old candidate as superseded. The default trust
 policy and sealed factory package are unchanged. Explicit reviewer competence/limits
 and a signed exact execution decision remain required. No private key was accessed.
+
+## 16 December 2026 — owner-approved nominal execution-key rotation
+
+The owner reported a forgotten key passphrase, generated a new encrypted P-384 key,
+and approved rotation after verifying a possession challenge. The [rotation record](ac01-nominal-key-rotation-20261216.json)
+preserves the old/new fingerprints, owner direction and public proof. Verification
+was independently repeated without accessing the private key. Only the disabled
+nominal execution-policy template selects the new key. Historical key/records and
+organizational-certification authority remain unchanged. A fresh contract binds
+the sealed 1,201-asset package and a new UUID/work scope. The owner must still sign
+locally before a genuine run. No acceptance, certification or admission is issued.

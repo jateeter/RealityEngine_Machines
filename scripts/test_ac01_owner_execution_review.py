@@ -63,6 +63,21 @@ class OwnerSigningTests(unittest.TestCase):
                 private_key=self.directory/'MISSING_TEST_ONLY.key',competence='TEST_ONLY',
                 openssl=self.openssl,now_ms=1000)
 
+    def test_signing_prompts_visible_and_payload_file_private(self):
+        original=subprocess.run
+        seen=[]
+        def observe(command,**kwargs):
+            if '-sign' in command:
+                payload=Path(command[-1]);seen.append(True)
+                self.assertEqual(payload.stat().st_mode & 0o777,0o600)
+                self.assertNotIn('stderr',kwargs)
+                self.assertNotIn('capture_output',kwargs)
+                self.assertNotIn('input',kwargs)
+                self.assertEqual(json.loads(payload.read_text())['scope'],'PINNED_NOMINAL_FIVE_STEP_SIMULATION')
+            return original(command,**kwargs)
+        with patch.object(subprocess,'run',side_effect=observe):self.sign()
+        self.assertEqual(seen,[True])
+
     def test_missing_competence_refused(self):
         for text in ('',' ', 'x'*4001):
             with self.assertRaises(ValueError):self.sign(competence=text)
