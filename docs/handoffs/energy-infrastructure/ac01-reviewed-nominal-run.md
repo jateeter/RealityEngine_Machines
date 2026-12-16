@@ -54,3 +54,10 @@ accept the observed complete nominal simulation solely for proof of the domain
 acceptance workflow, retaining all continuing conditions. That disposition must
 be recorded separately before proposing a baseline receipt. Certification and
 corpus admission require their separate workflows and are not inferred here.
+
+## Subsequent owner disposition
+
+The owner has now accepted the observed result solely as nominal workflow proof
+with continuing conditions. See the [additive receipt and baseline proposal](ac01-nominal-acceptance-and-baseline.md).
+The execution-time flags above remain historical snapshots; they are not rewritten.
+The later disposition is not independent certification or domain admission.

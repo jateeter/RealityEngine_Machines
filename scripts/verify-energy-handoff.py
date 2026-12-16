@@ -986,5 +986,9 @@ def main():
     nominal=runpy.run_path(str(ROOT/'scripts/verify-ac01-nominal-run.py'))
     assert nominal['EVIDENCE'].relative_to(ROOT).as_posix() in tracked,'Reviewed nominal evidence must be tracked'
     checks+=nominal['verify'](json.loads(nominal['EVIDENCE'].read_text()))['checks']
+    acceptance=runpy.run_path(str(ROOT/'scripts/verify-ac01-nominal-acceptance.py'))
+    assert acceptance['RECEIPT'].relative_to(ROOT).as_posix() in tracked,'Owner acceptance receipt must be tracked'
+    assert acceptance['PROPOSAL'].relative_to(ROOT).as_posix() in tracked,'Baseline proposal must be tracked'
+    checks+=acceptance['verify'](json.loads(acceptance['RECEIPT'].read_text()),json.loads(acceptance['PROPOSAL'].read_text()))['checks']
     print(json.dumps({'result':'PASS','checks':checks,'usesOriginalWorktreePaths':False,'verification':'BYTE_INTEGRITY_NOT_APPROVAL'}))
 if __name__=='__main__':main()

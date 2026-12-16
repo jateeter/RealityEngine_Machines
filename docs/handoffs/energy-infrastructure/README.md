@@ -760,3 +760,14 @@ the factory package and NOT_RUN acceptance baseline remain unchanged. Runtime
 execution is now observed; case acceptance is not yet recorded. Independent
 engineering review, deployed-release qualification, certification and admission
 remain separate. The exported historical signature grants no current authority.
+
+## 16 December 2026 — nominal run accepted by owner; baseline proposal ready
+
+The owner explicitly accepted the observed run solely as nominal workflow proof,
+retaining continuing conditions. The [acceptance and baseline brief](ac01-nominal-acceptance-and-baseline.md)
+links the additive owner receipt and proposed 43-case scoped baseline projection.
+AC01 alone has an accepted nominal workflow-proof result; no general acceptance
+passes are added and the other 42 rows are unchanged. The proposal is not applied.
+Historical requests, signed execution/run reports, original case baseline, sealed
+factory package and trust policies remain unchanged. Certification and admission
+are separate. Next is finalization of the concrete scoped baseline proposal.
