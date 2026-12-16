@@ -1,6 +1,7 @@
 """Operator signing guards using ephemeral TEST_ONLY keys; never John Teeter's key."""
 from copy import deepcopy
 import json
+import os
 from pathlib import Path
 import runpy
 import shutil
@@ -46,6 +47,21 @@ class OwnerSigningTests(unittest.TestCase):
         self.assertFalse(review['domainAdmission']);self.assertFalse(review['independentCertification'])
         self.assertEqual(envelope['payload']['rationale'],draft['payload']['rationale'])
         self.assertEqual(self.draft,draft);self.assertEqual(self.policy,policy)
+
+    def test_home_relative_private_key_path_is_expanded(self):
+        home_relative=Path('~')/os.path.relpath(self.private,Path.home())
+        envelope,policy=API['signed_review'](self.prepared,self.draft,self.policy,
+            private_key=home_relative,competence='TEST_ONLY home-path expansion fixture.',
+            openssl=self.openssl,now_ms=1000)
+        result=API['verify_execution_review'](self.prepared['contract'],self.prepared['overlay'],
+            envelope,policy,openssl=self.openssl,now_ms=1001)
+        self.assertEqual(result['reviewerPrincipal'],'TEST_ONLY_WORKFLOW_SIGNER')
+
+    def test_missing_private_key_has_actionable_error(self):
+        with self.assertRaisesRegex(ValueError,'Signing key file not found'):
+            API['signed_review'](self.prepared,self.draft,self.policy,
+                private_key=self.directory/'MISSING_TEST_ONLY.key',competence='TEST_ONLY',
+                openssl=self.openssl,now_ms=1000)
 
     def test_missing_competence_refused(self):
         for text in ('',' ', 'x'*4001):
