@@ -54,6 +54,11 @@ EXPECTED_ISOLATED = {
     "HomeFoodSecurityResponseInterconnect": "bridge-class, connects nothing — open (#49)",
     "CommunityCommandAgent": "no region overlap in either direction — open (#49)",
 
+    # ai-governance-regime (GOV-R17, GOV-SD-33): domain verdict aggregator bridge publishing
+    # ai-governance-regime.verdicts via publishedDomainBus (composed by PE from GOV06/07/08/09/14/16
+    # with downstreamConsumers GOV12/13/15); carries no curated intra-domain interconnections array.
+    "GOV00_governance-verdict-aggregator": "domain verdict rollup bridge publishing ai-governance-regime.verdicts via publishedDomainBus (GOV-R17)",
+
     # threat-dynamics (TD-SD-02, TD-SD-06): observe-only threat rollup and red-team gate.
     # THR00 publishes the threat-level bus (metadata.publishedDomainBus.downstreamConsumers -> GOV07/12/16)
     # composed by PE from THR01-07/09-10; THR08 is an observe-only red-team gate read by ai-governance-regime

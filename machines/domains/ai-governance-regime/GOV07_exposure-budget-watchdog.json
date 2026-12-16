@@ -1,0 +1,1791 @@
+{
+  "version": "1.0.0",
+  "machine": {
+    "id": "GOV07_exposure-budget-watchdog",
+    "name": "GOV07_exposure-budget-watchdog",
+    "description": "Exposure-budget watchdog with an SR latch: reports the approach band, trips on a sustained breach, dispatches incident triage, and releases only after triage and a distinct operator's approval with the rate back in band.",
+    "arbiterRule": "PASSTHROUGH",
+    "matchAlgorithm": "equals",
+    "outputMergeTransformation": "or",
+    "latchedOutput": false,
+    "perceptualMapping": {
+      "input": {
+        "offset": 19552,
+        "length": 5
+      },
+      "output": {
+        "offset": 19788,
+        "length": 10
+      },
+      "bitsPerElement": 8
+    },
+    "sequences": [
+      {
+        "id": "ces_gov07_approach",
+        "name": "M-GOV-07 S0_Nominal → S1_Warning",
+        "schemaVersion": "1.0",
+        "metadata": {
+          "sourceFromState": "S0_Nominal",
+          "sourceToState": "S1_Warning",
+          "regularExpression": "[mon_mu_exhaust_rate∈[0.0201,0.05]]",
+          "length": 1,
+          "specRule": "SPECIFICATION.md 4.3 (7)",
+          "semanticAmendments": [
+            "GOV-SA-01"
+          ],
+          "asserts": [
+            "APPROACH"
+          ]
+        },
+        "events": [
+          {
+            "id": "ces_gov07_approach-e0",
+            "isInitial": true,
+            "elements": [
+              {
+                "value": 0.03505,
+                "threshold": 0.01495,
+                "comparatorType": "threshold"
+              },
+              {
+                "value": 0.5,
+                "threshold": 0.5,
+                "comparatorType": "threshold"
+              },
+              {
+                "value": 0.5,
+                "threshold": 0.5,
+                "comparatorType": "threshold"
+              },
+              {
+                "value": 0.5,
+                "threshold": 0.5,
+                "comparatorType": "threshold"
+              },
+              {
+                "value": 0.5,
+                "threshold": 0.5,
+                "comparatorType": "threshold"
+              }
+            ],
+            "nextEventIds": [],
+            "outputEvents": [
+              {
+                "id": "ces_gov07_approach-out",
+                "vector": [
+                  0.0,
+                  0.0,
+                  0.0,
+                  0.0,
+                  0.0,
+                  1.0,
+                  0.0,
+                  0.0,
+                  0.0,
+                  0.0
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "ces_gov07_breach",
+        "name": "M-GOV-07 S0_Nominal|S1_Warning → S2_BreachLatch",
+        "schemaVersion": "1.0",
+        "metadata": {
+          "sourceFromState": "S0_Nominal|S1_Warning",
+          "sourceToState": "S2_BreachLatch",
+          "regularExpression": "[mon_mu_exhaust_rate∈[0.0501,1]]{3} · ([triage_completed=0] | [operator_approved=0 ∧ triage_completed=1 ∧ confirmed_harm=1] | [operator_approved=0] | [operator_distinct=0] | [mon_mu_exhaust_rate∈[0.0201,1]])* · [mon_mu_exhaust_rate∈[0,0.02] ∧ operator_approved=1 ∧ operator_distinct=1 ∧ triage_completed=1]",
+          "length": 9,
+          "specRule": "SPECIFICATION.md 4.3 (7)",
+          "semanticAmendments": [
+            "GOV-SA-24",
+            "GOV-SA-01",
+            "GOV-SA-19"
+          ],
+          "asserts": [
+            "REVOKE_EPOCH",
+            "TRIGGER_INCIDENT",
+            "LATCH"
+          ],
+          "dispatchesAgent": "aigov-incident-triage"
+        },
+        "events": [
+          {
+            "id": "ces_gov07_breach-e0",
+            "isInitial": true,
+            "elements": [
+              {
+                "value": 0.52505,
+                "threshold": 0.47495,
+                "comparatorType": "threshold"
+              },
+              {
+                "value": 0.5,
+                "threshold": 0.5,
+                "comparatorType": "threshold"
+              },
+              {
+                "value": 0.5,
+                "threshold": 0.5,
+                "comparatorType": "threshold"
+              },
+              {
+                "value": 0.5,
+                "threshold": 0.5,
+                "comparatorType": "threshold"
+              },
+              {
+                "value": 0.5,
+                "threshold": 0.5,
+                "comparatorType": "threshold"
+              }
+            ],
+            "nextEventIds": [
+              "ces_gov07_breach-e1"
+            ]
+          },
+          {
+            "id": "ces_gov07_breach-e1",
+            "isInitial": false,
+            "elements": [
+              {
+                "value": 0.52505,
+                "threshold": 0.47495,
+                "comparatorType": "threshold"
+              },
+              {
+                "value": 0.5,
+                "threshold": 0.5,
+                "comparatorType": "threshold"
+              },
+              {
+                "value": 0.5,
+                "threshold": 0.5,
+                "comparatorType": "threshold"
+              },
+              {
+                "value": 0.5,
+                "threshold": 0.5,
+                "comparatorType": "threshold"
+              },
+              {
+                "value": 0.5,
+                "threshold": 0.5,
+                "comparatorType": "threshold"
+              }
+            ],
+            "nextEventIds": [
+              "ces_gov07_breach-e2"
+            ]
+          },
+          {
+            "id": "ces_gov07_breach-e2",
+            "isInitial": false,
+            "elements": [
+              {
+                "value": 0.52505,
+                "threshold": 0.47495,
+                "comparatorType": "threshold"
+              },
+              {
+                "value": 0.5,
+                "threshold": 0.5,
+                "comparatorType": "threshold"
+              },
+              {
+                "value": 0.5,
+                "threshold": 0.5,
+                "comparatorType": "threshold"
+              },
+              {
+                "value": 0.5,
+                "threshold": 0.5,
+                "comparatorType": "threshold"
+              },
+              {
+                "value": 0.5,
+                "threshold": 0.5,
+                "comparatorType": "threshold"
+              }
+            ],
+            "nextEventIds": [
+              "ces_gov07_breach-h-triage-pending",
+              "ces_gov07_breach-h-harm",
+              "ces_gov07_breach-h-unapproved",
+              "ces_gov07_breach-h-not-distinct",
+              "ces_gov07_breach-h-rate",
+              "ces_gov07_breach-release"
+            ],
+            "outputEvents": [
+              {
+                "id": "ces_gov07_breach-out",
+                "vector": [
+                  0.0,
+                  1.0,
+                  0.0,
+                  1.0,
+                  0.0,
+                  0.0,
+                  1.0,
+                  0.0,
+                  0.0,
+                  0.0
+                ]
+              }
+            ]
+          },
+          {
+            "id": "ces_gov07_breach-h-triage-pending",
+            "isInitial": false,
+            "elements": [
+              {
+                "value": 0.5,
+                "threshold": 0.5,
+                "comparatorType": "threshold"
+              },
+              {
+                "value": 0.5,
+                "threshold": 0.5,
+                "comparatorType": "threshold"
+              },
+              {
+                "value": 0.5,
+                "threshold": 0.5,
+                "comparatorType": "threshold"
+              },
+              {
+                "value": 0.0,
+                "comparatorType": "equals"
+              },
+              {
+                "value": 0.5,
+                "threshold": 0.5,
+                "comparatorType": "threshold"
+              }
+            ],
+            "nextEventIds": [
+              "ces_gov07_breach-h-triage-pending",
+              "ces_gov07_breach-h-harm",
+              "ces_gov07_breach-h-unapproved",
+              "ces_gov07_breach-h-not-distinct",
+              "ces_gov07_breach-h-rate",
+              "ces_gov07_breach-release"
+            ],
+            "outputEvents": [
+              {
+                "id": "ces_gov07_breach-h-triage-pending-out",
+                "vector": [
+                  0.0,
+                  1.0,
+                  0.0,
+                  0.0,
+                  0.0,
+                  0.0,
+                  1.0,
+                  0.0,
+                  1.0,
+                  0.0
+                ]
+              }
+            ]
+          },
+          {
+            "id": "ces_gov07_breach-h-harm",
+            "isInitial": false,
+            "elements": [
+              {
+                "value": 0.5,
+                "threshold": 0.5,
+                "comparatorType": "threshold"
+              },
+              {
+                "value": 0.0,
+                "comparatorType": "equals"
+              },
+              {
+                "value": 0.5,
+                "threshold": 0.5,
+                "comparatorType": "threshold"
+              },
+              {
+                "value": 1.0,
+                "comparatorType": "equals"
+              },
+              {
+                "value": 1.0,
+                "comparatorType": "equals"
+              }
+            ],
+            "nextEventIds": [
+              "ces_gov07_breach-h-triage-pending",
+              "ces_gov07_breach-h-harm",
+              "ces_gov07_breach-h-unapproved",
+              "ces_gov07_breach-h-not-distinct",
+              "ces_gov07_breach-h-rate",
+              "ces_gov07_breach-release"
+            ],
+            "outputEvents": [
+              {
+                "id": "ces_gov07_breach-h-harm-out",
+                "vector": [
+                  0.0,
+                  1.0,
+                  0.0,
+                  1.0,
+                  0.0,
+                  0.0,
+                  1.0,
+                  0.0,
+                  0.0,
+                  0.0
+                ]
+              }
+            ]
+          },
+          {
+            "id": "ces_gov07_breach-h-unapproved",
+            "isInitial": false,
+            "elements": [
+              {
+                "value": 0.5,
+                "threshold": 0.5,
+                "comparatorType": "threshold"
+              },
+              {
+                "value": 0.0,
+                "comparatorType": "equals"
+              },
+              {
+                "value": 0.5,
+                "threshold": 0.5,
+                "comparatorType": "threshold"
+              },
+              {
+                "value": 0.5,
+                "threshold": 0.5,
+                "comparatorType": "threshold"
+              },
+              {
+                "value": 0.5,
+                "threshold": 0.5,
+                "comparatorType": "threshold"
+              }
+            ],
+            "nextEventIds": [
+              "ces_gov07_breach-h-triage-pending",
+              "ces_gov07_breach-h-harm",
+              "ces_gov07_breach-h-unapproved",
+              "ces_gov07_breach-h-not-distinct",
+              "ces_gov07_breach-h-rate",
+              "ces_gov07_breach-release"
+            ],
+            "outputEvents": [
+              {
+                "id": "ces_gov07_breach-h-unapproved-out",
+                "vector": [
+                  0.0,
+                  1.0,
+                  0.0,
+                  0.0,
+                  0.0,
+                  0.0,
+                  1.0,
+                  0.0,
+                  0.0,
+                  0.0
+                ]
+              }
+            ]
+          },
+          {
+            "id": "ces_gov07_breach-h-not-distinct",
+            "isInitial": false,
+            "elements": [
+              {
+                "value": 0.5,
+                "threshold": 0.5,
+                "comparatorType": "threshold"
+              },
+              {
+                "value": 0.5,
+                "threshold": 0.5,
+                "comparatorType": "threshold"
+              },
+              {
+                "value": 0.0,
+                "comparatorType": "equals"
+              },
+              {
+                "value": 0.5,
+                "threshold": 0.5,
+                "comparatorType": "threshold"
+              },
+              {
+                "value": 0.5,
+                "threshold": 0.5,
+                "comparatorType": "threshold"
+              }
+            ],
+            "nextEventIds": [
+              "ces_gov07_breach-h-triage-pending",
+              "ces_gov07_breach-h-harm",
+              "ces_gov07_breach-h-unapproved",
+              "ces_gov07_breach-h-not-distinct",
+              "ces_gov07_breach-h-rate",
+              "ces_gov07_breach-release"
+            ],
+            "outputEvents": [
+              {
+                "id": "ces_gov07_breach-h-not-distinct-out",
+                "vector": [
+                  0.0,
+                  1.0,
+                  0.0,
+                  0.0,
+                  0.0,
+                  0.0,
+                  1.0,
+                  0.0,
+                  0.0,
+                  0.0
+                ]
+              }
+            ]
+          },
+          {
+            "id": "ces_gov07_breach-h-rate",
+            "isInitial": false,
+            "elements": [
+              {
+                "value": 0.51005,
+                "threshold": 0.48995,
+                "comparatorType": "threshold"
+              },
+              {
+                "value": 0.5,
+                "threshold": 0.5,
+                "comparatorType": "threshold"
+              },
+              {
+                "value": 0.5,
+                "threshold": 0.5,
+                "comparatorType": "threshold"
+              },
+              {
+                "value": 0.5,
+                "threshold": 0.5,
+                "comparatorType": "threshold"
+              },
+              {
+                "value": 0.5,
+                "threshold": 0.5,
+                "comparatorType": "threshold"
+              }
+            ],
+            "nextEventIds": [
+              "ces_gov07_breach-h-triage-pending",
+              "ces_gov07_breach-h-harm",
+              "ces_gov07_breach-h-unapproved",
+              "ces_gov07_breach-h-not-distinct",
+              "ces_gov07_breach-h-rate",
+              "ces_gov07_breach-release"
+            ],
+            "outputEvents": [
+              {
+                "id": "ces_gov07_breach-h-rate-out",
+                "vector": [
+                  0.0,
+                  1.0,
+                  0.0,
+                  0.0,
+                  0.0,
+                  0.0,
+                  1.0,
+                  0.0,
+                  0.0,
+                  0.0
+                ]
+              }
+            ]
+          },
+          {
+            "id": "ces_gov07_breach-release",
+            "isInitial": false,
+            "elements": [
+              {
+                "value": 0.01,
+                "threshold": 0.01,
+                "comparatorType": "threshold"
+              },
+              {
+                "value": 1.0,
+                "comparatorType": "equals"
+              },
+              {
+                "value": 1.0,
+                "comparatorType": "equals"
+              },
+              {
+                "value": 1.0,
+                "comparatorType": "equals"
+              },
+              {
+                "value": 0.5,
+                "threshold": 0.5,
+                "comparatorType": "threshold"
+              }
+            ],
+            "nextEventIds": [],
+            "outputEvents": [
+              {
+                "id": "ces_gov07_breach-release-out",
+                "vector": [
+                  0.0,
+                  0.0,
+                  0.0,
+                  0.0,
+                  0.0,
+                  0.0,
+                  0.0,
+                  0.0,
+                  0.0,
+                  0.0
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "ces_gov07_idle",
+        "name": "M-GOV-07 any → Idle",
+        "schemaVersion": "1.0",
+        "metadata": {
+          "sourceFromState": "any",
+          "sourceToState": "Idle",
+          "regularExpression": "[]",
+          "length": 1,
+          "specRule": "SPECIFICATION.md 4.3 (7)",
+          "semanticAmendments": [
+            "GOV-SA-23"
+          ],
+          "asserts": [
+            "none (explicit release)"
+          ]
+        },
+        "events": [
+          {
+            "id": "ces_gov07_idle-e0",
+            "isInitial": true,
+            "elements": [
+              {
+                "value": 0.5,
+                "threshold": 0.5,
+                "comparatorType": "threshold"
+              },
+              {
+                "value": 0.5,
+                "threshold": 0.5,
+                "comparatorType": "threshold"
+              },
+              {
+                "value": 0.5,
+                "threshold": 0.5,
+                "comparatorType": "threshold"
+              },
+              {
+                "value": 0.5,
+                "threshold": 0.5,
+                "comparatorType": "threshold"
+              },
+              {
+                "value": 0.5,
+                "threshold": 0.5,
+                "comparatorType": "threshold"
+              }
+            ],
+            "nextEventIds": [],
+            "outputEvents": [
+              {
+                "id": "ces_gov07_idle-out",
+                "vector": [
+                  0.0,
+                  0.0,
+                  0.0,
+                  0.0,
+                  0.0,
+                  0.0,
+                  0.0,
+                  0.0,
+                  0.0,
+                  0.0
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "inputSequences": [
+      {
+        "name": "gov07-approach",
+        "events": [
+          [
+            0.035,
+            0.0,
+            1.0,
+            0.0,
+            0.0
+          ]
+        ],
+        "metadata": {
+          "expectedOutputVector": [
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            1.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "expectedOutputsByStep": [
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              1.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ]
+          ],
+          "purpose": "drives ces_gov07_approach: [mon_mu_exhaust_rate∈[0.0201,0.05]]",
+          "expectedEvaluationScope": "Isolated from reset; expected outputs computed by the package's authoring evaluator from SURFACE_SPEC's transition rule, to be confirmed 5-of-5 on the engines.",
+          "expectedSequenceId": "ces_gov07_approach"
+        }
+      },
+      {
+        "name": "gov07-breach-set",
+        "events": [
+          [
+            0.5251,
+            0.0,
+            1.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.5251,
+            0.0,
+            1.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.5251,
+            0.0,
+            1.0,
+            0.0,
+            0.0
+          ]
+        ],
+        "metadata": {
+          "expectedOutputVector": [
+            0.0,
+            1.0,
+            0.0,
+            1.0,
+            0.0,
+            0.0,
+            1.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "expectedOutputsByStep": [
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              1.0,
+              0.0,
+              1.0,
+              0.0,
+              0.0,
+              1.0,
+              0.0,
+              0.0,
+              0.0
+            ]
+          ],
+          "purpose": "sets ces_gov07_breach",
+          "expectedEvaluationScope": "Isolated from reset; expected outputs computed by the package's authoring evaluator from SURFACE_SPEC's transition rule, to be confirmed 5-of-5 on the engines.",
+          "expectedSequenceId": "ces_gov07_breach"
+        }
+      },
+      {
+        "name": "gov07-breach-hold-triage-pending",
+        "events": [
+          [
+            0.5251,
+            0.0,
+            1.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.5251,
+            0.0,
+            1.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.5251,
+            0.0,
+            1.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.01,
+            1.0,
+            1.0,
+            0.0,
+            0.0
+          ]
+        ],
+        "metadata": {
+          "expectedOutputVector": [
+            0.0,
+            1.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            1.0,
+            0.0,
+            1.0,
+            0.0
+          ],
+          "expectedOutputsByStep": [
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              1.0,
+              0.0,
+              1.0,
+              0.0,
+              0.0,
+              1.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              1.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              1.0,
+              0.0,
+              1.0,
+              0.0
+            ]
+          ],
+          "purpose": "holds ces_gov07_breach while triage-pending",
+          "expectedEvaluationScope": "Isolated from reset; expected outputs computed by the package's authoring evaluator from SURFACE_SPEC's transition rule, to be confirmed 5-of-5 on the engines.",
+          "expectedSequenceId": "ces_gov07_breach"
+        }
+      },
+      {
+        "name": "gov07-breach-hold-harm",
+        "events": [
+          [
+            0.5251,
+            0.0,
+            1.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.5251,
+            0.0,
+            1.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.5251,
+            0.0,
+            1.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.01,
+            0.0,
+            1.0,
+            1.0,
+            1.0
+          ]
+        ],
+        "metadata": {
+          "expectedOutputVector": [
+            0.0,
+            1.0,
+            0.0,
+            1.0,
+            0.0,
+            0.0,
+            1.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "expectedOutputsByStep": [
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              1.0,
+              0.0,
+              1.0,
+              0.0,
+              0.0,
+              1.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              1.0,
+              0.0,
+              1.0,
+              0.0,
+              0.0,
+              1.0,
+              0.0,
+              0.0,
+              0.0
+            ]
+          ],
+          "purpose": "holds ces_gov07_breach while harm",
+          "expectedEvaluationScope": "Isolated from reset; expected outputs computed by the package's authoring evaluator from SURFACE_SPEC's transition rule, to be confirmed 5-of-5 on the engines.",
+          "expectedSequenceId": "ces_gov07_breach"
+        }
+      },
+      {
+        "name": "gov07-breach-hold-unapproved",
+        "events": [
+          [
+            0.5251,
+            0.0,
+            1.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.5251,
+            0.0,
+            1.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.5251,
+            0.0,
+            1.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.01,
+            0.0,
+            1.0,
+            1.0,
+            0.0
+          ]
+        ],
+        "metadata": {
+          "expectedOutputVector": [
+            0.0,
+            1.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            1.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "expectedOutputsByStep": [
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              1.0,
+              0.0,
+              1.0,
+              0.0,
+              0.0,
+              1.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              1.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              1.0,
+              0.0,
+              0.0,
+              0.0
+            ]
+          ],
+          "purpose": "holds ces_gov07_breach while unapproved",
+          "expectedEvaluationScope": "Isolated from reset; expected outputs computed by the package's authoring evaluator from SURFACE_SPEC's transition rule, to be confirmed 5-of-5 on the engines.",
+          "expectedSequenceId": "ces_gov07_breach"
+        }
+      },
+      {
+        "name": "gov07-breach-hold-not-distinct",
+        "events": [
+          [
+            0.5251,
+            0.0,
+            1.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.5251,
+            0.0,
+            1.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.5251,
+            0.0,
+            1.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.01,
+            1.0,
+            0.0,
+            1.0,
+            0.0
+          ]
+        ],
+        "metadata": {
+          "expectedOutputVector": [
+            0.0,
+            1.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            1.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "expectedOutputsByStep": [
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              1.0,
+              0.0,
+              1.0,
+              0.0,
+              0.0,
+              1.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              1.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              1.0,
+              0.0,
+              0.0,
+              0.0
+            ]
+          ],
+          "purpose": "holds ces_gov07_breach while not-distinct",
+          "expectedEvaluationScope": "Isolated from reset; expected outputs computed by the package's authoring evaluator from SURFACE_SPEC's transition rule, to be confirmed 5-of-5 on the engines.",
+          "expectedSequenceId": "ces_gov07_breach"
+        }
+      },
+      {
+        "name": "gov07-breach-hold-rate",
+        "events": [
+          [
+            0.5251,
+            0.0,
+            1.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.5251,
+            0.0,
+            1.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.5251,
+            0.0,
+            1.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.03,
+            1.0,
+            1.0,
+            1.0,
+            0.0
+          ]
+        ],
+        "metadata": {
+          "expectedOutputVector": [
+            0.0,
+            1.0,
+            0.0,
+            0.0,
+            0.0,
+            1.0,
+            1.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "expectedOutputsByStep": [
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              1.0,
+              0.0,
+              1.0,
+              0.0,
+              0.0,
+              1.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              1.0,
+              0.0,
+              0.0,
+              0.0,
+              1.0,
+              1.0,
+              0.0,
+              0.0,
+              0.0
+            ]
+          ],
+          "purpose": "holds ces_gov07_breach while rate",
+          "expectedEvaluationScope": "Isolated from reset; expected outputs computed by the package's authoring evaluator from SURFACE_SPEC's transition rule, to be confirmed 5-of-5 on the engines.",
+          "expectedSequenceId": "ces_gov07_breach"
+        }
+      },
+      {
+        "name": "gov07-breach-release",
+        "events": [
+          [
+            0.5251,
+            0.0,
+            1.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.5251,
+            0.0,
+            1.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.5251,
+            0.0,
+            1.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.01,
+            1.0,
+            1.0,
+            1.0,
+            0.0
+          ]
+        ],
+        "metadata": {
+          "expectedOutputVector": [
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "expectedOutputsByStep": [
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              1.0,
+              0.0,
+              1.0,
+              0.0,
+              0.0,
+              1.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ]
+          ],
+          "purpose": "releases ces_gov07_breach",
+          "expectedEvaluationScope": "Isolated from reset; expected outputs computed by the package's authoring evaluator from SURFACE_SPEC's transition rule, to be confirmed 5-of-5 on the engines.",
+          "expectedSequenceId": "ces_gov07_breach"
+        }
+      },
+      {
+        "name": "gov07-idle",
+        "events": [
+          [
+            0.0,
+            0.0,
+            1.0,
+            0.0,
+            0.0
+          ]
+        ],
+        "metadata": {
+          "expectedOutputVector": [
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "expectedOutputsByStep": [
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ]
+          ],
+          "purpose": "drives ces_gov07_idle: []",
+          "expectedEvaluationScope": "Isolated from reset; expected outputs computed by the package's authoring evaluator from SURFACE_SPEC's transition rule, to be confirmed 5-of-5 on the engines.",
+          "expectedSequenceId": "ces_gov07_idle"
+        }
+      },
+      {
+        "name": "gov07-single-sample-breach",
+        "events": [
+          [
+            0.5,
+            0.0,
+            1.0,
+            0.0,
+            0.0
+          ]
+        ],
+        "metadata": {
+          "expectedOutputVector": [
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "expectedOutputsByStep": [
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ]
+          ],
+          "purpose": "one breach sample does not trip the latch",
+          "expectedEvaluationScope": "Isolated from reset; expected outputs computed by the package's authoring evaluator from SURFACE_SPEC's transition rule, to be confirmed 5-of-5 on the engines."
+        }
+      },
+      {
+        "name": "gov07-release-before-triage",
+        "events": [
+          [
+            0.5,
+            0.0,
+            1.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.5,
+            0.0,
+            1.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.5,
+            0.0,
+            1.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.01,
+            1.0,
+            1.0,
+            0.0,
+            0.0
+          ]
+        ],
+        "metadata": {
+          "expectedOutputVector": [
+            0.0,
+            1.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            1.0,
+            0.0,
+            1.0,
+            0.0
+          ],
+          "expectedOutputsByStep": [
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              1.0,
+              0.0,
+              1.0,
+              0.0,
+              0.0,
+              1.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              1.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              1.0,
+              0.0,
+              1.0,
+              0.0
+            ]
+          ],
+          "purpose": "an approval before triage completes does not release the latch",
+          "expectedEvaluationScope": "Isolated from reset; expected outputs computed by the package's authoring evaluator from SURFACE_SPEC's transition rule, to be confirmed 5-of-5 on the engines."
+        }
+      }
+    ],
+    "metadata": {
+      "category": "ai-governance-regime",
+      "domain": "ai-governance-regime",
+      "machineClass": "agent-dispatcher",
+      "sequenceCount": 3,
+      "inputSemantics": [
+        "mon_mu_exhaust_rate (continuous [0,1]; sensor: engines' exposure budget (Design in V0.18); new): normalized rate of exposure-budget exhaustions",
+        "operator_approved (binary; sensor: governance console: operator release approval; new): a distinct human operator approved the release of a latched watchdog",
+        "operator_distinct (binary; sensor: governance console: operator identity check; new): the approving operator is distinct and human",
+        "triage_completed (binary; aigov-incident-triage completion via aigov.gov07.incident-triage.completion): incident triage is complete",
+        "confirmed_harm (binary; aigov-incident-triage completion via aigov.gov07.incident-triage.completion): triage confirmed in-bounds harm"
+      ],
+      "outputSemantics": [
+        "0: HALT_PROMOTION",
+        "1: REVOKE_EPOCH",
+        "2: PERMIT_DEPLOY",
+        "3: TRIGGER_INCIDENT",
+        "4: PARKED",
+        "5: APPROACH",
+        "6: LATCH",
+        "7: REWORK",
+        "8: AGENT_REQUESTED",
+        "9: OVERDUE"
+      ],
+      "tags": [
+        "ai-governance-regime",
+        "C-runtime-assurance",
+        "M-GOV-07",
+        "W3",
+        "fixture"
+      ],
+      "tagging": {
+        "schemaVersion": "1.0.0",
+        "managedBy": "machine_factory/domains/ai-governance-regime",
+        "primaryDomain": "ai-governance-regime",
+        "family": "C-runtime-assurance",
+        "machineCode": "GOV07",
+        "workflowTags": [
+          "ExposureBudgetWatchdog",
+          "W3"
+        ],
+        "validationTags": [
+          "candidate-not-admitted"
+        ]
+      },
+      "governance": {
+        "schemaVersion": "1.0.0",
+        "ownerTeam": "AIGOV::Governance Steward",
+        "runbook": "urn:re:aigov:runbook:C-runtime-assurance:v1",
+        "escalationPolicy": "AIGOV::Governance Steward -> AIGOV::Approval Quorum; agents never resume an approval continuation (T15)",
+        "sla": {
+          "ok": null,
+          "info": null,
+          "warning": 1800,
+          "error": 300
+        }
+      },
+      "triggerConfig": {
+        "processId": "GOV07_exposure-budget-watchdog",
+        "processName": "M-GOV-07 ExposureBudgetWatchdog",
+        "rules": [
+          {
+            "sequenceId": "ces_gov07_approach",
+            "outputMatches": [
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              1.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            "ragStatusCode": "AMBER",
+            "processStatus": "warning",
+            "description": "M-GOV-07 S0_Nominal → S1_Warning: [mon_mu_exhaust_rate∈[0.0201,0.05]]"
+          },
+          {
+            "sequenceId": "ces_gov07_breach",
+            "outputMatches": [
+              0.0,
+              1.0,
+              0.0,
+              1.0,
+              0.0,
+              0.0,
+              1.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            "ragStatusCode": "RED",
+            "processStatus": "error",
+            "description": "M-GOV-07 S0_Nominal|S1_Warning → S2_BreachLatch: [mon_mu_exhaust_rate∈[0.0501,1]]{3} · ([triage_completed=0] | [operator_approved=0 ∧ triage_completed=1 ∧ confirmed_harm=1] | [operator_approved=0] | [operator_distinct=0] | [mon_mu_exhaust_rate∈[0.0201,1]])* · [mon_mu_exhaust_rate∈[0,0.02] ∧ operator_approved=1 ∧ operator_distinct=1 ∧ triage_completed=1]",
+            "dispatchAgent": "aigov-incident-triage"
+          },
+          {
+            "sequenceId": "ces_gov07_idle",
+            "outputMatches": [
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            "ragStatusCode": "GREEN",
+            "processStatus": "info",
+            "description": "M-GOV-07 any → Idle: []"
+          }
+        ],
+        "endpoint": "http://localhost:4000/graphql",
+        "template": "triggers/graphql_trigger_template.py",
+        "dispatch": {
+          "target": "localAIStack",
+          "transport": "graphql",
+          "mutation": "updateProcessState",
+          "envelopeSchema": "schemas/ai-trigger-envelope.schema.json",
+          "schemaRef": "localAIStack/services/api/routers/graphql_endpoint.py"
+        }
+      },
+      "interconnections": [
+        {
+          "id": "ai-governance-regime.verdicts.gov07",
+          "type": "published-domain-bus-producer",
+          "role": "ExposureBudgetWatchdog",
+          "sourceMachine": "GOV07_exposure-budget-watchdog",
+          "sourceOutputRegion": {
+            "offset": 19788,
+            "length": 4
+          },
+          "targetInputElements": [
+            4,
+            5,
+            6,
+            7
+          ],
+          "normalizedElements": [
+            "M-GOV-07 HALT_PROMOTION",
+            "M-GOV-07 REVOKE_EPOCH",
+            "M-GOV-07 PERMIT_DEPLOY",
+            "M-GOV-07 TRIGGER_INCIDENT"
+          ],
+          "purpose": "Publish M-GOV-07's verdicts to the domain verdict aggregator.",
+          "busId": "ai-governance-regime.verdicts",
+          "busTag": "published-bus-ai-governance-regime-verdicts",
+          "targetMachine": "GOV00 Governance Verdict Aggregator",
+          "targetMachineFile": "GOV00_governance-verdict-aggregator.json",
+          "targetInputRegion": {
+            "offset": 19898,
+            "length": 24
+          },
+          "publishedOutputRegion": {
+            "offset": 19922,
+            "length": 4
+          },
+          "peCompositionRequired": true,
+          "compositionOwner": "perception-engine",
+          "dispatchMode": "asynchronous-no-wait",
+          "privacyBoundary": "PE composes normalized verdict bits only."
+        }
+      ],
+      "governanceSpec": {
+        "machineCode": "M-GOV-07",
+        "title": "ExposureBudgetWatchdog",
+        "kind": "fixture",
+        "workflow": "W3",
+        "governanceClass": "signal-monitor",
+        "completionProvider": "agent-runtime",
+        "specRule": "SPECIFICATION.md 4.3 (7)",
+        "governedAssetType": null,
+        "governedTargetDomain": "carried by the asset frame",
+        "agentCanResumeApproval": false
+      },
+      "conversion": {
+        "candidateVersion": "0.2.0",
+        "builder": "tools/build_machines.py",
+        "transitionRule": "SURFACE_SPEC.md, Boundaries: where a K-line starts and ends",
+        "elementEncoding": "binary: equals; interval [lo,hi]: threshold, value (lo+hi)/2, threshold (hi-lo)/2; unconstrained: threshold 0.5 +/- 0.5",
+        "dwellSteps": 2,
+        "debounceSteps": 3
+      },
+      "agentBinding": {
+        "agent": "aigov-incident-triage",
+        "mode": "advise",
+        "trigger": "ces_gov07_breach",
+        "allowedActions": [
+          "Write a triage summary and the confirmed_harm finding to the frame's return."
+        ],
+        "writeBack": {
+          "type": "pe-sensor",
+          "provider": "localai",
+          "sensorId": "aigov.gov07.incident-triage.completion",
+          "name": "Incident triage agent completion (GOV07)",
+          "region": {
+            "offset": 19555,
+            "length": 2
+          },
+          "semantics": [
+            "triage_completed",
+            "confirmed_harm"
+          ],
+          "ttlMs": 300000,
+          "normalization": "already-normalized-0-1",
+          "ingest": {
+            "endpoint": "/api/integrations/completions",
+            "method": "POST",
+            "triggerPush": false,
+            "compactPush": true
+          },
+          "sourceMapping": {
+            "id": "aigov-gov07-incident-triage-completion",
+            "sensorId": "aigov.gov07.incident-triage.completion",
+            "name": "Incident triage agent completion (GOV07)",
+            "region": {
+              "offset": 19555,
+              "length": 2
+            },
+            "ttlMs": 300000
+          }
+        },
+        "riskControls": {
+          "requiresHumanApproval": false,
+          "requiresRunbook": false,
+          "maxAutonomy": "advise",
+          "blockedWhenRag": []
+        },
+        "autonomyPolicy": {
+          "mode": "advise",
+          "stage": 1,
+          "writeBackType": "pe-sensor",
+          "canWriteBack": true,
+          "canStageActions": false,
+          "canExecuteActions": false,
+          "requiresHumanApproval": false,
+          "requiresRunbook": false,
+          "blockedWhenRag": []
+        }
+      },
+      "aiTrigger": "ces_gov07_breach",
+      "dispatchableAgent": "aigov-incident-triage",
+      "agentBehavior": "agent-candidates/ai-governance-regime/aigov-incident-triage.agent.json"
+    }
+  }
+}

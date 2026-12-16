@@ -1473,7 +1473,7 @@
     "metadata": {
       "category": "ai-governance-regime",
       "domain": "ai-governance-regime",
-      "machineClass": "safety-compliance-checker",
+      "machineClass": "agent-dispatcher",
       "sequenceCount": 7,
       "inputSemantics": [
         "lane_principal_distinct (binary; fact: lifecycle extension: approver != preparer and not an agent (T15); new): the acting principal is distinct from the preparer and human",
@@ -1527,8 +1527,8 @@
         "sla": {
           "ok": null,
           "info": null,
-          "warning": null,
-          "error": null
+          "warning": 1800,
+          "error": 300
         }
       },
       "triggerConfig": {
@@ -1662,7 +1662,16 @@
             "processStatus": "info",
             "description": "M-GOV-11 any → Idle: []"
           }
-        ]
+        ],
+        "endpoint": "http://localhost:4000/graphql",
+        "template": "triggers/graphql_trigger_template.py",
+        "dispatch": {
+          "target": "localAIStack",
+          "transport": "graphql",
+          "mutation": "updateProcessState",
+          "envelopeSchema": "schemas/ai-trigger-envelope.schema.json",
+          "schemaRef": "localAIStack/services/api/routers/graphql_endpoint.py"
+        }
       },
       "interconnections": [
         {
@@ -1681,6 +1690,8 @@
         "title": "HumanReviewAntiBiasGate",
         "kind": "template",
         "workflow": "W4",
+        "governanceClass": "safety-compliance-checker",
+        "completionProvider": "asset-lifecycle",
         "specRule": "SPECIFICATION.md 4.3 (11)",
         "governedAssetType": "GovernanceAssetFrame",
         "governedTargetDomain": "carried by the asset frame",
@@ -1703,7 +1714,7 @@
         ],
         "writeBack": {
           "type": "pe-sensor",
-          "provider": "asset-lifecycle",
+          "provider": "localai",
           "sensorId": "aigov.gov11.diff-renderer.completion",
           "name": "Canonical diff renderer completion (GOV11)",
           "region": {
@@ -1735,7 +1746,7 @@
         },
         "riskControls": {
           "requiresHumanApproval": false,
-          "requiresRunbook": true,
+          "requiresRunbook": false,
           "maxAutonomy": "advise",
           "blockedWhenRag": []
         },
@@ -1747,7 +1758,7 @@
           "canStageActions": false,
           "canExecuteActions": false,
           "requiresHumanApproval": false,
-          "requiresRunbook": true,
+          "requiresRunbook": false,
           "blockedWhenRag": []
         }
       },

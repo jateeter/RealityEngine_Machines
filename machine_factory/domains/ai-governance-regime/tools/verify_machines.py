@@ -176,9 +176,12 @@ def main() -> int:
         a, b = band["offset"], band["offset"] + band["length"]
         if a < BAND[1] and BAND[0] < b:
             failures.append(f"band overlaps reserved range {band['id']}")
-    corpus_max = 0
+    corpus_below_max = 0
     names = set()
+    own_domain_dir = (REPO / "machines" / "domains" / "ai-governance-regime").resolve()
     for cp in (REPO / "machines").rglob("*.json"):
+        if own_domain_dir in cp.resolve().parents:
+            continue
         names.add(cp.name)
         try:
             pm = json.loads(cp.read_text())["machine"]["perceptualMapping"]
@@ -187,15 +190,18 @@ def main() -> int:
         for role in ("input", "output"):
             reg = pm.get(role) or {}
             if "offset" in reg:
-                corpus_max = max(corpus_max, reg["offset"] + reg.get("length", 0))
-    if corpus_max > BAND[0]:
-        failures.append(f"the runtime corpus reaches cell {corpus_max}, inside the band")
-    print(f"regions: band [{BAND[0]}:{BAND[1] - 1}], corpus ends at {corpus_max}, clone space at 20480")
+                a, b = reg["offset"], reg["offset"] + reg.get("length", 0)
+                if a < BAND[1] and BAND[0] < b:
+                    failures.append(f"{cp.name} {role} [{a}:{b - 1}] overlaps band [{BAND[0]}:{BAND[1] - 1}]")
+                if b <= BAND[0]:
+                    corpus_below_max = max(corpus_below_max, b)
+    print(f"regions: band [{BAND[0]}:{BAND[1] - 1}], corpus below ends at {corpus_below_max}, clone space at 20480")
 
     # names
     clash = [p.name for p in machines if p.name in names]
     failures += [f"filename already in the corpus: {n}" for n in clash]
-    prefixes = {pre for d in json.loads((REPO / "domains" / "domain-manifest.json").read_text())["domains"].values()
+    prefixes = {pre for name, d in json.loads((REPO / "domains" / "domain-manifest.json").read_text())["domains"].items()
+                if name != "ai-governance-regime"
                 for pre in d.get("codePrefixes", [])}
     if any("GOV".startswith(x) or x.startswith("GOV") for x in prefixes):
         failures.append("code prefix GOV collides with an existing domain prefix")
