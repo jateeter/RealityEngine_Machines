@@ -37,6 +37,7 @@ AUTHORED = {
     "tools/build_requirements.py", "tools/verify_requirements.py",
     "tools/build_families.py", "tools/verify_families.py",
     "tools/build_acceptance.py", "tools/verify_acceptance.py",
+    "tools/domain_integration_gate.py",
 }
 
 

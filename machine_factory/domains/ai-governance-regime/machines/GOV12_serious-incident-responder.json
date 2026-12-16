@@ -1307,7 +1307,7 @@
     "metadata": {
       "category": "ai-governance-regime",
       "domain": "ai-governance-regime",
-      "machineClass": "governance-escalator",
+      "machineClass": "agent-dispatcher",
       "sequenceCount": 7,
       "inputSemantics": [
         "mon_t13_incident_cnt (continuous [0,1]; fact: incident triage completion (GOV07/GOV16 agents); new): normalized count of confirmed in-bounds harm",
@@ -1362,8 +1362,8 @@
         "sla": {
           "ok": null,
           "info": null,
-          "warning": null,
-          "error": null
+          "warning": 1800,
+          "error": 300
         }
       },
       "triggerConfig": {
@@ -1497,7 +1497,16 @@
             "processStatus": "info",
             "description": "M-GOV-12 any → Idle: []"
           }
-        ]
+        ],
+        "endpoint": "http://localhost:4000/graphql",
+        "template": "triggers/graphql_trigger_template.py",
+        "dispatch": {
+          "target": "localAIStack",
+          "transport": "graphql",
+          "mutation": "updateProcessState",
+          "envelopeSchema": "schemas/ai-trigger-envelope.schema.json",
+          "schemaRef": "localAIStack/services/api/routers/graphql_endpoint.py"
+        }
       },
       "interconnections": [
         {
@@ -1516,6 +1525,8 @@
         "title": "SeriousIncidentResponder",
         "kind": "template",
         "workflow": "W5",
+        "governanceClass": "governance-escalator",
+        "completionProvider": "asset-lifecycle",
         "specRule": "SPECIFICATION.md 4.3 (12)",
         "governedAssetType": "KLineIncidentArchive",
         "governedTargetDomain": "carried by the asset frame",
@@ -1539,7 +1550,7 @@
         ],
         "writeBack": {
           "type": "pe-sensor",
-          "provider": "asset-lifecycle",
+          "provider": "localai",
           "sensorId": "aigov.gov12.incident-responder.completion",
           "name": "Incident responder completion (GOV12)",
           "region": {
@@ -1574,7 +1585,9 @@
           "requiresHumanApproval": true,
           "requiresRunbook": true,
           "maxAutonomy": "supervised-act",
-          "blockedWhenRag": []
+          "blockedWhenRag": [
+            "RED"
+          ]
         },
         "autonomyPolicy": {
           "mode": "supervised-act",
@@ -1585,7 +1598,9 @@
           "canExecuteActions": false,
           "requiresHumanApproval": true,
           "requiresRunbook": true,
-          "blockedWhenRag": []
+          "blockedWhenRag": [
+            "RED"
+          ]
         }
       },
       "aiTrigger": "ces_gov12_agent_requested",

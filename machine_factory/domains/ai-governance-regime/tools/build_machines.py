@@ -847,9 +847,8 @@ def write_back(m):
     inp, _ = regions(m)
     region = {"offset": inp["offset"] + start, "length": len(m["completion"])}
     sid = sensor_id(m)
-    provider = "asset-lifecycle" if m["kind"] == "template" else "agent-runtime"
     name = f"{m['agent']['title']} completion ({m['stem'][:5]})"
-    return {"type": "pe-sensor", "provider": provider, "sensorId": sid, "name": name, "region": region,
+    return {"type": "pe-sensor", "provider": "localai", "sensorId": sid, "name": name, "region": region,
             "semantics": [f for f, _ in m["completion"]], "ttlMs": TTL_MS, "normalization": "already-normalized-0-1",
             "ingest": {"endpoint": "/api/integrations/completions", "method": "POST", "triggerPush": False,
                        "compactPush": True},
@@ -860,14 +859,15 @@ def write_back(m):
 def agent_binding(m):
     a = m["agent"]
     act = a["mode"] in ("supervised-act", "automated-act")
+    blocked = ["RED"] if act else []
     trig = next(f"ces_{m['stem'][:5].lower()}_{c['id'].replace('-', '_')}" for c in m["ces"] if c["dispatch"])
     return {"agent": a["id"], "mode": a["mode"], "trigger": trig, "allowedActions": a["actions"],
             "writeBack": write_back(m),
-            "riskControls": {"requiresHumanApproval": act, "requiresRunbook": True, "maxAutonomy": a["mode"],
-                             "blockedWhenRag": []},
+            "riskControls": {"requiresHumanApproval": act, "requiresRunbook": act, "maxAutonomy": a["mode"],
+                             "blockedWhenRag": blocked},
             "autonomyPolicy": {"mode": a["mode"], "stage": 2 if act else 1, "writeBackType": "pe-sensor",
                                "canWriteBack": True, "canStageActions": act, "canExecuteActions": False,
-                               "requiresHumanApproval": act, "requiresRunbook": True, "blockedWhenRag": []}}
+                               "requiresHumanApproval": act, "requiresRunbook": act, "blockedWhenRag": blocked}}
 
 
 PROHIBITIONS = [
@@ -906,7 +906,9 @@ def behavior(m):
     return {
         "schemaVersion": "1.0.0", "behaviorId": a["id"], "role": a["role"], "agentId": a["id"],
         "displayName": a["title"], "domain": DOMAIN,
-        "machine": {"id": m["stem"], "file": f"{m['stem']}.json", "machineClass": m["cls"], "inputRegion": inp,
+        "machine": {"id": m["stem"], "file": f"{m['stem']}.json",
+                    "machineClass": "agent-dispatcher" if m.get("agent") else m["cls"],
+                    "inputRegion": inp,
                     "outputRegion": outp, "cloneable": frame_step},
         "dispatch": {"mode": "frame-step" if frame_step else "ces-trigger", "triggerSequenceIds": seqs,
                      **({"frameScopes": ["frame:read", "pod:read", "pod:write", "frame:return"]
@@ -1034,8 +1036,24 @@ def build_machine(m):
             "purpose": f"Hand the frame's {m['asset']} to {m['handoff'][:5]}, its next consumer (agentic-workflow-contract.json {m['workflow']}); never infer a governance verdict from document content.",
             "nativeVectorWrite": False})
 
+    trigger_config = {"processId": m["stem"], "processName": f"{m['code']} {m['title']}", "rules": rules}
+    if m.get("agent"):
+        trigger_config.update({
+            "endpoint": "http://localhost:4000/graphql",
+            "template": "triggers/graphql_trigger_template.py",
+            "dispatch": {
+                "target": "localAIStack",
+                "transport": "graphql",
+                "mutation": "updateProcessState",
+                "envelopeSchema": "schemas/ai-trigger-envelope.schema.json",
+                "schemaRef": "localAIStack/services/api/routers/graphql_endpoint.py",
+            },
+        })
+
     md = {
-        "category": DOMAIN, "domain": DOMAIN, "machineClass": m["cls"], "sequenceCount": len(sequences),
+        "category": DOMAIN, "domain": DOMAIN,
+        "machineClass": "agent-dispatcher" if m.get("agent") else m["cls"],
+        "sequenceCount": len(sequences),
         "inputSemantics": semantics, "outputSemantics": [f"{i}: {o}" for i, o in enumerate(OUTPUTS)],
         "tags": [DOMAIN, m["family"], m["code"], m["workflow"]] + (["fixture"] if m["kind"] == "fixture" else []),
         "tagging": {"schemaVersion": "1.0.0", "managedBy": "machine_factory/domains/ai-governance-regime",
@@ -1044,10 +1062,12 @@ def build_machine(m):
         "governance": {"schemaVersion": "1.0.0", "ownerTeam": "AIGOV::Governance Steward",
                        "runbook": f"urn:re:aigov:runbook:{m['family']}:v1",
                        "escalationPolicy": "AIGOV::Governance Steward -> AIGOV::Approval Quorum; agents never resume an approval continuation (T15)",
-                       "sla": {"ok": None, "info": None, "warning": None, "error": None}},
-        "triggerConfig": {"processId": m["stem"], "processName": f"{m['code']} {m['title']}", "rules": rules},
+                       "sla": {"ok": None, "info": None, "warning": 1800, "error": 300}},
+        "triggerConfig": trigger_config,
         "interconnections": interconnections,
         "governanceSpec": {"machineCode": m["code"], "title": m["title"], "kind": m["kind"], "workflow": m["workflow"],
+                           "governanceClass": m["cls"],
+                           **({"completionProvider": "asset-lifecycle" if m["kind"] == "template" else "agent-runtime"} if m.get("agent") else {}),
                            "specRule": m["rule"], "governedAssetType": m["asset"],
                            "governedTargetDomain": "carried by the asset frame", "agentCanResumeApproval": False},
         "conversion": {"candidateVersion": CANDIDATE, "builder": "tools/build_machines.py",
@@ -1236,7 +1256,7 @@ def build_aggregator():
                      "governance": {"schemaVersion": "1.0.0", "ownerTeam": "AIGOV::Governance Steward",
                                     "runbook": "urn:re:aigov:runbook:domain-verdicts:v1",
                                     "escalationPolicy": "AIGOV::Governance Steward -> AIGOV::Approval Quorum",
-                                    "sla": {"ok": None, "info": None, "warning": None, "error": None}},
+                                    "sla": {"ok": None, "info": None, "warning": 1800, "error": 300}},
                      "triggerConfig": {"processId": "GOV00_governance-verdict-aggregator",
                                        "processName": "Governance domain verdicts", "rules": rules},
                      "publishedDomainBus": {"id": f"{DOMAIN}.verdicts", "tag": f"published-bus-{DOMAIN}-verdicts",

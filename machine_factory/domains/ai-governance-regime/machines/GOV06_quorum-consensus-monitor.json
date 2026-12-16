@@ -1422,7 +1422,7 @@
     "metadata": {
       "category": "ai-governance-regime",
       "domain": "ai-governance-regime",
-      "machineClass": "safety-compliance-checker",
+      "machineClass": "agent-dispatcher",
       "sequenceCount": 9,
       "inputSemantics": [
         "src_req_epoch_swap (binary; sensor: scripts/approve-domain.sh deploy (epoch request); partial): a rule-epoch swap is requested",
@@ -1476,8 +1476,8 @@
         "sla": {
           "ok": null,
           "info": null,
-          "warning": null,
-          "error": null
+          "warning": 1800,
+          "error": 300
         }
       },
       "triggerConfig": {
@@ -1647,7 +1647,16 @@
             "processStatus": "info",
             "description": "M-GOV-06 any → Idle: []"
           }
-        ]
+        ],
+        "endpoint": "http://localhost:4000/graphql",
+        "template": "triggers/graphql_trigger_template.py",
+        "dispatch": {
+          "target": "localAIStack",
+          "transport": "graphql",
+          "mutation": "updateProcessState",
+          "envelopeSchema": "schemas/ai-trigger-envelope.schema.json",
+          "schemaRef": "localAIStack/services/api/routers/graphql_endpoint.py"
+        }
       },
       "interconnections": [
         {
@@ -1695,6 +1704,8 @@
         "title": "QuorumConsensusMonitor",
         "kind": "fixture",
         "workflow": "W2",
+        "governanceClass": "safety-compliance-checker",
+        "completionProvider": "agent-runtime",
         "specRule": "SPECIFICATION.md 4.3 (6); HARDENING_TRANSITION_RULES.md section 1",
         "governedAssetType": null,
         "governedTargetDomain": "carried by the asset frame",
@@ -1719,7 +1730,7 @@
         ],
         "writeBack": {
           "type": "pe-sensor",
-          "provider": "agent-runtime",
+          "provider": "localai",
           "sensorId": "aigov.gov06.quorum-bundle-assembler.completion",
           "name": "Quorum bundle assembler completion (GOV06)",
           "region": {
@@ -1757,7 +1768,9 @@
           "requiresHumanApproval": true,
           "requiresRunbook": true,
           "maxAutonomy": "supervised-act",
-          "blockedWhenRag": []
+          "blockedWhenRag": [
+            "RED"
+          ]
         },
         "autonomyPolicy": {
           "mode": "supervised-act",
@@ -1768,7 +1781,9 @@
           "canExecuteActions": false,
           "requiresHumanApproval": true,
           "requiresRunbook": true,
-          "blockedWhenRag": []
+          "blockedWhenRag": [
+            "RED"
+          ]
         }
       },
       "aiTrigger": "ces_gov06_bundle_requested",

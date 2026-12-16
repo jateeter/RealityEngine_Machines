@@ -1150,7 +1150,7 @@
     "metadata": {
       "category": "ai-governance-regime",
       "domain": "ai-governance-regime",
-      "machineClass": "safety-compliance-checker",
+      "machineClass": "agent-dispatcher",
       "sequenceCount": 6,
       "inputSemantics": [
         "req_domain_admit (binary; fact: scripts/approve-domain.sh prepare (admission request); partial): a domain admission is requested",
@@ -1205,8 +1205,8 @@
         "sla": {
           "ok": null,
           "info": null,
-          "warning": null,
-          "error": null
+          "warning": 1800,
+          "error": 300
         }
       },
       "triggerConfig": {
@@ -1322,7 +1322,16 @@
             "processStatus": "info",
             "description": "M-GOV-03 any → Idle: []"
           }
-        ]
+        ],
+        "endpoint": "http://localhost:4000/graphql",
+        "template": "triggers/graphql_trigger_template.py",
+        "dispatch": {
+          "target": "localAIStack",
+          "transport": "graphql",
+          "mutation": "updateProcessState",
+          "envelopeSchema": "schemas/ai-trigger-envelope.schema.json",
+          "schemaRef": "localAIStack/services/api/routers/graphql_endpoint.py"
+        }
       },
       "interconnections": [
         {
@@ -1341,6 +1350,8 @@
         "title": "SocioTechnicalBiasAudit",
         "kind": "template",
         "workflow": "W1",
+        "governanceClass": "safety-compliance-checker",
+        "completionProvider": "asset-lifecycle",
         "specRule": "SPECIFICATION.md 4.3 (3)",
         "governedAssetType": "TaskSufficiencyAndImpactDossier",
         "governedTargetDomain": "carried by the asset frame",
@@ -1363,7 +1374,7 @@
         ],
         "writeBack": {
           "type": "pe-sensor",
-          "provider": "asset-lifecycle",
+          "provider": "localai",
           "sensorId": "aigov.gov03.bias-audit-preparer.completion",
           "name": "Bias-audit preparer completion (GOV03)",
           "region": {
@@ -1397,7 +1408,9 @@
           "requiresHumanApproval": true,
           "requiresRunbook": true,
           "maxAutonomy": "supervised-act",
-          "blockedWhenRag": []
+          "blockedWhenRag": [
+            "RED"
+          ]
         },
         "autonomyPolicy": {
           "mode": "supervised-act",
@@ -1408,7 +1421,9 @@
           "canExecuteActions": false,
           "requiresHumanApproval": true,
           "requiresRunbook": true,
-          "blockedWhenRag": []
+          "blockedWhenRag": [
+            "RED"
+          ]
         }
       },
       "aiTrigger": "ces_gov03_agent_requested",

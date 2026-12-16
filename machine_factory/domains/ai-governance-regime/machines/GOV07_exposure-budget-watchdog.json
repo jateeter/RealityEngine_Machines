@@ -1541,7 +1541,7 @@
     "metadata": {
       "category": "ai-governance-regime",
       "domain": "ai-governance-regime",
-      "machineClass": "signal-monitor",
+      "machineClass": "agent-dispatcher",
       "sequenceCount": 3,
       "inputSemantics": [
         "mon_mu_exhaust_rate (continuous [0,1]; sensor: engines' exposure budget (Design in V0.18); new): normalized rate of exposure-budget exhaustions",
@@ -1591,8 +1591,8 @@
         "sla": {
           "ok": null,
           "info": null,
-          "warning": null,
-          "error": null
+          "warning": 1800,
+          "error": 300
         }
       },
       "triggerConfig": {
@@ -1654,7 +1654,16 @@
             "processStatus": "info",
             "description": "M-GOV-07 any → Idle: []"
           }
-        ]
+        ],
+        "endpoint": "http://localhost:4000/graphql",
+        "template": "triggers/graphql_trigger_template.py",
+        "dispatch": {
+          "target": "localAIStack",
+          "transport": "graphql",
+          "mutation": "updateProcessState",
+          "envelopeSchema": "schemas/ai-trigger-envelope.schema.json",
+          "schemaRef": "localAIStack/services/api/routers/graphql_endpoint.py"
+        }
       },
       "interconnections": [
         {
@@ -1702,6 +1711,8 @@
         "title": "ExposureBudgetWatchdog",
         "kind": "fixture",
         "workflow": "W3",
+        "governanceClass": "signal-monitor",
+        "completionProvider": "agent-runtime",
         "specRule": "SPECIFICATION.md 4.3 (7)",
         "governedAssetType": null,
         "governedTargetDomain": "carried by the asset frame",
@@ -1724,7 +1735,7 @@
         ],
         "writeBack": {
           "type": "pe-sensor",
-          "provider": "agent-runtime",
+          "provider": "localai",
           "sensorId": "aigov.gov07.incident-triage.completion",
           "name": "Incident triage agent completion (GOV07)",
           "region": {
@@ -1756,7 +1767,7 @@
         },
         "riskControls": {
           "requiresHumanApproval": false,
-          "requiresRunbook": true,
+          "requiresRunbook": false,
           "maxAutonomy": "advise",
           "blockedWhenRag": []
         },
@@ -1768,7 +1779,7 @@
           "canStageActions": false,
           "canExecuteActions": false,
           "requiresHumanApproval": false,
-          "requiresRunbook": true,
+          "requiresRunbook": false,
           "blockedWhenRag": []
         }
       },

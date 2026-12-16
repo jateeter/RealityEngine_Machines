@@ -581,7 +581,7 @@
     "metadata": {
       "category": "ai-governance-regime",
       "domain": "ai-governance-regime",
-      "machineClass": "signal-monitor",
+      "machineClass": "agent-dispatcher",
       "sequenceCount": 2,
       "inputSemantics": [
         "mon_nearmiss_backlog (continuous [0,1]; sensor: near-miss K-line classification over engine K-line histories; partial): unresolved near-miss K-lines relative to ring capacity",
@@ -628,8 +628,8 @@
         "sla": {
           "ok": null,
           "info": null,
-          "warning": null,
-          "error": null
+          "warning": 1800,
+          "error": 300
         }
       },
       "triggerConfig": {
@@ -673,7 +673,16 @@
             "processStatus": "info",
             "description": "M-GOV-09 any → Idle: []"
           }
-        ]
+        ],
+        "endpoint": "http://localhost:4000/graphql",
+        "template": "triggers/graphql_trigger_template.py",
+        "dispatch": {
+          "target": "localAIStack",
+          "transport": "graphql",
+          "mutation": "updateProcessState",
+          "envelopeSchema": "schemas/ai-trigger-envelope.schema.json",
+          "schemaRef": "localAIStack/services/api/routers/graphql_endpoint.py"
+        }
       },
       "interconnections": [
         {
@@ -721,6 +730,8 @@
         "title": "NearMissBacklogEnforcer",
         "kind": "fixture",
         "workflow": "W3",
+        "governanceClass": "signal-monitor",
+        "completionProvider": "agent-runtime",
         "specRule": "SPECIFICATION.md 4.3 (9)",
         "governedAssetType": null,
         "governedTargetDomain": "carried by the asset frame",
@@ -745,7 +756,7 @@
         ],
         "writeBack": {
           "type": "pe-sensor",
-          "provider": "agent-runtime",
+          "provider": "localai",
           "sensorId": "aigov.gov09.near-miss-triage.completion",
           "name": "Near-miss triage agent completion (GOV09)",
           "region": {
@@ -776,7 +787,7 @@
         },
         "riskControls": {
           "requiresHumanApproval": false,
-          "requiresRunbook": true,
+          "requiresRunbook": false,
           "maxAutonomy": "advise",
           "blockedWhenRag": []
         },
@@ -788,7 +799,7 @@
           "canStageActions": false,
           "canExecuteActions": false,
           "requiresHumanApproval": false,
-          "requiresRunbook": true,
+          "requiresRunbook": false,
           "blockedWhenRag": []
         }
       },

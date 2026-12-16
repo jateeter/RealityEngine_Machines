@@ -1281,7 +1281,7 @@
     "metadata": {
       "category": "ai-governance-regime",
       "domain": "ai-governance-regime",
-      "machineClass": "signal-monitor",
+      "machineClass": "agent-dispatcher",
       "sequenceCount": 5,
       "inputSemantics": [
         "mon_recert_ttl_rem (continuous [0,1]; sensor: domains/approvals and approval tags (time since last approval); exists): fraction of the recertification TTL remaining",
@@ -1329,8 +1329,8 @@
         "sla": {
           "ok": null,
           "info": null,
-          "warning": null,
-          "error": null
+          "warning": 1800,
+          "error": 300
         }
       },
       "triggerConfig": {
@@ -1428,7 +1428,16 @@
             "processStatus": "info",
             "description": "M-GOV-14 any → Idle: []"
           }
-        ]
+        ],
+        "endpoint": "http://localhost:4000/graphql",
+        "template": "triggers/graphql_trigger_template.py",
+        "dispatch": {
+          "target": "localAIStack",
+          "transport": "graphql",
+          "mutation": "updateProcessState",
+          "envelopeSchema": "schemas/ai-trigger-envelope.schema.json",
+          "schemaRef": "localAIStack/services/api/routers/graphql_endpoint.py"
+        }
       },
       "interconnections": [
         {
@@ -1476,6 +1485,8 @@
         "title": "PeriodicRecertificationTimer",
         "kind": "fixture",
         "workflow": "W7",
+        "governanceClass": "signal-monitor",
+        "completionProvider": "agent-runtime",
         "specRule": "SPECIFICATION.md 4.3 (14)",
         "governedAssetType": null,
         "governedTargetDomain": "carried by the asset frame",
@@ -1498,7 +1509,7 @@
         ],
         "writeBack": {
           "type": "pe-sensor",
-          "provider": "agent-runtime",
+          "provider": "localai",
           "sensorId": "aigov.gov14.renewal-scheduler.completion",
           "name": "Renewal scheduler completion (GOV14)",
           "region": {
@@ -1531,7 +1542,9 @@
           "requiresHumanApproval": true,
           "requiresRunbook": true,
           "maxAutonomy": "supervised-act",
-          "blockedWhenRag": []
+          "blockedWhenRag": [
+            "RED"
+          ]
         },
         "autonomyPolicy": {
           "mode": "supervised-act",
@@ -1542,7 +1555,9 @@
           "canExecuteActions": false,
           "requiresHumanApproval": true,
           "requiresRunbook": true,
-          "blockedWhenRag": []
+          "blockedWhenRag": [
+            "RED"
+          ]
         }
       },
       "aiTrigger": "ces_gov14_renewal_window",

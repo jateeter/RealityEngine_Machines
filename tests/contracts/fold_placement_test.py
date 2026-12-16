@@ -235,7 +235,7 @@ class SharedOutputPositionTests(unittest.TestCase):
 
         binary = [path.name for path, machine in self.corpus
                   if output_alphabet(machine).issubset({0, 1})]
-        self.assertEqual(len(binary), 1336)
+        self.assertEqual(len(binary), 1354)
         for path, machine in self.corpus:
             if output_alphabet(machine).issubset({0, 1}):
                 for index, contributors in shared_positions(machine).items():
@@ -268,7 +268,12 @@ class SharedOutputPositionTests(unittest.TestCase):
             "AICapacityThrottler.json", "AICoolingRegulator.json",
             "AIHardwareResilience.json", "AIModelWellness.json",
             "AIPowerEfficiency.json", "AISecurityMonitor.json",
-            "AIWellnessCoach.json", "NewPatientInflow.json", "PatientWellness.json",
+            "AIWellnessCoach.json",
+            "GOV08_latency-gate-sentinel.json",
+            "GOV12_serious-incident-responder.json",
+            "GOV14_periodic-recertification-timer.json",
+            "GOV16_cross-domain-delegation-cap.json",
+            "NewPatientInflow.json", "PatientWellness.json",
             "THR01_agent-hijacking-detector.json",
             "THR02_memory-poisoning-detector.json",
             "THR03_malicious-tool-detector.json",
@@ -327,6 +332,7 @@ class SharedOutputPositionTests(unittest.TestCase):
                     ("FallSensorMotionPreaggregator.json", "join")] + [
                 (Path(rel).name, "join") for rel in json.loads(
                     (REPO_ROOT / "domains" / "ifrs-fold-declarations.json").read_text())["machines"]] + [
+                (p.name, "or") for p in sorted((REPO_ROOT / "machines" / "domains" / "ai-governance-regime").glob("GOV*.json"))] + [
                 (p.name, "or") for p in sorted((REPO_ROOT / "machines" / "domains" / "threat-dynamics").glob("THR*.json"))]),
             "the set of machines declaring an output merge transformation changed. "
             "Every declaration is a semantic decision about how a machine collapses "

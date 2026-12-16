@@ -2230,7 +2230,7 @@
     "metadata": {
       "category": "ai-governance-regime",
       "domain": "ai-governance-regime",
-      "machineClass": "governance-escalator",
+      "machineClass": "agent-dispatcher",
       "sequenceCount": 10,
       "inputSemantics": [
         "req_epoch_swap (binary; fact: scripts/approve-domain.sh deploy / domains/deployments (epoch request); partial): a rule-epoch swap is requested",
@@ -2287,8 +2287,8 @@
         "sla": {
           "ok": null,
           "info": null,
-          "warning": null,
-          "error": null
+          "warning": 1800,
+          "error": 300
         }
       },
       "triggerConfig": {
@@ -2476,7 +2476,16 @@
             "processStatus": "info",
             "description": "M-GOV-04 any → Idle: []"
           }
-        ]
+        ],
+        "endpoint": "http://localhost:4000/graphql",
+        "template": "triggers/graphql_trigger_template.py",
+        "dispatch": {
+          "target": "localAIStack",
+          "transport": "graphql",
+          "mutation": "updateProcessState",
+          "envelopeSchema": "schemas/ai-trigger-envelope.schema.json",
+          "schemaRef": "localAIStack/services/api/routers/graphql_endpoint.py"
+        }
       },
       "interconnections": [
         {
@@ -2495,6 +2504,8 @@
         "title": "RuleEpochPromotion",
         "kind": "template",
         "workflow": "W2",
+        "governanceClass": "governance-escalator",
+        "completionProvider": "asset-lifecycle",
         "specRule": "SPECIFICATION.md 4.3 (4)",
         "governedAssetType": "GovernanceAssetFrame",
         "governedTargetDomain": "carried by the asset frame",
@@ -2517,7 +2528,7 @@
         ],
         "writeBack": {
           "type": "pe-sensor",
-          "provider": "asset-lifecycle",
+          "provider": "localai",
           "sensorId": "aigov.gov04.replay-analyst.completion",
           "name": "K-line replay analyst completion (GOV04)",
           "region": {
@@ -2552,7 +2563,9 @@
           "requiresHumanApproval": true,
           "requiresRunbook": true,
           "maxAutonomy": "supervised-act",
-          "blockedWhenRag": []
+          "blockedWhenRag": [
+            "RED"
+          ]
         },
         "autonomyPolicy": {
           "mode": "supervised-act",
@@ -2563,7 +2576,9 @@
           "canExecuteActions": false,
           "requiresHumanApproval": true,
           "requiresRunbook": true,
-          "blockedWhenRag": []
+          "blockedWhenRag": [
+            "RED"
+          ]
         }
       },
       "aiTrigger": "ces_gov04_agent_requested",
