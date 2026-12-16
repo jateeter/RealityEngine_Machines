@@ -1,6 +1,21 @@
-# Energy-infrastructure current supplement — 15 December 2026
+# Energy-infrastructure current supplement — 16 December 2026
 
-## Current R05 owner disposition — 15 December 2026
+## Current R06 owner disposition — 16 December 2026
+
+[R06 is accepted for nominal lifecycle and exact recovery workflow proof](documents/workflow/ac01-r06-parent-owner-disposition.md).
+The exact response is “Accept nominal workflow-proof scope with continuing
+conditions”. C01–C03 continue, C04 retains accepted first-window local-recovery
+satisfaction without reopening/widening, and C05 stays OPEN for R07/R08 and fresh
+complete-case evidence. Utility freshness, Source TTL, native lease and simulation
+clocks stay separate; no retry, replay, regrant or broader recovery is authorized.
+
+The current owner view records five workflow-proof acceptances and two pending
+parents (R07/R08). Earlier receipts, prepared requests, original engineering and
+condition records, baseline and trust policy remain unchanged. No runtime authority,
+case acceptance, certification or admission follows. R07 is next.
+
+
+## Earlier R05 owner disposition — 15 December 2026
 
 [R05 is accepted for nominal protection/contact and finite-service workflow proof](documents/workflow/ac01-r05-parent-owner-disposition.md).
 The exact response is “Accept nominal workflow-proof scope with continuing
