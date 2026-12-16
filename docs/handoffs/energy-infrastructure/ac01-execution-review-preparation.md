@@ -6,7 +6,7 @@ Using the existing separate runner's `--prepare-review-contract` mode, a new
 from the sealed 1,200-asset package and actual pinned runtime/tool/dependency inputs.
 
 Contract SHA256:
-`ac0aabc404fca5bd9dd235be1200c306ac9faf90f029b8158cbef257e6f4427c`
+`329a374f41d40b76ca7942313d3ac4b01ae9fb3552f6d0b312d48293de7dd7de`
 
 Preparation returned **2 / REVIEW_CONTRACT_PREPARED_NOT_AUTHORIZED**. No native work
 directory, worker, PKI, signing key, trust enrollment, command dispatch or acceptance
@@ -57,3 +57,12 @@ revalidation, engineering approval, case acceptance, certification or admission.
 Next: accountable operator review, trusted reviewer enrollment and a fresh signed
 exact execution decision (C05-P03/P05). C05-P06 genuine fresh execution and C05-P07
 accountable acceptance, followed by separate certification/admission, remain open.
+
+The next operator step now has a concrete [signing handoff](ac01-execution-signing-handoff.md),
+with unsigned decision and disabled policy templates. These do not modify this
+contract or enroll trust.
+
+Input revalidation detected a changed CI integration-source digest. The prior
+[candidate](ac01-superseded-execution-review-contract-20261216.json) is retained
+as historical evidence and must not be signed for the current inputs. A new UUID
+and private work binding were prepared. No existing runtime work was reused.

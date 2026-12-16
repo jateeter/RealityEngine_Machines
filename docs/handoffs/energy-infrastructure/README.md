@@ -720,3 +720,13 @@ are present; fresh explicit execution review/signature and trust binding remain
 required. The factory bytes remain unchanged after preparation; these review
 artifacts are outside that package. No case acceptance, certificate or admission
 is issued. C05-P03/P05 operator review is the next gate.
+
+## 16 December 2026 — signing handoff and input refresh
+
+The [operator signing handoff](ac01-execution-signing-handoff.md) now includes a
+verified local public-key binding and the owner-reiterated workflow-proof purpose.
+The unsigned execution decision and disabled policy cannot dispatch. Revalidation
+found a changed CI integration-source digest, so the current contract uses a fresh
+UUID/work scope and preserves the old candidate as superseded. The default trust
+policy and sealed factory package are unchanged. Explicit reviewer competence/limits
+and a signed exact execution decision remain required. No private key was accessed.
