@@ -741,3 +741,22 @@ nominal execution-policy template selects the new key. Historical key/records an
 organizational-certification authority remain unchanged. A fresh contract binds
 the sealed 1,201-asset package and a new UUID/work scope. The owner must still sign
 locally before a genuine run. No acceptance, certification or admission is issued.
+
+## 16 December 2026 — genuine reviewed nominal run completed
+
+The fresh run under the owner-signed, rotated-key execution decision returned
+`EXECUTED_COMPLETE_SIMULATION_PASS` (exit 0) in 552.965 seconds. All ten criteria,
+including genuine PRE03 review, passed. Five pinned native voters performed
+125 member calls across five distinct command-owner scopes, durable ACK/readback
+joins and retired Source scopes. Independent validation passed 1,435 electrical
+and 886 ramp checks. A later read-only inspection confirmed the original stores
+and refused five adverse mutations with zero adapter calls. No command was retried.
+
+The [run brief](ac01-reviewed-nominal-run.md), [portable evidence](ac01-reviewed-nominal-run-evidence.json)
+and [pending acceptance request](ac01-reviewed-nominal-run-acceptance-request.json)
+retain exact source/contract/review hashes. Raw stores, grants and PKI remain
+private. The source commit is `949adc026de21e6035590e0ea1b4d1ca36c3752d`;
+the factory package and NOT_RUN acceptance baseline remain unchanged. Runtime
+execution is now observed; case acceptance is not yet recorded. Independent
+engineering review, deployed-release qualification, certification and admission
+remain separate. The exported historical signature grants no current authority.

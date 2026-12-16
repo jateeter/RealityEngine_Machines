@@ -23,6 +23,39 @@ def sha(raw):
     return hashlib.sha256(raw).hexdigest()
 
 
+def verify_native_observations(value, require):
+    """Shared observed joins; no reviewer, fixture or acceptance disposition."""
+    result=value['result'];contract=result['contract'];validation=result['validation']
+    names = contract['runtimeInputs']['voters'];owners = value['owners']
+    require(len(names)==len(set(names))==5 and validation['voters']==names and validation['followers']==[], 'Five-voter profile differs')
+    require(len(owners)==5 and len({o['writerRevision'] for o in owners})==5, 'Distinct owner coverage differs')
+    journal = value['journalSummary']
+    require([e['sequence'] for e in journal]==list(range(1,8)) and [e['operation'] for e in journal]==['STEP']*5+['ELECTRICAL_FREQUENCY_STEP','PCC_PROTECTION_TRIP'], 'Journal coverage differs')
+    require(all(b['previousSHA256']==a['eventSHA256'] for a,b in zip(journal,journal[1:])), 'Journal chain differs')
+    for step, owner in enumerate(owners):
+        require(owner['votingProfile']==contract['profile'] and owner['voters']==names and owner['followers']==[], 'Owner profile differs')
+        require(len(owner['audit'])==5 and len(owner['trace'])==25, 'Native decision coverage differs')
+        require([e['sequence'] for e in owner['trace']]==list(range(1,26)), 'Trace order differs')
+        require([e['method'] for e in owner['audit']]==['attempt_simulation','deliver','attempt_simulation','attempt_simulation','attempt_simulation'], 'Decision order differs')
+        for index,event in enumerate(owner['audit']):
+            require(event['result']=='AGREES' and event['voters']==names and set(event['memberResults'])==set(names), 'Missing or disagreeing voter')
+            values = [event['memberResults'][name] for name in names]
+            require(all(v==values[0] for v in values), 'Native disagreement')
+            trace = owner['trace'][index*5:index*5+5]
+            require([t['member'] for t in trace]==names, 'Trace member differs')
+            require(all(t['method']==event['method'] and t['result']==event['memberResults'][t['member']] and t['finishedMonotonicNs']>=t['startedMonotonicNs'] for t in trace), 'Trace/audit join differs')
+        require(owner['intent']['state']=='ACKNOWLEDGED' and owner['intent']['receiptSHA256']==owner['readbackSHA256'], 'Actual ACK readback differs')
+        require(owner['command']['id']=='ac01.utility.'+str(step) and owner['eventSHA256']==journal[step]['eventSHA256'], 'Command/journal join differs')
+        require(owner['utilityEnvelope']['statement']==owner['utilityRequest']['statement']==owner['utilityState']['lastReceipt']['statement'], 'Utility statement join differs')
+        require(owner['utilityState']['nextStep']==step+1, 'Utility cursor differs')
+        require(owner['serviceStage']=='RETIRED' and owner['sourceExpired'] is True and owner['sourceRemoved'] is True, 'Source lifecycle incomplete')
+        require(owner['serviceEvents']==['NATIVE_SOURCE_PROVISIONED','GOVERNED_ACTION_PENDING','ACTUAL_ACTION_ACKNOWLEDGED','ACTUAL_NATIVE_SOURCE_EXPIRED_AND_REMOVED'], 'Service event order differs')
+        require(all(owner['utilityTransport'][side]['tlsVersion']=='TLSv1.3' for side in ['client','server']), 'Utility TLS differs')
+    final = value['finalTrip']
+    require(final['pccPosition']=='OPEN' and final['frequencyHz'] is None and final['criticalServedW']==0, 'Unsupported continuity claim')
+    require(abs(final['unservedEnergyWh']-validation['protectionOracle']['totalUnservedEnergyWhAtWindowEnd'])<1e-9, 'Finite service loss differs')
+
+
 def verify(value, openssl=None):
     checks = 0
     def require(condition, message):
@@ -72,34 +105,7 @@ def verify(value, openssl=None):
     require([r['id'] for r in rows]==contract['criteria'] and len(rows)==10, 'Criterion coverage differs')
     require(all(r['status']==('FIXTURE_REVIEW_ONLY_NOT_APPROVED' if r['id']=='PRE03' else 'OBSERVED_PASS_FIXTURE_REHEARSAL') for r in rows), 'Fixture review promoted')
     require(validation['independentElectricalChecks']==1435 and validation['independentRampNumericChecks']==886, 'Oracle coverage differs')
-    names = contract['runtimeInputs']['voters'];owners = value['owners']
-    require(len(names)==len(set(names))==5 and validation['voters']==names and validation['followers']==[], 'Five-voter profile differs')
-    require(len(owners)==5 and len({o['writerRevision'] for o in owners})==5, 'Distinct owner coverage differs')
-    journal = value['journalSummary']
-    require([e['sequence'] for e in journal]==list(range(1,8)) and [e['operation'] for e in journal]==['STEP']*5+['ELECTRICAL_FREQUENCY_STEP','PCC_PROTECTION_TRIP'], 'Journal coverage differs')
-    require(all(b['previousSHA256']==a['eventSHA256'] for a,b in zip(journal,journal[1:])), 'Journal chain differs')
-    for step, owner in enumerate(owners):
-        require(owner['votingProfile']==contract['profile'] and owner['voters']==names and owner['followers']==[], 'Owner profile differs')
-        require(len(owner['audit'])==5 and len(owner['trace'])==25, 'Native decision coverage differs')
-        require([e['sequence'] for e in owner['trace']]==list(range(1,26)), 'Trace order differs')
-        require([e['method'] for e in owner['audit']]==['attempt_simulation','deliver','attempt_simulation','attempt_simulation','attempt_simulation'], 'Decision order differs')
-        for index,event in enumerate(owner['audit']):
-            require(event['result']=='AGREES' and event['voters']==names and set(event['memberResults'])==set(names), 'Missing or disagreeing voter')
-            values = [event['memberResults'][name] for name in names]
-            require(all(v==values[0] for v in values), 'Native disagreement')
-            trace = owner['trace'][index*5:index*5+5]
-            require([t['member'] for t in trace]==names, 'Trace member differs')
-            require(all(t['method']==event['method'] and t['result']==event['memberResults'][t['member']] and t['finishedMonotonicNs']>=t['startedMonotonicNs'] for t in trace), 'Trace/audit join differs')
-        require(owner['intent']['state']=='ACKNOWLEDGED' and owner['intent']['receiptSHA256']==owner['readbackSHA256'], 'Actual ACK readback differs')
-        require(owner['command']['id']=='ac01.utility.'+str(step) and owner['eventSHA256']==journal[step]['eventSHA256'], 'Command/journal join differs')
-        require(owner['utilityEnvelope']['statement']==owner['utilityRequest']['statement']==owner['utilityState']['lastReceipt']['statement'], 'Utility statement join differs')
-        require(owner['utilityState']['nextStep']==step+1, 'Utility cursor differs')
-        require(owner['serviceStage']=='RETIRED' and owner['sourceExpired'] is True and owner['sourceRemoved'] is True, 'Source lifecycle incomplete')
-        require(owner['serviceEvents']==['NATIVE_SOURCE_PROVISIONED','GOVERNED_ACTION_PENDING','ACTUAL_ACTION_ACKNOWLEDGED','ACTUAL_NATIVE_SOURCE_EXPIRED_AND_REMOVED'], 'Service event order differs')
-        require(all(owner['utilityTransport'][side]['tlsVersion']=='TLSv1.3' for side in ['client','server']), 'Utility TLS differs')
-    final = value['finalTrip']
-    require(final['pccPosition']=='OPEN' and final['frequencyHz'] is None and final['criticalServedW']==0, 'Unsupported continuity claim')
-    require(abs(final['unservedEnergyWh']-validation['protectionOracle']['totalUnservedEnergyWhAtWindowEnd'])<1e-9, 'Finite service loss differs')
+    verify_native_observations(value,require)
     return {'result':'PASS','checks':checks,'usesOriginalWorktreePaths':False,'verification':value['verification'],'completeCaseExecuted':False,'domainAdmission':False}
 
 
