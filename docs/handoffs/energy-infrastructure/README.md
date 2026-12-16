@@ -687,3 +687,36 @@ Prior R02 purpose is attributed without inventing new rationale or credentials.
 Earlier receipts, frozen requests/proposals, historical records, baseline and trust
 policy remain unchanged. Runtime authority, case acceptance, certification and
 admission remain separate. R08 is next.
+
+## 16 December 2026 — R08 workflow-proof response recorded; parent requests complete
+
+The [R08 disposition](../../../machine_factory/domains/energyInfrastructure/documents/workflow/ac01-r08-parent-owner-disposition.md)
+records “Accept nominal workflow-proof scope with continuing conditions”. It binds
+the exact request, complete-runner sources, fixture evidence and the preceding six
+owner decisions through an embedded, source-checked snapshot and published Git
+ancestry. C01–C02 continue; C03–C05 remain OPEN for genuine reviewed execution,
+condition joins and accountable acceptance. Fixture PRE03 remains unapproved.
+
+All seven R02–R08 parent workflow-proof responses are now recorded. This does not
+authorize a run or accept/admit the domain. Prior receipts, requests, historical
+engineering/condition records, baseline and trust policy remain unchanged. No new
+rationale, credentials, independence, certificate or signing enrollment is inferred.
+Next is preparation/review of a new exact execution contract and runtime inputs
+(C05-P03/P05); fresh execution and actual acceptance remain separate gates.
+
+## 16 December 2026 — fresh exact execution-contract candidate prepared
+
+Following R08, the existing runner's preparation-only mode exported a fresh
+[review packet](ac01-current-execution-review-contract.json), explained in the
+[preparation brief](ac01-execution-review-preparation.md). It binds the final sealed
+1,200-asset factory package, all ten criteria, actual native/tool/dependency inputs,
+owner context and a unique private work scope. Expected exit 2 confirms
+REVIEW_CONTRACT_PREPARED_NOT_AUTHORIZED: no runtime state, worker, PKI, dispatch,
+reviewer enrollment or signature was created. Private paths/keys are excluded.
+
+The public packet and offline verifier support review on another checkout, not
+execution on a different host/scope. All seven parent workflow-proof responses
+are present; fresh explicit execution review/signature and trust binding remain
+required. The factory bytes remain unchanged after preparation; these review
+artifacts are outside that package. No case acceptance, certificate or admission
+is issued. C05-P03/P05 operator review is the next gate.
