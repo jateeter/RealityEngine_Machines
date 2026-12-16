@@ -654,3 +654,20 @@ three pending (R06–R08). Prior R02 purpose is attributed without inventing new
 rationale/credentials. Earlier receipts and historical records, baseline and trust
 policy remain unchanged. Runtime authority, case acceptance, certification and
 admission remain separate. R06 is next.
+
+## 16 December 2026 — R06 workflow-proof response recorded
+
+The [R06 disposition](../../../machine_factory/domains/energyInfrastructure/documents/workflow/ac01-r06-parent-owner-disposition.md)
+records “Accept nominal workflow-proof scope with continuing conditions” against
+PR #552's exact lifecycle/recovery packet. C01–C03 continue; C04 keeps its accepted
+first-window local-recovery satisfaction without reopening or widening; C05 stays
+OPEN for R07/R08 and fresh complete-case evidence. Utility freshness, Source TTL,
+native lease and simulation clocks stay separate. Exact ACK/readback/retirement
+joins and no retry/replay/regrant remain required; later-step/deployed recovery
+remains unqualified.
+
+The current owner view records five workflow-proof acceptances (R02–R06) and two
+pending (R07/R08). Prior R02 purpose is attributed without inventing new rationale
+or credentials. Earlier receipts, requests, historical records, baseline and trust
+policy remain unchanged. Runtime authority, case acceptance, certification and
+admission remain separate. R07 is next.

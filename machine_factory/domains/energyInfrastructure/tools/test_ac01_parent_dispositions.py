@@ -33,8 +33,8 @@ class ParentDispositionTests(unittest.TestCase):
 
     def test_current_view_distinguishes_workflow_from_historical_reviews(self):
         value=build(self.root)
-        self.assertEqual(value['ownerWorkflowDecisionsRecorded'],4)
-        self.assertEqual(value['pendingWorkflowProofReviews'],['R%02d'%i for i in range(6,9)])
+        self.assertEqual(value['ownerWorkflowDecisionsRecorded'],5)
+        self.assertEqual(value['pendingWorkflowProofReviews'],['R%02d'%i for i in range(7,9)])
         self.assertEqual(len(value['historicalEngineeringReviewsPending']),7)
         self.assertFalse(value['executionAuthorized']);self.assertFalse(value['domainAdmission'])
 
@@ -69,7 +69,7 @@ class ParentDispositionTests(unittest.TestCase):
         names=['acceptance/ac01-engineering-review.json','acceptance/ac01-condition-decisions.json',
                'acceptance/cases.json','acceptance/ac01-complete-review-policy.json',*RECEIPTS]
         before=[(self.root/n).read_bytes() for n in names]
-        self.assertEqual(build(self.root),build(self.root));self.assertEqual(check(self.root)['ownerWorkflowDecisionsRecorded'],4)
+        self.assertEqual(build(self.root),build(self.root));self.assertEqual(check(self.root)['ownerWorkflowDecisionsRecorded'],5)
         self.assertEqual(before,[(self.root/n).read_bytes() for n in names])
 
     def test_r03_response_and_attributed_prior_purpose(self):
@@ -127,6 +127,39 @@ class ParentDispositionTests(unittest.TestCase):
                           ('physicalProtectionPerformanceQualified',True),('gridFormingQualified',True)]:
             with self.subTest(key=key):self.refuse(lambda v:v['protectionBasis'].update({key:value}),receipt)
         self.refuse(lambda v:v.update(protectionAssessmentSHA256='0'*64),receipt)
+
+    def test_r06_exact_lifecycle_and_existing_c04_satisfaction(self):
+        receipt=read(self.root,RECEIPTS[4])[0]
+        self.assertEqual(validate(receipt,self.root)['reviewId'],'R06')
+        self.assertEqual(receipt['serviceProfile']['sourceTTLms'],1000)
+        self.assertEqual(receipt['lifecycleBasis']['utilityMaxAgeMs'],120000)
+        self.assertEqual(len(receipt['lifecycleBasis']['clockDomains']),4)
+        self.assertIn('DURABLE_ACK',receipt['lifecycleBasis']['requiredJoins'])
+        self.assertIn('COMMITTED_READBACK',receipt['lifecycleBasis']['requiredJoins'])
+        rows={r['id']:r for r in receipt['continuingConditionDispositions']}
+        self.assertEqual(rows['R06-C04']['status'],'SATISFIED_EXACT_PINNED_NOMINAL_SCOPE')
+        self.assertEqual(rows['R06-C05']['status'],'OPEN')
+
+    def test_r06_no_collapsed_clocks_missing_joins_retry_or_regrant(self):
+        receipt=read(self.root,RECEIPTS[4])[0]
+        for key,value in [('sourceTTLms',2000),('maxCommandLifetimeMs',2000),('utilityMaxAgeMs',240000),
+                          ('automaticRetryAllowed',True),('automaticRegrantAllowed',True),
+                          ('committedCommandReplayAllowed',True),('ackFabricationAllowed',True),
+                          ('oldAuthorityRestorationAllowed',True),('laterStepRecoveryQualified',True),
+                          ('deployedRecoveryQualified',True)]:
+            with self.subTest(key=key):self.refuse(lambda v:v['lifecycleBasis'].update({key:value}),receipt)
+        self.refuse(lambda v:v['lifecycleBasis'].update(clockDomains=['ONE_SHARED_CLOCK']),receipt)
+        self.refuse(lambda v:v['lifecycleBasis']['requiredJoins'].remove('COMMITTED_READBACK'),receipt)
+        self.refuse(lambda v:v.update(utilitySourceSHA256='0'*64),receipt)
+
+    def test_r06_no_c04_reopening_widening_or_c05_closure(self):
+        receipt=read(self.root,RECEIPTS[4])[0]
+        self.refuse(lambda v:v['continuingConditionDispositions'][3].update(status='OPEN'),receipt)
+        self.refuse(lambda v:v['continuingConditionDispositions'][3].update(status='SATISFIED_ALL_DEPLOYED_RECOVERY'),receipt)
+        self.refuse(lambda v:v['continuingConditionDispositions'][4].update(status='SATISFIED'),receipt)
+        self.refuse(lambda v:v['lifecycleBasis'].update(acceptedRecoveryScope='ALL_STEPS'),receipt)
+        self.refuse(lambda v:v.update(recoveryConditionReceiptSHA256='0'*64),receipt)
+        self.refuse(lambda v:v['serviceProfile'].update(acceptedDomainActivationAllowed=True),receipt)
 
 
 if __name__=='__main__':unittest.main()
