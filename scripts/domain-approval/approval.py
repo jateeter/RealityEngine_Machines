@@ -88,15 +88,59 @@ def clean(repo):
 def branch(repo):
     b=git(repo,'branch','--show-current');ensure(b and b not in ('main','master'),'Use a named development branch: '+str(repo));return b
 
+def tree_entries(repo,ref):
+    blobs=set();gitlinks={}
+    for line in git(repo,'ls-tree','-r','-z',ref).split('\0'):
+        if not line:continue
+        meta,path=line.split('\t',1)
+        mode,_,oid=meta.split(' ',2)
+        if mode=='160000':gitlinks[path]=oid
+        else:blobs.add(path)
+    return blobs,gitlinks
+
 def snapshot(repo,exclude=()):
-    paths=git(repo,'ls-files','-z').split('\0');out={}
+    gitlinks={};paths=[];out={}
+    for entry in git(repo,'ls-files','-s','-z').split('\0'):
+        if not entry:continue
+        meta,rel=entry.split('\t',1)
+        mode,oid,_=meta.split(' ',2)
+        paths.append(rel)
+        if mode=='160000':gitlinks[rel]=oid
     paths += [p for p in git(repo,'ls-files','--others','--exclude-standard','-z').split('\0') if any(p==d or p.startswith(d+'/') for d in DERIVED) or p.startswith('config/ces-contracts/')]
     paths=sorted(set(paths))
     for rel in paths:
         if not rel or any(rel.startswith(x) for x in exclude):continue
+        if rel in gitlinks:
+            out[rel]='GITLINK:'+gitlinks[rel];continue
         p=repo/rel
         out[rel]=filehash(p) if p.is_file() else 'DELETED'
     return out
+
+def verify_merged_tree(root,ref,expected_snapshot,extra_paths=(),baseline_ref=None):
+    actual_blobs,actual_gitlinks=tree_entries(root,ref)
+    baseline_gitlinks=None
+    expected_blobs=set(extra_paths);expected_gitlinks={}
+    for rel,sha in expected_snapshot.items():
+        if sha.startswith('GITLINK:'):
+            expected_gitlinks[rel]=sha.split(':',1)[1]
+        elif sha=='DELETED':
+            # Snapshots prepared before gitlink awareness recorded tracked
+            # 160000 submodule directories as 'DELETED' (Path.is_file() is false).
+            # Require any such entry to remain an unchanged gitlink at ref.
+            if baseline_ref:
+                if baseline_gitlinks is None:baseline_gitlinks=tree_entries(root,baseline_ref)[1]
+                if rel in baseline_gitlinks:
+                    expected_gitlinks[rel]=baseline_gitlinks[rel]
+                    continue
+        else:
+            expected_blobs.add(rel)
+    ensure(actual_blobs==expected_blobs and actual_gitlinks==expected_gitlinks,
+           'Merge introduced untested files or deletions; prepare/review a new run')
+    for rel,sha in expected_snapshot.items():
+        if rel in expected_gitlinks:continue
+        result=subprocess.run(['git','show',f'{ref}:{rel}'],cwd=root,capture_output=True)
+        ensure((result.returncode!=0 if sha=='DELETED' else result.returncode==0 and digest(result.stdout)==sha),
+               'Merged bytes differ from tested snapshot: '+rel)
 
 def input_snapshot(repo):
     return snapshot(repo,tuple(DERIVED)+('domains/approvals/', 'semantics/lanes/'))
@@ -455,17 +499,12 @@ def finalize(args):
     ensure(subprocess.run(['git','merge-base','--is-ancestor',merged,'origin/main'],cwd=repo).returncode==0,'Approval merge is not on origin/main')
     # An untested extra machine can change shared-vector results. Require the
     # complete tested tree, plus only this run's immutable candidate ledger.
-    for key,root,ref in [('machinesSnapshot',repo,merged),('ciSnapshot',ci,dependency['mergeCommit']['oid'] if dependency else 'origin/main')]:
+    for key,root,ref,baseline in [('machinesSnapshot',repo,merged,state.get('candidateCommit')),('ciSnapshot',ci,dependency['mergeCommit']['oid'] if dependency else 'origin/main',state.get('ciCandidateCommit'))]:
         if dependency and root==ci:
             cmd(['git','fetch','origin',ref],root)
             ensure(subprocess.run(['git','merge-base','--is-ancestor',ref,'origin/main'],cwd=root).returncode==0,'CI evidence merge is not on current origin/main')
-        actual_paths=set(git(root,'ls-tree','-r','--name-only',ref).splitlines())
-        expected_paths={rel for rel,sha in state[key].items() if sha!='DELETED'}
-        if root==repo:expected_paths.add(state['ledgerPath'])
-        ensure(actual_paths==expected_paths,'Merge introduced untested files or deletions; prepare/review a new run')
-        for rel,sha in state[key].items():
-            result=subprocess.run(['git','show',f'{ref}:{rel}'],cwd=root,capture_output=True)
-            ensure((result.returncode!=0 if sha=='DELETED' else result.returncode==0 and digest(result.stdout)==sha),'Merged bytes differ from tested snapshot: '+rel)
+        extra=(state['ledgerPath'],) if root==repo else ()
+        verify_merged_tree(root,ref,state[key],extra_paths=extra,baseline_ref=baseline)
     tag=f'domain/{state["domain"]}/v{state["version"]}'
     ensure(not subprocess.check_output(['git','ls-remote','--tags','origin',f'refs/tags/{tag}'],cwd=repo,text=True).strip(),'Version tag already exists; never move an approval tag')
     final={'schemaVersion':'1.0.0','state':'APPROVED_MERGED','approvedAt':now(),'domain':state['domain'],'version':state['version'],
