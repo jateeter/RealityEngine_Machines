@@ -98,4 +98,33 @@ class AdmissionGuards(unittest.TestCase):
                 labels=[l for l,_,_ in r.calls];self.assertEqual(len(labels),len(set(labels)))
                 self.assertTrue(all(l.startswith(prefix) for l in labels))
                 self.assertTrue(all(args==('--write',) for _,_,args in r.calls))
+    def test_snapshot_and_finalize_tree_handle_gitlink_submodules(self):
+        with tempfile.TemporaryDirectory() as td:
+            r=Path(td);subprocess.run(['git','init','-q',str(r)],check=True)
+            subprocess.run(['git','config','user.email','test@example.com'],cwd=r,check=True)
+            subprocess.run(['git','config','user.name','Test'],cwd=r,check=True)
+            (r/'file.txt').write_text('hello')
+            subprocess.run(['git','add','file.txt'],cwd=r,check=True)
+            oid1='1'*40;oid2='2'*40
+            subprocess.run(['git','update-index','--add','--cacheinfo',f'160000,{oid1},wiki'],cwd=r,check=True)
+            subprocess.run(['git','commit','-q','-m','init'],cwd=r,check=True)
+            base=subprocess.check_output(['git','rev-parse','HEAD'],cwd=r,text=True).strip()
+            snap=a.snapshot(r)
+            self.assertEqual(snap['wiki'],'GITLINK:'+oid1)
+            a.verify_merged_tree(r,base,snap,baseline_ref=base)
+            # Legacy snapshot where pre-fix snapshot() stored 'DELETED' for the gitlink directory
+            legacy=dict(snap,wiki='DELETED')
+            a.verify_merged_tree(r,base,legacy,baseline_ref=base)
+            # Moving the gitlink to a new commit must fail both new and legacy verification
+            subprocess.run(['git','update-index','--cacheinfo',f'160000,{oid2},wiki'],cwd=r,check=True)
+            subprocess.run(['git','commit','-q','-m','bump wiki'],cwd=r,check=True)
+            moved=subprocess.check_output(['git','rev-parse','HEAD'],cwd=r,text=True).strip()
+            with self.assertRaises(ValueError):a.verify_merged_tree(r,moved,snap,baseline_ref=base)
+            with self.assertRaises(ValueError):a.verify_merged_tree(r,moved,legacy,baseline_ref=base)
+            # Removing the gitlink must also fail both new and legacy verification
+            subprocess.run(['git','rm','-q','--cached','wiki'],cwd=r,check=True)
+            subprocess.run(['git','commit','-q','-m','drop wiki'],cwd=r,check=True)
+            dropped=subprocess.check_output(['git','rev-parse','HEAD'],cwd=r,text=True).strip()
+            with self.assertRaises(ValueError):a.verify_merged_tree(r,dropped,snap,baseline_ref=base)
+            with self.assertRaises(ValueError):a.verify_merged_tree(r,dropped,legacy,baseline_ref=base)
 if __name__=='__main__':unittest.main()
