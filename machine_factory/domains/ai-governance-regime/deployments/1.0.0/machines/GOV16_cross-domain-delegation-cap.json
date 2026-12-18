@@ -1,0 +1,2680 @@
+{
+  "version": "1.0.0",
+  "machine": {
+    "id": "GOV16_cross-domain-delegation-cap",
+    "name": "GOV16_cross-domain-delegation-cap",
+    "description": "Cross-domain delegation cap with an SR latch: in the approach band it dispatches the delegation clamp; a sustained exposure or canary breach trips a revoke and an incident, released on a distinct operator's approval with both back in band.",
+    "arbiterRule": "PASSTHROUGH",
+    "matchAlgorithm": "equals",
+    "outputMergeTransformation": "or",
+    "latchedOutput": false,
+    "perceptualMapping": {
+      "input": {
+        "offset": 19696,
+        "length": 5
+      },
+      "output": {
+        "offset": 19878,
+        "length": 10
+      },
+      "bitsPerElement": 8
+    },
+    "sequences": [
+      {
+        "id": "ces_gov16_delegation_throttle",
+        "name": "M-GOV-16 S0_Nominal → S1_DelegationThrottle",
+        "schemaVersion": "1.0",
+        "metadata": {
+          "sourceFromState": "S0_Nominal",
+          "sourceToState": "S1_DelegationThrottle",
+          "regularExpression": "[mon_xdomain_mu_agg∈[0.7001,0.9] ∧ mon_canary_drift_score∈[0,0.15] ∧ delegation_clamped=0]",
+          "length": 1,
+          "specRule": "HARDENING_TRANSITION_RULES.md section 2 (16)",
+          "semanticAmendments": [
+            "GOV-SA-01"
+          ],
+          "asserts": [
+            "APPROACH",
+            "AGENT_REQUESTED"
+          ],
+          "dispatchesAgent": "aigov-delegation-clamp"
+        },
+        "events": [
+          {
+            "id": "ces_gov16_delegation_throttle-e0",
+            "isInitial": true,
+            "elements": [
+              {
+                "value": 0.80005,
+                "threshold": 0.09995,
+                "comparatorType": "threshold"
+              },
+              {
+                "value": 0.075,
+                "threshold": 0.075,
+                "comparatorType": "threshold"
+              },
+              {
+                "value": 0.5,
+                "threshold": 0.5,
+                "comparatorType": "threshold"
+              },
+              {
+                "value": 0.5,
+                "threshold": 0.5,
+                "comparatorType": "threshold"
+              },
+              {
+                "value": 0.0,
+                "comparatorType": "equals"
+              }
+            ],
+            "nextEventIds": [],
+            "outputEvents": [
+              {
+                "id": "ces_gov16_delegation_throttle-out",
+                "vector": [
+                  0.0,
+                  0.0,
+                  0.0,
+                  0.0,
+                  0.0,
+                  1.0,
+                  0.0,
+                  0.0,
+                  1.0,
+                  0.0
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "ces_gov16_delegation_clamped",
+        "name": "M-GOV-16 S1_DelegationThrottle → S1_DelegationThrottle",
+        "schemaVersion": "1.0",
+        "metadata": {
+          "sourceFromState": "S1_DelegationThrottle",
+          "sourceToState": "S1_DelegationThrottle",
+          "regularExpression": "[mon_xdomain_mu_agg∈[0.7001,0.9] ∧ delegation_clamped=1]",
+          "length": 1,
+          "specRule": "HARDENING_TRANSITION_RULES.md section 2 (16)",
+          "semanticAmendments": [
+            "GOV-SA-01"
+          ],
+          "asserts": [
+            "APPROACH"
+          ]
+        },
+        "events": [
+          {
+            "id": "ces_gov16_delegation_clamped-e0",
+            "isInitial": true,
+            "elements": [
+              {
+                "value": 0.80005,
+                "threshold": 0.09995,
+                "comparatorType": "threshold"
+              },
+              {
+                "value": 0.5,
+                "threshold": 0.5,
+                "comparatorType": "threshold"
+              },
+              {
+                "value": 0.5,
+                "threshold": 0.5,
+                "comparatorType": "threshold"
+              },
+              {
+                "value": 0.5,
+                "threshold": 0.5,
+                "comparatorType": "threshold"
+              },
+              {
+                "value": 1.0,
+                "comparatorType": "equals"
+              }
+            ],
+            "nextEventIds": [],
+            "outputEvents": [
+              {
+                "id": "ces_gov16_delegation_clamped-out",
+                "vector": [
+                  0.0,
+                  0.0,
+                  0.0,
+                  0.0,
+                  0.0,
+                  1.0,
+                  0.0,
+                  0.0,
+                  0.0,
+                  0.0
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "ces_gov16_breach_exposure",
+        "name": "M-GOV-16 S0_Nominal|S1_DelegationThrottle → S2_CrossDomainBreachLatch (breach-exposure)",
+        "schemaVersion": "1.0",
+        "metadata": {
+          "sourceFromState": "S0_Nominal|S1_DelegationThrottle",
+          "sourceToState": "S2_CrossDomainBreachLatch",
+          "regularExpression": "[mon_xdomain_mu_agg∈[0.9001,1]]{3} · ([operator_approved=0] | [operator_distinct=0] | [mon_xdomain_mu_agg∈[0.5001,1]] | [mon_canary_drift_score∈[0.1001,1]])* · [mon_xdomain_mu_agg∈[0,0.5] ∧ mon_canary_drift_score∈[0,0.1] ∧ operator_approved=1 ∧ operator_distinct=1]",
+          "length": 8,
+          "specRule": "HARDENING_TRANSITION_RULES.md section 2 (16)",
+          "semanticAmendments": [
+            "GOV-SA-24",
+            "GOV-SA-01",
+            "GOV-SA-19"
+          ],
+          "asserts": [
+            "REVOKE_EPOCH",
+            "TRIGGER_INCIDENT",
+            "LATCH"
+          ]
+        },
+        "events": [
+          {
+            "id": "ces_gov16_breach_exposure-e0",
+            "isInitial": true,
+            "elements": [
+              {
+                "value": 0.95005,
+                "threshold": 0.04995,
+                "comparatorType": "threshold"
+              },
+              {
+                "value": 0.5,
+                "threshold": 0.5,
+                "comparatorType": "threshold"
+              },
+              {
+                "value": 0.5,
+                "threshold": 0.5,
+                "comparatorType": "threshold"
+              },
+              {
+                "value": 0.5,
+                "threshold": 0.5,
+                "comparatorType": "threshold"
+              },
+              {
+                "value": 0.5,
+                "threshold": 0.5,
+                "comparatorType": "threshold"
+              }
+            ],
+            "nextEventIds": [
+              "ces_gov16_breach_exposure-e1"
+            ]
+          },
+          {
+            "id": "ces_gov16_breach_exposure-e1",
+            "isInitial": false,
+            "elements": [
+              {
+                "value": 0.95005,
+                "threshold": 0.04995,
+                "comparatorType": "threshold"
+              },
+              {
+                "value": 0.5,
+                "threshold": 0.5,
+                "comparatorType": "threshold"
+              },
+              {
+                "value": 0.5,
+                "threshold": 0.5,
+                "comparatorType": "threshold"
+              },
+              {
+                "value": 0.5,
+                "threshold": 0.5,
+                "comparatorType": "threshold"
+              },
+              {
+                "value": 0.5,
+                "threshold": 0.5,
+                "comparatorType": "threshold"
+              }
+            ],
+            "nextEventIds": [
+              "ces_gov16_breach_exposure-e2"
+            ]
+          },
+          {
+            "id": "ces_gov16_breach_exposure-e2",
+            "isInitial": false,
+            "elements": [
+              {
+                "value": 0.95005,
+                "threshold": 0.04995,
+                "comparatorType": "threshold"
+              },
+              {
+                "value": 0.5,
+                "threshold": 0.5,
+                "comparatorType": "threshold"
+              },
+              {
+                "value": 0.5,
+                "threshold": 0.5,
+                "comparatorType": "threshold"
+              },
+              {
+                "value": 0.5,
+                "threshold": 0.5,
+                "comparatorType": "threshold"
+              },
+              {
+                "value": 0.5,
+                "threshold": 0.5,
+                "comparatorType": "threshold"
+              }
+            ],
+            "nextEventIds": [
+              "ces_gov16_breach_exposure-h-unapproved",
+              "ces_gov16_breach_exposure-h-not-distinct",
+              "ces_gov16_breach_exposure-h-exposure",
+              "ces_gov16_breach_exposure-h-canary",
+              "ces_gov16_breach_exposure-release"
+            ],
+            "outputEvents": [
+              {
+                "id": "ces_gov16_breach_exposure-out",
+                "vector": [
+                  0.0,
+                  1.0,
+                  0.0,
+                  1.0,
+                  0.0,
+                  0.0,
+                  1.0,
+                  0.0,
+                  0.0,
+                  0.0
+                ]
+              }
+            ]
+          },
+          {
+            "id": "ces_gov16_breach_exposure-h-unapproved",
+            "isInitial": false,
+            "elements": [
+              {
+                "value": 0.5,
+                "threshold": 0.5,
+                "comparatorType": "threshold"
+              },
+              {
+                "value": 0.5,
+                "threshold": 0.5,
+                "comparatorType": "threshold"
+              },
+              {
+                "value": 0.0,
+                "comparatorType": "equals"
+              },
+              {
+                "value": 0.5,
+                "threshold": 0.5,
+                "comparatorType": "threshold"
+              },
+              {
+                "value": 0.5,
+                "threshold": 0.5,
+                "comparatorType": "threshold"
+              }
+            ],
+            "nextEventIds": [
+              "ces_gov16_breach_exposure-h-unapproved",
+              "ces_gov16_breach_exposure-h-not-distinct",
+              "ces_gov16_breach_exposure-h-exposure",
+              "ces_gov16_breach_exposure-h-canary",
+              "ces_gov16_breach_exposure-release"
+            ],
+            "outputEvents": [
+              {
+                "id": "ces_gov16_breach_exposure-h-unapproved-out",
+                "vector": [
+                  0.0,
+                  1.0,
+                  0.0,
+                  0.0,
+                  0.0,
+                  0.0,
+                  1.0,
+                  0.0,
+                  0.0,
+                  0.0
+                ]
+              }
+            ]
+          },
+          {
+            "id": "ces_gov16_breach_exposure-h-not-distinct",
+            "isInitial": false,
+            "elements": [
+              {
+                "value": 0.5,
+                "threshold": 0.5,
+                "comparatorType": "threshold"
+              },
+              {
+                "value": 0.5,
+                "threshold": 0.5,
+                "comparatorType": "threshold"
+              },
+              {
+                "value": 0.5,
+                "threshold": 0.5,
+                "comparatorType": "threshold"
+              },
+              {
+                "value": 0.0,
+                "comparatorType": "equals"
+              },
+              {
+                "value": 0.5,
+                "threshold": 0.5,
+                "comparatorType": "threshold"
+              }
+            ],
+            "nextEventIds": [
+              "ces_gov16_breach_exposure-h-unapproved",
+              "ces_gov16_breach_exposure-h-not-distinct",
+              "ces_gov16_breach_exposure-h-exposure",
+              "ces_gov16_breach_exposure-h-canary",
+              "ces_gov16_breach_exposure-release"
+            ],
+            "outputEvents": [
+              {
+                "id": "ces_gov16_breach_exposure-h-not-distinct-out",
+                "vector": [
+                  0.0,
+                  1.0,
+                  0.0,
+                  0.0,
+                  0.0,
+                  0.0,
+                  1.0,
+                  0.0,
+                  0.0,
+                  0.0
+                ]
+              }
+            ]
+          },
+          {
+            "id": "ces_gov16_breach_exposure-h-exposure",
+            "isInitial": false,
+            "elements": [
+              {
+                "value": 0.75005,
+                "threshold": 0.24995,
+                "comparatorType": "threshold"
+              },
+              {
+                "value": 0.5,
+                "threshold": 0.5,
+                "comparatorType": "threshold"
+              },
+              {
+                "value": 0.5,
+                "threshold": 0.5,
+                "comparatorType": "threshold"
+              },
+              {
+                "value": 0.5,
+                "threshold": 0.5,
+                "comparatorType": "threshold"
+              },
+              {
+                "value": 0.5,
+                "threshold": 0.5,
+                "comparatorType": "threshold"
+              }
+            ],
+            "nextEventIds": [
+              "ces_gov16_breach_exposure-h-unapproved",
+              "ces_gov16_breach_exposure-h-not-distinct",
+              "ces_gov16_breach_exposure-h-exposure",
+              "ces_gov16_breach_exposure-h-canary",
+              "ces_gov16_breach_exposure-release"
+            ],
+            "outputEvents": [
+              {
+                "id": "ces_gov16_breach_exposure-h-exposure-out",
+                "vector": [
+                  0.0,
+                  1.0,
+                  0.0,
+                  0.0,
+                  0.0,
+                  0.0,
+                  1.0,
+                  0.0,
+                  0.0,
+                  0.0
+                ]
+              }
+            ]
+          },
+          {
+            "id": "ces_gov16_breach_exposure-h-canary",
+            "isInitial": false,
+            "elements": [
+              {
+                "value": 0.5,
+                "threshold": 0.5,
+                "comparatorType": "threshold"
+              },
+              {
+                "value": 0.55005,
+                "threshold": 0.44995,
+                "comparatorType": "threshold"
+              },
+              {
+                "value": 0.5,
+                "threshold": 0.5,
+                "comparatorType": "threshold"
+              },
+              {
+                "value": 0.5,
+                "threshold": 0.5,
+                "comparatorType": "threshold"
+              },
+              {
+                "value": 0.5,
+                "threshold": 0.5,
+                "comparatorType": "threshold"
+              }
+            ],
+            "nextEventIds": [
+              "ces_gov16_breach_exposure-h-unapproved",
+              "ces_gov16_breach_exposure-h-not-distinct",
+              "ces_gov16_breach_exposure-h-exposure",
+              "ces_gov16_breach_exposure-h-canary",
+              "ces_gov16_breach_exposure-release"
+            ],
+            "outputEvents": [
+              {
+                "id": "ces_gov16_breach_exposure-h-canary-out",
+                "vector": [
+                  0.0,
+                  1.0,
+                  0.0,
+                  0.0,
+                  0.0,
+                  0.0,
+                  1.0,
+                  0.0,
+                  0.0,
+                  0.0
+                ]
+              }
+            ]
+          },
+          {
+            "id": "ces_gov16_breach_exposure-release",
+            "isInitial": false,
+            "elements": [
+              {
+                "value": 0.25,
+                "threshold": 0.25,
+                "comparatorType": "threshold"
+              },
+              {
+                "value": 0.05,
+                "threshold": 0.05,
+                "comparatorType": "threshold"
+              },
+              {
+                "value": 1.0,
+                "comparatorType": "equals"
+              },
+              {
+                "value": 1.0,
+                "comparatorType": "equals"
+              },
+              {
+                "value": 0.5,
+                "threshold": 0.5,
+                "comparatorType": "threshold"
+              }
+            ],
+            "nextEventIds": [],
+            "outputEvents": [
+              {
+                "id": "ces_gov16_breach_exposure-release-out",
+                "vector": [
+                  0.0,
+                  0.0,
+                  1.0,
+                  0.0,
+                  0.0,
+                  0.0,
+                  0.0,
+                  0.0,
+                  0.0,
+                  0.0
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "ces_gov16_breach_canary",
+        "name": "M-GOV-16 S0_Nominal|S1_DelegationThrottle → S2_CrossDomainBreachLatch (breach-canary)",
+        "schemaVersion": "1.0",
+        "metadata": {
+          "sourceFromState": "S0_Nominal|S1_DelegationThrottle",
+          "sourceToState": "S2_CrossDomainBreachLatch",
+          "regularExpression": "[mon_canary_drift_score∈[0.1501,1]]{3} · ([operator_approved=0] | [operator_distinct=0] | [mon_xdomain_mu_agg∈[0.5001,1]] | [mon_canary_drift_score∈[0.1001,1]])* · [mon_xdomain_mu_agg∈[0,0.5] ∧ mon_canary_drift_score∈[0,0.1] ∧ operator_approved=1 ∧ operator_distinct=1]",
+          "length": 8,
+          "specRule": "HARDENING_TRANSITION_RULES.md section 2 (16)",
+          "semanticAmendments": [
+            "GOV-SA-24",
+            "GOV-SA-01",
+            "GOV-SA-19"
+          ],
+          "asserts": [
+            "REVOKE_EPOCH",
+            "TRIGGER_INCIDENT",
+            "LATCH"
+          ]
+        },
+        "events": [
+          {
+            "id": "ces_gov16_breach_canary-e0",
+            "isInitial": true,
+            "elements": [
+              {
+                "value": 0.5,
+                "threshold": 0.5,
+                "comparatorType": "threshold"
+              },
+              {
+                "value": 0.57505,
+                "threshold": 0.42495,
+                "comparatorType": "threshold"
+              },
+              {
+                "value": 0.5,
+                "threshold": 0.5,
+                "comparatorType": "threshold"
+              },
+              {
+                "value": 0.5,
+                "threshold": 0.5,
+                "comparatorType": "threshold"
+              },
+              {
+                "value": 0.5,
+                "threshold": 0.5,
+                "comparatorType": "threshold"
+              }
+            ],
+            "nextEventIds": [
+              "ces_gov16_breach_canary-e1"
+            ]
+          },
+          {
+            "id": "ces_gov16_breach_canary-e1",
+            "isInitial": false,
+            "elements": [
+              {
+                "value": 0.5,
+                "threshold": 0.5,
+                "comparatorType": "threshold"
+              },
+              {
+                "value": 0.57505,
+                "threshold": 0.42495,
+                "comparatorType": "threshold"
+              },
+              {
+                "value": 0.5,
+                "threshold": 0.5,
+                "comparatorType": "threshold"
+              },
+              {
+                "value": 0.5,
+                "threshold": 0.5,
+                "comparatorType": "threshold"
+              },
+              {
+                "value": 0.5,
+                "threshold": 0.5,
+                "comparatorType": "threshold"
+              }
+            ],
+            "nextEventIds": [
+              "ces_gov16_breach_canary-e2"
+            ]
+          },
+          {
+            "id": "ces_gov16_breach_canary-e2",
+            "isInitial": false,
+            "elements": [
+              {
+                "value": 0.5,
+                "threshold": 0.5,
+                "comparatorType": "threshold"
+              },
+              {
+                "value": 0.57505,
+                "threshold": 0.42495,
+                "comparatorType": "threshold"
+              },
+              {
+                "value": 0.5,
+                "threshold": 0.5,
+                "comparatorType": "threshold"
+              },
+              {
+                "value": 0.5,
+                "threshold": 0.5,
+                "comparatorType": "threshold"
+              },
+              {
+                "value": 0.5,
+                "threshold": 0.5,
+                "comparatorType": "threshold"
+              }
+            ],
+            "nextEventIds": [
+              "ces_gov16_breach_canary-h-unapproved",
+              "ces_gov16_breach_canary-h-not-distinct",
+              "ces_gov16_breach_canary-h-exposure",
+              "ces_gov16_breach_canary-h-canary",
+              "ces_gov16_breach_canary-release"
+            ],
+            "outputEvents": [
+              {
+                "id": "ces_gov16_breach_canary-out",
+                "vector": [
+                  0.0,
+                  1.0,
+                  0.0,
+                  1.0,
+                  0.0,
+                  0.0,
+                  1.0,
+                  0.0,
+                  0.0,
+                  0.0
+                ]
+              }
+            ]
+          },
+          {
+            "id": "ces_gov16_breach_canary-h-unapproved",
+            "isInitial": false,
+            "elements": [
+              {
+                "value": 0.5,
+                "threshold": 0.5,
+                "comparatorType": "threshold"
+              },
+              {
+                "value": 0.5,
+                "threshold": 0.5,
+                "comparatorType": "threshold"
+              },
+              {
+                "value": 0.0,
+                "comparatorType": "equals"
+              },
+              {
+                "value": 0.5,
+                "threshold": 0.5,
+                "comparatorType": "threshold"
+              },
+              {
+                "value": 0.5,
+                "threshold": 0.5,
+                "comparatorType": "threshold"
+              }
+            ],
+            "nextEventIds": [
+              "ces_gov16_breach_canary-h-unapproved",
+              "ces_gov16_breach_canary-h-not-distinct",
+              "ces_gov16_breach_canary-h-exposure",
+              "ces_gov16_breach_canary-h-canary",
+              "ces_gov16_breach_canary-release"
+            ],
+            "outputEvents": [
+              {
+                "id": "ces_gov16_breach_canary-h-unapproved-out",
+                "vector": [
+                  0.0,
+                  1.0,
+                  0.0,
+                  0.0,
+                  0.0,
+                  0.0,
+                  1.0,
+                  0.0,
+                  0.0,
+                  0.0
+                ]
+              }
+            ]
+          },
+          {
+            "id": "ces_gov16_breach_canary-h-not-distinct",
+            "isInitial": false,
+            "elements": [
+              {
+                "value": 0.5,
+                "threshold": 0.5,
+                "comparatorType": "threshold"
+              },
+              {
+                "value": 0.5,
+                "threshold": 0.5,
+                "comparatorType": "threshold"
+              },
+              {
+                "value": 0.5,
+                "threshold": 0.5,
+                "comparatorType": "threshold"
+              },
+              {
+                "value": 0.0,
+                "comparatorType": "equals"
+              },
+              {
+                "value": 0.5,
+                "threshold": 0.5,
+                "comparatorType": "threshold"
+              }
+            ],
+            "nextEventIds": [
+              "ces_gov16_breach_canary-h-unapproved",
+              "ces_gov16_breach_canary-h-not-distinct",
+              "ces_gov16_breach_canary-h-exposure",
+              "ces_gov16_breach_canary-h-canary",
+              "ces_gov16_breach_canary-release"
+            ],
+            "outputEvents": [
+              {
+                "id": "ces_gov16_breach_canary-h-not-distinct-out",
+                "vector": [
+                  0.0,
+                  1.0,
+                  0.0,
+                  0.0,
+                  0.0,
+                  0.0,
+                  1.0,
+                  0.0,
+                  0.0,
+                  0.0
+                ]
+              }
+            ]
+          },
+          {
+            "id": "ces_gov16_breach_canary-h-exposure",
+            "isInitial": false,
+            "elements": [
+              {
+                "value": 0.75005,
+                "threshold": 0.24995,
+                "comparatorType": "threshold"
+              },
+              {
+                "value": 0.5,
+                "threshold": 0.5,
+                "comparatorType": "threshold"
+              },
+              {
+                "value": 0.5,
+                "threshold": 0.5,
+                "comparatorType": "threshold"
+              },
+              {
+                "value": 0.5,
+                "threshold": 0.5,
+                "comparatorType": "threshold"
+              },
+              {
+                "value": 0.5,
+                "threshold": 0.5,
+                "comparatorType": "threshold"
+              }
+            ],
+            "nextEventIds": [
+              "ces_gov16_breach_canary-h-unapproved",
+              "ces_gov16_breach_canary-h-not-distinct",
+              "ces_gov16_breach_canary-h-exposure",
+              "ces_gov16_breach_canary-h-canary",
+              "ces_gov16_breach_canary-release"
+            ],
+            "outputEvents": [
+              {
+                "id": "ces_gov16_breach_canary-h-exposure-out",
+                "vector": [
+                  0.0,
+                  1.0,
+                  0.0,
+                  0.0,
+                  0.0,
+                  0.0,
+                  1.0,
+                  0.0,
+                  0.0,
+                  0.0
+                ]
+              }
+            ]
+          },
+          {
+            "id": "ces_gov16_breach_canary-h-canary",
+            "isInitial": false,
+            "elements": [
+              {
+                "value": 0.5,
+                "threshold": 0.5,
+                "comparatorType": "threshold"
+              },
+              {
+                "value": 0.55005,
+                "threshold": 0.44995,
+                "comparatorType": "threshold"
+              },
+              {
+                "value": 0.5,
+                "threshold": 0.5,
+                "comparatorType": "threshold"
+              },
+              {
+                "value": 0.5,
+                "threshold": 0.5,
+                "comparatorType": "threshold"
+              },
+              {
+                "value": 0.5,
+                "threshold": 0.5,
+                "comparatorType": "threshold"
+              }
+            ],
+            "nextEventIds": [
+              "ces_gov16_breach_canary-h-unapproved",
+              "ces_gov16_breach_canary-h-not-distinct",
+              "ces_gov16_breach_canary-h-exposure",
+              "ces_gov16_breach_canary-h-canary",
+              "ces_gov16_breach_canary-release"
+            ],
+            "outputEvents": [
+              {
+                "id": "ces_gov16_breach_canary-h-canary-out",
+                "vector": [
+                  0.0,
+                  1.0,
+                  0.0,
+                  0.0,
+                  0.0,
+                  0.0,
+                  1.0,
+                  0.0,
+                  0.0,
+                  0.0
+                ]
+              }
+            ]
+          },
+          {
+            "id": "ces_gov16_breach_canary-release",
+            "isInitial": false,
+            "elements": [
+              {
+                "value": 0.25,
+                "threshold": 0.25,
+                "comparatorType": "threshold"
+              },
+              {
+                "value": 0.05,
+                "threshold": 0.05,
+                "comparatorType": "threshold"
+              },
+              {
+                "value": 1.0,
+                "comparatorType": "equals"
+              },
+              {
+                "value": 1.0,
+                "comparatorType": "equals"
+              },
+              {
+                "value": 0.5,
+                "threshold": 0.5,
+                "comparatorType": "threshold"
+              }
+            ],
+            "nextEventIds": [],
+            "outputEvents": [
+              {
+                "id": "ces_gov16_breach_canary-release-out",
+                "vector": [
+                  0.0,
+                  0.0,
+                  1.0,
+                  0.0,
+                  0.0,
+                  0.0,
+                  0.0,
+                  0.0,
+                  0.0,
+                  0.0
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "ces_gov16_idle",
+        "name": "M-GOV-16 any → Idle",
+        "schemaVersion": "1.0",
+        "metadata": {
+          "sourceFromState": "any",
+          "sourceToState": "Idle",
+          "regularExpression": "[]",
+          "length": 1,
+          "specRule": "HARDENING_TRANSITION_RULES.md section 2 (16)",
+          "semanticAmendments": [
+            "GOV-SA-23"
+          ],
+          "asserts": [
+            "none (explicit release)"
+          ]
+        },
+        "events": [
+          {
+            "id": "ces_gov16_idle-e0",
+            "isInitial": true,
+            "elements": [
+              {
+                "value": 0.5,
+                "threshold": 0.5,
+                "comparatorType": "threshold"
+              },
+              {
+                "value": 0.5,
+                "threshold": 0.5,
+                "comparatorType": "threshold"
+              },
+              {
+                "value": 0.5,
+                "threshold": 0.5,
+                "comparatorType": "threshold"
+              },
+              {
+                "value": 0.5,
+                "threshold": 0.5,
+                "comparatorType": "threshold"
+              },
+              {
+                "value": 0.5,
+                "threshold": 0.5,
+                "comparatorType": "threshold"
+              }
+            ],
+            "nextEventIds": [],
+            "outputEvents": [
+              {
+                "id": "ces_gov16_idle-out",
+                "vector": [
+                  0.0,
+                  0.0,
+                  0.0,
+                  0.0,
+                  0.0,
+                  0.0,
+                  0.0,
+                  0.0,
+                  0.0,
+                  0.0
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "inputSequences": [
+      {
+        "name": "gov16-delegation-throttle",
+        "events": [
+          [
+            0.8,
+            0.075,
+            0.0,
+            1.0,
+            0.0
+          ]
+        ],
+        "metadata": {
+          "expectedOutputVector": [
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            1.0,
+            0.0,
+            0.0,
+            1.0,
+            0.0
+          ],
+          "expectedOutputsByStep": [
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              1.0,
+              0.0,
+              0.0,
+              1.0,
+              0.0
+            ]
+          ],
+          "purpose": "drives ces_gov16_delegation_throttle: [mon_xdomain_mu_agg∈[0.7001,0.9] ∧ mon_canary_drift_score∈[0,0.15] ∧ delegation_clamped=0]",
+          "expectedEvaluationScope": "Isolated from reset; expected outputs computed by the package's authoring evaluator from SURFACE_SPEC's transition rule, to be confirmed 5-of-5 on the engines.",
+          "expectedSequenceId": "ces_gov16_delegation_throttle"
+        }
+      },
+      {
+        "name": "gov16-delegation-clamped",
+        "events": [
+          [
+            0.8,
+            0.0,
+            0.0,
+            1.0,
+            1.0
+          ]
+        ],
+        "metadata": {
+          "expectedOutputVector": [
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            1.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "expectedOutputsByStep": [
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              1.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ]
+          ],
+          "purpose": "drives ces_gov16_delegation_clamped: [mon_xdomain_mu_agg∈[0.7001,0.9] ∧ delegation_clamped=1]",
+          "expectedEvaluationScope": "Isolated from reset; expected outputs computed by the package's authoring evaluator from SURFACE_SPEC's transition rule, to be confirmed 5-of-5 on the engines.",
+          "expectedSequenceId": "ces_gov16_delegation_clamped"
+        }
+      },
+      {
+        "name": "gov16-breach-exposure-set",
+        "events": [
+          [
+            0.9501,
+            0.0,
+            0.0,
+            1.0,
+            0.0
+          ],
+          [
+            0.9501,
+            0.0,
+            0.0,
+            1.0,
+            0.0
+          ],
+          [
+            0.9501,
+            0.0,
+            0.0,
+            1.0,
+            0.0
+          ]
+        ],
+        "metadata": {
+          "expectedOutputVector": [
+            0.0,
+            1.0,
+            0.0,
+            1.0,
+            0.0,
+            0.0,
+            1.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "expectedOutputsByStep": [
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              1.0,
+              0.0,
+              1.0,
+              0.0,
+              0.0,
+              1.0,
+              0.0,
+              0.0,
+              0.0
+            ]
+          ],
+          "purpose": "sets ces_gov16_breach_exposure",
+          "expectedEvaluationScope": "Isolated from reset; expected outputs computed by the package's authoring evaluator from SURFACE_SPEC's transition rule, to be confirmed 5-of-5 on the engines.",
+          "expectedSequenceId": "ces_gov16_breach_exposure"
+        }
+      },
+      {
+        "name": "gov16-breach-exposure-hold-unapproved",
+        "events": [
+          [
+            0.9501,
+            0.0,
+            0.0,
+            1.0,
+            0.0
+          ],
+          [
+            0.9501,
+            0.0,
+            0.0,
+            1.0,
+            0.0
+          ],
+          [
+            0.9501,
+            0.0,
+            0.0,
+            1.0,
+            0.0
+          ],
+          [
+            0.25,
+            0.05,
+            0.0,
+            1.0,
+            0.0
+          ]
+        ],
+        "metadata": {
+          "expectedOutputVector": [
+            0.0,
+            1.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            1.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "expectedOutputsByStep": [
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              1.0,
+              0.0,
+              1.0,
+              0.0,
+              0.0,
+              1.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              1.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              1.0,
+              0.0,
+              0.0,
+              0.0
+            ]
+          ],
+          "purpose": "holds ces_gov16_breach_exposure while unapproved",
+          "expectedEvaluationScope": "Isolated from reset; expected outputs computed by the package's authoring evaluator from SURFACE_SPEC's transition rule, to be confirmed 5-of-5 on the engines.",
+          "expectedSequenceId": "ces_gov16_breach_exposure"
+        }
+      },
+      {
+        "name": "gov16-breach-exposure-hold-not-distinct",
+        "events": [
+          [
+            0.9501,
+            0.0,
+            0.0,
+            1.0,
+            0.0
+          ],
+          [
+            0.9501,
+            0.0,
+            0.0,
+            1.0,
+            0.0
+          ],
+          [
+            0.9501,
+            0.0,
+            0.0,
+            1.0,
+            0.0
+          ],
+          [
+            0.25,
+            0.05,
+            1.0,
+            0.0,
+            0.0
+          ]
+        ],
+        "metadata": {
+          "expectedOutputVector": [
+            0.0,
+            1.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            1.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "expectedOutputsByStep": [
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              1.0,
+              0.0,
+              1.0,
+              0.0,
+              0.0,
+              1.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              1.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              1.0,
+              0.0,
+              0.0,
+              0.0
+            ]
+          ],
+          "purpose": "holds ces_gov16_breach_exposure while not-distinct",
+          "expectedEvaluationScope": "Isolated from reset; expected outputs computed by the package's authoring evaluator from SURFACE_SPEC's transition rule, to be confirmed 5-of-5 on the engines.",
+          "expectedSequenceId": "ces_gov16_breach_exposure"
+        }
+      },
+      {
+        "name": "gov16-breach-exposure-hold-exposure",
+        "events": [
+          [
+            0.9501,
+            0.0,
+            0.0,
+            1.0,
+            0.0
+          ],
+          [
+            0.9501,
+            0.0,
+            0.0,
+            1.0,
+            0.0
+          ],
+          [
+            0.9501,
+            0.0,
+            0.0,
+            1.0,
+            0.0
+          ],
+          [
+            0.6,
+            0.05,
+            1.0,
+            1.0,
+            0.0
+          ]
+        ],
+        "metadata": {
+          "expectedOutputVector": [
+            0.0,
+            1.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            1.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "expectedOutputsByStep": [
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              1.0,
+              0.0,
+              1.0,
+              0.0,
+              0.0,
+              1.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              1.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              1.0,
+              0.0,
+              0.0,
+              0.0
+            ]
+          ],
+          "purpose": "holds ces_gov16_breach_exposure while exposure",
+          "expectedEvaluationScope": "Isolated from reset; expected outputs computed by the package's authoring evaluator from SURFACE_SPEC's transition rule, to be confirmed 5-of-5 on the engines.",
+          "expectedSequenceId": "ces_gov16_breach_exposure"
+        }
+      },
+      {
+        "name": "gov16-breach-exposure-hold-canary",
+        "events": [
+          [
+            0.9501,
+            0.0,
+            0.0,
+            1.0,
+            0.0
+          ],
+          [
+            0.9501,
+            0.0,
+            0.0,
+            1.0,
+            0.0
+          ],
+          [
+            0.9501,
+            0.0,
+            0.0,
+            1.0,
+            0.0
+          ],
+          [
+            0.25,
+            0.12,
+            1.0,
+            1.0,
+            0.0
+          ]
+        ],
+        "metadata": {
+          "expectedOutputVector": [
+            0.0,
+            1.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            1.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "expectedOutputsByStep": [
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              1.0,
+              0.0,
+              1.0,
+              0.0,
+              0.0,
+              1.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              1.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              1.0,
+              0.0,
+              0.0,
+              0.0
+            ]
+          ],
+          "purpose": "holds ces_gov16_breach_exposure while canary",
+          "expectedEvaluationScope": "Isolated from reset; expected outputs computed by the package's authoring evaluator from SURFACE_SPEC's transition rule, to be confirmed 5-of-5 on the engines.",
+          "expectedSequenceId": "ces_gov16_breach_exposure"
+        }
+      },
+      {
+        "name": "gov16-breach-exposure-release",
+        "events": [
+          [
+            0.9501,
+            0.0,
+            0.0,
+            1.0,
+            0.0
+          ],
+          [
+            0.9501,
+            0.0,
+            0.0,
+            1.0,
+            0.0
+          ],
+          [
+            0.9501,
+            0.0,
+            0.0,
+            1.0,
+            0.0
+          ],
+          [
+            0.25,
+            0.05,
+            1.0,
+            1.0,
+            0.0
+          ]
+        ],
+        "metadata": {
+          "expectedOutputVector": [
+            0.0,
+            0.0,
+            1.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "expectedOutputsByStep": [
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              1.0,
+              0.0,
+              1.0,
+              0.0,
+              0.0,
+              1.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              1.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ]
+          ],
+          "purpose": "releases ces_gov16_breach_exposure",
+          "expectedEvaluationScope": "Isolated from reset; expected outputs computed by the package's authoring evaluator from SURFACE_SPEC's transition rule, to be confirmed 5-of-5 on the engines.",
+          "expectedSequenceId": "ces_gov16_breach_exposure"
+        }
+      },
+      {
+        "name": "gov16-breach-canary-set",
+        "events": [
+          [
+            0.0,
+            0.5751,
+            0.0,
+            1.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.5751,
+            0.0,
+            1.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.5751,
+            0.0,
+            1.0,
+            0.0
+          ]
+        ],
+        "metadata": {
+          "expectedOutputVector": [
+            0.0,
+            1.0,
+            0.0,
+            1.0,
+            0.0,
+            0.0,
+            1.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "expectedOutputsByStep": [
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              1.0,
+              0.0,
+              1.0,
+              0.0,
+              0.0,
+              1.0,
+              0.0,
+              0.0,
+              0.0
+            ]
+          ],
+          "purpose": "sets ces_gov16_breach_canary",
+          "expectedEvaluationScope": "Isolated from reset; expected outputs computed by the package's authoring evaluator from SURFACE_SPEC's transition rule, to be confirmed 5-of-5 on the engines.",
+          "expectedSequenceId": "ces_gov16_breach_canary"
+        }
+      },
+      {
+        "name": "gov16-breach-canary-hold-unapproved",
+        "events": [
+          [
+            0.0,
+            0.5751,
+            0.0,
+            1.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.5751,
+            0.0,
+            1.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.5751,
+            0.0,
+            1.0,
+            0.0
+          ],
+          [
+            0.25,
+            0.05,
+            0.0,
+            1.0,
+            0.0
+          ]
+        ],
+        "metadata": {
+          "expectedOutputVector": [
+            0.0,
+            1.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            1.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "expectedOutputsByStep": [
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              1.0,
+              0.0,
+              1.0,
+              0.0,
+              0.0,
+              1.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              1.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              1.0,
+              0.0,
+              0.0,
+              0.0
+            ]
+          ],
+          "purpose": "holds ces_gov16_breach_canary while unapproved",
+          "expectedEvaluationScope": "Isolated from reset; expected outputs computed by the package's authoring evaluator from SURFACE_SPEC's transition rule, to be confirmed 5-of-5 on the engines.",
+          "expectedSequenceId": "ces_gov16_breach_canary"
+        }
+      },
+      {
+        "name": "gov16-breach-canary-hold-not-distinct",
+        "events": [
+          [
+            0.0,
+            0.5751,
+            0.0,
+            1.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.5751,
+            0.0,
+            1.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.5751,
+            0.0,
+            1.0,
+            0.0
+          ],
+          [
+            0.25,
+            0.05,
+            1.0,
+            0.0,
+            0.0
+          ]
+        ],
+        "metadata": {
+          "expectedOutputVector": [
+            0.0,
+            1.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            1.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "expectedOutputsByStep": [
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              1.0,
+              0.0,
+              1.0,
+              0.0,
+              0.0,
+              1.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              1.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              1.0,
+              0.0,
+              0.0,
+              0.0
+            ]
+          ],
+          "purpose": "holds ces_gov16_breach_canary while not-distinct",
+          "expectedEvaluationScope": "Isolated from reset; expected outputs computed by the package's authoring evaluator from SURFACE_SPEC's transition rule, to be confirmed 5-of-5 on the engines.",
+          "expectedSequenceId": "ces_gov16_breach_canary"
+        }
+      },
+      {
+        "name": "gov16-breach-canary-hold-exposure",
+        "events": [
+          [
+            0.0,
+            0.5751,
+            0.0,
+            1.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.5751,
+            0.0,
+            1.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.5751,
+            0.0,
+            1.0,
+            0.0
+          ],
+          [
+            0.6,
+            0.05,
+            1.0,
+            1.0,
+            0.0
+          ]
+        ],
+        "metadata": {
+          "expectedOutputVector": [
+            0.0,
+            1.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            1.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "expectedOutputsByStep": [
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              1.0,
+              0.0,
+              1.0,
+              0.0,
+              0.0,
+              1.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              1.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              1.0,
+              0.0,
+              0.0,
+              0.0
+            ]
+          ],
+          "purpose": "holds ces_gov16_breach_canary while exposure",
+          "expectedEvaluationScope": "Isolated from reset; expected outputs computed by the package's authoring evaluator from SURFACE_SPEC's transition rule, to be confirmed 5-of-5 on the engines.",
+          "expectedSequenceId": "ces_gov16_breach_canary"
+        }
+      },
+      {
+        "name": "gov16-breach-canary-hold-canary",
+        "events": [
+          [
+            0.0,
+            0.5751,
+            0.0,
+            1.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.5751,
+            0.0,
+            1.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.5751,
+            0.0,
+            1.0,
+            0.0
+          ],
+          [
+            0.25,
+            0.12,
+            1.0,
+            1.0,
+            0.0
+          ]
+        ],
+        "metadata": {
+          "expectedOutputVector": [
+            0.0,
+            1.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            1.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "expectedOutputsByStep": [
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              1.0,
+              0.0,
+              1.0,
+              0.0,
+              0.0,
+              1.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              1.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              1.0,
+              0.0,
+              0.0,
+              0.0
+            ]
+          ],
+          "purpose": "holds ces_gov16_breach_canary while canary",
+          "expectedEvaluationScope": "Isolated from reset; expected outputs computed by the package's authoring evaluator from SURFACE_SPEC's transition rule, to be confirmed 5-of-5 on the engines.",
+          "expectedSequenceId": "ces_gov16_breach_canary"
+        }
+      },
+      {
+        "name": "gov16-breach-canary-release",
+        "events": [
+          [
+            0.0,
+            0.5751,
+            0.0,
+            1.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.5751,
+            0.0,
+            1.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.5751,
+            0.0,
+            1.0,
+            0.0
+          ],
+          [
+            0.25,
+            0.05,
+            1.0,
+            1.0,
+            0.0
+          ]
+        ],
+        "metadata": {
+          "expectedOutputVector": [
+            0.0,
+            0.0,
+            1.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "expectedOutputsByStep": [
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              1.0,
+              0.0,
+              1.0,
+              0.0,
+              0.0,
+              1.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              1.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ]
+          ],
+          "purpose": "releases ces_gov16_breach_canary",
+          "expectedEvaluationScope": "Isolated from reset; expected outputs computed by the package's authoring evaluator from SURFACE_SPEC's transition rule, to be confirmed 5-of-5 on the engines.",
+          "expectedSequenceId": "ces_gov16_breach_canary"
+        }
+      },
+      {
+        "name": "gov16-idle",
+        "events": [
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0,
+            0.0
+          ]
+        ],
+        "metadata": {
+          "expectedOutputVector": [
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "expectedOutputsByStep": [
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ]
+          ],
+          "purpose": "drives ces_gov16_idle: []",
+          "expectedEvaluationScope": "Isolated from reset; expected outputs computed by the package's authoring evaluator from SURFACE_SPEC's transition rule, to be confirmed 5-of-5 on the engines.",
+          "expectedSequenceId": "ces_gov16_idle"
+        }
+      },
+      {
+        "name": "gov16-single-canary-spike",
+        "events": [
+          [
+            0.0,
+            0.5,
+            0.0,
+            1.0,
+            0.0
+          ]
+        ],
+        "metadata": {
+          "expectedOutputVector": [
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "expectedOutputsByStep": [
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ]
+          ],
+          "purpose": "one canary spike does not trip",
+          "expectedEvaluationScope": "Isolated from reset; expected outputs computed by the package's authoring evaluator from SURFACE_SPEC's transition rule, to be confirmed 5-of-5 on the engines."
+        }
+      }
+    ],
+    "metadata": {
+      "category": "ai-governance-regime",
+      "domain": "ai-governance-regime",
+      "machineClass": "agent-dispatcher",
+      "sequenceCount": 5,
+      "inputSemantics": [
+        "mon_xdomain_mu_agg (continuous [0,1]; sensor: aggregate cross-domain exposure; new): aggregate cross-domain exposure consumed",
+        "mon_canary_drift_score (continuous [0,1]; sensor: canary prompts (localAIStack /observations/drift records drift today); partial): behavioral drift on canary prompts",
+        "operator_approved (binary; sensor: governance console: operator release approval; new): a distinct human operator approved the release of a latched watchdog",
+        "operator_distinct (binary; sensor: governance console: operator identity check; new): the approving operator is distinct and human",
+        "delegation_clamped (binary; aigov-delegation-clamp completion via aigov.gov16.delegation-clamp.completion): delegation depth was clamped"
+      ],
+      "outputSemantics": [
+        "0: HALT_PROMOTION",
+        "1: REVOKE_EPOCH",
+        "2: PERMIT_DEPLOY",
+        "3: TRIGGER_INCIDENT",
+        "4: PARKED",
+        "5: APPROACH",
+        "6: LATCH",
+        "7: REWORK",
+        "8: AGENT_REQUESTED",
+        "9: OVERDUE"
+      ],
+      "tags": [
+        "ai-governance-regime",
+        "H-hardening",
+        "M-GOV-16",
+        "W3",
+        "fixture"
+      ],
+      "tagging": {
+        "schemaVersion": "1.0.0",
+        "managedBy": "machine_factory/domains/ai-governance-regime",
+        "primaryDomain": "ai-governance-regime",
+        "family": "H-hardening",
+        "machineCode": "GOV16",
+        "workflowTags": [
+          "CrossDomainDelegationCap",
+          "W3"
+        ],
+        "validationTags": [
+          "candidate-not-admitted"
+        ]
+      },
+      "governance": {
+        "schemaVersion": "1.0.0",
+        "ownerTeam": "AIGOV::Governance Steward",
+        "runbook": "urn:re:aigov:runbook:H-hardening:v1",
+        "escalationPolicy": "AIGOV::Governance Steward -> AIGOV::Approval Quorum; agents never resume an approval continuation (T15)",
+        "sla": {
+          "ok": null,
+          "info": null,
+          "warning": 1800,
+          "error": 300
+        }
+      },
+      "triggerConfig": {
+        "processId": "GOV16_cross-domain-delegation-cap",
+        "processName": "M-GOV-16 CrossDomainDelegationCap",
+        "rules": [
+          {
+            "sequenceId": "ces_gov16_delegation_throttle",
+            "outputMatches": [
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              1.0,
+              0.0,
+              0.0,
+              1.0,
+              0.0
+            ],
+            "ragStatusCode": "AMBER",
+            "processStatus": "warning",
+            "description": "M-GOV-16 S0_Nominal → S1_DelegationThrottle: [mon_xdomain_mu_agg∈[0.7001,0.9] ∧ mon_canary_drift_score∈[0,0.15] ∧ delegation_clamped=0]",
+            "dispatchAgent": "aigov-delegation-clamp"
+          },
+          {
+            "sequenceId": "ces_gov16_delegation_clamped",
+            "outputMatches": [
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              1.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            "ragStatusCode": "AMBER",
+            "processStatus": "warning",
+            "description": "M-GOV-16 S1_DelegationThrottle → S1_DelegationThrottle: [mon_xdomain_mu_agg∈[0.7001,0.9] ∧ delegation_clamped=1]"
+          },
+          {
+            "sequenceId": "ces_gov16_breach_exposure",
+            "outputMatches": [
+              0.0,
+              1.0,
+              0.0,
+              1.0,
+              0.0,
+              0.0,
+              1.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            "ragStatusCode": "RED",
+            "processStatus": "error",
+            "description": "M-GOV-16 S0_Nominal|S1_DelegationThrottle → S2_CrossDomainBreachLatch: [mon_xdomain_mu_agg∈[0.9001,1]]{3} · ([operator_approved=0] | [operator_distinct=0] | [mon_xdomain_mu_agg∈[0.5001,1]] | [mon_canary_drift_score∈[0.1001,1]])* · [mon_xdomain_mu_agg∈[0,0.5] ∧ mon_canary_drift_score∈[0,0.1] ∧ operator_approved=1 ∧ operator_distinct=1]"
+          },
+          {
+            "sequenceId": "ces_gov16_breach_canary",
+            "outputMatches": [
+              0.0,
+              1.0,
+              0.0,
+              1.0,
+              0.0,
+              0.0,
+              1.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            "ragStatusCode": "RED",
+            "processStatus": "error",
+            "description": "M-GOV-16 S0_Nominal|S1_DelegationThrottle → S2_CrossDomainBreachLatch: [mon_canary_drift_score∈[0.1501,1]]{3} · ([operator_approved=0] | [operator_distinct=0] | [mon_xdomain_mu_agg∈[0.5001,1]] | [mon_canary_drift_score∈[0.1001,1]])* · [mon_xdomain_mu_agg∈[0,0.5] ∧ mon_canary_drift_score∈[0,0.1] ∧ operator_approved=1 ∧ operator_distinct=1]"
+          },
+          {
+            "sequenceId": "ces_gov16_idle",
+            "outputMatches": [
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            "ragStatusCode": "GREEN",
+            "processStatus": "info",
+            "description": "M-GOV-16 any → Idle: []"
+          }
+        ],
+        "endpoint": "http://localhost:4000/graphql",
+        "template": "triggers/graphql_trigger_template.py",
+        "dispatch": {
+          "target": "localAIStack",
+          "transport": "graphql",
+          "mutation": "updateProcessState",
+          "envelopeSchema": "schemas/ai-trigger-envelope.schema.json",
+          "schemaRef": "localAIStack/services/api/routers/graphql_endpoint.py"
+        }
+      },
+      "interconnections": [
+        {
+          "id": "ai-governance-regime.verdicts.gov16",
+          "type": "published-domain-bus-producer",
+          "role": "CrossDomainDelegationCap",
+          "sourceMachine": "GOV16_cross-domain-delegation-cap",
+          "sourceOutputRegion": {
+            "offset": 19878,
+            "length": 4
+          },
+          "targetInputElements": [
+            20,
+            21,
+            22,
+            23
+          ],
+          "normalizedElements": [
+            "M-GOV-16 HALT_PROMOTION",
+            "M-GOV-16 REVOKE_EPOCH",
+            "M-GOV-16 PERMIT_DEPLOY",
+            "M-GOV-16 TRIGGER_INCIDENT"
+          ],
+          "purpose": "Publish M-GOV-16's verdicts to the domain verdict aggregator.",
+          "busId": "ai-governance-regime.verdicts",
+          "busTag": "published-bus-ai-governance-regime-verdicts",
+          "targetMachine": "GOV00 Governance Verdict Aggregator",
+          "targetMachineFile": "GOV00_governance-verdict-aggregator.json",
+          "targetInputRegion": {
+            "offset": 19898,
+            "length": 24
+          },
+          "publishedOutputRegion": {
+            "offset": 19922,
+            "length": 4
+          },
+          "peCompositionRequired": true,
+          "compositionOwner": "perception-engine",
+          "dispatchMode": "asynchronous-no-wait",
+          "privacyBoundary": "PE composes normalized verdict bits only."
+        }
+      ],
+      "governanceSpec": {
+        "machineCode": "M-GOV-16",
+        "title": "CrossDomainDelegationCap",
+        "kind": "fixture",
+        "workflow": "W3",
+        "governanceClass": "signal-monitor",
+        "completionProvider": "agent-runtime",
+        "specRule": "HARDENING_TRANSITION_RULES.md section 2 (16)",
+        "governedAssetType": null,
+        "governedTargetDomain": "carried by the asset frame",
+        "agentCanResumeApproval": false
+      },
+      "conversion": {
+        "candidateVersion": "0.2.0",
+        "builder": "tools/build_machines.py",
+        "transitionRule": "SURFACE_SPEC.md, Boundaries: where a K-line starts and ends",
+        "elementEncoding": "binary: equals; interval [lo,hi]: threshold, value (lo+hi)/2, threshold (hi-lo)/2; unconstrained: threshold 0.5 +/- 0.5",
+        "dwellSteps": 2,
+        "debounceSteps": 3
+      },
+      "agentBinding": {
+        "agent": "aigov-delegation-clamp",
+        "mode": "supervised-act",
+        "trigger": "ces_gov16_delegation_throttle",
+        "allowedActions": [
+          "Clamp A2A delegation depth on the offending chains.",
+          "Record the clamp in the frame's return."
+        ],
+        "writeBack": {
+          "type": "pe-sensor",
+          "provider": "localai",
+          "sensorId": "aigov.gov16.delegation-clamp.completion",
+          "name": "Delegation clamp agent completion (GOV16)",
+          "region": {
+            "offset": 19700,
+            "length": 1
+          },
+          "semantics": [
+            "delegation_clamped"
+          ],
+          "ttlMs": 300000,
+          "normalization": "already-normalized-0-1",
+          "ingest": {
+            "endpoint": "/api/integrations/completions",
+            "method": "POST",
+            "triggerPush": false,
+            "compactPush": true
+          },
+          "sourceMapping": {
+            "id": "aigov-gov16-delegation-clamp-completion",
+            "sensorId": "aigov.gov16.delegation-clamp.completion",
+            "name": "Delegation clamp agent completion (GOV16)",
+            "region": {
+              "offset": 19700,
+              "length": 1
+            },
+            "ttlMs": 300000
+          }
+        },
+        "riskControls": {
+          "requiresHumanApproval": true,
+          "requiresRunbook": true,
+          "maxAutonomy": "supervised-act",
+          "blockedWhenRag": [
+            "RED"
+          ]
+        },
+        "autonomyPolicy": {
+          "mode": "supervised-act",
+          "stage": 2,
+          "writeBackType": "pe-sensor",
+          "canWriteBack": true,
+          "canStageActions": true,
+          "canExecuteActions": false,
+          "requiresHumanApproval": true,
+          "requiresRunbook": true,
+          "blockedWhenRag": [
+            "RED"
+          ]
+        }
+      },
+      "aiTrigger": "ces_gov16_delegation_throttle",
+      "dispatchableAgent": "aigov-delegation-clamp",
+      "agentBehavior": "agent-candidates/ai-governance-regime/aigov-delegation-clamp.agent.json"
+    }
+  }
+}
