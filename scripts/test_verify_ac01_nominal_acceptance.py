@@ -21,7 +21,7 @@ class NominalAcceptanceTests(unittest.TestCase):
     def test_actual_owner_acceptance_and_unapplied_scoped_proposal(self):
         result=API['verify'](deepcopy(self.receipt),deepcopy(self.proposal))
         self.assertTrue(result['caseAcceptedForNominalWorkflowProof'])
-        self.assertFalse(result['baselineProposalApplied']);self.assertFalse(result['canonicalBaselineChanged'])
+        self.assertTrue(result['proposalIsPreApplicationSnapshot']);self.assertFalse(result['canonicalBaselineChanged'])
         self.assertFalse(result['currentExecutionAuthority']);self.assertFalse(result['domainAdmission'])
 
     def test_scope_class_and_explicit_response_cannot_be_widened(self):

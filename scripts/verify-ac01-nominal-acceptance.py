@@ -82,7 +82,7 @@ def verify(receipt,proposal):
     verified=nominal['verify'](evidence)
     require(verified['completeCaseExecuted'] is True and verified['caseAccepted'] is False,'Run/owner disposition must remain separate')
     return {'result':'PASS','checks':checks,'signedRunEvidenceChecks':verified['checks'],
-        'caseAcceptedForNominalWorkflowProof':True,'baselineProposalApplied':False,'canonicalBaselineChanged':False,
+        'caseAcceptedForNominalWorkflowProof':True,'proposalIsPreApplicationSnapshot':True,'canonicalBaselineChanged':False,
         'currentExecutionAuthority':False,'independentCertification':False,'domainAdmission':False}
 
 
