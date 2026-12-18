@@ -1,8 +1,10 @@
 # Energy-infrastructure durable handoff
 
+**Current status:** [V0.0.3 reconciliation, complete coverage and V0.0.4 deferrals](CURRENT_STATUS.md) is authoritative for present status; [machine-readable coverage](current-status.json). Later dated supplements and frozen factory records remain evidence, not competing current-status summaries.
+
 This tracked directory is the portable home for task findings and supporting records previously available only under `.ei-task-runs`. Fetch this repository on another machine; no retained worktree path is required to read these documents. Absolute paths inside copied historical receipts identify their original execution environment, not prerequisites on the next machine.
 
-## Current source and decisions
+## Historical source and decisions — superseded status snapshot
 
 - [Domain status and twelve open execution/dependency requirements](../../../machine_factory/domains/energyInfrastructure/STATUS.md).
 - [Condition dispositions](../../../machine_factory/domains/energyInfrastructure/acceptance/ac01-condition-decisions.json): 39 dispositions, one satisfied local regression, 26 ongoing constraints, twelve OPEN work/evidence requirements. This is unsigned author/owner review, not independent acceptance.
@@ -22,7 +24,7 @@ Verify portable assets with `python3 scripts/verify-energy-handoff.py`. The veri
 
 RealityEngine_Machines owns domain definitions, decisions, findings and these receipts. [RealityEngine_CI's energy handoff](https://github.com/jateeter/RealityEngine_CI/blob/main/docs/handoffs/energy-infrastructure/README.md) owns integration/transport verification and the workspace-wide persistence directive in [ENGINEERING_CONTRACT.md](https://github.com/jateeter/RealityEngine_CI/blob/main/docs/ENGINEERING_CONTRACT.md). Link sibling-owned records rather than copying mutable conclusions between repositories.
 
-## Retained boundaries and next work
+## Historical retained boundaries and next work
 
 The eleven task-owned review worktrees had no unpublished tracked changes or non-ignored untracked files. This audit did not inspect foreign regression worktrees or promote the primary checkout's untracked research_notes/reports. Private runtime material, credentials, grants, databases and proprietary standards are not copied. The raw historical report remains protected local evidence: its derived summary and digest are published, but the raw-report auditors cannot be reproduced from this public handoff alone. Do not substitute a sanitized summary under the original raw report's hash. A protected evidence store with explicit access/retention is needed if that raw evidence must move between machines.
 
