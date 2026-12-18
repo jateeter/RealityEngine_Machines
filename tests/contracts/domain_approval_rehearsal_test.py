@@ -12,8 +12,8 @@ spec=importlib.util.spec_from_file_location('rehearsal',ROOT/'scripts/domain-app
 r=importlib.util.module_from_spec(spec);spec.loader.exec_module(r)
 
 class ApprovalRehearsalTest(unittest.TestCase):
-    def waiver(self):
-        return {'approvalContext':'TEST_ONLY','productionApproval':False,'domain':'ifrs-accounting',
+    def waiver(self,domain='ifrs-accounting'):
+        return {'approvalContext':'TEST_ONLY','productionApproval':False,'domain':domain,
                 'independentSignoff':'WAIVED_BY_OPERATOR_FOR_WORKFLOW_TEST','operatorStatement':'Synthetic test authorization',
                 'recordedDate':'2026-10-31','scope':'Workflow control-flow test only'}
     def test_explicit_test_waiver_required(self):
@@ -30,8 +30,8 @@ class ApprovalRehearsalTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as t:
             p=Path(t);(p/'state.json').write_text(json.dumps(state))
             with self.assertRaisesRegex(ValueError,'cannot be submitted or finalized'):core.finalize(SimpleNamespace(evidence=p))
-    def run_fixture(self,out,waiver,fail=None):
-        args=SimpleNamespace(repo=ROOT,domain='ifrs-accounting',evidence=out,waiver=waiver,fail_stage=fail)
+    def run_fixture(self,out,waiver,fail=None,domain='ifrs-accounting'):
+        args=SimpleNamespace(repo=ROOT,domain=domain,evidence=out,waiver=waiver,fail_stage=fail)
         with contextlib.redirect_stdout(io.StringIO()):return r.run(args)
     def test_entire_state_machine_uses_local_git_and_honest_waiver(self):
         with tempfile.TemporaryDirectory() as t:
@@ -56,3 +56,41 @@ class ApprovalRehearsalTest(unittest.TestCase):
             self.assertEqual(state['events'][-1]['exitCode'],7)
             self.assertFalse(list((out/'TEST_ONLY_FORGE_FIXTURES').glob('*release.json')))
             self.assertFalse((out/'test-run/approval.json').exists())
+
+    def test_energy_factory_candidate_is_not_legacy_clones(self):
+        core=r.load_core();candidate,paths,basis,status=r.rehearsal_inputs(core,ROOT,'energy-infrastructure')
+        self.assertEqual(len(candidate),1)
+        self.assertEqual(status,'ABSENT_FACTORY_ONLY_NOT_ADMITTED')
+        self.assertEqual(basis,'FACTORY_EXTENSION_CANDIDATE_NOT_LEGACY_ENERGY_CLONES')
+        for rel,path in paths.items():
+            self.assertTrue(rel.startswith('domains/energy-infrastructure/ENI_'))
+            self.assertIn('candidate-machines',path.parts)
+            self.assertEqual(candidate[rel],core.filehash(path))
+
+    def test_energy_full_test_only_state_machine_and_alias(self):
+        with tempfile.TemporaryDirectory() as t:
+            root=Path(t);waiver=root/'waiver.json';waiver.write_text(json.dumps(self.waiver('energy-infrastructure')))
+            summary=self.run_fixture(root/'positive',waiver,domain='energy-infrastructure')
+            self.assertEqual(summary['state'],'TEST_WORKFLOW_COMPLETE')
+            self.assertEqual(summary['candidateMachineCount'],1)
+            self.assertEqual(summary['sourceManifestStatus'],'ABSENT_FACTORY_ONLY_NOT_ADMITTED')
+            self.assertEqual(summary['actualNativeParity'],'NOT_RUN')
+            self.assertFalse(summary['productionApproval']);self.assertTrue(summary['productionCandidateUnchanged'])
+            self.assertEqual(summary['testFindingApprovals'],0);self.assertEqual(summary['testDocumentApprovals'],0)
+            plan=json.loads((root/'positive/test-run/plan.json').read_text())
+            self.assertEqual(plan['factoryDirectory'],'machine_factory/domains/energyInfrastructure')
+            events=json.loads((root/'positive/test-run/events.json').read_text())
+            self.assertNotIn('ifrs-accounting-readiness',[e.get('requestedStage') for e in events])
+            self.assertEqual(summary['independentSignoff'],'WAIVED_BY_OPERATOR_FOR_WORKFLOW_TEST')
+
+    def test_energy_failed_gate_preserves_failure_without_approval(self):
+        with tempfile.TemporaryDirectory() as t:
+            root=Path(t);waiver=root/'waiver.json';waiver.write_text(json.dumps(self.waiver('energy-infrastructure')))
+            with self.assertRaises(ValueError):self.run_fixture(root/'negative',waiver,'domain-reasoning','energy-infrastructure')
+            state=json.loads((root/'negative/test-run/state.json').read_text())
+            self.assertEqual(state['state'],'FAILED_NOT_APPROVED')
+            self.assertFalse((root/'negative/test-run/approval.json').exists())
+            self.assertFalse(list((root/'negative/TEST_ONLY_FORGE_FIXTURES').glob('*release.json')))
+
+    def test_energy_waiver_does_not_authorize_other_domains(self):
+        with self.assertRaises(ValueError):r.validate_waiver(self.waiver('energy-infrastructure'),'energy')

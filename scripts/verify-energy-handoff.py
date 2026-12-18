@@ -993,5 +993,8 @@ def main():
     scoped=runpy.run_path(str(ROOT/'scripts/materialize-ac01-nominal-baseline.py'))
     assert scoped['TARGET'].relative_to(ROOT).as_posix() in tracked,'Scoped baseline must be tracked'
     checks+=scoped['verify'](json.loads(acceptance['RECEIPT'].read_text()),json.loads(acceptance['PROPOSAL'].read_text()),json.loads(scoped['TARGET'].read_text()))['checks']
+    rehearsal=runpy.run_path(str(ROOT/'scripts/verify-energy-test-admission.py'))
+    assert rehearsal['EVIDENCE'].relative_to(ROOT).as_posix() in tracked,'Test admission evidence must be tracked'
+    checks+=rehearsal['verify'](json.loads(rehearsal['EVIDENCE'].read_text()))['checks']
     print(json.dumps({'result':'PASS','checks':checks,'usesOriginalWorktreePaths':False,'verification':'BYTE_INTEGRITY_NOT_APPROVAL'}))
 if __name__=='__main__':main()
