@@ -26,6 +26,31 @@ def validate_waiver(value,domain):
         if not isinstance(value.get(key),str) or not value[key].strip():raise ValueError('Missing waiver '+key)
     return value
 
+def rehearsal_inputs(core,source,domain):
+    """Select actual bytes; factory fallback exists only in this TEST_ONLY harness."""
+    manifest=core.read(source/'domains/domain-manifest.json')['domains']
+    canonical=list((source/'machines/domains'/domain).glob('*.json'))
+    if canonical:
+        candidate=core.inventory(source,domain)
+        paths={rel:source/'machines'/rel for rel in candidate}
+        return candidate,paths,'CANONICAL_SOURCE_CANDIDATE',manifest[domain]['status']
+    core.ensure(domain=='energy-infrastructure','Domain has no canonical rehearsal candidate')
+    assets=core.factory_directory(source,domain)
+    identity=core.read(assets/'identity-decision.json')
+    core.ensure(identity['canonicalDomain']==domain and identity['candidatePayloadDirectory']=='candidate-machines',
+                'Explicit factory candidate identity required')
+    paths={}
+    for path in sorted((assets/'candidate-machines').glob('*.json')):
+        core.ensure(not path.is_symlink() and path.resolve().is_relative_to(assets.resolve()),'Factory candidate outside its package')
+        machine=core.read(path).get('machine',{})
+        core.ensure(machine.get('id')==path.stem and machine.get('metadata',{}).get('category')==domain,
+                    'Factory candidate identity/category differs')
+        paths['domains/'+domain+'/'+path.name]=path
+    core.ensure(paths,'Authored factory extension candidate required; legacy clones are not admission candidates')
+    core.ensure(domain not in manifest,'Factory-only rehearsal requires absent canonical entry')
+    return {rel:core.filehash(path) for rel,path in paths.items()},paths,'FACTORY_EXTENSION_CANDIDATE_NOT_LEGACY_ENERGY_CLONES','ABSENT_FACTORY_ONLY_NOT_ADMITTED'
+
+
 def run(args):
     core=load_core();domain=core.slug(args.domain)
     waiver=validate_waiver(core.read(args.waiver),domain)
@@ -34,8 +59,8 @@ def run(args):
     core.ensure(not out.is_relative_to(source),'Test evidence must be outside the source repository')
     out.mkdir(parents=True);core.write(out/'operator-waiver.json',waiver)
     source_before=core.snapshot(source)
-    candidate=core.inventory(source,domain)
-    runid=str(uuid.uuid4());version='1.4.0-workflow-test.run'+runid[:8]
+    candidate,candidate_paths,candidate_basis,source_status=rehearsal_inputs(core,source,domain)
+    runid=str(uuid.uuid4());version=('1.4.0' if domain=='ifrs-accounting' else '0.0.0')+'-workflow-test.run'+runid[:8]
     sandbox=out/'TEST_ONLY_SANDBOX';sandbox.mkdir()
     repo=sandbox/'RealityEngine_Machines';ci=sandbox/'RealityEngine_CI'
     forge=out/'TEST_ONLY_FORGE_FIXTURES';forge.mkdir()
@@ -52,18 +77,21 @@ def run(args):
         git_at(sandbox,'init','--bare','-q',bare)
         git_at(path,'remote','add','origin',bare)
     for rel in candidate:
-        src=source/'machines'/rel;dst=repo/'machines'/rel;dst.parent.mkdir(parents=True,exist_ok=True);shutil.copy2(src,dst)
+        src=candidate_paths[rel];dst=repo/'machines'/rel;dst.parent.mkdir(parents=True,exist_ok=True);shutil.copy2(src,dst)
     assets=core.factory_directory(source,domain)
-    catalog=core.read(assets/'document-asset-catalog.json')
-    findings=core.read(assets/'accounting-findings.json')['findings']
+    catalog=core.read(assets/'document-asset-catalog.json') if domain=='ifrs-accounting' else {'assetTypes':[]}
+    findings=core.read(assets/'accounting-findings.json')['findings'] if domain=='ifrs-accounting' else []
     core.write(out/'test-acceptance-decisions.json',{
         'approvalContext':'TEST_ONLY','productionApproval':False,'independentSignoff':waiver['independentSignoff'],
         'waiverSHA256':core.filehash(out/'operator-waiver.json'),'sourceCommit':git_at(source,'rev-parse','HEAD'),
         'findings':[{'findingId':f['id'],'decision':'APPROVED_FOR_WORKFLOW_TEST_ONLY','originalStatus':f['status']} for f in findings],
         'documents':[{'assetTypeId':a['assetTypeId'],'decision':'APPROVED_FOR_WORKFLOW_TEST_ONLY'} for a in catalog['assetTypes']],
-        'limitations':'Does not resolve substantive accounting gaps, independently approve documents, or authorize production.'})
+        'candidateSourceBasis':candidate_basis,
+        'limitations':'No substantive domain findings or document gaps are resolved; no independent approval or production authority.'})
     core.write(repo/'domains/domain-manifest.json',{'domains':{domain:{'status':'experimental','currentMachineCount':len(candidate)}}})
     core.write(repo/'domains/domain-registry.json',{'domains':{domain:{'approvalContext':'TEST_ONLY'}}})
+    aliases=source/'domains/factory-domain-paths.json'
+    if aliases.exists():core.write(repo/'domains/factory-domain-paths.json',core.read(aliases))
     scopes=['domain:'+domain,'corpus:'+domain]
     core.write(repo/'domains/ces-contract-registry.json',{'scopes':{s:{'status':'unrecorded'} for s in scopes}})
     (repo/'node_modules/ajv').mkdir(parents=True)
@@ -175,7 +203,6 @@ def run(args):
         core.finalize(SimpleNamespace(evidence=stage,sign_tag=False))
     final=core.read(stage/'state.json');core.ensure(final['state']=='APPROVED_MERGED','Finalization did not complete')
     core.ensure(core.snapshot(source)==source_before,'Source candidate was modified')
-    source_manifest=core.read(source/'domains/domain-manifest.json')['domains'][domain]
     fixture_manifest=core.read(repo/'domains/domain-manifest.json')['domains'][domain]
     core.ensure(fixture_manifest['status']=='accepted','Test catalog admission missing')
     events=core.read(stage/'events.json')
@@ -188,7 +215,7 @@ def run(args):
         'stageSemantics':'All stages ran in disposable local Git and explicitly simulated forge/native adapters',
         'fixtureScopeCount':len(scopes),'fixtureGateEventCount':len(events),'candidateMachineCount':len(candidate),
         'testFindingApprovals':len(findings),'testDocumentApprovals':len(catalog['assetTypes']),
-        'testManifestStatus':fixture_manifest['status'],'sourceManifestStatus':source_manifest['status'],
+        'testManifestStatus':fixture_manifest['status'],'sourceManifestStatus':source_status,'candidateSourceBasis':candidate_basis,
         'productionCandidateUnchanged':True,'productionFindingClosures':0,'actualNativeParity':'NOT_RUN',
         'actualGitHubApprovalOrRelease':'NOT_PUBLISHED','managerLiveLoadVerification':'NOT_RUN_TEST_MANIFEST_ONLY',
         'localTestTag':final['approval']['tag'],'fixtureOnlyTagRemote':str(sandbox/'RealityEngine_Machines.git'),
