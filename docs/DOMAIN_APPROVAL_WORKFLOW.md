@@ -197,14 +197,94 @@ directory where loaders would count it as another machine.
 
 The source payload is frozen at
 `machine_factory/domains/<domain>/deployments/<deployment-version>/machines/`.
-Its `payload-manifest.json` records exact file hashes and the separate machine
-document version. Deployment versions do not rewrite IDs, sequences, vectors,
-descriptions or native runtime schemas. The first IFRS package snapshots the
-already-tested canonical machines; later extension packages can use
-`--source-dir` to select a reviewed runtime-candidate directory in this repo.
+Its `payload-manifest.json` records exact file hashes and the domain version.
+Runtime machine JSON documents within a domain must agree on their **major**
+version; minor/patch bumps (for example, adding a `1.1.0` machine alongside
+existing `1.0.0` machines) are permitted within the same major line, while
+major-version mismatches are refused. Deployment versions do not rewrite IDs,
+sequences, vectors, descriptions or native runtime schemas.
 
-After acceptance, perform the final copy with the Bash entrypoint. For the
-current explicitly authorized TEST_ONLY run:
+### Automated PRODUCTION promotion (`approve-domain.sh promote`)
+
+After a domain version is formally approved (`domain/<domain>/v<version>` tag
+and GitHub release carrying `approval.json` with `state == APPROVED_MERGED`),
+use `promote` as the single entry point:
+
+```bash
+# Dry run by default (verifies every precondition with zero writes):
+./scripts/approve-domain.sh promote \
+  --domain ai-governance-regime --version 1.0.0 [--json]
+
+# Execute verified promotion writes:
+./scripts/approve-domain.sh promote \
+  --domain ai-governance-regime --version 1.0.0 \
+  [--deployment-version 1.0.0] \
+  [--source-dir machine_factory/domains/ai-governance-regime/machines] \
+  --write [--json]
+```
+
+`promote` executes in strict order, verifying all preconditions before writing:
+
+1. Confirms `domains/domain-manifest.json` has `status: accepted` and the
+   published remote tag `domain/<domain>/v<version>` exists on `origin`.
+2. Downloads `approval.json` from that release and requires
+   `state == APPROVED_MERGED` with matching domain and version.
+3. Builds `payload-manifest.json` in memory (enforcing major-version agreement)
+   and runs live `verify_deployment_approval` (independent GitHub review on the
+   exact tested head, merge commit, tag target, exact inventory and SHA-256s).
+4. Checks deployment preconditions (`target` unknown files refused, `current.json`
+   pointer integrity, byte identity if `approval-evidence.json` already exists).
+5. Checks full-corpus downstream artifacts (`RealityEngine_Machines` derived
+   registries, `oracles.json`, C++/Scala `cesgen` bindings, OpenClaw agent
+   `INDEX`, and CI CES shard status).
+6. With `--write`: freezes the factory payload, stores `approval.json` as
+   `machine_factory/domains/<domain>/deployments/<dv>/approval-evidence.json`,
+   runs `deploy`, rebuilds any stale deterministic downstream artifacts in
+   full-corpus context (reporting if live CES recording is needed), and runs
+   `check-deployment`. On any failure, newly created **deployment** artifacts
+   are rolled back automatically; this is strictly deployment rollback only —
+   approval tags, GitHub releases, and admission ledgers are never rolled back.
+7. With `--json`, emits one NDJSON event per line conforming to
+   `schemas/promote-progress-event.schema.json` (for Manager progress views).
+
+After `promote --write` succeeds, commit the frozen package
+(`machine_factory/domains/<domain>/deployments/<dv>/`) and
+`domains/deployments/<domain>/{<dv>.json,current.json}` on a PR, review and
+merge it, then tag the merged deployment:
+
+```bash
+./scripts/approve-domain.sh publish-deployment \
+  --domain ai-governance-regime --version 1.0.0
+```
+
+### Extending an existing domain (new machine: `1.0.0 → 1.1.0`)
+
+There is no approval unit smaller than a domain version. To add a new machine
+to an already deployed domain, run the new domain version through admission
+(`prepare → submit → review → merge → finalize` for `1.1.0`), then run
+`promote --domain <domain> --version 1.1.0` (passing `--source-dir` if the
+reviewed candidate lives outside `machines/domains/<domain>`). Existing `1.0.0`
+machines do not need their minor version bumped as long as the major version
+matches. Removing or renaming a machine must be reconciled explicitly — `deploy`
+refuses unknown target files rather than silently deleting them.
+
+### In-repo & CI deployment verification
+
+- `scripts/validate-corpus.sh` runs `approve-domain.sh check-deployments`
+  (offline) and `scripts/validate-schemas.mjs` (validating deployment receipts,
+  `current.json`, `payload-manifest.json`, and `promote --json` event fixtures
+  against `schemas/deployment-*.schema.json` and
+  `schemas/promote-progress-event.schema.json`).
+- `RealityEngine_CI/scripts/check-deployments.sh` runs the same drift gate in
+  CI against the pinned `RealityEngine_Machines` checkout: `PRODUCTION`
+  deployments fail hard on any runtime drift, historical `TEST_ONLY` rehearsals
+  verify immutable receipt/payload hashes while reporting runtime drift, and
+  pre-deployment domains without receipts are listed without failing.
+
+### Manual low-level deployment commands (reference / TEST_ONLY)
+
+The underlying steps remain available individually (and for explicitly waived
+`TEST_ONLY` runs such as the historical `ifrs-accounting` `1.4.0-test.1` model):
 
 ```bash
 ./scripts/approve-domain.sh package-deployment \
@@ -244,13 +324,9 @@ The Git commit, receipt hashes, source payload and annotated tag form the
 deployment ledger. The existing `domain/<domain>/v<version>` approval tag is a
 separate record of domain acceptance.
 
-Use `./scripts/approve-domain.sh check-deployment --domain ifrs-accounting
---version 1.4.0-test.1` to reverify the current runtime, immutable factory
-payload, evidence hashes and deployment pointer without changing files.
+Use `./scripts/approve-domain.sh check-deployment --domain <domain> --version <dv>`
+to reverify a single deployment version, or `./scripts/approve-domain.sh check-deployments`
+to verify all `domains/deployments/*/current.json` entries across the corpus.
 
-For PRODUCTION, finalize normal independent domain approval first, package with
-`--approval-context PRODUCTION`, and supply its `approval.json` as the committed
-approval evidence. Deployment rechecks the live GitHub review/merge, published
-domain-approval tag, full machine inventory and exact bytes at that approved
-revision. TEST_ONLY evidence cannot authorize production deployment or replace
-an already accepted production domain.
+TEST_ONLY evidence cannot authorize production deployment or replace an already
+accepted production domain.

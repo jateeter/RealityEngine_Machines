@@ -1,0 +1,46 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://realityengine.example.org/schemas/deployment-current.schema.json",
+  "title": "Current domain deployment pointer (domains/deployments/<domain>/current.json)",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schemaVersion",
+    "domain",
+    "deploymentVersion",
+    "approvalContext",
+    "productionApproval",
+    "receipt",
+    "receiptSHA256"
+  ],
+  "properties": {
+    "schemaVersion": {
+      "const": "1.0.0"
+    },
+    "domain": {
+      "type": "string",
+      "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"
+    },
+    "deploymentVersion": {
+      "type": "string",
+      "pattern": "^(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)(-[A-Za-z0-9.-]+)?$"
+    },
+    "approvalContext": {
+      "enum": [
+        "PRODUCTION",
+        "TEST_ONLY"
+      ]
+    },
+    "productionApproval": {
+      "type": "boolean"
+    },
+    "receipt": {
+      "type": "string",
+      "pattern": "^domains/deployments/[a-z0-9]+(-[a-z0-9]+)*/[^/]+\\.json$"
+    },
+    "receiptSHA256": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    }
+  }
+}

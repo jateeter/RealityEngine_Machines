@@ -555,11 +555,48 @@ def main():
     publish.add_argument('--version',required=True,type=version);publish.add_argument('--sign-tag',action='store_true')
     check=sub.add_parser('check-deployment',help='Verify current deployment contents, version and retained factory payload')
     check.add_argument('--repo',type=Path,default=MACHINES);check.add_argument('--domain',required=True,type=slug);check.add_argument('--version',required=True,type=version)
+    check_all=sub.add_parser('check-deployments',help='Verify all domains/deployments/*/current.json receipts and list pre-deployment domains')
+    check_all.add_argument('--repo',type=Path,default=MACHINES);check_all.add_argument('--json',action='store_true',dest='json_output')
+    prom=sub.add_parser('promote',help='Promote an approved domain version from factory/candidate into verified runtime deployment')
+    prom.add_argument('--repo',type=Path,default=MACHINES);prom.add_argument('--domain',required=True,type=slug)
+    prom.add_argument('--version',required=True,type=version);prom.add_argument('--deployment-version',type=version)
+    prom.add_argument('--source-dir',type=Path);prom.add_argument('--write',action='store_true');prom.add_argument('--json',action='store_true',dest='json_output')
     args=parser.parse_args()
     if args.action=='check-deployment':
         import deployment
         record=deployment.check_deployment(args.repo.resolve(),args.domain,args.version)
         print(json.dumps({'state':'VERIFIED','domain':args.domain,'deploymentVersion':args.version,'machineCount':record['machineCount'],'approvalContext':record['approvalContext']},indent=2));return
+    if args.action=='check-deployments':
+        import deployment
+        summary=deployment.check_all_deployments(args.repo.resolve())
+        if args.json_output:
+            print(json.dumps(summary,indent=2,sort_keys=True))
+        else:
+            print(f'deployments: OK ({len(summary["verified"])} verified, {len(summary["testOnlySuperseded"])} test-only superseded, {len(summary["preDeploymentDomains"])} pre-deployment)')
+            for e in summary['verified']:
+                print(f'  VERIFIED             {e["domain"]} {e["deploymentVersion"]} ({e["approvalContext"]}, {e["machineCount"]} machines)')
+            for e in summary['testOnlySuperseded']:
+                d=e['runtimeDrift']
+                print(f'  TEST_ONLY_SUPERSEDED {e["domain"]} {e["deploymentVersion"]} ({e["machineCount"]} machines; runtime drift: changed={d["changed"]}, added={d["added"]}, removed={d["removed"]})')
+            if summary['preDeploymentDomains']:
+                print(f'  pre-deployment (no receipt yet): {", ".join(summary["preDeploymentDomains"])}')
+        return
+    if args.action=='promote':
+        import promote as promote_mod
+        root=args.repo.resolve()
+        gitdir=Path(git(root,'rev-parse','--absolute-git-dir'))
+        with (gitdir/'domain-approval.lock').open('w') as lock:
+            try:fcntl.flock(lock,fcntl.LOCK_EX|fcntl.LOCK_NB)
+            except BlockingIOError:raise ValueError('Another domain approval workflow owns this checkout')
+            promote_mod.promote(
+                root,args.domain,args.version,
+                deployment_version=args.deployment_version,
+                source_dir=args.source_dir.resolve() if args.source_dir else None,
+                write=args.write,json_output=args.json_output,
+                origin_slug=origin(root),
+                production_verifier=lambda r:verify_deployment_approval(root,r),
+            )
+        return
     if args.action=='publish-deployment':publish_deployment(args);return
     if args.action in ['package-deployment','deploy']:
         import deployment

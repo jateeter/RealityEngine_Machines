@@ -157,6 +157,46 @@ if (existsSync(klineExamples)) {
 const approvalsDir = join(REPO, "domains/approvals");
 validateSet("domain admission ledgers", existsSync(approvalsDir) ? walk(approvalsDir) : [], "domain-admission-ledger.schema.json");
 
+// Versioned runtime deployment receipts, current pointers, factory payload
+// manifests, and promote --json NDJSON progress event fixtures (RealityEngine_CI#1083).
+const deploymentsDir = join(REPO, "domains/deployments");
+if (existsSync(deploymentsDir)) {
+  const allDeployJson = walk(deploymentsDir);
+  const currentPointers = allDeployJson.filter((f) => basename(f) === "current.json");
+  const receipts = allDeployJson.filter((f) => basename(f) !== "current.json");
+  validateSet("deployment current pointers", currentPointers, "deployment-current.schema.json");
+  validateSet("deployment receipts", receipts, "deployment-receipt.schema.json");
+}
+const factoryDomainsDir = join(REPO, "machine_factory/domains");
+if (existsSync(factoryDomainsDir)) {
+  const payloadManifests = [];
+  for (const dom of readdirSync(factoryDomainsDir, { withFileTypes: true })) {
+    if (!dom.isDirectory()) continue;
+    const depDir = join(factoryDomainsDir, dom.name, "deployments");
+    if (!existsSync(depDir)) continue;
+    for (const ver of readdirSync(depDir, { withFileTypes: true })) {
+      if (!ver.isDirectory()) continue;
+      const pm = join(depDir, ver.name, "payload-manifest.json");
+      if (existsSync(pm)) payloadManifests.push(pm);
+    }
+  }
+  validateSet("deployment payload manifests", payloadManifests, "deployment-payload-manifest.schema.json");
+}
+const deployExamples = join(SCHEMA_DIR, "examples", "deployments");
+if (existsSync(deployExamples)) {
+  validateSet("promote progress examples, valid", walk(join(deployExamples, "valid")), "promote-progress-event.schema.json");
+  const invalidDeploy = walk(join(deployExamples, "invalid"));
+  let refusedDeploy = 0;
+  for (const f of invalidDeploy) {
+    total++;
+    if (V("promote-progress-event.schema.json")(JSON.parse(readFileSync(f, "utf8")))) {
+      failed++;
+      failures.push([f, "an invalid promote-progress-event example passed its schema"]);
+    } else refusedDeploy++;
+  }
+  console.log(`  ${refusedDeploy === invalidDeploy.length ? "ok  " : "FAIL"} ${"promote progress examples, invalid (refused)".padEnd(46)} ${refusedDeploy} refused / ${invalidDeploy.length - refusedDeploy} passed`);
+}
+
 const trig = existsSync(join(REPO, "triggers")) ? readdirSync(join(REPO, "triggers")).filter((n) => n.endsWith(".json")) : [];
 const examples = trig.filter((n) => n.endsWith(".example.json")).map((n) => join(REPO, "triggers", n));
 const scenarios = trig.filter((n) => n.includes("scenario")).map((n) => join(REPO, "triggers", n));

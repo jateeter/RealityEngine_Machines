@@ -23,13 +23,34 @@ def filehash(path): return hashlib.sha256(Path(path).read_bytes()).hexdigest()
 def objecthash(value): return hashlib.sha256(json.dumps(value, sort_keys=True, separators=(',', ':')).encode()).hexdigest()
 
 
+SEMVER_RE = re.compile(r'^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(?:-([A-Za-z0-9.-]+))?$')
+
+
+def parse_semver(value):
+    require(isinstance(value, str), 'SemVer string required')
+    match = SEMVER_RE.fullmatch(value)
+    require(match is not None, 'Invalid SemVer version: ' + str(value))
+    major, minor, patch, pre = int(match.group(1)), int(match.group(2)), int(match.group(3)), match.group(4)
+    if pre is not None:
+        parts = pre.split('.')
+        require(all(p and not (p.isdigit() and len(p) > 1 and p.startswith('0')) for p in parts),
+                'Invalid deployment prerelease version')
+    return major, minor, patch, pre
+
+
+def semver_sort_key(value):
+    major, minor, patch, pre = parse_semver(value)
+    if pre is None:
+        return (major, minor, patch, 1, ())
+    pre_key = tuple((0, int(p)) if p.isdigit() else (1, p) for p in pre.split('.'))
+    return (major, minor, patch, 0, pre_key)
+
+
 def identity(domain, version, context):
     require(re.fullmatch(r'[a-z0-9]+(?:-[a-z0-9]+)*', domain), 'Invalid domain')
-    require(re.fullmatch(r'(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(?:-[A-Za-z0-9.-]+)?', version), 'Invalid deployment version')
-    if '-' in version:
-        require(all(p and not (p.isdigit() and len(p)>1 and p.startswith('0')) for p in version.split('-',1)[1].split('.')), 'Invalid deployment prerelease version')
+    _, _, _, pre = parse_semver(version)
     require(context in {'TEST_ONLY', 'PRODUCTION'}, 'Explicit deployment context required')
-    if context == 'TEST_ONLY': require('-' in version, 'Test deployment needs a prerelease version')
+    if context == 'TEST_ONLY': require(pre is not None, 'Test deployment needs a prerelease version')
 
 
 def inside(repo, path):
@@ -68,7 +89,7 @@ def atomic_write(path, data, exclusive=False):
 def json_bytes(value): return (json.dumps(value, sort_keys=True, indent=2) + '\n').encode()
 
 
-def package(repo, domain, version, context, source, write=False):
+def package(repo, domain, version, context, source, write=False, domain_version=None):
     identity(domain, version, context); inside(repo, source)
     members = machine_files(source, domain)
     folder = factory_directory(repo, domain) / 'deployments' / version
@@ -77,12 +98,25 @@ def package(repo, domain, version, context, source, write=False):
     if manifest_path.exists():
         existing = validate_payload(repo, manifest_path)
         require(existing['files'] == members and existing['approvalContext'] == context, 'Deployment version already contains another payload')
+        if domain_version is not None:
+            require(existing['domainVersion'] == domain_version, 'Deployment version already contains another domain version')
         return manifest_path, existing
-    domain_versions = {read(source / name).get('version') for name in members}
-    require(len(domain_versions) == 1 and None not in domain_versions, 'Runtime document versions must agree')
+    # Major versions across runtime documents in a domain must agree; minor/patch
+    # bumps (for example, adding a 1.1.0 machine alongside 1.0.0 machines) are
+    # permitted within the same major line (RealityEngine_CI#1083).
+    doc_versions = {read(source / name).get('version') for name in members}
+    require(None not in doc_versions, 'Runtime document versions must be declared')
+    majors = {parse_semver(v)[0] for v in doc_versions}
+    require(len(majors) == 1, 'Runtime document major versions must agree')
+    major = next(iter(majors))
+    if domain_version is not None:
+        require(parse_semver(domain_version)[0] == major, 'Target domain version major differs from runtime documents')
+        resolved_domain_version = domain_version
+    else:
+        resolved_domain_version = max(doc_versions, key=semver_sort_key)
     commit = subprocess.run(['git', 'rev-parse', 'HEAD'], cwd=repo, capture_output=True, text=True)
     manifest = dict(schemaVersion='1.0.0', domain=domain, deploymentVersion=version,
-                    domainVersion=next(iter(domain_versions)), approvalContext=context,
+                    domainVersion=resolved_domain_version, approvalContext=context,
                     payloadRoot=str((folder / 'machines').relative_to(repo)), files=members,
                     sourceCommit=commit.stdout.strip() if commit.returncode == 0 else 'SYNTHETIC_UNIT_REPOSITORY',
                     factoryLifecycle='ACTIVE_FOR_FUTURE_EXTENSIONS')
@@ -143,7 +177,28 @@ def verify_evidence(repo, manifest, evidence, waiver, production_verifier):
         require(evidence.get('managerLoad', {}).get('result') == 'PASS_MANAGER_LOAD_API', 'Manager load evidence required')
 
 
-def check_deployment(repo, domain, version):
+def verify_receipt_evidence_offline(manifest, evidence, waiver=None):
+    domain = manifest['domain']
+    expected = {'domains/' + domain + '/' + name: sha for name, sha in manifest['files'].items()}
+    if manifest['approvalContext'] == 'PRODUCTION':
+        require(waiver is None, 'Testing waivers cannot authorize production deployment')
+        require(evidence.get('state') == 'APPROVED_MERGED' and evidence.get('domain') == domain,
+                'Production deployment requires finalized domain approval')
+        require(evidence.get('version') == manifest['domainVersion'], 'Approval belongs to another domain version')
+        require(evidence.get('candidateMachines') == expected, 'Approved machine inventory differs from payload')
+        require(evidence.get('approvalContext') != 'TEST_ONLY' and evidence.get('productionApproval') is not False,
+                'Test evidence cannot authorize production deployment')
+    else:
+        require(evidence.get('approvalContext') == 'TEST_ONLY' and evidence.get('productionApproval') is False,
+                'Test deployment requires explicit test-only evidence')
+        if waiver is not None:
+            require(waiver.get('domain') == domain and waiver.get('approvalContext') == 'TEST_ONLY'
+                    and waiver.get('productionApproval') is False
+                    and waiver.get('independentSignoff') == 'WAIVED_BY_OPERATOR_FOR_WORKFLOW_TEST',
+                    'Testing waiver required')
+
+
+def check_deployment(repo, domain, version, *, allow_test_only_runtime_drift=False):
     path = repo / 'domains/deployments' / domain / (version + '.json'); inside(repo, path)
     record = read(path); identity(domain, version, record['approvalContext'])
     require(record['domain'] == domain and record['deploymentVersion'] == version
@@ -157,16 +212,121 @@ def check_deployment(repo, domain, version):
     require(record['target'] == 'machines/domains/' + domain, 'Unexpected deployment target')
     evidence = repo / record['approvalEvidence']; inside(repo, evidence)
     require(filehash(evidence) == record['approvalEvidenceSHA256'], 'Deployment approval evidence changed')
+    waiver_obj = None
     if record.get('operatorWaiver'):
         waiver = repo / record['operatorWaiver']; inside(repo, waiver)
         require(filehash(waiver) == record['operatorWaiverSHA256'], 'Deployment waiver changed')
+        waiver_obj = read(waiver)
+    verify_receipt_evidence_offline(manifest, read(evidence), waiver_obj)
     pointer = read(path.parent / 'current.json')
     require(pointer['domain'] == domain and pointer['deploymentVersion'] == version
             and pointer['approvalContext'] == record['approvalContext'] and pointer['productionApproval'] == record['productionApproval']
             and pointer['receipt'] == str(path.relative_to(repo)) and pointer['receiptSHA256'] == filehash(path), 'Current deployment pointer/receipt integrity mismatch')
-    require(machine_files(repo / record['target'], domain) == record['files'], 'Deployed runtime has drifted')
+    actual_runtime = machine_files(repo / record['target'], domain)
+    if actual_runtime != record['files']:
+        if record['productionApproval'] or not allow_test_only_runtime_drift:
+            require(False, 'Deployed runtime has drifted')
+        changed = sorted(k for k in set(record['files']) & set(actual_runtime) if record['files'][k] != actual_runtime[k])
+        added = sorted(set(actual_runtime) - set(record['files']))
+        removed = sorted(set(record['files']) - set(actual_runtime))
+        record = dict(record, _runtimeDrift=dict(changed=len(changed), added=len(added), removed=len(removed)))
     check_counts(repo)
     return record
+
+
+def check_all_deployments(repo):
+    repo = Path(repo).resolve()
+    deployments_root = repo / 'domains/deployments'
+    runtime_root = repo / 'machines/domains'
+    verified = []
+    test_only_superseded = []
+    deployed_domains = set()
+    if deployments_root.is_dir():
+        for domain_dir in sorted(p for p in deployments_root.iterdir() if p.is_dir()):
+            domain = domain_dir.name
+            deployed_domains.add(domain)
+            pointer_path = domain_dir / 'current.json'
+            require(pointer_path.is_file() and not pointer_path.is_symlink(),
+                    f'Deployment directory missing current.json: {domain}')
+            pointer = read(pointer_path)
+            require(pointer.get('domain') == domain, f'Deployment pointer domain mismatch: {domain}')
+            current_ver = pointer['deploymentVersion']
+            # Validate every historical receipt file in the domain directory so
+            # tampered/orphaned receipts cannot hide alongside current.json.
+            for receipt_file in sorted(domain_dir.glob('*.json')):
+                if receipt_file.name == 'current.json':
+                    continue
+                rec = read(receipt_file)
+                ver = receipt_file.stem
+                identity(domain, ver, rec['approvalContext'])
+                require(rec.get('domain') == domain and rec.get('deploymentVersion') == ver,
+                        f'Receipt identity mismatch: {receipt_file.relative_to(repo)}')
+                payload = repo / rec['payloadManifest']
+                manifest = validate_payload(repo, payload)
+                require(rec['payloadManifestSHA256'] == filehash(payload) and rec['files'] == manifest['files'],
+                        f'Historical receipt differs from factory payload: {receipt_file.relative_to(repo)}')
+                ev_path = repo / rec['approvalEvidence']; inside(repo, ev_path)
+                require(filehash(ev_path) == rec['approvalEvidenceSHA256'],
+                        f'Historical receipt evidence hash changed: {receipt_file.relative_to(repo)}')
+            record = check_deployment(repo, domain, current_ver, allow_test_only_runtime_drift=True)
+            entry = dict(domain=domain, deploymentVersion=current_ver, domainVersion=record['domainVersion'],
+                         approvalContext=record['approvalContext'], productionApproval=record['productionApproval'],
+                         machineCount=record['machineCount'])
+            if '_runtimeDrift' in record:
+                entry['status'] = 'TEST_ONLY_SUPERSEDED'
+                entry['runtimeDrift'] = record['_runtimeDrift']
+                test_only_superseded.append(entry)
+            else:
+                entry['status'] = 'VERIFIED'
+                verified.append(entry)
+    pre_deployment = []
+    if runtime_root.is_dir():
+        for domain_dir in sorted(p for p in runtime_root.iterdir() if p.is_dir() and any(p.glob('*.json'))):
+            if domain_dir.name not in deployed_domains:
+                pre_deployment.append(domain_dir.name)
+    return dict(status='OK', verified=verified, testOnlySuperseded=test_only_superseded,
+                preDeploymentDomains=pre_deployment)
+
+
+def check_deploy_preconditions(repo, manifest, evidence_bytes=None):
+    domain, version = manifest['domain'], manifest['deploymentVersion']
+    folder = factory_directory(repo, domain) / 'deployments' / version
+    inside(repo, folder)
+    manifest_path = folder / 'payload-manifest.json'
+    if folder.exists() and not manifest_path.exists():
+        require(False, 'Unfinished payload directory exists; inspect it before reusing this version')
+    evidence_path = folder / 'approval-evidence.json'
+    if evidence_bytes is not None and evidence_path.exists():
+        inside(repo, evidence_path)
+        require(evidence_path.read_bytes() == evidence_bytes,
+                'Existing approval-evidence.json differs from release approval.json; never overwrite')
+    target = repo / 'machines/domains' / domain; inside(repo, target)
+    receipts = repo / 'domains/deployments' / domain; inside(repo, receipts)
+    record_path, current_path = receipts / (version + '.json'), receipts / 'current.json'
+    require(not current_path.is_symlink() and not record_path.is_symlink(), 'Deployment receipt symlink forbidden')
+    expected = manifest['files']; before = machine_files(target, domain) if target.exists() else {}
+    require(set(before) <= set(expected), 'Unapproved target files would survive deployment; reconcile removals first')
+    previous = read(current_path) if current_path.exists() else None
+    if previous:
+        identity(domain, previous['deploymentVersion'], previous['approvalContext'])
+        previous_receipt = receipts / (previous['deploymentVersion'] + '.json')
+        require(previous.get('domain') == domain and previous.get('receipt') == str(previous_receipt.relative_to(repo))
+                and not previous_receipt.is_symlink() and filehash(previous_receipt) == previous.get('receiptSHA256'),
+                'Current deployment pointer/receipt integrity mismatch')
+    if record_path.exists():
+        record = read(record_path)
+        if manifest_path.exists():
+            require(record['payloadManifestSHA256'] == filehash(manifest_path), 'Immutable deployment version already used')
+        require(record['files'] == expected, 'Immutable deployment version already used')
+        require(previous and previous['deploymentVersion'] == version, 'Use a new version for rollback; do not move the current pointer backwards')
+        require(before == expected, 'Deployed runtime has drifted')
+        if evidence_bytes is not None:
+            require(record['approvalEvidenceSHA256'] == hashlib.sha256(evidence_bytes).hexdigest(),
+                    'Existing deployment receipt names different approval evidence')
+    elif previous:
+        last = read(receipts / (previous['deploymentVersion'] + '.json'))
+        require(before == last['files'] or before == expected, 'Current runtime differs from both prior and approved inventories')
+    return dict(runtimeBytesChanged=(before != expected), alreadyDeployed=record_path.exists())
 
 
 def deploy(repo, payload, evidence_path, waiver_path=None, write=False, production_verifier=None):

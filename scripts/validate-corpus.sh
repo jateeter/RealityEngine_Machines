@@ -34,6 +34,15 @@ if [ -f "$REPO_ROOT/domains/corpus-contract.json" ]; then
   python3 "$SCRIPT_DIR/corpus_contract.py" check
 fi
 
+# Deployment receipt, factory payload, and runtime drift gate (RealityEngine_CI#1083):
+# verifies every domains/deployments/<d>/current.json offline as part of in-repo
+# pre-approval & PR validation. PRODUCTION deployments fail hard on any runtime
+# drift; historical TEST_ONLY rehearsals verify immutable receipt/payload hashes
+# and report runtime drift transparently; pre-deployment domains are listed.
+if [ -d "$REPO_ROOT/domains/deployments" ]; then
+  python3 "$SCRIPT_DIR/domain-approval/approval.py" check-deployments
+fi
+
 # Arbitration gate (docs/ARBITER_CONTRACT.md §5): a universal-vector position
 # written by more than one contributor — machine final Reality Events and PE
 # sources alike — must declare how it resolves. An undeclared contended cell
