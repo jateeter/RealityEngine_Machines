@@ -1,5 +1,7 @@
 # RealityEngine_Machines
 
+Current Energy Infrastructure release status: [V0.0.3 reconciliation and V0.0.4 coverage](docs/handoffs/energy-infrastructure/CURRENT_STATUS.md).
+
 Durable Energy Infrastructure handoff and portable evidence: [docs/handoffs/energy-infrastructure/README.md](docs/handoffs/energy-infrastructure/README.md).
 
 A collection of machines that represent the skills known to the RealityEngine.
