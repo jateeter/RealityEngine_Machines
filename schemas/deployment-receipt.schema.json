@@ -1,0 +1,157 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://realityengine.example.org/schemas/deployment-receipt.schema.json",
+  "title": "Immutable versioned domain runtime deployment receipt",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schemaVersion",
+    "domain",
+    "deploymentVersion",
+    "domainVersion",
+    "approvalContext",
+    "productionApproval",
+    "state",
+    "target",
+    "files",
+    "machineCount",
+    "payloadManifest",
+    "payloadManifestSHA256",
+    "approvalEvidence",
+    "approvalEvidenceSHA256",
+    "operatorWaiver",
+    "operatorWaiverSHA256",
+    "factoryLifecycle",
+    "previousDeployment"
+  ],
+  "properties": {
+    "schemaVersion": {
+      "const": "1.0.0"
+    },
+    "domain": {
+      "type": "string",
+      "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"
+    },
+    "deploymentVersion": {
+      "type": "string",
+      "pattern": "^(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)(-[A-Za-z0-9.-]+)?$"
+    },
+    "domainVersion": {
+      "type": "string",
+      "pattern": "^(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)(-[A-Za-z0-9.-]+)?$"
+    },
+    "approvalContext": {
+      "enum": [
+        "PRODUCTION",
+        "TEST_ONLY"
+      ]
+    },
+    "productionApproval": {
+      "type": "boolean"
+    },
+    "state": {
+      "enum": [
+        "DEPLOYED_RUNTIME_COPY_VERIFIED",
+        "DEPLOYMENT_DRY_RUN"
+      ]
+    },
+    "target": {
+      "type": "string",
+      "pattern": "^machines/domains/[a-z0-9]+(-[a-z0-9]+)*$"
+    },
+    "files": {
+      "type": "object",
+      "minProperties": 1,
+      "additionalProperties": {
+        "type": "string",
+        "pattern": "^[a-f0-9]{64}$"
+      }
+    },
+    "machineCount": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "payloadManifest": {
+      "type": "string",
+      "pattern": "^machine_factory/domains/[^/]+/deployments/[^/]+/payload-manifest\\.json$"
+    },
+    "payloadManifestSHA256": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "approvalEvidence": {
+      "type": "string",
+      "minLength": 1
+    },
+    "approvalEvidenceSHA256": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "operatorWaiver": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "operatorWaiverSHA256": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "factoryLifecycle": {
+      "const": "ACTIVE_FOR_FUTURE_EXTENSIONS"
+    },
+    "previousDeployment": {
+      "oneOf": [
+        {
+          "type": "null"
+        },
+        {
+          "$ref": "deployment-current.schema.json"
+        }
+      ]
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "approvalContext": {
+            "const": "PRODUCTION"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "productionApproval": {
+            "const": true
+          },
+          "operatorWaiver": {
+            "type": "null"
+          },
+          "operatorWaiverSHA256": {
+            "type": "null"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "approvalContext": {
+            "const": "TEST_ONLY"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "productionApproval": {
+            "const": false
+          }
+        }
+      }
+    }
+  ]
+}

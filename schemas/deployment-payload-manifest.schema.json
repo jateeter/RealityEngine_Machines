@@ -1,0 +1,60 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://realityengine.example.org/schemas/deployment-payload-manifest.schema.json",
+  "title": "Frozen factory deployment payload manifest",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schemaVersion",
+    "domain",
+    "deploymentVersion",
+    "domainVersion",
+    "approvalContext",
+    "payloadRoot",
+    "files",
+    "sourceCommit",
+    "factoryLifecycle"
+  ],
+  "properties": {
+    "schemaVersion": {
+      "const": "1.0.0"
+    },
+    "domain": {
+      "type": "string",
+      "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"
+    },
+    "deploymentVersion": {
+      "type": "string",
+      "pattern": "^(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)(-[A-Za-z0-9.-]+)?$"
+    },
+    "domainVersion": {
+      "type": "string",
+      "pattern": "^(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)(-[A-Za-z0-9.-]+)?$"
+    },
+    "approvalContext": {
+      "enum": [
+        "PRODUCTION",
+        "TEST_ONLY"
+      ]
+    },
+    "payloadRoot": {
+      "type": "string",
+      "pattern": "^machine_factory/domains/[^/]+/deployments/[^/]+/machines$"
+    },
+    "files": {
+      "type": "object",
+      "minProperties": 1,
+      "additionalProperties": {
+        "type": "string",
+        "pattern": "^[a-f0-9]{64}$"
+      }
+    },
+    "sourceCommit": {
+      "type": "string",
+      "pattern": "^([a-f0-9]{40,64}|SYNTHETIC_UNIT_REPOSITORY)$"
+    },
+    "factoryLifecycle": {
+      "const": "ACTIVE_FOR_FUTURE_EXTENSIONS"
+    }
+  }
+}

@@ -1,0 +1,97 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://realityengine.example.org/schemas/promote-progress-event.schema.json",
+  "title": "NDJSON progress event emitted by approve-domain.sh promote --json",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schemaVersion",
+    "step",
+    "state",
+    "domain",
+    "version",
+    "deploymentVersion",
+    "timestamp",
+    "hashes",
+    "stop",
+    "details"
+  ],
+  "properties": {
+    "schemaVersion": {
+      "const": "1.0.0"
+    },
+    "step": {
+      "enum": [
+        "preconditions",
+        "download-approval",
+        "verify-approval",
+        "downstream-check",
+        "freeze-payload",
+        "store-evidence",
+        "deploy",
+        "downstream-rebuild",
+        "check-deployment",
+        "summary"
+      ]
+    },
+    "state": {
+      "enum": [
+        "PASS",
+        "SKIPPED",
+        "DRY_RUN",
+        "REBUILT",
+        "STOPPED"
+      ]
+    },
+    "domain": {
+      "type": "string",
+      "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"
+    },
+    "version": {
+      "type": "string",
+      "pattern": "^(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)(-[A-Za-z0-9.-]+)?$"
+    },
+    "deploymentVersion": {
+      "type": "string",
+      "pattern": "^(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)(-[A-Za-z0-9.-]+)?$"
+    },
+    "timestamp": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "hashes": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "string"
+      }
+    },
+    "stop": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "details": {
+      "type": "object"
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "state": {
+            "const": "STOPPED"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "stop": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      }
+    }
+  ]
+}
