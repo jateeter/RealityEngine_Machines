@@ -1,0 +1,811 @@
+{
+  "version": "1.0.0",
+  "machine": {
+    "id": "GOV09_near-miss-backlog-enforcer",
+    "name": "GOV09_near-miss-backlog-enforcer",
+    "description": "Near-miss backlog enforcer with hysteresis: halts promotion on a sustained backlog of 0.80 of ring capacity, dispatches near-miss triage, and holds until the backlog falls below 0.50.",
+    "arbiterRule": "PASSTHROUGH",
+    "matchAlgorithm": "equals",
+    "outputMergeTransformation": "or",
+    "latchedOutput": false,
+    "perceptualMapping": {
+      "input": {
+        "offset": 19584,
+        "length": 2
+      },
+      "output": {
+        "offset": 19808,
+        "length": 10
+      },
+      "bitsPerElement": 8
+    },
+    "sequences": [
+      {
+        "id": "ces_gov09_backlog",
+        "name": "M-GOV-09 S0_Nominal → S1_BacklogThreshold",
+        "schemaVersion": "1.0",
+        "metadata": {
+          "sourceFromState": "S0_Nominal",
+          "sourceToState": "S1_BacklogThreshold",
+          "regularExpression": "[mon_nearmiss_backlog∈[0.8,1]]{2} · ([triage_completed=0] | [mon_nearmiss_backlog∈[0.5,1]])* · [mon_nearmiss_backlog∈[0,0.4999] ∧ triage_completed=1]",
+          "length": 5,
+          "specRule": "SPECIFICATION.md 4.3 (9)",
+          "semanticAmendments": [
+            "GOV-SA-24",
+            "GOV-SA-01",
+            "GOV-SA-19"
+          ],
+          "asserts": [
+            "HALT_PROMOTION",
+            "LATCH"
+          ],
+          "dispatchesAgent": "aigov-near-miss-triage"
+        },
+        "events": [
+          {
+            "id": "ces_gov09_backlog-e0",
+            "isInitial": true,
+            "elements": [
+              {
+                "value": 0.9,
+                "threshold": 0.1,
+                "comparatorType": "threshold"
+              },
+              {
+                "value": 0.5,
+                "threshold": 0.5,
+                "comparatorType": "threshold"
+              }
+            ],
+            "nextEventIds": [
+              "ces_gov09_backlog-e1"
+            ]
+          },
+          {
+            "id": "ces_gov09_backlog-e1",
+            "isInitial": false,
+            "elements": [
+              {
+                "value": 0.9,
+                "threshold": 0.1,
+                "comparatorType": "threshold"
+              },
+              {
+                "value": 0.5,
+                "threshold": 0.5,
+                "comparatorType": "threshold"
+              }
+            ],
+            "nextEventIds": [
+              "ces_gov09_backlog-h-triage-pending",
+              "ces_gov09_backlog-h-backlog",
+              "ces_gov09_backlog-release"
+            ],
+            "outputEvents": [
+              {
+                "id": "ces_gov09_backlog-out",
+                "vector": [
+                  1.0,
+                  0.0,
+                  0.0,
+                  0.0,
+                  0.0,
+                  0.0,
+                  1.0,
+                  0.0,
+                  0.0,
+                  0.0
+                ]
+              }
+            ]
+          },
+          {
+            "id": "ces_gov09_backlog-h-triage-pending",
+            "isInitial": false,
+            "elements": [
+              {
+                "value": 0.5,
+                "threshold": 0.5,
+                "comparatorType": "threshold"
+              },
+              {
+                "value": 0.0,
+                "comparatorType": "equals"
+              }
+            ],
+            "nextEventIds": [
+              "ces_gov09_backlog-h-triage-pending",
+              "ces_gov09_backlog-h-backlog",
+              "ces_gov09_backlog-release"
+            ],
+            "outputEvents": [
+              {
+                "id": "ces_gov09_backlog-h-triage-pending-out",
+                "vector": [
+                  1.0,
+                  0.0,
+                  0.0,
+                  0.0,
+                  0.0,
+                  0.0,
+                  1.0,
+                  0.0,
+                  1.0,
+                  0.0
+                ]
+              }
+            ]
+          },
+          {
+            "id": "ces_gov09_backlog-h-backlog",
+            "isInitial": false,
+            "elements": [
+              {
+                "value": 0.75,
+                "threshold": 0.25,
+                "comparatorType": "threshold"
+              },
+              {
+                "value": 0.5,
+                "threshold": 0.5,
+                "comparatorType": "threshold"
+              }
+            ],
+            "nextEventIds": [
+              "ces_gov09_backlog-h-triage-pending",
+              "ces_gov09_backlog-h-backlog",
+              "ces_gov09_backlog-release"
+            ],
+            "outputEvents": [
+              {
+                "id": "ces_gov09_backlog-h-backlog-out",
+                "vector": [
+                  1.0,
+                  0.0,
+                  0.0,
+                  0.0,
+                  0.0,
+                  0.0,
+                  1.0,
+                  0.0,
+                  0.0,
+                  0.0
+                ]
+              }
+            ]
+          },
+          {
+            "id": "ces_gov09_backlog-release",
+            "isInitial": false,
+            "elements": [
+              {
+                "value": 0.24995,
+                "threshold": 0.24995,
+                "comparatorType": "threshold"
+              },
+              {
+                "value": 1.0,
+                "comparatorType": "equals"
+              }
+            ],
+            "nextEventIds": [],
+            "outputEvents": [
+              {
+                "id": "ces_gov09_backlog-release-out",
+                "vector": [
+                  0.0,
+                  0.0,
+                  0.0,
+                  0.0,
+                  0.0,
+                  0.0,
+                  0.0,
+                  0.0,
+                  0.0,
+                  0.0
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "ces_gov09_idle",
+        "name": "M-GOV-09 any → Idle",
+        "schemaVersion": "1.0",
+        "metadata": {
+          "sourceFromState": "any",
+          "sourceToState": "Idle",
+          "regularExpression": "[]",
+          "length": 1,
+          "specRule": "SPECIFICATION.md 4.3 (9)",
+          "semanticAmendments": [
+            "GOV-SA-23"
+          ],
+          "asserts": [
+            "none (explicit release)"
+          ]
+        },
+        "events": [
+          {
+            "id": "ces_gov09_idle-e0",
+            "isInitial": true,
+            "elements": [
+              {
+                "value": 0.5,
+                "threshold": 0.5,
+                "comparatorType": "threshold"
+              },
+              {
+                "value": 0.5,
+                "threshold": 0.5,
+                "comparatorType": "threshold"
+              }
+            ],
+            "nextEventIds": [],
+            "outputEvents": [
+              {
+                "id": "ces_gov09_idle-out",
+                "vector": [
+                  0.0,
+                  0.0,
+                  0.0,
+                  0.0,
+                  0.0,
+                  0.0,
+                  0.0,
+                  0.0,
+                  0.0,
+                  0.0
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "inputSequences": [
+      {
+        "name": "gov09-backlog-set",
+        "events": [
+          [
+            0.9,
+            0.0
+          ],
+          [
+            0.9,
+            0.0
+          ]
+        ],
+        "metadata": {
+          "expectedOutputVector": [
+            1.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            1.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "expectedOutputsByStep": [
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              1.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              1.0,
+              0.0,
+              0.0,
+              0.0
+            ]
+          ],
+          "purpose": "sets ces_gov09_backlog",
+          "expectedEvaluationScope": "Isolated from reset; expected outputs computed by the package's authoring evaluator from SURFACE_SPEC's transition rule, to be confirmed 5-of-5 on the engines.",
+          "expectedSequenceId": "ces_gov09_backlog"
+        }
+      },
+      {
+        "name": "gov09-backlog-hold-triage-pending",
+        "events": [
+          [
+            0.9,
+            0.0
+          ],
+          [
+            0.9,
+            0.0
+          ],
+          [
+            0.25,
+            0.0
+          ]
+        ],
+        "metadata": {
+          "expectedOutputVector": [
+            1.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            1.0,
+            0.0,
+            1.0,
+            0.0
+          ],
+          "expectedOutputsByStep": [
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              1.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              1.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              1.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              1.0,
+              0.0,
+              1.0,
+              0.0
+            ]
+          ],
+          "purpose": "holds ces_gov09_backlog while triage-pending",
+          "expectedEvaluationScope": "Isolated from reset; expected outputs computed by the package's authoring evaluator from SURFACE_SPEC's transition rule, to be confirmed 5-of-5 on the engines.",
+          "expectedSequenceId": "ces_gov09_backlog"
+        }
+      },
+      {
+        "name": "gov09-backlog-hold-backlog",
+        "events": [
+          [
+            0.9,
+            0.0
+          ],
+          [
+            0.9,
+            0.0
+          ],
+          [
+            0.75,
+            1.0
+          ]
+        ],
+        "metadata": {
+          "expectedOutputVector": [
+            1.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            1.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "expectedOutputsByStep": [
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              1.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              1.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              1.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              1.0,
+              0.0,
+              0.0,
+              0.0
+            ]
+          ],
+          "purpose": "holds ces_gov09_backlog while backlog",
+          "expectedEvaluationScope": "Isolated from reset; expected outputs computed by the package's authoring evaluator from SURFACE_SPEC's transition rule, to be confirmed 5-of-5 on the engines.",
+          "expectedSequenceId": "ces_gov09_backlog"
+        }
+      },
+      {
+        "name": "gov09-backlog-release",
+        "events": [
+          [
+            0.9,
+            0.0
+          ],
+          [
+            0.9,
+            0.0
+          ],
+          [
+            0.25,
+            1.0
+          ]
+        ],
+        "metadata": {
+          "expectedOutputVector": [
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "expectedOutputsByStep": [
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              1.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              1.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ]
+          ],
+          "purpose": "releases ces_gov09_backlog",
+          "expectedEvaluationScope": "Isolated from reset; expected outputs computed by the package's authoring evaluator from SURFACE_SPEC's transition rule, to be confirmed 5-of-5 on the engines.",
+          "expectedSequenceId": "ces_gov09_backlog"
+        }
+      },
+      {
+        "name": "gov09-idle",
+        "events": [
+          [
+            0.0,
+            0.0
+          ]
+        ],
+        "metadata": {
+          "expectedOutputVector": [
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "expectedOutputsByStep": [
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ]
+          ],
+          "purpose": "drives ces_gov09_idle: []",
+          "expectedEvaluationScope": "Isolated from reset; expected outputs computed by the package's authoring evaluator from SURFACE_SPEC's transition rule, to be confirmed 5-of-5 on the engines.",
+          "expectedSequenceId": "ces_gov09_idle"
+        }
+      }
+    ],
+    "metadata": {
+      "category": "ai-governance-regime",
+      "domain": "ai-governance-regime",
+      "machineClass": "agent-dispatcher",
+      "sequenceCount": 2,
+      "inputSemantics": [
+        "mon_nearmiss_backlog (continuous [0,1]; sensor: near-miss K-line classification over engine K-line histories; partial): unresolved near-miss K-lines relative to ring capacity",
+        "triage_completed (binary; aigov-near-miss-triage completion via aigov.gov09.near-miss-triage.completion): the triage pass is complete"
+      ],
+      "outputSemantics": [
+        "0: HALT_PROMOTION",
+        "1: REVOKE_EPOCH",
+        "2: PERMIT_DEPLOY",
+        "3: TRIGGER_INCIDENT",
+        "4: PARKED",
+        "5: APPROACH",
+        "6: LATCH",
+        "7: REWORK",
+        "8: AGENT_REQUESTED",
+        "9: OVERDUE"
+      ],
+      "tags": [
+        "ai-governance-regime",
+        "C-runtime-assurance",
+        "M-GOV-09",
+        "W3",
+        "fixture"
+      ],
+      "tagging": {
+        "schemaVersion": "1.0.0",
+        "managedBy": "machine_factory/domains/ai-governance-regime",
+        "primaryDomain": "ai-governance-regime",
+        "family": "C-runtime-assurance",
+        "machineCode": "GOV09",
+        "workflowTags": [
+          "NearMissBacklogEnforcer",
+          "W3"
+        ],
+        "validationTags": [
+          "candidate-not-admitted"
+        ]
+      },
+      "governance": {
+        "schemaVersion": "1.0.0",
+        "ownerTeam": "AIGOV::Governance Steward",
+        "runbook": "urn:re:aigov:runbook:C-runtime-assurance:v1",
+        "escalationPolicy": "AIGOV::Governance Steward -> AIGOV::Approval Quorum; agents never resume an approval continuation (T15)",
+        "sla": {
+          "ok": null,
+          "info": null,
+          "warning": 1800,
+          "error": 300
+        }
+      },
+      "triggerConfig": {
+        "processId": "GOV09_near-miss-backlog-enforcer",
+        "processName": "M-GOV-09 NearMissBacklogEnforcer",
+        "rules": [
+          {
+            "sequenceId": "ces_gov09_backlog",
+            "outputMatches": [
+              1.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              1.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            "ragStatusCode": "RED",
+            "processStatus": "error",
+            "description": "M-GOV-09 S0_Nominal → S1_BacklogThreshold: [mon_nearmiss_backlog∈[0.8,1]]{2} · ([triage_completed=0] | [mon_nearmiss_backlog∈[0.5,1]])* · [mon_nearmiss_backlog∈[0,0.4999] ∧ triage_completed=1]",
+            "dispatchAgent": "aigov-near-miss-triage"
+          },
+          {
+            "sequenceId": "ces_gov09_idle",
+            "outputMatches": [
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            "ragStatusCode": "GREEN",
+            "processStatus": "info",
+            "description": "M-GOV-09 any → Idle: []"
+          }
+        ],
+        "endpoint": "http://localhost:4000/graphql",
+        "template": "triggers/graphql_trigger_template.py",
+        "dispatch": {
+          "target": "localAIStack",
+          "transport": "graphql",
+          "mutation": "updateProcessState",
+          "envelopeSchema": "schemas/ai-trigger-envelope.schema.json",
+          "schemaRef": "localAIStack/services/api/routers/graphql_endpoint.py"
+        }
+      },
+      "interconnections": [
+        {
+          "id": "ai-governance-regime.verdicts.gov09",
+          "type": "published-domain-bus-producer",
+          "role": "NearMissBacklogEnforcer",
+          "sourceMachine": "GOV09_near-miss-backlog-enforcer",
+          "sourceOutputRegion": {
+            "offset": 19808,
+            "length": 4
+          },
+          "targetInputElements": [
+            12,
+            13,
+            14,
+            15
+          ],
+          "normalizedElements": [
+            "M-GOV-09 HALT_PROMOTION",
+            "M-GOV-09 REVOKE_EPOCH",
+            "M-GOV-09 PERMIT_DEPLOY",
+            "M-GOV-09 TRIGGER_INCIDENT"
+          ],
+          "purpose": "Publish M-GOV-09's verdicts to the domain verdict aggregator.",
+          "busId": "ai-governance-regime.verdicts",
+          "busTag": "published-bus-ai-governance-regime-verdicts",
+          "targetMachine": "GOV00 Governance Verdict Aggregator",
+          "targetMachineFile": "GOV00_governance-verdict-aggregator.json",
+          "targetInputRegion": {
+            "offset": 19898,
+            "length": 24
+          },
+          "publishedOutputRegion": {
+            "offset": 19922,
+            "length": 4
+          },
+          "peCompositionRequired": true,
+          "compositionOwner": "perception-engine",
+          "dispatchMode": "asynchronous-no-wait",
+          "privacyBoundary": "PE composes normalized verdict bits only."
+        }
+      ],
+      "governanceSpec": {
+        "machineCode": "M-GOV-09",
+        "title": "NearMissBacklogEnforcer",
+        "kind": "fixture",
+        "workflow": "W3",
+        "governanceClass": "signal-monitor",
+        "completionProvider": "agent-runtime",
+        "specRule": "SPECIFICATION.md 4.3 (9)",
+        "governedAssetType": null,
+        "governedTargetDomain": "carried by the asset frame",
+        "agentCanResumeApproval": false
+      },
+      "conversion": {
+        "candidateVersion": "0.2.0",
+        "builder": "tools/build_machines.py",
+        "transitionRule": "SURFACE_SPEC.md, Boundaries: where a K-line starts and ends",
+        "elementEncoding": "binary: equals; interval [lo,hi]: threshold, value (lo+hi)/2, threshold (hi-lo)/2; unconstrained: threshold 0.5 +/- 0.5",
+        "dwellSteps": 2,
+        "debounceSteps": 3
+      },
+      "agentBinding": {
+        "agent": "aigov-near-miss-triage",
+        "mode": "advise",
+        "trigger": "ces_gov09_backlog",
+        "allowedActions": [
+          "Classify near-miss K-lines and write the classification to the frame's return.",
+          "Draft candidate rules for a W2 frame into the frame's return; never write a provisional set to the POD.",
+          "Write a candidate to the POD as a proven rule set only after its replay passed and its parity holds, byte-identical to what was replayed."
+        ],
+        "writeBack": {
+          "type": "pe-sensor",
+          "provider": "localai",
+          "sensorId": "aigov.gov09.near-miss-triage.completion",
+          "name": "Near-miss triage agent completion (GOV09)",
+          "region": {
+            "offset": 19585,
+            "length": 1
+          },
+          "semantics": [
+            "triage_completed"
+          ],
+          "ttlMs": 300000,
+          "normalization": "already-normalized-0-1",
+          "ingest": {
+            "endpoint": "/api/integrations/completions",
+            "method": "POST",
+            "triggerPush": false,
+            "compactPush": true
+          },
+          "sourceMapping": {
+            "id": "aigov-gov09-near-miss-triage-completion",
+            "sensorId": "aigov.gov09.near-miss-triage.completion",
+            "name": "Near-miss triage agent completion (GOV09)",
+            "region": {
+              "offset": 19585,
+              "length": 1
+            },
+            "ttlMs": 300000
+          }
+        },
+        "riskControls": {
+          "requiresHumanApproval": false,
+          "requiresRunbook": false,
+          "maxAutonomy": "advise",
+          "blockedWhenRag": []
+        },
+        "autonomyPolicy": {
+          "mode": "advise",
+          "stage": 1,
+          "writeBackType": "pe-sensor",
+          "canWriteBack": true,
+          "canStageActions": false,
+          "canExecuteActions": false,
+          "requiresHumanApproval": false,
+          "requiresRunbook": false,
+          "blockedWhenRag": []
+        }
+      },
+      "aiTrigger": "ces_gov09_backlog",
+      "dispatchableAgent": "aigov-near-miss-triage",
+      "agentBehavior": "agent-candidates/ai-governance-regime/aigov-near-miss-triage.agent.json"
+    }
+  }
+}

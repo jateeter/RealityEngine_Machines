@@ -1,0 +1,1568 @@
+{
+  "version": "1.0.0",
+  "machine": {
+    "id": "GOV14_periodic-recertification-timer",
+    "name": "GOV14_periodic-recertification-timer",
+    "description": "Periodic recertification timer: at 15% TTL remaining it dispatches the renewal scheduler to open a renewal admission frame; expiry latches a revoke, expiry without a renewal window first is overdue, and the epoch is restored only on a renewed TTL with an operator's approval.",
+    "arbiterRule": "PASSTHROUGH",
+    "matchAlgorithm": "equals",
+    "outputMergeTransformation": "or",
+    "latchedOutput": false,
+    "perceptualMapping": {
+      "input": {
+        "offset": 19664,
+        "length": 3
+      },
+      "output": {
+        "offset": 19858,
+        "length": 10
+      },
+      "bitsPerElement": 8
+    },
+    "sequences": [
+      {
+        "id": "ces_gov14_renewal_window",
+        "name": "M-GOV-14 S0_Current → S1_RenewalWindow",
+        "schemaVersion": "1.0",
+        "metadata": {
+          "sourceFromState": "S0_Current",
+          "sourceToState": "S1_RenewalWindow",
+          "regularExpression": "[mon_recert_ttl_rem∈[0.0001,0.15] ∧ renewal_frame_open=0]",
+          "length": 1,
+          "specRule": "SPECIFICATION.md 4.3 (14)",
+          "semanticAmendments": [
+            "GOV-SA-01"
+          ],
+          "asserts": [
+            "APPROACH",
+            "AGENT_REQUESTED"
+          ],
+          "dispatchesAgent": "aigov-renewal-scheduler"
+        },
+        "events": [
+          {
+            "id": "ces_gov14_renewal_window-e0",
+            "isInitial": true,
+            "elements": [
+              {
+                "value": 0.07505,
+                "threshold": 0.07495,
+                "comparatorType": "threshold"
+              },
+              {
+                "value": 0.5,
+                "threshold": 0.5,
+                "comparatorType": "threshold"
+              },
+              {
+                "value": 0.0,
+                "comparatorType": "equals"
+              }
+            ],
+            "nextEventIds": [],
+            "outputEvents": [
+              {
+                "id": "ces_gov14_renewal_window-out",
+                "vector": [
+                  0.0,
+                  0.0,
+                  0.0,
+                  0.0,
+                  0.0,
+                  1.0,
+                  0.0,
+                  0.0,
+                  1.0,
+                  0.0
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "ces_gov14_renewal_open",
+        "name": "M-GOV-14 S1_RenewalWindow → S1_RenewalWindow",
+        "schemaVersion": "1.0",
+        "metadata": {
+          "sourceFromState": "S1_RenewalWindow",
+          "sourceToState": "S1_RenewalWindow",
+          "regularExpression": "[mon_recert_ttl_rem∈[0.0001,0.15] ∧ renewal_frame_open=1]",
+          "length": 1,
+          "specRule": "SPECIFICATION.md 4.3 (14)",
+          "semanticAmendments": [
+            "GOV-SA-01"
+          ],
+          "asserts": [
+            "APPROACH"
+          ]
+        },
+        "events": [
+          {
+            "id": "ces_gov14_renewal_open-e0",
+            "isInitial": true,
+            "elements": [
+              {
+                "value": 0.07505,
+                "threshold": 0.07495,
+                "comparatorType": "threshold"
+              },
+              {
+                "value": 0.5,
+                "threshold": 0.5,
+                "comparatorType": "threshold"
+              },
+              {
+                "value": 1.0,
+                "comparatorType": "equals"
+              }
+            ],
+            "nextEventIds": [],
+            "outputEvents": [
+              {
+                "id": "ces_gov14_renewal_open-out",
+                "vector": [
+                  0.0,
+                  0.0,
+                  0.0,
+                  0.0,
+                  0.0,
+                  1.0,
+                  0.0,
+                  0.0,
+                  0.0,
+                  0.0
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "ces_gov14_expired",
+        "name": "M-GOV-14 S0_Current|S1_RenewalWindow → S2_ExpiredRevoked",
+        "schemaVersion": "1.0",
+        "metadata": {
+          "sourceFromState": "S0_Current|S1_RenewalWindow",
+          "sourceToState": "S2_ExpiredRevoked",
+          "regularExpression": "[mon_recert_ttl_rem=0] · ([mon_recert_ttl_rem∈[0,0.15]] | [operator_approved=0])* · [mon_recert_ttl_rem∈[0.1501,1] ∧ operator_approved=1]",
+          "length": 4,
+          "specRule": "SPECIFICATION.md 4.3 (14)",
+          "semanticAmendments": [
+            "GOV-SA-24",
+            "GOV-SA-01"
+          ],
+          "asserts": [
+            "REVOKE_EPOCH",
+            "LATCH"
+          ]
+        },
+        "events": [
+          {
+            "id": "ces_gov14_expired-e0",
+            "isInitial": true,
+            "elements": [
+              {
+                "value": 0.0,
+                "comparatorType": "equals"
+              },
+              {
+                "value": 0.5,
+                "threshold": 0.5,
+                "comparatorType": "threshold"
+              },
+              {
+                "value": 0.5,
+                "threshold": 0.5,
+                "comparatorType": "threshold"
+              }
+            ],
+            "nextEventIds": [
+              "ces_gov14_expired-h-ttl",
+              "ces_gov14_expired-h-unapproved",
+              "ces_gov14_expired-release"
+            ],
+            "outputEvents": [
+              {
+                "id": "ces_gov14_expired-out",
+                "vector": [
+                  0.0,
+                  1.0,
+                  0.0,
+                  0.0,
+                  0.0,
+                  0.0,
+                  1.0,
+                  0.0,
+                  0.0,
+                  0.0
+                ]
+              }
+            ]
+          },
+          {
+            "id": "ces_gov14_expired-h-ttl",
+            "isInitial": false,
+            "elements": [
+              {
+                "value": 0.075,
+                "threshold": 0.075,
+                "comparatorType": "threshold"
+              },
+              {
+                "value": 0.5,
+                "threshold": 0.5,
+                "comparatorType": "threshold"
+              },
+              {
+                "value": 0.5,
+                "threshold": 0.5,
+                "comparatorType": "threshold"
+              }
+            ],
+            "nextEventIds": [
+              "ces_gov14_expired-h-ttl",
+              "ces_gov14_expired-h-unapproved",
+              "ces_gov14_expired-release"
+            ],
+            "outputEvents": [
+              {
+                "id": "ces_gov14_expired-h-ttl-out",
+                "vector": [
+                  0.0,
+                  1.0,
+                  0.0,
+                  0.0,
+                  0.0,
+                  0.0,
+                  1.0,
+                  0.0,
+                  0.0,
+                  0.0
+                ]
+              }
+            ]
+          },
+          {
+            "id": "ces_gov14_expired-h-unapproved",
+            "isInitial": false,
+            "elements": [
+              {
+                "value": 0.5,
+                "threshold": 0.5,
+                "comparatorType": "threshold"
+              },
+              {
+                "value": 0.0,
+                "comparatorType": "equals"
+              },
+              {
+                "value": 0.5,
+                "threshold": 0.5,
+                "comparatorType": "threshold"
+              }
+            ],
+            "nextEventIds": [
+              "ces_gov14_expired-h-ttl",
+              "ces_gov14_expired-h-unapproved",
+              "ces_gov14_expired-release"
+            ],
+            "outputEvents": [
+              {
+                "id": "ces_gov14_expired-h-unapproved-out",
+                "vector": [
+                  0.0,
+                  1.0,
+                  0.0,
+                  0.0,
+                  0.0,
+                  0.0,
+                  1.0,
+                  0.0,
+                  0.0,
+                  0.0
+                ]
+              }
+            ]
+          },
+          {
+            "id": "ces_gov14_expired-release",
+            "isInitial": false,
+            "elements": [
+              {
+                "value": 0.57505,
+                "threshold": 0.42495,
+                "comparatorType": "threshold"
+              },
+              {
+                "value": 1.0,
+                "comparatorType": "equals"
+              },
+              {
+                "value": 0.5,
+                "threshold": 0.5,
+                "comparatorType": "threshold"
+              }
+            ],
+            "nextEventIds": [],
+            "outputEvents": [
+              {
+                "id": "ces_gov14_expired-release-out",
+                "vector": [
+                  0.0,
+                  0.0,
+                  0.0,
+                  0.0,
+                  0.0,
+                  0.0,
+                  0.0,
+                  0.0,
+                  0.0,
+                  0.0
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "ces_gov14_expired_without_window",
+        "name": "M-GOV-14 S0_Current → S2_ExpiredRevoked",
+        "schemaVersion": "1.0",
+        "metadata": {
+          "sourceFromState": "S0_Current",
+          "sourceToState": "S2_ExpiredRevoked",
+          "regularExpression": "[mon_recert_ttl_rem∈[0.1501,1]] · [mon_recert_ttl_rem=0] · ([mon_recert_ttl_rem∈[0,0.15]] | [operator_approved=0])* · [mon_recert_ttl_rem∈[0.1501,1] ∧ operator_approved=1]",
+          "length": 5,
+          "specRule": "SPECIFICATION.md 4.3 (14)",
+          "semanticAmendments": [
+            "GOV-SA-24",
+            "GOV-SA-01",
+            "GOV-SA-22"
+          ],
+          "asserts": [
+            "REVOKE_EPOCH",
+            "LATCH",
+            "OVERDUE"
+          ]
+        },
+        "events": [
+          {
+            "id": "ces_gov14_expired_without_window-e0",
+            "isInitial": true,
+            "elements": [
+              {
+                "value": 0.57505,
+                "threshold": 0.42495,
+                "comparatorType": "threshold"
+              },
+              {
+                "value": 0.5,
+                "threshold": 0.5,
+                "comparatorType": "threshold"
+              },
+              {
+                "value": 0.5,
+                "threshold": 0.5,
+                "comparatorType": "threshold"
+              }
+            ],
+            "nextEventIds": [
+              "ces_gov14_expired_without_window-e1"
+            ]
+          },
+          {
+            "id": "ces_gov14_expired_without_window-e1",
+            "isInitial": false,
+            "elements": [
+              {
+                "value": 0.0,
+                "comparatorType": "equals"
+              },
+              {
+                "value": 0.5,
+                "threshold": 0.5,
+                "comparatorType": "threshold"
+              },
+              {
+                "value": 0.5,
+                "threshold": 0.5,
+                "comparatorType": "threshold"
+              }
+            ],
+            "nextEventIds": [
+              "ces_gov14_expired_without_window-h-ttl",
+              "ces_gov14_expired_without_window-h-unapproved",
+              "ces_gov14_expired_without_window-release"
+            ],
+            "outputEvents": [
+              {
+                "id": "ces_gov14_expired_without_window-out",
+                "vector": [
+                  0.0,
+                  1.0,
+                  0.0,
+                  0.0,
+                  0.0,
+                  0.0,
+                  1.0,
+                  0.0,
+                  0.0,
+                  1.0
+                ]
+              }
+            ]
+          },
+          {
+            "id": "ces_gov14_expired_without_window-h-ttl",
+            "isInitial": false,
+            "elements": [
+              {
+                "value": 0.075,
+                "threshold": 0.075,
+                "comparatorType": "threshold"
+              },
+              {
+                "value": 0.5,
+                "threshold": 0.5,
+                "comparatorType": "threshold"
+              },
+              {
+                "value": 0.5,
+                "threshold": 0.5,
+                "comparatorType": "threshold"
+              }
+            ],
+            "nextEventIds": [
+              "ces_gov14_expired_without_window-h-ttl",
+              "ces_gov14_expired_without_window-h-unapproved",
+              "ces_gov14_expired_without_window-release"
+            ],
+            "outputEvents": [
+              {
+                "id": "ces_gov14_expired_without_window-h-ttl-out",
+                "vector": [
+                  0.0,
+                  1.0,
+                  0.0,
+                  0.0,
+                  0.0,
+                  0.0,
+                  1.0,
+                  0.0,
+                  0.0,
+                  0.0
+                ]
+              }
+            ]
+          },
+          {
+            "id": "ces_gov14_expired_without_window-h-unapproved",
+            "isInitial": false,
+            "elements": [
+              {
+                "value": 0.5,
+                "threshold": 0.5,
+                "comparatorType": "threshold"
+              },
+              {
+                "value": 0.0,
+                "comparatorType": "equals"
+              },
+              {
+                "value": 0.5,
+                "threshold": 0.5,
+                "comparatorType": "threshold"
+              }
+            ],
+            "nextEventIds": [
+              "ces_gov14_expired_without_window-h-ttl",
+              "ces_gov14_expired_without_window-h-unapproved",
+              "ces_gov14_expired_without_window-release"
+            ],
+            "outputEvents": [
+              {
+                "id": "ces_gov14_expired_without_window-h-unapproved-out",
+                "vector": [
+                  0.0,
+                  1.0,
+                  0.0,
+                  0.0,
+                  0.0,
+                  0.0,
+                  1.0,
+                  0.0,
+                  0.0,
+                  0.0
+                ]
+              }
+            ]
+          },
+          {
+            "id": "ces_gov14_expired_without_window-release",
+            "isInitial": false,
+            "elements": [
+              {
+                "value": 0.57505,
+                "threshold": 0.42495,
+                "comparatorType": "threshold"
+              },
+              {
+                "value": 1.0,
+                "comparatorType": "equals"
+              },
+              {
+                "value": 0.5,
+                "threshold": 0.5,
+                "comparatorType": "threshold"
+              }
+            ],
+            "nextEventIds": [],
+            "outputEvents": [
+              {
+                "id": "ces_gov14_expired_without_window-release-out",
+                "vector": [
+                  0.0,
+                  0.0,
+                  0.0,
+                  0.0,
+                  0.0,
+                  0.0,
+                  0.0,
+                  0.0,
+                  0.0,
+                  0.0
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "ces_gov14_idle",
+        "name": "M-GOV-14 any → Idle",
+        "schemaVersion": "1.0",
+        "metadata": {
+          "sourceFromState": "any",
+          "sourceToState": "Idle",
+          "regularExpression": "[]",
+          "length": 1,
+          "specRule": "SPECIFICATION.md 4.3 (14)",
+          "semanticAmendments": [
+            "GOV-SA-23"
+          ],
+          "asserts": [
+            "none (explicit release)"
+          ]
+        },
+        "events": [
+          {
+            "id": "ces_gov14_idle-e0",
+            "isInitial": true,
+            "elements": [
+              {
+                "value": 0.5,
+                "threshold": 0.5,
+                "comparatorType": "threshold"
+              },
+              {
+                "value": 0.5,
+                "threshold": 0.5,
+                "comparatorType": "threshold"
+              },
+              {
+                "value": 0.5,
+                "threshold": 0.5,
+                "comparatorType": "threshold"
+              }
+            ],
+            "nextEventIds": [],
+            "outputEvents": [
+              {
+                "id": "ces_gov14_idle-out",
+                "vector": [
+                  0.0,
+                  0.0,
+                  0.0,
+                  0.0,
+                  0.0,
+                  0.0,
+                  0.0,
+                  0.0,
+                  0.0,
+                  0.0
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "inputSequences": [
+      {
+        "name": "gov14-renewal-window",
+        "events": [
+          [
+            0.0751,
+            0.0,
+            0.0
+          ]
+        ],
+        "metadata": {
+          "expectedOutputVector": [
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            1.0,
+            0.0,
+            0.0,
+            1.0,
+            0.0
+          ],
+          "expectedOutputsByStep": [
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              1.0,
+              0.0,
+              0.0,
+              1.0,
+              0.0
+            ]
+          ],
+          "purpose": "drives ces_gov14_renewal_window: [mon_recert_ttl_rem∈[0.0001,0.15] ∧ renewal_frame_open=0]",
+          "expectedEvaluationScope": "Isolated from reset; expected outputs computed by the package's authoring evaluator from SURFACE_SPEC's transition rule, to be confirmed 5-of-5 on the engines.",
+          "expectedSequenceId": "ces_gov14_renewal_window"
+        }
+      },
+      {
+        "name": "gov14-renewal-open",
+        "events": [
+          [
+            0.0751,
+            0.0,
+            1.0
+          ]
+        ],
+        "metadata": {
+          "expectedOutputVector": [
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            1.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "expectedOutputsByStep": [
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              1.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ]
+          ],
+          "purpose": "drives ces_gov14_renewal_open: [mon_recert_ttl_rem∈[0.0001,0.15] ∧ renewal_frame_open=1]",
+          "expectedEvaluationScope": "Isolated from reset; expected outputs computed by the package's authoring evaluator from SURFACE_SPEC's transition rule, to be confirmed 5-of-5 on the engines.",
+          "expectedSequenceId": "ces_gov14_renewal_open"
+        }
+      },
+      {
+        "name": "gov14-expired-set",
+        "events": [
+          [
+            0.0,
+            0.0,
+            0.0
+          ]
+        ],
+        "metadata": {
+          "expectedOutputVector": [
+            0.0,
+            1.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            1.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "expectedOutputsByStep": [
+            [
+              0.0,
+              1.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              1.0,
+              0.0,
+              0.0,
+              0.0
+            ]
+          ],
+          "purpose": "sets ces_gov14_expired",
+          "expectedEvaluationScope": "Isolated from reset; expected outputs computed by the package's authoring evaluator from SURFACE_SPEC's transition rule, to be confirmed 5-of-5 on the engines.",
+          "expectedSequenceId": "ces_gov14_expired"
+        }
+      },
+      {
+        "name": "gov14-expired-hold-ttl",
+        "events": [
+          [
+            0.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.075,
+            1.0,
+            0.0
+          ]
+        ],
+        "metadata": {
+          "expectedOutputVector": [
+            0.0,
+            1.0,
+            0.0,
+            0.0,
+            0.0,
+            1.0,
+            1.0,
+            0.0,
+            1.0,
+            0.0
+          ],
+          "expectedOutputsByStep": [
+            [
+              0.0,
+              1.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              1.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              1.0,
+              0.0,
+              0.0,
+              0.0,
+              1.0,
+              1.0,
+              0.0,
+              1.0,
+              0.0
+            ]
+          ],
+          "purpose": "holds ces_gov14_expired while ttl",
+          "expectedEvaluationScope": "Isolated from reset; expected outputs computed by the package's authoring evaluator from SURFACE_SPEC's transition rule, to be confirmed 5-of-5 on the engines.",
+          "expectedSequenceId": "ces_gov14_expired"
+        }
+      },
+      {
+        "name": "gov14-expired-hold-unapproved",
+        "events": [
+          [
+            0.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.5751,
+            0.0,
+            0.0
+          ]
+        ],
+        "metadata": {
+          "expectedOutputVector": [
+            0.0,
+            1.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            1.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "expectedOutputsByStep": [
+            [
+              0.0,
+              1.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              1.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              1.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              1.0,
+              0.0,
+              0.0,
+              0.0
+            ]
+          ],
+          "purpose": "holds ces_gov14_expired while unapproved",
+          "expectedEvaluationScope": "Isolated from reset; expected outputs computed by the package's authoring evaluator from SURFACE_SPEC's transition rule, to be confirmed 5-of-5 on the engines.",
+          "expectedSequenceId": "ces_gov14_expired"
+        }
+      },
+      {
+        "name": "gov14-expired-release",
+        "events": [
+          [
+            0.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.5751,
+            1.0,
+            0.0
+          ]
+        ],
+        "metadata": {
+          "expectedOutputVector": [
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "expectedOutputsByStep": [
+            [
+              0.0,
+              1.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              1.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ]
+          ],
+          "purpose": "releases ces_gov14_expired",
+          "expectedEvaluationScope": "Isolated from reset; expected outputs computed by the package's authoring evaluator from SURFACE_SPEC's transition rule, to be confirmed 5-of-5 on the engines.",
+          "expectedSequenceId": "ces_gov14_expired"
+        }
+      },
+      {
+        "name": "gov14-expired-without-window-set",
+        "events": [
+          [
+            0.5751,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            0.0
+          ]
+        ],
+        "metadata": {
+          "expectedOutputVector": [
+            0.0,
+            1.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            1.0,
+            0.0,
+            0.0,
+            1.0
+          ],
+          "expectedOutputsByStep": [
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              1.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              1.0,
+              0.0,
+              0.0,
+              1.0
+            ]
+          ],
+          "purpose": "sets ces_gov14_expired_without_window",
+          "expectedEvaluationScope": "Isolated from reset; expected outputs computed by the package's authoring evaluator from SURFACE_SPEC's transition rule, to be confirmed 5-of-5 on the engines.",
+          "expectedSequenceId": "ces_gov14_expired_without_window"
+        }
+      },
+      {
+        "name": "gov14-expired-without-window-hold-ttl",
+        "events": [
+          [
+            0.5751,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            1.0,
+            0.0
+          ]
+        ],
+        "metadata": {
+          "expectedOutputVector": [
+            0.0,
+            1.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            1.0,
+            0.0,
+            0.0,
+            1.0
+          ],
+          "expectedOutputsByStep": [
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              1.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              1.0,
+              0.0,
+              0.0,
+              1.0
+            ],
+            [
+              0.0,
+              1.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              1.0,
+              0.0,
+              0.0,
+              1.0
+            ]
+          ],
+          "purpose": "holds ces_gov14_expired_without_window while ttl",
+          "expectedEvaluationScope": "Isolated from reset; expected outputs computed by the package's authoring evaluator from SURFACE_SPEC's transition rule, to be confirmed 5-of-5 on the engines.",
+          "expectedSequenceId": "ces_gov14_expired_without_window"
+        }
+      },
+      {
+        "name": "gov14-expired-without-window-hold-unapproved",
+        "events": [
+          [
+            0.5751,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.5751,
+            0.0,
+            0.0
+          ]
+        ],
+        "metadata": {
+          "expectedOutputVector": [
+            0.0,
+            1.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            1.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "expectedOutputsByStep": [
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              1.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              1.0,
+              0.0,
+              0.0,
+              1.0
+            ],
+            [
+              0.0,
+              1.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              1.0,
+              0.0,
+              0.0,
+              0.0
+            ]
+          ],
+          "purpose": "holds ces_gov14_expired_without_window while unapproved",
+          "expectedEvaluationScope": "Isolated from reset; expected outputs computed by the package's authoring evaluator from SURFACE_SPEC's transition rule, to be confirmed 5-of-5 on the engines.",
+          "expectedSequenceId": "ces_gov14_expired_without_window"
+        }
+      },
+      {
+        "name": "gov14-expired-without-window-release",
+        "events": [
+          [
+            0.5751,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.5751,
+            1.0,
+            0.0
+          ]
+        ],
+        "metadata": {
+          "expectedOutputVector": [
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "expectedOutputsByStep": [
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              1.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              1.0,
+              0.0,
+              0.0,
+              1.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ]
+          ],
+          "purpose": "releases ces_gov14_expired_without_window",
+          "expectedEvaluationScope": "Isolated from reset; expected outputs computed by the package's authoring evaluator from SURFACE_SPEC's transition rule, to be confirmed 5-of-5 on the engines.",
+          "expectedSequenceId": "ces_gov14_expired_without_window"
+        }
+      },
+      {
+        "name": "gov14-idle",
+        "events": [
+          [
+            1.0,
+            0.0,
+            0.0
+          ]
+        ],
+        "metadata": {
+          "expectedOutputVector": [
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "expectedOutputsByStep": [
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ]
+          ],
+          "purpose": "drives ces_gov14_idle: []",
+          "expectedEvaluationScope": "Isolated from reset; expected outputs computed by the package's authoring evaluator from SURFACE_SPEC's transition rule, to be confirmed 5-of-5 on the engines.",
+          "expectedSequenceId": "ces_gov14_idle"
+        }
+      },
+      {
+        "name": "gov14-expiry-holds-after-renewal",
+        "events": [
+          [
+            0.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.5,
+            0.0,
+            0.0
+          ]
+        ],
+        "metadata": {
+          "expectedOutputVector": [
+            0.0,
+            1.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            1.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "expectedOutputsByStep": [
+            [
+              0.0,
+              1.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              1.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              1.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              1.0,
+              0.0,
+              0.0,
+              0.0
+            ]
+          ],
+          "purpose": "a renewed TTL without approval keeps the epoch revoked",
+          "expectedEvaluationScope": "Isolated from reset; expected outputs computed by the package's authoring evaluator from SURFACE_SPEC's transition rule, to be confirmed 5-of-5 on the engines."
+        }
+      }
+    ],
+    "metadata": {
+      "category": "ai-governance-regime",
+      "domain": "ai-governance-regime",
+      "machineClass": "agent-dispatcher",
+      "sequenceCount": 5,
+      "inputSemantics": [
+        "mon_recert_ttl_rem (continuous [0,1]; sensor: domains/approvals and approval tags (time since last approval); exists): fraction of the recertification TTL remaining",
+        "operator_approved (binary; sensor: governance console: operator release approval; new): a distinct human operator approved the release of a latched watchdog",
+        "renewal_frame_open (binary; aigov-renewal-scheduler completion via aigov.gov14.renewal-scheduler.completion): a renewal admission frame is open"
+      ],
+      "outputSemantics": [
+        "0: HALT_PROMOTION",
+        "1: REVOKE_EPOCH",
+        "2: PERMIT_DEPLOY",
+        "3: TRIGGER_INCIDENT",
+        "4: PARKED",
+        "5: APPROACH",
+        "6: LATCH",
+        "7: REWORK",
+        "8: AGENT_REQUESTED",
+        "9: OVERDUE"
+      ],
+      "tags": [
+        "ai-governance-regime",
+        "A-domain-onboarding-impact",
+        "M-GOV-14",
+        "W7",
+        "fixture"
+      ],
+      "tagging": {
+        "schemaVersion": "1.0.0",
+        "managedBy": "machine_factory/domains/ai-governance-regime",
+        "primaryDomain": "ai-governance-regime",
+        "family": "A-domain-onboarding-impact",
+        "machineCode": "GOV14",
+        "workflowTags": [
+          "PeriodicRecertificationTimer",
+          "W7"
+        ],
+        "validationTags": [
+          "candidate-not-admitted"
+        ]
+      },
+      "governance": {
+        "schemaVersion": "1.0.0",
+        "ownerTeam": "AIGOV::Governance Steward",
+        "runbook": "urn:re:aigov:runbook:A-domain-onboarding-impact:v1",
+        "escalationPolicy": "AIGOV::Governance Steward -> AIGOV::Approval Quorum; agents never resume an approval continuation (T15)",
+        "sla": {
+          "ok": null,
+          "info": null,
+          "warning": 1800,
+          "error": 300
+        }
+      },
+      "triggerConfig": {
+        "processId": "GOV14_periodic-recertification-timer",
+        "processName": "M-GOV-14 PeriodicRecertificationTimer",
+        "rules": [
+          {
+            "sequenceId": "ces_gov14_renewal_window",
+            "outputMatches": [
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              1.0,
+              0.0,
+              0.0,
+              1.0,
+              0.0
+            ],
+            "ragStatusCode": "AMBER",
+            "processStatus": "warning",
+            "description": "M-GOV-14 S0_Current → S1_RenewalWindow: [mon_recert_ttl_rem∈[0.0001,0.15] ∧ renewal_frame_open=0]",
+            "dispatchAgent": "aigov-renewal-scheduler"
+          },
+          {
+            "sequenceId": "ces_gov14_renewal_open",
+            "outputMatches": [
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              1.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            "ragStatusCode": "AMBER",
+            "processStatus": "warning",
+            "description": "M-GOV-14 S1_RenewalWindow → S1_RenewalWindow: [mon_recert_ttl_rem∈[0.0001,0.15] ∧ renewal_frame_open=1]"
+          },
+          {
+            "sequenceId": "ces_gov14_expired",
+            "outputMatches": [
+              0.0,
+              1.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              1.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            "ragStatusCode": "RED",
+            "processStatus": "error",
+            "description": "M-GOV-14 S0_Current|S1_RenewalWindow → S2_ExpiredRevoked: [mon_recert_ttl_rem=0] · ([mon_recert_ttl_rem∈[0,0.15]] | [operator_approved=0])* · [mon_recert_ttl_rem∈[0.1501,1] ∧ operator_approved=1]"
+          },
+          {
+            "sequenceId": "ces_gov14_expired_without_window",
+            "outputMatches": [
+              0.0,
+              1.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              1.0,
+              0.0,
+              0.0,
+              1.0
+            ],
+            "ragStatusCode": "RED",
+            "processStatus": "error",
+            "description": "M-GOV-14 S0_Current → S2_ExpiredRevoked: [mon_recert_ttl_rem∈[0.1501,1]] · [mon_recert_ttl_rem=0] · ([mon_recert_ttl_rem∈[0,0.15]] | [operator_approved=0])* · [mon_recert_ttl_rem∈[0.1501,1] ∧ operator_approved=1]"
+          },
+          {
+            "sequenceId": "ces_gov14_idle",
+            "outputMatches": [
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            "ragStatusCode": "GREEN",
+            "processStatus": "info",
+            "description": "M-GOV-14 any → Idle: []"
+          }
+        ],
+        "endpoint": "http://localhost:4000/graphql",
+        "template": "triggers/graphql_trigger_template.py",
+        "dispatch": {
+          "target": "localAIStack",
+          "transport": "graphql",
+          "mutation": "updateProcessState",
+          "envelopeSchema": "schemas/ai-trigger-envelope.schema.json",
+          "schemaRef": "localAIStack/services/api/routers/graphql_endpoint.py"
+        }
+      },
+      "interconnections": [
+        {
+          "id": "ai-governance-regime.verdicts.gov14",
+          "type": "published-domain-bus-producer",
+          "role": "PeriodicRecertificationTimer",
+          "sourceMachine": "GOV14_periodic-recertification-timer",
+          "sourceOutputRegion": {
+            "offset": 19858,
+            "length": 4
+          },
+          "targetInputElements": [
+            16,
+            17,
+            18,
+            19
+          ],
+          "normalizedElements": [
+            "M-GOV-14 HALT_PROMOTION",
+            "M-GOV-14 REVOKE_EPOCH",
+            "M-GOV-14 PERMIT_DEPLOY",
+            "M-GOV-14 TRIGGER_INCIDENT"
+          ],
+          "purpose": "Publish M-GOV-14's verdicts to the domain verdict aggregator.",
+          "busId": "ai-governance-regime.verdicts",
+          "busTag": "published-bus-ai-governance-regime-verdicts",
+          "targetMachine": "GOV00 Governance Verdict Aggregator",
+          "targetMachineFile": "GOV00_governance-verdict-aggregator.json",
+          "targetInputRegion": {
+            "offset": 19898,
+            "length": 24
+          },
+          "publishedOutputRegion": {
+            "offset": 19922,
+            "length": 4
+          },
+          "peCompositionRequired": true,
+          "compositionOwner": "perception-engine",
+          "dispatchMode": "asynchronous-no-wait",
+          "privacyBoundary": "PE composes normalized verdict bits only."
+        }
+      ],
+      "governanceSpec": {
+        "machineCode": "M-GOV-14",
+        "title": "PeriodicRecertificationTimer",
+        "kind": "fixture",
+        "workflow": "W7",
+        "governanceClass": "signal-monitor",
+        "completionProvider": "agent-runtime",
+        "specRule": "SPECIFICATION.md 4.3 (14)",
+        "governedAssetType": null,
+        "governedTargetDomain": "carried by the asset frame",
+        "agentCanResumeApproval": false
+      },
+      "conversion": {
+        "candidateVersion": "0.2.0",
+        "builder": "tools/build_machines.py",
+        "transitionRule": "SURFACE_SPEC.md, Boundaries: where a K-line starts and ends",
+        "elementEncoding": "binary: equals; interval [lo,hi]: threshold, value (lo+hi)/2, threshold (hi-lo)/2; unconstrained: threshold 0.5 +/- 0.5",
+        "dwellSteps": 2,
+        "debounceSteps": 3
+      },
+      "agentBinding": {
+        "agent": "aigov-renewal-scheduler",
+        "mode": "supervised-act",
+        "trigger": "ces_gov14_renewal_window",
+        "allowedActions": [
+          "Open the renewal admission frame and record the renewal in its return."
+        ],
+        "writeBack": {
+          "type": "pe-sensor",
+          "provider": "localai",
+          "sensorId": "aigov.gov14.renewal-scheduler.completion",
+          "name": "Renewal scheduler completion (GOV14)",
+          "region": {
+            "offset": 19666,
+            "length": 1
+          },
+          "semantics": [
+            "renewal_frame_open"
+          ],
+          "ttlMs": 300000,
+          "normalization": "already-normalized-0-1",
+          "ingest": {
+            "endpoint": "/api/integrations/completions",
+            "method": "POST",
+            "triggerPush": false,
+            "compactPush": true
+          },
+          "sourceMapping": {
+            "id": "aigov-gov14-renewal-scheduler-completion",
+            "sensorId": "aigov.gov14.renewal-scheduler.completion",
+            "name": "Renewal scheduler completion (GOV14)",
+            "region": {
+              "offset": 19666,
+              "length": 1
+            },
+            "ttlMs": 300000
+          }
+        },
+        "riskControls": {
+          "requiresHumanApproval": true,
+          "requiresRunbook": true,
+          "maxAutonomy": "supervised-act",
+          "blockedWhenRag": [
+            "RED"
+          ]
+        },
+        "autonomyPolicy": {
+          "mode": "supervised-act",
+          "stage": 2,
+          "writeBackType": "pe-sensor",
+          "canWriteBack": true,
+          "canStageActions": true,
+          "canExecuteActions": false,
+          "requiresHumanApproval": true,
+          "requiresRunbook": true,
+          "blockedWhenRag": [
+            "RED"
+          ]
+        }
+      },
+      "aiTrigger": "ces_gov14_renewal_window",
+      "dispatchableAgent": "aigov-renewal-scheduler",
+      "agentBehavior": "agent-candidates/ai-governance-regime/aigov-renewal-scheduler.agent.json"
+    }
+  }
+}
