@@ -774,3 +774,14 @@ Historical requests, signed execution/run reports, original case baseline, seale
 factory package and trust policies remain unchanged. Certification and admission
 are separate. The nominal execution → owner disposition → scoped baseline chain
 is complete; broader release/admission follows its own process.
+
+## 18 December 2026 — TEST_ONLY domain-admission control flow rehearsed
+
+The [admission rehearsal brief](ac01-test-only-admission-rehearsal.md) and
+[portable packet](ac01-test-only-admission-evidence.json) record a complete local
+fixture prepare/submit/merge/finalize path, a retained failed-gate path and four
+production-boundary refusals. The actual input is the existing single factory
+extension candidate; the legacy energy clones and source canonical manifest are
+unchanged. Native/toolchain/forge/reviewer stages are explicitly fixtures, with
+no independent signoff, live Manager loading or production approval/release.
+The earlier genuine nominal execution and scoped acceptance remain separate.
