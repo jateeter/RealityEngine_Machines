@@ -101,3 +101,55 @@ class TelemetryProjector:
                                          'expiresAtMs': stamp + self.ttl}})
             self.sequence, self.received = seq, stamp
             return rows
+
+
+class TelemetryReceiver:
+    """Bounded wire-boundary validation, with no Source writes or durable replay claim.
+
+    The connector must independently verify TLS peer and topic ACLs. Rebinding
+    after restart/epoch change requires a fresh accountable scope; replay cursors
+    here are in-memory and do not authorize resuming old sessions.
+    """
+    def __init__(self, manifest, *, owner, session, collector_epoch):
+        self.mapping = TelemetryProjector(manifest, owner=owner, session=session, collector_epoch=collector_epoch)
+        self.points = {p['sourceId']: p for p in self.mapping.points}
+        self.sequences = {}
+        self.receipts = {}
+        self.lock = Lock()
+
+    def accept(self, topic, payload, *, now_ms, retained):
+        with self.lock, localcontext() as ctx:
+            ctx.prec = 80
+            now = integer(now_ms)
+            if retained is not False:
+                raise ValueError('Retained telemetry cannot establish fresh state')
+            source = payload['sourceId']
+            if source not in self.points:
+                raise ValueError('Unbound Source')
+            p = self.points[source]
+            m = self.mapping
+            expected = {'kind': 'SYNTHETIC_BACNET_OBSERVATION_NOT_ACTUATION',
+                        'owner': m.owner, 'session': m.session, 'collectorEpoch': m.epoch,
+                        'runId': m.run_id, 'mappingSHA256': m.mapping_digest, 'sourceId': source,
+                        'assetId': p['assetId'], 'property': p['property'], 'deviceInstance': p['deviceInstance'],
+                        'objectType': 'analog-input', 'objectInstance': p['instance'], 'offset': p['offset'],
+                        'scale': p['scale'], 'bias': p['bias'], 'unit': p['unit'],
+                        'clockBasis': 'COLLECTOR_RECEIPT_NOT_DEVICE_EVENT_TIME', 'quality': 'GOOD_SYNTHETIC',
+                        'synthetic': True}
+            if set(payload) != set(expected) | {'sequence','value','normalizedValue','receivedAtMs','expiresAtMs'}:
+                raise ValueError('Unexpected/missing payload fields')
+            for field, value in expected.items():
+                if type(payload[field]) is not type(value) or payload[field] != value:
+                    raise ValueError('Mapping/identity/quality mismatch: '+field)
+            if topic != f're/energy/v004/{m.owner}/{m.session}/telemetry/{source}':
+                raise ValueError('Topic binding mismatch')
+            seq, stamp, expiry = (integer(payload[k]) for k in ('sequence','receivedAtMs','expiresAtMs'))
+            if expiry != stamp + m.ttl or not stamp <= now < expiry:
+                raise ValueError('Expired/future/extended observation')
+            if seq <= self.sequences.get(source,-1) or stamp < self.receipts.get(source,-1):
+                raise ValueError('Replay/time rollback')
+            raw, normalized = number(payload['value']), number(payload['normalizedValue'])
+            if raw * number(p['scale']) + number(p['bias']) != normalized or not 0 <= normalized <= 1:
+                raise ValueError('Normalization mismatch')
+            self.sequences[source], self.receipts[source] = seq, stamp
+            return dict(payload)

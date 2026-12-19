@@ -3,7 +3,7 @@ import copy
 import unittest
 from concurrent.futures import ThreadPoolExecutor
 from coverage import audit, inputs
-from mqtt_telemetry import TelemetryProjector
+from mqtt_telemetry import TelemetryProjector, TelemetryReceiver
 
 
 class CoverageTests(unittest.TestCase):
@@ -98,6 +98,31 @@ class ProjectionTests(unittest.TestCase):
                 TelemetryProjector(self.manifest, owner=owner, session='s', collector_epoch='e')
         bad = copy.deepcopy(self.manifest); bad['ttlMs'] = 5001
         with self.assertRaises(ValueError): TelemetryProjector(bad, owner='o', session='s', collector_epoch='e')
+
+
+class ReceiverTests(unittest.TestCase):
+    setUp = ProjectionTests.setUp
+    def test_wire_boundary_rejects_tampering_and_retains_cursor(self):
+        message = self.projector.project(self.snapshot, now_ms=11000)[0]
+        for field, value in [('unit','MW'), ('mappingSHA256','bad'), ('session','other'),
+                             ('synthetic',1), ('expiresAtMs',20000), ('normalizedValue','0.99'),
+                             ('collectorEpoch','epoch-2'), ('quality','FAULT')]:
+            receiver = TelemetryReceiver(self.manifest, owner='owned-test', session='session-1', collector_epoch='epoch-1')
+            bad = dict(message['payload']); bad[field] = value
+            with self.subTest(field=field), self.assertRaises(ValueError):
+                receiver.accept(message['topic'], bad, now_ms=11000, retained=False)
+            self.assertEqual(receiver.sequences,{})
+            self.assertEqual(receiver.accept(message['topic'], message['payload'], now_ms=11000, retained=False),message['payload'])
+            with self.assertRaises(ValueError):
+                receiver.accept(message['topic'], message['payload'], now_ms=11001, retained=False)
+
+    def test_expired_retained_and_topic_refusals(self):
+        message = self.projector.project(self.snapshot, now_ms=11000)[0]
+        for topic, now, retained in [(message['topic'],15000,False), (message['topic'],9999,False),
+                                      (message['topic'],11000,True), (message['topic']+'/other',11000,False)]:
+            receiver = TelemetryReceiver(self.manifest, owner='owned-test', session='session-1', collector_epoch='epoch-1')
+            with self.assertRaises(ValueError): receiver.accept(topic,message['payload'],now_ms=now,retained=retained)
+            self.assertEqual(receiver.sequences,{})
 
 
 if __name__ == '__main__':
