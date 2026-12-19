@@ -1,5 +1,7 @@
 # RealityEngine_Machines
 
+Active Energy Infrastructure V0.0.4 implementation: [coverage, MQTT component evidence and remaining role bindings](docs/handoffs/energy-infrastructure-v004/README.md). The scoped V0.0.3 closeout below remains closed.
+
 Current Energy Infrastructure release status: [V0.0.3 reconciliation and V0.0.4 coverage](docs/handoffs/energy-infrastructure/CURRENT_STATUS.md).
 
 Durable Energy Infrastructure handoff and portable evidence: [docs/handoffs/energy-infrastructure/README.md](docs/handoffs/energy-infrastructure/README.md).
