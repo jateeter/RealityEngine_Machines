@@ -1,0 +1,42 @@
+{
+  "kind": "PROPOSED_TASK_OWNED_MQTT_TLS_TEST_PLAN_NOT_EXECUTED",
+  "targetMilestone": "release-v0.0.4",
+  "tracking": [
+    "jateeter/RealityEngine_Machines#547",
+    "jateeter/RealityEngine_CI#1066"
+  ],
+  "installationApprovalRequired": true,
+  "reason": "New MQTT image is not in the current local Docker cache; standing workspace preference requires installation approval.",
+  "imageIndex": "docker.io/library/eclipse-mosquitto@sha256:fa12172a051310efe5bcb7a6a11b77bd5faacb82cbacd7742aa758bf024fd8e4",
+  "imagePlatform": "linux/arm64",
+  "platformManifestDigest": "sha256:5d96ab48dab65f1198659af538139d999ab474dd78ee1c231ffff0f4d52552e0",
+  "proposedPullCommand": [
+    "docker",
+    "pull",
+    "--platform",
+    "linux/arm64",
+    "docker.io/library/eclipse-mosquitto@sha256:fa12172a051310efe5bcb7a6a11b77bd5faacb82cbacd7742aa758bf024fd8e4"
+  ],
+  "operationsAfterApproval": [
+    "Pull only the immutable image; inspect version/license and scan before live qualification.",
+    "Create a unique task-owned loopback-only TLS broker topology and run directory, not a shared service.",
+    "Generate a private test CA and broker/producer/consumer identities in a permission-restricted task directory; do not enroll trust globally.",
+    "Configure TLS-only listener with authenticated client identities, per-session exact telemetry-topic ACLs, anonymous access disabled and no command topics.",
+    "Run broker non-root with read-only config, dropped capabilities, resource bounds and no global persistent volume.",
+    "Use existing client programs inside the same pinned image to test allowed telemetry and denied identities/topics; no host package installation.",
+    "Run TTL/duplicate/retained/quality/late-delivery/refusal and owned cleanup tests; preserve logs, failures and implementation/config pins."
+  ],
+  "notAuthorizedByThisFile": [
+    "Installation or execution before explicit owner approval",
+    "Access to owner private signing keys",
+    "Changes to shared images/containers/services/trust configuration",
+    "Command dispatch or BACnet property writes",
+    "Global cleanup or evidence deletion",
+    "Domain acceptance, admission or certification"
+  ],
+  "limitations": [
+    "Image vulnerability and exact binary qualification pending pull/inspection.",
+    "Deployment topology and broker identity/configuration must be generated and checked by CI before execution.",
+    "No live MQTT TLS, LoRa or cleanup evidence exists from this plan."
+  ]
+}
