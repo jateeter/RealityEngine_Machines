@@ -17,7 +17,7 @@ def inputs():
                  ('all-assets-manifest.json', 'asset-model-contract.json'))
 
 
-def audit():
+def audit(role_bindings=None):
     manifest, contract = inputs()
     catalog = json.loads((FACTORY / 'assets/asset-class-catalog.json').read_text())
     standards = json.loads((FACTORY / 'standards-inventory.json').read_text())['standards']
@@ -39,6 +39,32 @@ def audit():
                        'normativeClassQualified': False, 'mqttWireQualified': False})
     if {p['assetId'] for p in points} != {a['assetId'] for a in assets}:
         raise ValueError('Orphan Source or template')
+    role_map = role_bindings if role_bindings is not None else json.loads((INPUTS.parent / 'role-bindings.json').read_text())['roles']
+    expected_roles = {r['referenceRoleId']: r['templateId'] for r in catalog['genericRoleTemplates']}
+    if len({r['roleId'] for r in role_map}) != len(role_map) or {r['roleId'] for r in role_map} != set(expected_roles):
+        raise ValueError('Missing/duplicate/unknown functional role disposition')
+    plant = {a['id']: a for a in manifest['plant']['assets']}
+    required_kinds = {'pcc-switch':'breaker','transformer':'transformer','solar-array':'pv','solar-inverter':'inverter',
+                      'battery-pack':'storage','battery-inverter':'inverter','protection-controller':'protection','meter':'meter',
+                      'clock':'clock','critical-load':'critical_load','flexible-load':'flexible_load','evse':'evse','ev':'ev',
+                      'microgrid-controller':'controller'}
+    for role in role_map:
+        status='NOMINAL_MODEL_PRESENT_ROLE_ACCEPTANCE_OPEN' if role['assetIds'] else 'UNBOUND_SIMULATOR_OR_PEER_REQUIRED'
+        if role['disposition'] != status:
+            raise ValueError('Unsupported functional coverage claim')
+        if role['genericTemplateId'] != expected_roles[role['roleId']] or role['normativeEquivalenceClaimed'] is not False:
+            raise ValueError('Wrong generic role template or unsupported equivalence')
+        if any(ident not in plant for ident in role['assetIds']):
+            raise ValueError('Unknown role simulator')
+        if any(plant[a]['kind'] != required_kinds.get(role['roleId']) for a in role['assetIds']):
+            raise ValueError('Wrong simulator kind for project role')
+        if not role['limitation']:
+            raise ValueError('Role limitations required')
+    bound = {r['roleId']: r['assetIds'] for r in role_map}
+    if bound['battery-inverter'] and any(plant[a].get('inverterId') not in bound['battery-inverter'] for a in bound['battery-pack']):
+        raise ValueError('Battery inverter must not alias the PV-only inverter')
+    if any(plant[a].get('inverterId') not in bound['solar-inverter'] for a in bound['solar-array']):
+        raise ValueError('Solar role topology mismatch')
     rows = []
     for standard in standards:
         prior = coverage.get(standard['id'])
@@ -49,10 +75,15 @@ def audit():
                          {'classId': t['classId'], 'templateId': t['templateId'], 'classKind': t['classKind']}
                          for t in catalog['templates'] if t['standardId'] == standard['id']],
                      'closure': 'OPEN_REVIEW_REQUIRED'})
-    return {'kind': 'V004_EI04_GAP_AUDIT_NOT_ACCEPTANCE', 'standards': rows,
+    return {'kind': 'V004_EI04_GAP_AUDIT_NOT_ACCEPTANCE',
+            'roleBindingScope': 'PINNED_BACNET_ALL_ASSETS_INVENTORY_ONLY',
+            'otherDomainProvidersAssessed': False, 'standards': rows,
             'missingCoverageRows': [r['standardId'] for r in rows if r['disposition'] == 'MISSING_COVERAGE_ROW'],
             'orphanCoverageRows': sorted(set(coverage) - {s['id'] for s in standards}),
             'nominalAssets': assets, 'sourcePointCount': len(points),
+            'functionalRoles': role_map,
+            'unboundFunctionalRoles': [r['roleId'] for r in role_map if not r['assetIds']],
+            'additionalNominalAssetsWithoutPlanningRole': sorted(set(plant) - {a for r in role_map for a in r['assetIds']}),
             'normativeCoverageComplete': False, 'EI04Closed': False, 'domainAdmission': False}
 
 
