@@ -15,7 +15,25 @@ class CoverageTests(unittest.TestCase):
         self.assertFalse(report['normativeCoverageComplete'])
         self.assertFalse(report['EI04Closed'])
         self.assertEqual(report['orphanCoverageRows'], [])
+        self.assertEqual(len(report['functionalRoles']),19)
+        self.assertEqual(set(report['unboundFunctionalRoles']), {'utility-grid','battery-inverter','demand-response-peer','threat-feed','carbon-provider','market-peer'})
+        self.assertEqual(report['additionalNominalAssetsWithoutPlanningRole'], ['hvac','pcc','thermal'])
         self.assertTrue(all(not r['normativeClassQualified'] for r in report['nominalAssets']))
+
+    def test_role_gaps_and_inverter_topology_cannot_be_silently_promoted(self):
+        roles=audit()['functionalRoles']
+        for change in ('missing','duplicate','unknown-asset','wrong-kind','pv-as-battery-inverter','false-claim'):
+            candidate=copy.deepcopy(roles)
+            by={r['roleId']:r for r in candidate}
+            if change=='missing': candidate.pop()
+            elif change=='duplicate': candidate.append(candidate[0])
+            elif change=='unknown-asset': by['meter']['assetIds']=['missing']
+            elif change=='wrong-kind': by['meter']['assetIds']=['pv']
+            elif change=='pv-as-battery-inverter':
+                by['battery-inverter']['assetIds']=['inverter']
+                by['battery-inverter']['disposition']='NOMINAL_MODEL_PRESENT_ROLE_ACCEPTANCE_OPEN'
+            else: by['utility-grid']['disposition']='NOMINAL_MODEL_PRESENT_ROLE_ACCEPTANCE_OPEN'
+            with self.subTest(change=change), self.assertRaises(ValueError): audit(candidate)
 
 
 class ProjectionTests(unittest.TestCase):
