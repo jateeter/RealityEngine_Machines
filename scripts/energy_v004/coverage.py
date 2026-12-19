@@ -75,7 +75,9 @@ def audit(role_bindings=None):
                          {'classId': t['classId'], 'templateId': t['templateId'], 'classKind': t['classKind']}
                          for t in catalog['templates'] if t['standardId'] == standard['id']],
                      'closure': 'OPEN_REVIEW_REQUIRED'})
-    return {'kind': 'V004_EI04_GAP_AUDIT_NOT_ACCEPTANCE', 'standards': rows,
+    return {'kind': 'V004_EI04_GAP_AUDIT_NOT_ACCEPTANCE',
+            'roleBindingScope': 'PINNED_BACNET_ALL_ASSETS_INVENTORY_ONLY',
+            'otherDomainProvidersAssessed': False, 'standards': rows,
             'missingCoverageRows': [r['standardId'] for r in rows if r['disposition'] == 'MISSING_COVERAGE_ROW'],
             'orphanCoverageRows': sorted(set(coverage) - {s['id'] for s in standards}),
             'nominalAssets': assets, 'sourcePointCount': len(points),
