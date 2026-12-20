@@ -104,7 +104,9 @@ class AgentContractTests(unittest.TestCase):
 
         self.assertFalse(exceptions, "\n".join(exceptions))
         self.assertEqual(class_counts["agent-dispatcher"], agent_bound_counts["agent-dispatcher"])
-        self.assertGreaterEqual(agent_bound_counts["agent-dispatcher"], 1056)
+        # Every agent-bound machine is an agent-dispatcher (no exceptions above), so
+        # their number is the contract's agentBindings, never a literal (#584).
+        self.assertEqual(agent_bound_counts["agent-dispatcher"], corpus_contract_counts()["agentBindings"])
 
     def test_required_agent_dispatcher_domains_have_code_owned_bindings(self) -> None:
         missing: list[str] = []
