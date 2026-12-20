@@ -126,7 +126,9 @@ validateSet("domain review rules", existsSync(reviewRulesDir) ? walk(reviewRules
 // every invalid one, each carrying one defect, must be refused by it.
 const klineExamples = join(SCHEMA_DIR, "examples", "klines");
 const klineSchemaFor = (name) =>
-  name.startsWith("re-kline-bundle-v2") ? "re-kline-bundle-v2.schema.json"
+  name.startsWith("re-kline-bundle-v3") ? "re-kline-bundle-v3.schema.json"
+  : name.startsWith("re-kline-bundle-v2") ? "re-kline-bundle-v2.schema.json"
+  : name.startsWith("re-kline-v3") ? "re-kline-v3.schema.json"
   : name.startsWith("re-kline-v2") ? "re-kline-v2.schema.json"
   : name.startsWith("re-kline-bundle") ? "re-kline-bundle.schema.json"
   : name.startsWith("re-isre-bundle") ? "re-isre-bundle.schema.json"
@@ -134,9 +136,9 @@ const klineSchemaFor = (name) =>
   : name.startsWith("re-isre-composition") ? "re-isre-composition.schema.json"
   : "re-kline.schema.json";
 if (existsSync(klineExamples)) {
-  for (const schema of ["re-kline.schema.json", "re-kline-v2.schema.json", "re-kline-event.schema.json",
-                        "re-isre-composition.schema.json", "re-kline-bundle.schema.json",
-                        "re-kline-bundle-v2.schema.json", "re-isre-bundle.schema.json"]) {
+  for (const schema of ["re-kline.schema.json", "re-kline-v2.schema.json", "re-kline-v3.schema.json",
+                        "re-kline-event.schema.json", "re-isre-composition.schema.json", "re-kline-bundle.schema.json",
+                        "re-kline-bundle-v2.schema.json", "re-kline-bundle-v3.schema.json", "re-isre-bundle.schema.json"]) {
     const valid = readdirSync(join(klineExamples, "valid")).filter((n) => klineSchemaFor(n) === schema)
       .map((n) => join(klineExamples, "valid", n));
     validateSet(`K-line examples, valid (${schema.replace(".schema.json", "")})`, valid, schema);
