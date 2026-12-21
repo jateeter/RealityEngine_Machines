@@ -192,6 +192,27 @@ class MachineSchemaTests(unittest.TestCase):
 
         self.assertFalse(failures, "\n".join(failures[:50]))
 
+    def test_corpus_elements_use_only_implemented_comparator_types(self) -> None:
+        """Every corpus element comparatorType must be one of the four
+        implemented SURFACE_SPEC.md comparators so engine loads emit zero
+        comparator warnings."""
+        implemented = {"gte", "equals", "threshold", "pattern"}
+        failures: list[str] = []
+        for path, root in self.machines:
+            rel = path.relative_to(REPO_ROOT)
+            for seq in root.get("machine", {}).get("sequences", []):
+                for event in seq.get("events", []):
+                    for el in event.get("elements", []):
+                        comp = el.get("comparatorType")
+                        if comp is not None and (
+                            not isinstance(comp, str) or comp.lower() not in implemented
+                        ):
+                            failures.append(
+                                f"{rel}: non-canonical comparatorType {comp!r} "
+                                f"(expected one of {sorted(implemented)})"
+                            )
+        self.assertFalse(failures, "\n".join(failures[:50]))
+
 
 if __name__ == "__main__":
     unittest.main()
