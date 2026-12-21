@@ -27,7 +27,7 @@
         "Mark portfolio learning loop ready for the next controlled workflow step."
       ],
       "inputSpace": "4D binary at [2515:2518]",
-      "outputSpace": "4D binary at [2435:2438]: [1,0,0,0]=ATTORNEY_REVIEW, [0,1,0,0]=OPTIMIZE_WORKSTEP, [0,0,1,0]=DOCKET_ACTION, [0,0,0,1]=READY_FOR_NEXT_STEP",
+      "outputSpace": "4D binary at [2519:2522]: [1,0,0,0]=ATTORNEY_REVIEW, [0,1,0,0]=OPTIMIZE_WORKSTEP, [0,0,1,0]=DOCKET_ACTION, [0,0,0,1]=READY_FOR_NEXT_STEP",
       "inputSemantics": [
         "facts complete",
         "rights/ownership clear",
@@ -127,9 +127,7 @@
         "Legal Services AI Assisted Legal Operations Office Action Triage Agent"
       ],
       "upstreamMachine": "Legal Services Portfolio Operations Portfolio Executive Summary",
-      "downstreamMachines": [
-        "Legal Services Portfolio Operations Portfolio Executive Summary"
-      ],
+      "downstreamMachines": [],
       "workflowConnectionPolicy": {
         "schemaVersion": "1.0.0",
         "managedBy": "legal-services-workflow-interconnect-update",
@@ -149,18 +147,11 @@
       },
       "workflowConnections": [
         {
-          "type": "perceptual-output-overlap",
-          "action": "primary-controlled-workflow-step",
-          "targetMachine": "Legal Services Portfolio Operations Portfolio Executive Summary",
-          "targetInputSpace": "[2435:2438]",
-          "description": "Machine output vector is written into the target machine input lane to advance the legal workflow."
-        },
-        {
-          "type": "perceptual-output-overlap",
+          "type": "metadata-dispatch-route",
           "action": "portfolio-summary-and-learning",
           "targetMachine": "Legal Services Portfolio Operations Portfolio Executive Summary",
-          "targetInputSpace": "[2435:2438]",
-          "description": "Common legal workflow action is backed by an output-to-input perceptual-space overlap."
+          "targetInputSpace": "[2519:2522]",
+          "description": "Feedback output writes to dedicated non-cyclic region [2519:2522] (breaking the LSX050<->LSX060 response->stimulus cycle, RealityEngine_Machines#233)."
         }
       ],
       "perceptualInterconnect": true,
@@ -318,7 +309,7 @@
           "role": "ai_assisted_legal_operations_portfolio_learning_loop",
           "sourceMachine": "Legal Services AI Assisted Legal Operations Portfolio Learning Loop",
           "sourceOutputRegion": {
-            "offset": 2435,
+            "offset": 2519,
             "length": 4
           },
           "targetInputElements": [
@@ -384,7 +375,7 @@
         "length": 4
       },
       "output": {
-        "offset": 2435,
+        "offset": 2519,
         "length": 4
       },
       "bitsPerElement": 1
