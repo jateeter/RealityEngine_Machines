@@ -1,0 +1,63 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Derived W3C SCXML 1.0 recogniser (RealityEngine_Machines#117). Do not hand-edit. -->
+<!-- sourcePath=machines/domains/health-services/HSPH070_workforce-development-outcome-stabilizer.json sourceSha256=0823dfe611f42349f0a82b61347d8436d6b429fdc25e681e85628e4105b73db0 -->
+<scxml xmlns="http://www.w3.org/2005/07/scxml" version="1.0" datamodel="null" name="Health Services Workforce Development Outcome Stabilizer" initial="machine">
+  <parallel id="machine">
+    <state id="seq_0_hsph-070-urgent-dispatch" initial="s0_c0">
+      <state id="s0_c0"><!-- active=[hsph-070-ready] -->
+        <transition event="step.none" target="s0_c0"/>
+        <transition event="match.hsph-070-ready" target="s0_c1"/>
+      </state>
+      <state id="s0_c1"><!-- active=[hsph-070-ready,hsph-070-gap] -->
+        <transition event="step.none" target="s0_c0"/>
+        <transition event="match.hsph-070-ready" target="s0_c1"/>
+        <transition event="match.hsph-070-gap" target="s0_c2"/>
+        <transition event="match.hsph-070-ready+hsph-070-gap" target="s0_c3"/>
+      </state>
+      <state id="s0_c2"><!-- active=[hsph-070-ready,hsph-070-critical] -->
+        <transition event="step.none" target="s0_c0"/>
+        <transition event="match.hsph-070-ready" target="s0_c1"/>
+        <transition event="match.hsph-070-critical" target="s0_c0">
+          <send event="output.hsph-070-urgent-dispatch.hsph-070-critical.0"/>
+        </transition>
+        <transition event="match.hsph-070-ready+hsph-070-critical" target="s0_c1">
+          <send event="output.hsph-070-urgent-dispatch.hsph-070-critical.0"/>
+        </transition>
+      </state>
+      <state id="s0_c3"><!-- active=[hsph-070-ready,hsph-070-gap,hsph-070-critical] -->
+        <transition event="step.none" target="s0_c0"/>
+        <transition event="match.hsph-070-ready" target="s0_c1"/>
+        <transition event="match.hsph-070-gap" target="s0_c2"/>
+        <transition event="match.hsph-070-critical" target="s0_c0">
+          <send event="output.hsph-070-urgent-dispatch.hsph-070-critical.0"/>
+        </transition>
+        <transition event="match.hsph-070-ready+hsph-070-gap" target="s0_c3"/>
+        <transition event="match.hsph-070-ready+hsph-070-critical" target="s0_c1">
+          <send event="output.hsph-070-urgent-dispatch.hsph-070-critical.0"/>
+        </transition>
+        <transition event="match.hsph-070-gap+hsph-070-critical" target="s0_c2">
+          <send event="output.hsph-070-urgent-dispatch.hsph-070-critical.0"/>
+        </transition>
+        <transition event="match.hsph-070-ready+hsph-070-gap+hsph-070-critical" target="s0_c3">
+          <send event="output.hsph-070-urgent-dispatch.hsph-070-critical.0"/>
+        </transition>
+      </state>
+    </state>
+    <state id="seq_1_hsph-070-optimize-delivery" initial="s1_c0">
+      <state id="s1_c0"><!-- active=[hsph-070-optimize] -->
+        <transition event="step.none" target="s1_c0"/>
+        <transition event="match.hsph-070-optimize" target="s1_c0">
+          <send event="output.hsph-070-optimize-delivery.hsph-070-optimize.0"/>
+        </transition>
+      </state>
+    </state>
+    <state id="seq_2_hsph-070-stable-ideal-state" initial="s2_c0">
+      <state id="s2_c0"><!-- active=[hsph-070-stable] -->
+        <transition event="step.none" target="s2_c0"/>
+        <transition event="match.hsph-070-stable" target="s2_c0">
+          <send event="output.hsph-070-stable-ideal-state.hsph-070-stable.0"/>
+        </transition>
+      </state>
+    </state>
+  </parallel>
+</scxml>

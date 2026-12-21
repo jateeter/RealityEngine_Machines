@@ -1,0 +1,63 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Derived W3C SCXML 1.0 recogniser (RealityEngine_Machines#117). Do not hand-edit. -->
+<!-- sourcePath=machines/domains/community-services/EnrollmentCoordinationMonitor.json sourceSha256=3ba2a0ae0032745d28a19b4e74c9249ffb3fd43a9b147c5666eaf9a6a63831e3 -->
+<scxml xmlns="http://www.w3.org/2005/07/scxml" version="1.0" datamodel="null" name="Enrollment Coordination Monitor" initial="machine">
+  <parallel id="machine">
+    <state id="seq_0_enrollment-failure-escalation" initial="s0_c0">
+      <state id="s0_c0"><!-- active=[ec-on-track] -->
+        <transition event="step.none" target="s0_c0"/>
+        <transition event="match.ec-on-track" target="s0_c1"/>
+      </state>
+      <state id="s0_c1"><!-- active=[ec-on-track,ec-stalled] -->
+        <transition event="step.none" target="s0_c0"/>
+        <transition event="match.ec-on-track" target="s0_c1"/>
+        <transition event="match.ec-stalled" target="s0_c2"/>
+        <transition event="match.ec-on-track+ec-stalled" target="s0_c3"/>
+      </state>
+      <state id="s0_c2"><!-- active=[ec-on-track,ec-lapsed] -->
+        <transition event="step.none" target="s0_c0"/>
+        <transition event="match.ec-on-track" target="s0_c1"/>
+        <transition event="match.ec-lapsed" target="s0_c0">
+          <send event="output.enrollment-failure-escalation.ec-lapsed.0"/>
+        </transition>
+        <transition event="match.ec-on-track+ec-lapsed" target="s0_c1">
+          <send event="output.enrollment-failure-escalation.ec-lapsed.0"/>
+        </transition>
+      </state>
+      <state id="s0_c3"><!-- active=[ec-on-track,ec-stalled,ec-lapsed] -->
+        <transition event="step.none" target="s0_c0"/>
+        <transition event="match.ec-on-track" target="s0_c1"/>
+        <transition event="match.ec-stalled" target="s0_c2"/>
+        <transition event="match.ec-lapsed" target="s0_c0">
+          <send event="output.enrollment-failure-escalation.ec-lapsed.0"/>
+        </transition>
+        <transition event="match.ec-on-track+ec-stalled" target="s0_c3"/>
+        <transition event="match.ec-on-track+ec-lapsed" target="s0_c1">
+          <send event="output.enrollment-failure-escalation.ec-lapsed.0"/>
+        </transition>
+        <transition event="match.ec-stalled+ec-lapsed" target="s0_c2">
+          <send event="output.enrollment-failure-escalation.ec-lapsed.0"/>
+        </transition>
+        <transition event="match.ec-on-track+ec-stalled+ec-lapsed" target="s0_c3">
+          <send event="output.enrollment-failure-escalation.ec-lapsed.0"/>
+        </transition>
+      </state>
+    </state>
+    <state id="seq_1_enrollment-barrier" initial="s1_c0">
+      <state id="s1_c0"><!-- active=[ec-blocked] -->
+        <transition event="step.none" target="s1_c0"/>
+        <transition event="match.ec-blocked" target="s1_c0">
+          <send event="output.enrollment-barrier.ec-blocked.0"/>
+        </transition>
+      </state>
+    </state>
+    <state id="seq_2_enrollment-on-track-ok" initial="s2_c0">
+      <state id="s2_c0"><!-- active=[ec-proceeding] -->
+        <transition event="step.none" target="s2_c0"/>
+        <transition event="match.ec-proceeding" target="s2_c0">
+          <send event="output.enrollment-on-track-ok.ec-proceeding.0"/>
+        </transition>
+      </state>
+    </state>
+  </parallel>
+</scxml>

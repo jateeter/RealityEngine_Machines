@@ -1,0 +1,63 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Derived W3C SCXML 1.0 recogniser (RealityEngine_Machines#117). Do not hand-edit. -->
+<!-- sourcePath=machines/domains/community-services/CommunityOutreachMonitor.json sourceSha256=ada6cb841586783f1805c43eaffe2c8b18a5e2655a256ddc030f85864d2f20b7 -->
+<scxml xmlns="http://www.w3.org/2005/07/scxml" version="1.0" datamodel="null" name="Community Outreach Monitor" initial="machine">
+  <parallel id="machine">
+    <state id="seq_0_outreach-failure-escalation" initial="s0_c0">
+      <state id="s0_c0"><!-- active=[co-effective] -->
+        <transition event="step.none" target="s0_c0"/>
+        <transition event="match.co-effective" target="s0_c1"/>
+      </state>
+      <state id="s0_c1"><!-- active=[co-effective,co-declining] -->
+        <transition event="step.none" target="s0_c0"/>
+        <transition event="match.co-effective" target="s0_c1"/>
+        <transition event="match.co-declining" target="s0_c2"/>
+        <transition event="match.co-effective+co-declining" target="s0_c3"/>
+      </state>
+      <state id="s0_c2"><!-- active=[co-effective,co-ineffective] -->
+        <transition event="step.none" target="s0_c0"/>
+        <transition event="match.co-effective" target="s0_c1"/>
+        <transition event="match.co-ineffective" target="s0_c0">
+          <send event="output.outreach-failure-escalation.co-ineffective.0"/>
+        </transition>
+        <transition event="match.co-effective+co-ineffective" target="s0_c1">
+          <send event="output.outreach-failure-escalation.co-ineffective.0"/>
+        </transition>
+      </state>
+      <state id="s0_c3"><!-- active=[co-effective,co-declining,co-ineffective] -->
+        <transition event="step.none" target="s0_c0"/>
+        <transition event="match.co-effective" target="s0_c1"/>
+        <transition event="match.co-declining" target="s0_c2"/>
+        <transition event="match.co-ineffective" target="s0_c0">
+          <send event="output.outreach-failure-escalation.co-ineffective.0"/>
+        </transition>
+        <transition event="match.co-effective+co-declining" target="s0_c3"/>
+        <transition event="match.co-effective+co-ineffective" target="s0_c1">
+          <send event="output.outreach-failure-escalation.co-ineffective.0"/>
+        </transition>
+        <transition event="match.co-declining+co-ineffective" target="s0_c2">
+          <send event="output.outreach-failure-escalation.co-ineffective.0"/>
+        </transition>
+        <transition event="match.co-effective+co-declining+co-ineffective" target="s0_c3">
+          <send event="output.outreach-failure-escalation.co-ineffective.0"/>
+        </transition>
+      </state>
+    </state>
+    <state id="seq_1_outreach-building" initial="s1_c0">
+      <state id="s1_c0"><!-- active=[co-emerging] -->
+        <transition event="step.none" target="s1_c0"/>
+        <transition event="match.co-emerging" target="s1_c0">
+          <send event="output.outreach-building.co-emerging.0"/>
+        </transition>
+      </state>
+    </state>
+    <state id="seq_2_outreach-effective-ok" initial="s2_c0">
+      <state id="s2_c0"><!-- active=[co-thriving] -->
+        <transition event="step.none" target="s2_c0"/>
+        <transition event="match.co-thriving" target="s2_c0">
+          <send event="output.outreach-effective-ok.co-thriving.0"/>
+        </transition>
+      </state>
+    </state>
+  </parallel>
+</scxml>

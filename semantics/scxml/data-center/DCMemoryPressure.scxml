@@ -1,0 +1,189 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Derived W3C SCXML 1.0 recogniser (RealityEngine_Machines#117). Do not hand-edit. -->
+<!-- sourcePath=machines/domains/data-center/DCMemoryPressure.json sourceSha256=6c0c702b50a0254eb6595628e2132dd1b1671fbcaaa0c79e5cdf40d8bfafab39 -->
+<scxml xmlns="http://www.w3.org/2005/07/scxml" version="1.0" datamodel="null" name="DC Memory Pressure Detector" initial="machine">
+  <parallel id="machine">
+    <state id="seq_0_dc-memory-escalation" initial="s0_c0">
+      <state id="s0_c0"><!-- active=[dc-mem-esc-normal] -->
+        <transition event="step.none" target="s0_c0"/>
+        <transition event="match.dc-mem-esc-normal" target="s0_c1"/>
+      </state>
+      <state id="s0_c1"><!-- active=[dc-mem-esc-normal,dc-mem-esc-pressure] -->
+        <transition event="step.none" target="s0_c0"/>
+        <transition event="match.dc-mem-esc-normal" target="s0_c1"/>
+        <transition event="match.dc-mem-esc-pressure" target="s0_c2"/>
+        <transition event="match.dc-mem-esc-normal+dc-mem-esc-pressure" target="s0_c2"/>
+      </state>
+      <state id="s0_c2"><!-- active=[dc-mem-esc-normal,dc-mem-esc-pressure,dc-mem-esc-thrashing] -->
+        <transition event="step.none" target="s0_c0"/>
+        <transition event="match.dc-mem-esc-normal" target="s0_c1"/>
+        <transition event="match.dc-mem-esc-pressure" target="s0_c2"/>
+        <transition event="match.dc-mem-esc-thrashing" target="s0_c3"/>
+        <transition event="match.dc-mem-esc-normal+dc-mem-esc-pressure" target="s0_c2"/>
+        <transition event="match.dc-mem-esc-normal+dc-mem-esc-thrashing" target="s0_c4"/>
+        <transition event="match.dc-mem-esc-pressure+dc-mem-esc-thrashing" target="s0_c5"/>
+        <transition event="match.dc-mem-esc-normal+dc-mem-esc-pressure+dc-mem-esc-thrashing" target="s0_c5"/>
+      </state>
+      <state id="s0_c3"><!-- active=[dc-mem-esc-normal,dc-mem-esc-cascading] -->
+        <transition event="step.none" target="s0_c0"/>
+        <transition event="match.dc-mem-esc-normal" target="s0_c1"/>
+        <transition event="match.dc-mem-esc-cascading" target="s0_c6"/>
+        <transition event="match.dc-mem-esc-normal+dc-mem-esc-cascading" target="s0_c7"/>
+      </state>
+      <state id="s0_c4"><!-- active=[dc-mem-esc-normal,dc-mem-esc-pressure,dc-mem-esc-cascading] -->
+        <transition event="step.none" target="s0_c0"/>
+        <transition event="match.dc-mem-esc-normal" target="s0_c1"/>
+        <transition event="match.dc-mem-esc-pressure" target="s0_c2"/>
+        <transition event="match.dc-mem-esc-cascading" target="s0_c6"/>
+        <transition event="match.dc-mem-esc-normal+dc-mem-esc-pressure" target="s0_c2"/>
+        <transition event="match.dc-mem-esc-normal+dc-mem-esc-cascading" target="s0_c7"/>
+        <transition event="match.dc-mem-esc-pressure+dc-mem-esc-cascading" target="s0_c8"/>
+        <transition event="match.dc-mem-esc-normal+dc-mem-esc-pressure+dc-mem-esc-cascading" target="s0_c8"/>
+      </state>
+      <state id="s0_c5"><!-- active=[dc-mem-esc-normal,dc-mem-esc-pressure,dc-mem-esc-thrashing,dc-mem-esc-cascading] -->
+        <transition event="step.none" target="s0_c0"/>
+        <transition event="match.dc-mem-esc-normal" target="s0_c1"/>
+        <transition event="match.dc-mem-esc-pressure" target="s0_c2"/>
+        <transition event="match.dc-mem-esc-thrashing" target="s0_c3"/>
+        <transition event="match.dc-mem-esc-cascading" target="s0_c6"/>
+        <transition event="match.dc-mem-esc-normal+dc-mem-esc-pressure" target="s0_c2"/>
+        <transition event="match.dc-mem-esc-normal+dc-mem-esc-thrashing" target="s0_c4"/>
+        <transition event="match.dc-mem-esc-normal+dc-mem-esc-cascading" target="s0_c7"/>
+        <transition event="match.dc-mem-esc-pressure+dc-mem-esc-thrashing" target="s0_c5"/>
+        <transition event="match.dc-mem-esc-pressure+dc-mem-esc-cascading" target="s0_c8"/>
+        <transition event="match.dc-mem-esc-thrashing+dc-mem-esc-cascading" target="s0_c6"/>
+        <transition event="match.dc-mem-esc-normal+dc-mem-esc-pressure+dc-mem-esc-thrashing" target="s0_c5"/>
+        <transition event="match.dc-mem-esc-normal+dc-mem-esc-pressure+dc-mem-esc-cascading" target="s0_c8"/>
+        <transition event="match.dc-mem-esc-normal+dc-mem-esc-thrashing+dc-mem-esc-cascading" target="s0_c7"/>
+        <transition event="match.dc-mem-esc-pressure+dc-mem-esc-thrashing+dc-mem-esc-cascading" target="s0_c8"/>
+        <transition event="match.dc-mem-esc-normal+dc-mem-esc-pressure+dc-mem-esc-thrashing+dc-mem-esc-cascading" target="s0_c8"/>
+      </state>
+      <state id="s0_c6"><!-- active=[dc-mem-esc-normal,dc-mem-esc-cascading,dc-mem-esc-failure] -->
+        <transition event="step.none" target="s0_c0"/>
+        <transition event="match.dc-mem-esc-normal" target="s0_c1"/>
+        <transition event="match.dc-mem-esc-cascading" target="s0_c6"/>
+        <transition event="match.dc-mem-esc-failure" target="s0_c0">
+          <send event="output.dc-memory-escalation.dc-mem-esc-failure.0"/>
+        </transition>
+        <transition event="match.dc-mem-esc-normal+dc-mem-esc-cascading" target="s0_c7"/>
+        <transition event="match.dc-mem-esc-normal+dc-mem-esc-failure" target="s0_c1">
+          <send event="output.dc-memory-escalation.dc-mem-esc-failure.0"/>
+        </transition>
+        <transition event="match.dc-mem-esc-cascading+dc-mem-esc-failure" target="s0_c6">
+          <send event="output.dc-memory-escalation.dc-mem-esc-failure.0"/>
+        </transition>
+        <transition event="match.dc-mem-esc-normal+dc-mem-esc-cascading+dc-mem-esc-failure" target="s0_c7">
+          <send event="output.dc-memory-escalation.dc-mem-esc-failure.0"/>
+        </transition>
+      </state>
+      <state id="s0_c7"><!-- active=[dc-mem-esc-normal,dc-mem-esc-pressure,dc-mem-esc-cascading,dc-mem-esc-failure] -->
+        <transition event="step.none" target="s0_c0"/>
+        <transition event="match.dc-mem-esc-normal" target="s0_c1"/>
+        <transition event="match.dc-mem-esc-pressure" target="s0_c2"/>
+        <transition event="match.dc-mem-esc-cascading" target="s0_c6"/>
+        <transition event="match.dc-mem-esc-failure" target="s0_c0">
+          <send event="output.dc-memory-escalation.dc-mem-esc-failure.0"/>
+        </transition>
+        <transition event="match.dc-mem-esc-normal+dc-mem-esc-pressure" target="s0_c2"/>
+        <transition event="match.dc-mem-esc-normal+dc-mem-esc-cascading" target="s0_c7"/>
+        <transition event="match.dc-mem-esc-normal+dc-mem-esc-failure" target="s0_c1">
+          <send event="output.dc-memory-escalation.dc-mem-esc-failure.0"/>
+        </transition>
+        <transition event="match.dc-mem-esc-pressure+dc-mem-esc-cascading" target="s0_c8"/>
+        <transition event="match.dc-mem-esc-pressure+dc-mem-esc-failure" target="s0_c2">
+          <send event="output.dc-memory-escalation.dc-mem-esc-failure.0"/>
+        </transition>
+        <transition event="match.dc-mem-esc-cascading+dc-mem-esc-failure" target="s0_c6">
+          <send event="output.dc-memory-escalation.dc-mem-esc-failure.0"/>
+        </transition>
+        <transition event="match.dc-mem-esc-normal+dc-mem-esc-pressure+dc-mem-esc-cascading" target="s0_c8"/>
+        <transition event="match.dc-mem-esc-normal+dc-mem-esc-pressure+dc-mem-esc-failure" target="s0_c2">
+          <send event="output.dc-memory-escalation.dc-mem-esc-failure.0"/>
+        </transition>
+        <transition event="match.dc-mem-esc-normal+dc-mem-esc-cascading+dc-mem-esc-failure" target="s0_c7">
+          <send event="output.dc-memory-escalation.dc-mem-esc-failure.0"/>
+        </transition>
+        <transition event="match.dc-mem-esc-pressure+dc-mem-esc-cascading+dc-mem-esc-failure" target="s0_c8">
+          <send event="output.dc-memory-escalation.dc-mem-esc-failure.0"/>
+        </transition>
+        <transition event="match.dc-mem-esc-normal+dc-mem-esc-pressure+dc-mem-esc-cascading+dc-mem-esc-failure" target="s0_c8">
+          <send event="output.dc-memory-escalation.dc-mem-esc-failure.0"/>
+        </transition>
+      </state>
+      <state id="s0_c8"><!-- active=[dc-mem-esc-normal,dc-mem-esc-pressure,dc-mem-esc-thrashing,dc-mem-esc-cascading,dc-mem-esc-failure] -->
+        <transition event="step.none" target="s0_c0"/>
+        <transition event="match.dc-mem-esc-normal" target="s0_c1"/>
+        <transition event="match.dc-mem-esc-pressure" target="s0_c2"/>
+        <transition event="match.dc-mem-esc-thrashing" target="s0_c3"/>
+        <transition event="match.dc-mem-esc-cascading" target="s0_c6"/>
+        <transition event="match.dc-mem-esc-failure" target="s0_c0">
+          <send event="output.dc-memory-escalation.dc-mem-esc-failure.0"/>
+        </transition>
+        <transition event="match.dc-mem-esc-normal+dc-mem-esc-pressure" target="s0_c2"/>
+        <transition event="match.dc-mem-esc-normal+dc-mem-esc-thrashing" target="s0_c4"/>
+        <transition event="match.dc-mem-esc-normal+dc-mem-esc-cascading" target="s0_c7"/>
+        <transition event="match.dc-mem-esc-normal+dc-mem-esc-failure" target="s0_c1">
+          <send event="output.dc-memory-escalation.dc-mem-esc-failure.0"/>
+        </transition>
+        <transition event="match.dc-mem-esc-pressure+dc-mem-esc-thrashing" target="s0_c5"/>
+        <transition event="match.dc-mem-esc-pressure+dc-mem-esc-cascading" target="s0_c8"/>
+        <transition event="match.dc-mem-esc-pressure+dc-mem-esc-failure" target="s0_c2">
+          <send event="output.dc-memory-escalation.dc-mem-esc-failure.0"/>
+        </transition>
+        <transition event="match.dc-mem-esc-thrashing+dc-mem-esc-cascading" target="s0_c6"/>
+        <transition event="match.dc-mem-esc-thrashing+dc-mem-esc-failure" target="s0_c3">
+          <send event="output.dc-memory-escalation.dc-mem-esc-failure.0"/>
+        </transition>
+        <transition event="match.dc-mem-esc-cascading+dc-mem-esc-failure" target="s0_c6">
+          <send event="output.dc-memory-escalation.dc-mem-esc-failure.0"/>
+        </transition>
+        <transition event="match.dc-mem-esc-normal+dc-mem-esc-pressure+dc-mem-esc-thrashing" target="s0_c5"/>
+        <transition event="match.dc-mem-esc-normal+dc-mem-esc-pressure+dc-mem-esc-cascading" target="s0_c8"/>
+        <transition event="match.dc-mem-esc-normal+dc-mem-esc-pressure+dc-mem-esc-failure" target="s0_c2">
+          <send event="output.dc-memory-escalation.dc-mem-esc-failure.0"/>
+        </transition>
+        <transition event="match.dc-mem-esc-normal+dc-mem-esc-thrashing+dc-mem-esc-cascading" target="s0_c7"/>
+        <transition event="match.dc-mem-esc-normal+dc-mem-esc-thrashing+dc-mem-esc-failure" target="s0_c4">
+          <send event="output.dc-memory-escalation.dc-mem-esc-failure.0"/>
+        </transition>
+        <transition event="match.dc-mem-esc-normal+dc-mem-esc-cascading+dc-mem-esc-failure" target="s0_c7">
+          <send event="output.dc-memory-escalation.dc-mem-esc-failure.0"/>
+        </transition>
+        <transition event="match.dc-mem-esc-pressure+dc-mem-esc-thrashing+dc-mem-esc-cascading" target="s0_c8"/>
+        <transition event="match.dc-mem-esc-pressure+dc-mem-esc-thrashing+dc-mem-esc-failure" target="s0_c5">
+          <send event="output.dc-memory-escalation.dc-mem-esc-failure.0"/>
+        </transition>
+        <transition event="match.dc-mem-esc-pressure+dc-mem-esc-cascading+dc-mem-esc-failure" target="s0_c8">
+          <send event="output.dc-memory-escalation.dc-mem-esc-failure.0"/>
+        </transition>
+        <transition event="match.dc-mem-esc-thrashing+dc-mem-esc-cascading+dc-mem-esc-failure" target="s0_c6">
+          <send event="output.dc-memory-escalation.dc-mem-esc-failure.0"/>
+        </transition>
+        <transition event="match.dc-mem-esc-normal+dc-mem-esc-pressure+dc-mem-esc-thrashing+dc-mem-esc-cascading" target="s0_c8"/>
+        <transition event="match.dc-mem-esc-normal+dc-mem-esc-pressure+dc-mem-esc-thrashing+dc-mem-esc-failure" target="s0_c5">
+          <send event="output.dc-memory-escalation.dc-mem-esc-failure.0"/>
+        </transition>
+        <transition event="match.dc-mem-esc-normal+dc-mem-esc-pressure+dc-mem-esc-cascading+dc-mem-esc-failure" target="s0_c8">
+          <send event="output.dc-memory-escalation.dc-mem-esc-failure.0"/>
+        </transition>
+        <transition event="match.dc-mem-esc-normal+dc-mem-esc-thrashing+dc-mem-esc-cascading+dc-mem-esc-failure" target="s0_c7">
+          <send event="output.dc-memory-escalation.dc-mem-esc-failure.0"/>
+        </transition>
+        <transition event="match.dc-mem-esc-pressure+dc-mem-esc-thrashing+dc-mem-esc-cascading+dc-mem-esc-failure" target="s0_c8">
+          <send event="output.dc-memory-escalation.dc-mem-esc-failure.0"/>
+        </transition>
+        <transition event="match.dc-mem-esc-normal+dc-mem-esc-pressure+dc-mem-esc-thrashing+dc-mem-esc-cascading+dc-mem-esc-failure" target="s0_c8">
+          <send event="output.dc-memory-escalation.dc-mem-esc-failure.0"/>
+        </transition>
+      </state>
+    </state>
+    <state id="seq_1_dc-memory-healthy" initial="s1_c0">
+      <state id="s1_c0"><!-- active=[dc-mem-healthy-event] -->
+        <transition event="step.none" target="s1_c0"/>
+        <transition event="match.dc-mem-healthy-event" target="s1_c0">
+          <send event="output.dc-memory-healthy.dc-mem-healthy-event.0"/>
+        </transition>
+      </state>
+    </state>
+  </parallel>
+</scxml>

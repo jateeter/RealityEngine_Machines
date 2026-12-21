@@ -1,0 +1,71 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Derived W3C SCXML 1.0 recogniser (RealityEngine_Machines#117). Do not hand-edit. -->
+<!-- sourcePath=machines/domains/agriculture/AgNutrientCycleOptimizer.json sourceSha256=efb91e4cfa6a086933b9db43bb98e8a56e7a93f81be46813e86622de6ec79d45 -->
+<scxml xmlns="http://www.w3.org/2005/07/scxml" version="1.0" datamodel="null" name="Ag Nutrient Cycle Optimizer" initial="machine">
+  <parallel id="machine">
+    <state id="seq_0_ag-nutrient-optimal-uptake" initial="s0_c0">
+      <state id="s0_c0"><!-- active=[ag-nco-light-solution-ok] -->
+        <transition event="step.none" target="s0_c0"/>
+        <transition event="match.ag-nco-light-solution-ok" target="s0_c1"/>
+      </state>
+      <state id="s0_c1"><!-- active=[ag-nco-light-solution-ok,ag-nco-peak-uptake] -->
+        <transition event="step.none" target="s0_c0"/>
+        <transition event="match.ag-nco-light-solution-ok" target="s0_c1"/>
+        <transition event="match.ag-nco-peak-uptake" target="s0_c0">
+          <send event="output.ag-nutrient-optimal-uptake.ag-nco-peak-uptake.0"/>
+        </transition>
+        <transition event="match.ag-nco-light-solution-ok+ag-nco-peak-uptake" target="s0_c1">
+          <send event="output.ag-nutrient-optimal-uptake.ag-nco-peak-uptake.0"/>
+        </transition>
+      </state>
+    </state>
+    <state id="seq_1_ag-nutrient-lockout" initial="s1_c0">
+      <state id="s1_c0"><!-- active=[ag-nco-solution-watch] -->
+        <transition event="step.none" target="s1_c0"/>
+        <transition event="match.ag-nco-solution-watch" target="s1_c1"/>
+      </state>
+      <state id="s1_c1"><!-- active=[ag-nco-solution-watch,ag-nco-alert-with-light] -->
+        <transition event="step.none" target="s1_c0"/>
+        <transition event="match.ag-nco-solution-watch" target="s1_c1"/>
+        <transition event="match.ag-nco-alert-with-light" target="s1_c2"/>
+        <transition event="match.ag-nco-solution-watch+ag-nco-alert-with-light" target="s1_c3"/>
+      </state>
+      <state id="s1_c2"><!-- active=[ag-nco-solution-watch,ag-nco-lockout] -->
+        <transition event="step.none" target="s1_c0"/>
+        <transition event="match.ag-nco-solution-watch" target="s1_c1"/>
+        <transition event="match.ag-nco-lockout" target="s1_c0">
+          <send event="output.ag-nutrient-lockout.ag-nco-lockout.0"/>
+        </transition>
+        <transition event="match.ag-nco-solution-watch+ag-nco-lockout" target="s1_c1">
+          <send event="output.ag-nutrient-lockout.ag-nco-lockout.0"/>
+        </transition>
+      </state>
+      <state id="s1_c3"><!-- active=[ag-nco-solution-watch,ag-nco-alert-with-light,ag-nco-lockout] -->
+        <transition event="step.none" target="s1_c0"/>
+        <transition event="match.ag-nco-solution-watch" target="s1_c1"/>
+        <transition event="match.ag-nco-alert-with-light" target="s1_c2"/>
+        <transition event="match.ag-nco-lockout" target="s1_c0">
+          <send event="output.ag-nutrient-lockout.ag-nco-lockout.0"/>
+        </transition>
+        <transition event="match.ag-nco-solution-watch+ag-nco-alert-with-light" target="s1_c3"/>
+        <transition event="match.ag-nco-solution-watch+ag-nco-lockout" target="s1_c1">
+          <send event="output.ag-nutrient-lockout.ag-nco-lockout.0"/>
+        </transition>
+        <transition event="match.ag-nco-alert-with-light+ag-nco-lockout" target="s1_c2">
+          <send event="output.ag-nutrient-lockout.ag-nco-lockout.0"/>
+        </transition>
+        <transition event="match.ag-nco-solution-watch+ag-nco-alert-with-light+ag-nco-lockout" target="s1_c3">
+          <send event="output.ag-nutrient-lockout.ag-nco-lockout.0"/>
+        </transition>
+      </state>
+    </state>
+    <state id="seq_2_ag-nutrient-night-rest" initial="s2_c0">
+      <state id="s2_c0"><!-- active=[ag-nco-dark-solution-ok] -->
+        <transition event="step.none" target="s2_c0"/>
+        <transition event="match.ag-nco-dark-solution-ok" target="s2_c0">
+          <send event="output.ag-nutrient-night-rest.ag-nco-dark-solution-ok.0"/>
+        </transition>
+      </state>
+    </state>
+  </parallel>
+</scxml>

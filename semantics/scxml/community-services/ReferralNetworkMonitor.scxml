@@ -1,0 +1,63 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Derived W3C SCXML 1.0 recogniser (RealityEngine_Machines#117). Do not hand-edit. -->
+<!-- sourcePath=machines/domains/community-services/ReferralNetworkMonitor.json sourceSha256=a20a4c8dda96ce8dcac912cc3413e60887af79b6244ab8a8efcd5d60ea750949 -->
+<scxml xmlns="http://www.w3.org/2005/07/scxml" version="1.0" datamodel="null" name="Referral Network Monitor" initial="machine">
+  <parallel id="machine">
+    <state id="seq_0_referral-breakdown-escalation" initial="s0_c0">
+      <state id="s0_c0"><!-- active=[rn-functional] -->
+        <transition event="step.none" target="s0_c0"/>
+        <transition event="match.rn-functional" target="s0_c1"/>
+      </state>
+      <state id="s0_c1"><!-- active=[rn-functional,rn-strained] -->
+        <transition event="step.none" target="s0_c0"/>
+        <transition event="match.rn-functional" target="s0_c1"/>
+        <transition event="match.rn-strained" target="s0_c2"/>
+        <transition event="match.rn-functional+rn-strained" target="s0_c3"/>
+      </state>
+      <state id="s0_c2"><!-- active=[rn-functional,rn-failing] -->
+        <transition event="step.none" target="s0_c0"/>
+        <transition event="match.rn-functional" target="s0_c1"/>
+        <transition event="match.rn-failing" target="s0_c0">
+          <send event="output.referral-breakdown-escalation.rn-failing.0"/>
+        </transition>
+        <transition event="match.rn-functional+rn-failing" target="s0_c1">
+          <send event="output.referral-breakdown-escalation.rn-failing.0"/>
+        </transition>
+      </state>
+      <state id="s0_c3"><!-- active=[rn-functional,rn-strained,rn-failing] -->
+        <transition event="step.none" target="s0_c0"/>
+        <transition event="match.rn-functional" target="s0_c1"/>
+        <transition event="match.rn-strained" target="s0_c2"/>
+        <transition event="match.rn-failing" target="s0_c0">
+          <send event="output.referral-breakdown-escalation.rn-failing.0"/>
+        </transition>
+        <transition event="match.rn-functional+rn-strained" target="s0_c3"/>
+        <transition event="match.rn-functional+rn-failing" target="s0_c1">
+          <send event="output.referral-breakdown-escalation.rn-failing.0"/>
+        </transition>
+        <transition event="match.rn-strained+rn-failing" target="s0_c2">
+          <send event="output.referral-breakdown-escalation.rn-failing.0"/>
+        </transition>
+        <transition event="match.rn-functional+rn-strained+rn-failing" target="s0_c3">
+          <send event="output.referral-breakdown-escalation.rn-failing.0"/>
+        </transition>
+      </state>
+    </state>
+    <state id="seq_1_referral-delays" initial="s1_c0">
+      <state id="s1_c0"><!-- active=[rn-delayed] -->
+        <transition event="step.none" target="s1_c0"/>
+        <transition event="match.rn-delayed" target="s1_c0">
+          <send event="output.referral-delays.rn-delayed.0"/>
+        </transition>
+      </state>
+    </state>
+    <state id="seq_2_referral-ok" initial="s2_c0">
+      <state id="s2_c0"><!-- active=[rn-operating] -->
+        <transition event="step.none" target="s2_c0"/>
+        <transition event="match.rn-operating" target="s2_c0">
+          <send event="output.referral-ok.rn-operating.0"/>
+        </transition>
+      </state>
+    </state>
+  </parallel>
+</scxml>

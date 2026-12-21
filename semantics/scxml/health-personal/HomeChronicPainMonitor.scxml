@@ -1,0 +1,79 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Derived W3C SCXML 1.0 recogniser (RealityEngine_Machines#117). Do not hand-edit. -->
+<!-- sourcePath=machines/domains/health-personal/HomeChronicPainMonitor.json sourceSha256=98ad593af3f123ee64d9785fdbe9f5226693b81719a8d9a827fe5cf7cf28dafc -->
+<scxml xmlns="http://www.w3.org/2005/07/scxml" version="1.0" datamodel="null" name="Home Chronic Pain Monitor" initial="machine">
+  <parallel id="machine">
+    <state id="seq_0_chronic-pain-crisis" initial="s0_c0">
+      <state id="s0_c0"><!-- active=[cp-managed] -->
+        <transition event="step.none" target="s0_c0"/>
+        <transition event="match.cp-managed" target="s0_c1"/>
+      </state>
+      <state id="s0_c1"><!-- active=[cp-managed,cp-worsening] -->
+        <transition event="step.none" target="s0_c0"/>
+        <transition event="match.cp-managed" target="s0_c1"/>
+        <transition event="match.cp-worsening" target="s0_c2"/>
+        <transition event="match.cp-managed+cp-worsening" target="s0_c3"/>
+      </state>
+      <state id="s0_c2"><!-- active=[cp-managed,cp-severe] -->
+        <transition event="step.none" target="s0_c0"/>
+        <transition event="match.cp-managed" target="s0_c1"/>
+        <transition event="match.cp-severe" target="s0_c0">
+          <send event="output.chronic-pain-crisis.cp-severe.0"/>
+        </transition>
+        <transition event="match.cp-managed+cp-severe" target="s0_c1">
+          <send event="output.chronic-pain-crisis.cp-severe.0"/>
+        </transition>
+      </state>
+      <state id="s0_c3"><!-- active=[cp-managed,cp-worsening,cp-severe] -->
+        <transition event="step.none" target="s0_c0"/>
+        <transition event="match.cp-managed" target="s0_c1"/>
+        <transition event="match.cp-worsening" target="s0_c2"/>
+        <transition event="match.cp-severe" target="s0_c0">
+          <send event="output.chronic-pain-crisis.cp-severe.0"/>
+        </transition>
+        <transition event="match.cp-managed+cp-worsening" target="s0_c3"/>
+        <transition event="match.cp-managed+cp-severe" target="s0_c1">
+          <send event="output.chronic-pain-crisis.cp-severe.0"/>
+        </transition>
+        <transition event="match.cp-worsening+cp-severe" target="s0_c2">
+          <send event="output.chronic-pain-crisis.cp-severe.0"/>
+        </transition>
+        <transition event="match.cp-managed+cp-worsening+cp-severe" target="s0_c3">
+          <send event="output.chronic-pain-crisis.cp-severe.0"/>
+        </transition>
+      </state>
+    </state>
+    <state id="seq_1_chronic-pain-opioid-risk" initial="s1_c0">
+      <state id="s1_c0"><!-- active=[cp-stable-rx] -->
+        <transition event="step.none" target="s1_c0"/>
+        <transition event="match.cp-stable-rx" target="s1_c1"/>
+      </state>
+      <state id="s1_c1"><!-- active=[cp-stable-rx,cp-risk-signal] -->
+        <transition event="step.none" target="s1_c0"/>
+        <transition event="match.cp-stable-rx" target="s1_c1"/>
+        <transition event="match.cp-risk-signal" target="s1_c0">
+          <send event="output.chronic-pain-opioid-risk.cp-risk-signal.0"/>
+        </transition>
+        <transition event="match.cp-stable-rx+cp-risk-signal" target="s1_c1">
+          <send event="output.chronic-pain-opioid-risk.cp-risk-signal.0"/>
+        </transition>
+      </state>
+    </state>
+    <state id="seq_2_chronic-pain-functional-impairment" initial="s2_c0">
+      <state id="s2_c0"><!-- active=[cp-functionally-impaired] -->
+        <transition event="step.none" target="s2_c0"/>
+        <transition event="match.cp-functionally-impaired" target="s2_c0">
+          <send event="output.chronic-pain-functional-impairment.cp-functionally-impaired.0"/>
+        </transition>
+      </state>
+    </state>
+    <state id="seq_3_chronic-pain-managed-ok" initial="s3_c0">
+      <state id="s3_c0"><!-- active=[cp-controlled] -->
+        <transition event="step.none" target="s3_c0"/>
+        <transition event="match.cp-controlled" target="s3_c0">
+          <send event="output.chronic-pain-managed-ok.cp-controlled.0"/>
+        </transition>
+      </state>
+    </state>
+  </parallel>
+</scxml>

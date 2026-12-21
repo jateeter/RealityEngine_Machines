@@ -1,0 +1,63 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Derived W3C SCXML 1.0 recogniser (RealityEngine_Machines#117). Do not hand-edit. -->
+<!-- sourcePath=machines/domains/community-services/DocumentSigningWorkflowMonitor.json sourceSha256=867f74f78a313807aa24c80b6057c0920686223c3405a3751232408fab27be39 -->
+<scxml xmlns="http://www.w3.org/2005/07/scxml" version="1.0" datamodel="null" name="Document Signing Workflow Monitor" initial="machine">
+  <parallel id="machine">
+    <state id="seq_0_signing-blocked-escalation" initial="s0_c0">
+      <state id="s0_c0"><!-- active=[ds-active] -->
+        <transition event="step.none" target="s0_c0"/>
+        <transition event="match.ds-active" target="s0_c1"/>
+      </state>
+      <state id="s0_c1"><!-- active=[ds-active,ds-stalled] -->
+        <transition event="step.none" target="s0_c0"/>
+        <transition event="match.ds-active" target="s0_c1"/>
+        <transition event="match.ds-stalled" target="s0_c2"/>
+        <transition event="match.ds-active+ds-stalled" target="s0_c3"/>
+      </state>
+      <state id="s0_c2"><!-- active=[ds-active,ds-blocked] -->
+        <transition event="step.none" target="s0_c0"/>
+        <transition event="match.ds-active" target="s0_c1"/>
+        <transition event="match.ds-blocked" target="s0_c0">
+          <send event="output.signing-blocked-escalation.ds-blocked.0"/>
+        </transition>
+        <transition event="match.ds-active+ds-blocked" target="s0_c1">
+          <send event="output.signing-blocked-escalation.ds-blocked.0"/>
+        </transition>
+      </state>
+      <state id="s0_c3"><!-- active=[ds-active,ds-stalled,ds-blocked] -->
+        <transition event="step.none" target="s0_c0"/>
+        <transition event="match.ds-active" target="s0_c1"/>
+        <transition event="match.ds-stalled" target="s0_c2"/>
+        <transition event="match.ds-blocked" target="s0_c0">
+          <send event="output.signing-blocked-escalation.ds-blocked.0"/>
+        </transition>
+        <transition event="match.ds-active+ds-stalled" target="s0_c3"/>
+        <transition event="match.ds-active+ds-blocked" target="s0_c1">
+          <send event="output.signing-blocked-escalation.ds-blocked.0"/>
+        </transition>
+        <transition event="match.ds-stalled+ds-blocked" target="s0_c2">
+          <send event="output.signing-blocked-escalation.ds-blocked.0"/>
+        </transition>
+        <transition event="match.ds-active+ds-stalled+ds-blocked" target="s0_c3">
+          <send event="output.signing-blocked-escalation.ds-blocked.0"/>
+        </transition>
+      </state>
+    </state>
+    <state id="seq_1_signing-partial" initial="s1_c0">
+      <state id="s1_c0"><!-- active=[ds-partial] -->
+        <transition event="step.none" target="s1_c0"/>
+        <transition event="match.ds-partial" target="s1_c0">
+          <send event="output.signing-partial.ds-partial.0"/>
+        </transition>
+      </state>
+    </state>
+    <state id="seq_2_signing-complete" initial="s2_c0">
+      <state id="s2_c0"><!-- active=[ds-complete] -->
+        <transition event="step.none" target="s2_c0"/>
+        <transition event="match.ds-complete" target="s2_c0">
+          <send event="output.signing-complete.ds-complete.0"/>
+        </transition>
+      </state>
+    </state>
+  </parallel>
+</scxml>

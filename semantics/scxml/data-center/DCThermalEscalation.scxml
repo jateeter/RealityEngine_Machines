@@ -1,0 +1,189 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Derived W3C SCXML 1.0 recogniser (RealityEngine_Machines#117). Do not hand-edit. -->
+<!-- sourcePath=machines/domains/data-center/DCThermalEscalation.json sourceSha256=dbbf31336c779f82b6b2e1c54739b8bba5b61f76cfd29201e44dcbf57e17ca65 -->
+<scxml xmlns="http://www.w3.org/2005/07/scxml" version="1.0" datamodel="null" name="DC Thermal Escalation Detector" initial="machine">
+  <parallel id="machine">
+    <state id="seq_0_dc-thermal-escalation" initial="s0_c0">
+      <state id="s0_c0"><!-- active=[dc-therm-esc-normal] -->
+        <transition event="step.none" target="s0_c0"/>
+        <transition event="match.dc-therm-esc-normal" target="s0_c1"/>
+      </state>
+      <state id="s0_c1"><!-- active=[dc-therm-esc-normal,dc-therm-esc-warm] -->
+        <transition event="step.none" target="s0_c0"/>
+        <transition event="match.dc-therm-esc-normal" target="s0_c1"/>
+        <transition event="match.dc-therm-esc-warm" target="s0_c2"/>
+        <transition event="match.dc-therm-esc-normal+dc-therm-esc-warm" target="s0_c2"/>
+      </state>
+      <state id="s0_c2"><!-- active=[dc-therm-esc-normal,dc-therm-esc-warm,dc-therm-esc-hot] -->
+        <transition event="step.none" target="s0_c0"/>
+        <transition event="match.dc-therm-esc-normal" target="s0_c1"/>
+        <transition event="match.dc-therm-esc-warm" target="s0_c2"/>
+        <transition event="match.dc-therm-esc-hot" target="s0_c3"/>
+        <transition event="match.dc-therm-esc-normal+dc-therm-esc-warm" target="s0_c2"/>
+        <transition event="match.dc-therm-esc-normal+dc-therm-esc-hot" target="s0_c4"/>
+        <transition event="match.dc-therm-esc-warm+dc-therm-esc-hot" target="s0_c5"/>
+        <transition event="match.dc-therm-esc-normal+dc-therm-esc-warm+dc-therm-esc-hot" target="s0_c5"/>
+      </state>
+      <state id="s0_c3"><!-- active=[dc-therm-esc-normal,dc-therm-esc-critical] -->
+        <transition event="step.none" target="s0_c0"/>
+        <transition event="match.dc-therm-esc-normal" target="s0_c1"/>
+        <transition event="match.dc-therm-esc-critical" target="s0_c6"/>
+        <transition event="match.dc-therm-esc-normal+dc-therm-esc-critical" target="s0_c7"/>
+      </state>
+      <state id="s0_c4"><!-- active=[dc-therm-esc-normal,dc-therm-esc-warm,dc-therm-esc-critical] -->
+        <transition event="step.none" target="s0_c0"/>
+        <transition event="match.dc-therm-esc-normal" target="s0_c1"/>
+        <transition event="match.dc-therm-esc-warm" target="s0_c2"/>
+        <transition event="match.dc-therm-esc-critical" target="s0_c6"/>
+        <transition event="match.dc-therm-esc-normal+dc-therm-esc-warm" target="s0_c2"/>
+        <transition event="match.dc-therm-esc-normal+dc-therm-esc-critical" target="s0_c7"/>
+        <transition event="match.dc-therm-esc-warm+dc-therm-esc-critical" target="s0_c8"/>
+        <transition event="match.dc-therm-esc-normal+dc-therm-esc-warm+dc-therm-esc-critical" target="s0_c8"/>
+      </state>
+      <state id="s0_c5"><!-- active=[dc-therm-esc-normal,dc-therm-esc-warm,dc-therm-esc-hot,dc-therm-esc-critical] -->
+        <transition event="step.none" target="s0_c0"/>
+        <transition event="match.dc-therm-esc-normal" target="s0_c1"/>
+        <transition event="match.dc-therm-esc-warm" target="s0_c2"/>
+        <transition event="match.dc-therm-esc-hot" target="s0_c3"/>
+        <transition event="match.dc-therm-esc-critical" target="s0_c6"/>
+        <transition event="match.dc-therm-esc-normal+dc-therm-esc-warm" target="s0_c2"/>
+        <transition event="match.dc-therm-esc-normal+dc-therm-esc-hot" target="s0_c4"/>
+        <transition event="match.dc-therm-esc-normal+dc-therm-esc-critical" target="s0_c7"/>
+        <transition event="match.dc-therm-esc-warm+dc-therm-esc-hot" target="s0_c5"/>
+        <transition event="match.dc-therm-esc-warm+dc-therm-esc-critical" target="s0_c8"/>
+        <transition event="match.dc-therm-esc-hot+dc-therm-esc-critical" target="s0_c6"/>
+        <transition event="match.dc-therm-esc-normal+dc-therm-esc-warm+dc-therm-esc-hot" target="s0_c5"/>
+        <transition event="match.dc-therm-esc-normal+dc-therm-esc-warm+dc-therm-esc-critical" target="s0_c8"/>
+        <transition event="match.dc-therm-esc-normal+dc-therm-esc-hot+dc-therm-esc-critical" target="s0_c7"/>
+        <transition event="match.dc-therm-esc-warm+dc-therm-esc-hot+dc-therm-esc-critical" target="s0_c8"/>
+        <transition event="match.dc-therm-esc-normal+dc-therm-esc-warm+dc-therm-esc-hot+dc-therm-esc-critical" target="s0_c8"/>
+      </state>
+      <state id="s0_c6"><!-- active=[dc-therm-esc-normal,dc-therm-esc-critical,dc-therm-esc-emergency] -->
+        <transition event="step.none" target="s0_c0"/>
+        <transition event="match.dc-therm-esc-normal" target="s0_c1"/>
+        <transition event="match.dc-therm-esc-critical" target="s0_c6"/>
+        <transition event="match.dc-therm-esc-emergency" target="s0_c0">
+          <send event="output.dc-thermal-escalation.dc-therm-esc-emergency.0"/>
+        </transition>
+        <transition event="match.dc-therm-esc-normal+dc-therm-esc-critical" target="s0_c7"/>
+        <transition event="match.dc-therm-esc-normal+dc-therm-esc-emergency" target="s0_c1">
+          <send event="output.dc-thermal-escalation.dc-therm-esc-emergency.0"/>
+        </transition>
+        <transition event="match.dc-therm-esc-critical+dc-therm-esc-emergency" target="s0_c6">
+          <send event="output.dc-thermal-escalation.dc-therm-esc-emergency.0"/>
+        </transition>
+        <transition event="match.dc-therm-esc-normal+dc-therm-esc-critical+dc-therm-esc-emergency" target="s0_c7">
+          <send event="output.dc-thermal-escalation.dc-therm-esc-emergency.0"/>
+        </transition>
+      </state>
+      <state id="s0_c7"><!-- active=[dc-therm-esc-normal,dc-therm-esc-warm,dc-therm-esc-critical,dc-therm-esc-emergency] -->
+        <transition event="step.none" target="s0_c0"/>
+        <transition event="match.dc-therm-esc-normal" target="s0_c1"/>
+        <transition event="match.dc-therm-esc-warm" target="s0_c2"/>
+        <transition event="match.dc-therm-esc-critical" target="s0_c6"/>
+        <transition event="match.dc-therm-esc-emergency" target="s0_c0">
+          <send event="output.dc-thermal-escalation.dc-therm-esc-emergency.0"/>
+        </transition>
+        <transition event="match.dc-therm-esc-normal+dc-therm-esc-warm" target="s0_c2"/>
+        <transition event="match.dc-therm-esc-normal+dc-therm-esc-critical" target="s0_c7"/>
+        <transition event="match.dc-therm-esc-normal+dc-therm-esc-emergency" target="s0_c1">
+          <send event="output.dc-thermal-escalation.dc-therm-esc-emergency.0"/>
+        </transition>
+        <transition event="match.dc-therm-esc-warm+dc-therm-esc-critical" target="s0_c8"/>
+        <transition event="match.dc-therm-esc-warm+dc-therm-esc-emergency" target="s0_c2">
+          <send event="output.dc-thermal-escalation.dc-therm-esc-emergency.0"/>
+        </transition>
+        <transition event="match.dc-therm-esc-critical+dc-therm-esc-emergency" target="s0_c6">
+          <send event="output.dc-thermal-escalation.dc-therm-esc-emergency.0"/>
+        </transition>
+        <transition event="match.dc-therm-esc-normal+dc-therm-esc-warm+dc-therm-esc-critical" target="s0_c8"/>
+        <transition event="match.dc-therm-esc-normal+dc-therm-esc-warm+dc-therm-esc-emergency" target="s0_c2">
+          <send event="output.dc-thermal-escalation.dc-therm-esc-emergency.0"/>
+        </transition>
+        <transition event="match.dc-therm-esc-normal+dc-therm-esc-critical+dc-therm-esc-emergency" target="s0_c7">
+          <send event="output.dc-thermal-escalation.dc-therm-esc-emergency.0"/>
+        </transition>
+        <transition event="match.dc-therm-esc-warm+dc-therm-esc-critical+dc-therm-esc-emergency" target="s0_c8">
+          <send event="output.dc-thermal-escalation.dc-therm-esc-emergency.0"/>
+        </transition>
+        <transition event="match.dc-therm-esc-normal+dc-therm-esc-warm+dc-therm-esc-critical+dc-therm-esc-emergency" target="s0_c8">
+          <send event="output.dc-thermal-escalation.dc-therm-esc-emergency.0"/>
+        </transition>
+      </state>
+      <state id="s0_c8"><!-- active=[dc-therm-esc-normal,dc-therm-esc-warm,dc-therm-esc-hot,dc-therm-esc-critical,dc-therm-esc-emergency] -->
+        <transition event="step.none" target="s0_c0"/>
+        <transition event="match.dc-therm-esc-normal" target="s0_c1"/>
+        <transition event="match.dc-therm-esc-warm" target="s0_c2"/>
+        <transition event="match.dc-therm-esc-hot" target="s0_c3"/>
+        <transition event="match.dc-therm-esc-critical" target="s0_c6"/>
+        <transition event="match.dc-therm-esc-emergency" target="s0_c0">
+          <send event="output.dc-thermal-escalation.dc-therm-esc-emergency.0"/>
+        </transition>
+        <transition event="match.dc-therm-esc-normal+dc-therm-esc-warm" target="s0_c2"/>
+        <transition event="match.dc-therm-esc-normal+dc-therm-esc-hot" target="s0_c4"/>
+        <transition event="match.dc-therm-esc-normal+dc-therm-esc-critical" target="s0_c7"/>
+        <transition event="match.dc-therm-esc-normal+dc-therm-esc-emergency" target="s0_c1">
+          <send event="output.dc-thermal-escalation.dc-therm-esc-emergency.0"/>
+        </transition>
+        <transition event="match.dc-therm-esc-warm+dc-therm-esc-hot" target="s0_c5"/>
+        <transition event="match.dc-therm-esc-warm+dc-therm-esc-critical" target="s0_c8"/>
+        <transition event="match.dc-therm-esc-warm+dc-therm-esc-emergency" target="s0_c2">
+          <send event="output.dc-thermal-escalation.dc-therm-esc-emergency.0"/>
+        </transition>
+        <transition event="match.dc-therm-esc-hot+dc-therm-esc-critical" target="s0_c6"/>
+        <transition event="match.dc-therm-esc-hot+dc-therm-esc-emergency" target="s0_c3">
+          <send event="output.dc-thermal-escalation.dc-therm-esc-emergency.0"/>
+        </transition>
+        <transition event="match.dc-therm-esc-critical+dc-therm-esc-emergency" target="s0_c6">
+          <send event="output.dc-thermal-escalation.dc-therm-esc-emergency.0"/>
+        </transition>
+        <transition event="match.dc-therm-esc-normal+dc-therm-esc-warm+dc-therm-esc-hot" target="s0_c5"/>
+        <transition event="match.dc-therm-esc-normal+dc-therm-esc-warm+dc-therm-esc-critical" target="s0_c8"/>
+        <transition event="match.dc-therm-esc-normal+dc-therm-esc-warm+dc-therm-esc-emergency" target="s0_c2">
+          <send event="output.dc-thermal-escalation.dc-therm-esc-emergency.0"/>
+        </transition>
+        <transition event="match.dc-therm-esc-normal+dc-therm-esc-hot+dc-therm-esc-critical" target="s0_c7"/>
+        <transition event="match.dc-therm-esc-normal+dc-therm-esc-hot+dc-therm-esc-emergency" target="s0_c4">
+          <send event="output.dc-thermal-escalation.dc-therm-esc-emergency.0"/>
+        </transition>
+        <transition event="match.dc-therm-esc-normal+dc-therm-esc-critical+dc-therm-esc-emergency" target="s0_c7">
+          <send event="output.dc-thermal-escalation.dc-therm-esc-emergency.0"/>
+        </transition>
+        <transition event="match.dc-therm-esc-warm+dc-therm-esc-hot+dc-therm-esc-critical" target="s0_c8"/>
+        <transition event="match.dc-therm-esc-warm+dc-therm-esc-hot+dc-therm-esc-emergency" target="s0_c5">
+          <send event="output.dc-thermal-escalation.dc-therm-esc-emergency.0"/>
+        </transition>
+        <transition event="match.dc-therm-esc-warm+dc-therm-esc-critical+dc-therm-esc-emergency" target="s0_c8">
+          <send event="output.dc-thermal-escalation.dc-therm-esc-emergency.0"/>
+        </transition>
+        <transition event="match.dc-therm-esc-hot+dc-therm-esc-critical+dc-therm-esc-emergency" target="s0_c6">
+          <send event="output.dc-thermal-escalation.dc-therm-esc-emergency.0"/>
+        </transition>
+        <transition event="match.dc-therm-esc-normal+dc-therm-esc-warm+dc-therm-esc-hot+dc-therm-esc-critical" target="s0_c8"/>
+        <transition event="match.dc-therm-esc-normal+dc-therm-esc-warm+dc-therm-esc-hot+dc-therm-esc-emergency" target="s0_c5">
+          <send event="output.dc-thermal-escalation.dc-therm-esc-emergency.0"/>
+        </transition>
+        <transition event="match.dc-therm-esc-normal+dc-therm-esc-warm+dc-therm-esc-critical+dc-therm-esc-emergency" target="s0_c8">
+          <send event="output.dc-thermal-escalation.dc-therm-esc-emergency.0"/>
+        </transition>
+        <transition event="match.dc-therm-esc-normal+dc-therm-esc-hot+dc-therm-esc-critical+dc-therm-esc-emergency" target="s0_c7">
+          <send event="output.dc-thermal-escalation.dc-therm-esc-emergency.0"/>
+        </transition>
+        <transition event="match.dc-therm-esc-warm+dc-therm-esc-hot+dc-therm-esc-critical+dc-therm-esc-emergency" target="s0_c8">
+          <send event="output.dc-thermal-escalation.dc-therm-esc-emergency.0"/>
+        </transition>
+        <transition event="match.dc-therm-esc-normal+dc-therm-esc-warm+dc-therm-esc-hot+dc-therm-esc-critical+dc-therm-esc-emergency" target="s0_c8">
+          <send event="output.dc-thermal-escalation.dc-therm-esc-emergency.0"/>
+        </transition>
+      </state>
+    </state>
+    <state id="seq_1_dc-thermal-safe-recovery" initial="s1_c0">
+      <state id="s1_c0"><!-- active=[dc-thermal-safe-event] -->
+        <transition event="step.none" target="s1_c0"/>
+        <transition event="match.dc-thermal-safe-event" target="s1_c0">
+          <send event="output.dc-thermal-safe-recovery.dc-thermal-safe-event.0"/>
+        </transition>
+      </state>
+    </state>
+  </parallel>
+</scxml>

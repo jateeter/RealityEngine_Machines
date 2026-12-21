@@ -1,0 +1,155 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Derived W3C SCXML 1.0 recogniser (RealityEngine_Machines#117). Do not hand-edit. -->
+<!-- sourcePath=machines/domains/data-center/DCX036_identity-privilege-review.json sourceSha256=a5276ca04f1840518c2f99d473ad5ecdd5b53dee32e15473a040fa39ff625cb2 -->
+<scxml xmlns="http://www.w3.org/2005/07/scxml" version="1.0" datamodel="null" name="Data Center Identity Privilege Review" initial="machine">
+  <parallel id="machine">
+    <state id="seq_0_dcx-036-urgent" initial="s0_c0">
+      <state id="s0_c0"><!-- active=[dcx-036-degraded] -->
+        <transition event="step.none" target="s0_c0"/>
+        <transition event="match.dcx-036-degraded" target="s0_c1"/>
+      </state>
+      <state id="s0_c1"><!-- active=[dcx-036-degraded,dcx-036-critical] -->
+        <transition event="step.none" target="s0_c0"/>
+        <transition event="match.dcx-036-degraded" target="s0_c1"/>
+        <transition event="match.dcx-036-critical" target="s0_c0">
+          <send event="output.dcx-036-urgent.dcx-036-critical.0"/>
+        </transition>
+        <transition event="match.dcx-036-degraded+dcx-036-critical" target="s0_c1">
+          <send event="output.dcx-036-urgent.dcx-036-critical.0"/>
+        </transition>
+      </state>
+    </state>
+    <state id="seq_1_dcx-036-maintenance" initial="s1_c0">
+      <state id="s1_c0"><!-- active=[dcx-036-service-due] -->
+        <transition event="step.none" target="s1_c0"/>
+        <transition event="match.dcx-036-service-due" target="s1_c0">
+          <send event="output.dcx-036-maintenance.dcx-036-service-due.0"/>
+        </transition>
+      </state>
+    </state>
+    <state id="seq_2_dcx-036-upgrade" initial="s2_c0">
+      <state id="s2_c0"><!-- active=[dcx-036-upgrade-needed] -->
+        <transition event="step.none" target="s2_c0"/>
+        <transition event="match.dcx-036-upgrade-needed" target="s2_c0">
+          <send event="output.dcx-036-upgrade.dcx-036-upgrade-needed.0"/>
+        </transition>
+      </state>
+    </state>
+    <state id="seq_3_dcx-036-nominal" initial="s3_c0">
+      <state id="s3_c0"><!-- active=[dcx-036-healthy] -->
+        <transition event="step.none" target="s3_c0"/>
+        <transition event="match.dcx-036-healthy" target="s3_c0">
+          <send event="output.dcx-036-nominal.dcx-036-healthy.0"/>
+        </transition>
+      </state>
+    </state>
+    <state id="seq_4_dcx-036-24h-projection" initial="s4_c0">
+      <state id="s4_c0"><!-- active=[dcx-036-projection-0-6h] -->
+        <transition event="step.none" target="s4_c0"/>
+        <transition event="match.dcx-036-projection-0-6h" target="s4_c1"/>
+      </state>
+      <state id="s4_c1"><!-- active=[dcx-036-projection-0-6h,dcx-036-projection-6-12h] -->
+        <transition event="step.none" target="s4_c0"/>
+        <transition event="match.dcx-036-projection-0-6h" target="s4_c1"/>
+        <transition event="match.dcx-036-projection-6-12h" target="s4_c2"/>
+        <transition event="match.dcx-036-projection-0-6h+dcx-036-projection-6-12h" target="s4_c3"/>
+      </state>
+      <state id="s4_c2"><!-- active=[dcx-036-projection-0-6h,dcx-036-projection-12-18h] -->
+        <transition event="step.none" target="s4_c0"/>
+        <transition event="match.dcx-036-projection-0-6h" target="s4_c1"/>
+        <transition event="match.dcx-036-projection-12-18h" target="s4_c4"/>
+        <transition event="match.dcx-036-projection-0-6h+dcx-036-projection-12-18h" target="s4_c5"/>
+      </state>
+      <state id="s4_c3"><!-- active=[dcx-036-projection-0-6h,dcx-036-projection-6-12h,dcx-036-projection-12-18h] -->
+        <transition event="step.none" target="s4_c0"/>
+        <transition event="match.dcx-036-projection-0-6h" target="s4_c1"/>
+        <transition event="match.dcx-036-projection-6-12h" target="s4_c2"/>
+        <transition event="match.dcx-036-projection-12-18h" target="s4_c4"/>
+        <transition event="match.dcx-036-projection-0-6h+dcx-036-projection-6-12h" target="s4_c3"/>
+        <transition event="match.dcx-036-projection-0-6h+dcx-036-projection-12-18h" target="s4_c5"/>
+        <transition event="match.dcx-036-projection-6-12h+dcx-036-projection-12-18h" target="s4_c6"/>
+        <transition event="match.dcx-036-projection-0-6h+dcx-036-projection-6-12h+dcx-036-projection-12-18h" target="s4_c7"/>
+      </state>
+      <state id="s4_c4"><!-- active=[dcx-036-projection-0-6h,dcx-036-projection-18-24h] -->
+        <transition event="step.none" target="s4_c0"/>
+        <transition event="match.dcx-036-projection-0-6h" target="s4_c1"/>
+        <transition event="match.dcx-036-projection-18-24h" target="s4_c0">
+          <send event="output.dcx-036-24h-projection.dcx-036-projection-18-24h.0"/>
+        </transition>
+        <transition event="match.dcx-036-projection-0-6h+dcx-036-projection-18-24h" target="s4_c1">
+          <send event="output.dcx-036-24h-projection.dcx-036-projection-18-24h.0"/>
+        </transition>
+      </state>
+      <state id="s4_c5"><!-- active=[dcx-036-projection-0-6h,dcx-036-projection-6-12h,dcx-036-projection-18-24h] -->
+        <transition event="step.none" target="s4_c0"/>
+        <transition event="match.dcx-036-projection-0-6h" target="s4_c1"/>
+        <transition event="match.dcx-036-projection-6-12h" target="s4_c2"/>
+        <transition event="match.dcx-036-projection-18-24h" target="s4_c0">
+          <send event="output.dcx-036-24h-projection.dcx-036-projection-18-24h.0"/>
+        </transition>
+        <transition event="match.dcx-036-projection-0-6h+dcx-036-projection-6-12h" target="s4_c3"/>
+        <transition event="match.dcx-036-projection-0-6h+dcx-036-projection-18-24h" target="s4_c1">
+          <send event="output.dcx-036-24h-projection.dcx-036-projection-18-24h.0"/>
+        </transition>
+        <transition event="match.dcx-036-projection-6-12h+dcx-036-projection-18-24h" target="s4_c2">
+          <send event="output.dcx-036-24h-projection.dcx-036-projection-18-24h.0"/>
+        </transition>
+        <transition event="match.dcx-036-projection-0-6h+dcx-036-projection-6-12h+dcx-036-projection-18-24h" target="s4_c3">
+          <send event="output.dcx-036-24h-projection.dcx-036-projection-18-24h.0"/>
+        </transition>
+      </state>
+      <state id="s4_c6"><!-- active=[dcx-036-projection-0-6h,dcx-036-projection-12-18h,dcx-036-projection-18-24h] -->
+        <transition event="step.none" target="s4_c0"/>
+        <transition event="match.dcx-036-projection-0-6h" target="s4_c1"/>
+        <transition event="match.dcx-036-projection-12-18h" target="s4_c4"/>
+        <transition event="match.dcx-036-projection-18-24h" target="s4_c0">
+          <send event="output.dcx-036-24h-projection.dcx-036-projection-18-24h.0"/>
+        </transition>
+        <transition event="match.dcx-036-projection-0-6h+dcx-036-projection-12-18h" target="s4_c5"/>
+        <transition event="match.dcx-036-projection-0-6h+dcx-036-projection-18-24h" target="s4_c1">
+          <send event="output.dcx-036-24h-projection.dcx-036-projection-18-24h.0"/>
+        </transition>
+        <transition event="match.dcx-036-projection-12-18h+dcx-036-projection-18-24h" target="s4_c4">
+          <send event="output.dcx-036-24h-projection.dcx-036-projection-18-24h.0"/>
+        </transition>
+        <transition event="match.dcx-036-projection-0-6h+dcx-036-projection-12-18h+dcx-036-projection-18-24h" target="s4_c5">
+          <send event="output.dcx-036-24h-projection.dcx-036-projection-18-24h.0"/>
+        </transition>
+      </state>
+      <state id="s4_c7"><!-- active=[dcx-036-projection-0-6h,dcx-036-projection-6-12h,dcx-036-projection-12-18h,dcx-036-projection-18-24h] -->
+        <transition event="step.none" target="s4_c0"/>
+        <transition event="match.dcx-036-projection-0-6h" target="s4_c1"/>
+        <transition event="match.dcx-036-projection-6-12h" target="s4_c2"/>
+        <transition event="match.dcx-036-projection-12-18h" target="s4_c4"/>
+        <transition event="match.dcx-036-projection-18-24h" target="s4_c0">
+          <send event="output.dcx-036-24h-projection.dcx-036-projection-18-24h.0"/>
+        </transition>
+        <transition event="match.dcx-036-projection-0-6h+dcx-036-projection-6-12h" target="s4_c3"/>
+        <transition event="match.dcx-036-projection-0-6h+dcx-036-projection-12-18h" target="s4_c5"/>
+        <transition event="match.dcx-036-projection-0-6h+dcx-036-projection-18-24h" target="s4_c1">
+          <send event="output.dcx-036-24h-projection.dcx-036-projection-18-24h.0"/>
+        </transition>
+        <transition event="match.dcx-036-projection-6-12h+dcx-036-projection-12-18h" target="s4_c6"/>
+        <transition event="match.dcx-036-projection-6-12h+dcx-036-projection-18-24h" target="s4_c2">
+          <send event="output.dcx-036-24h-projection.dcx-036-projection-18-24h.0"/>
+        </transition>
+        <transition event="match.dcx-036-projection-12-18h+dcx-036-projection-18-24h" target="s4_c4">
+          <send event="output.dcx-036-24h-projection.dcx-036-projection-18-24h.0"/>
+        </transition>
+        <transition event="match.dcx-036-projection-0-6h+dcx-036-projection-6-12h+dcx-036-projection-12-18h" target="s4_c7"/>
+        <transition event="match.dcx-036-projection-0-6h+dcx-036-projection-6-12h+dcx-036-projection-18-24h" target="s4_c3">
+          <send event="output.dcx-036-24h-projection.dcx-036-projection-18-24h.0"/>
+        </transition>
+        <transition event="match.dcx-036-projection-0-6h+dcx-036-projection-12-18h+dcx-036-projection-18-24h" target="s4_c5">
+          <send event="output.dcx-036-24h-projection.dcx-036-projection-18-24h.0"/>
+        </transition>
+        <transition event="match.dcx-036-projection-6-12h+dcx-036-projection-12-18h+dcx-036-projection-18-24h" target="s4_c6">
+          <send event="output.dcx-036-24h-projection.dcx-036-projection-18-24h.0"/>
+        </transition>
+        <transition event="match.dcx-036-projection-0-6h+dcx-036-projection-6-12h+dcx-036-projection-12-18h+dcx-036-projection-18-24h" target="s4_c7">
+          <send event="output.dcx-036-24h-projection.dcx-036-projection-18-24h.0"/>
+        </transition>
+      </state>
+    </state>
+  </parallel>
+</scxml>

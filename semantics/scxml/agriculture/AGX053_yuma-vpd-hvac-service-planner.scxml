@@ -1,0 +1,71 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Derived W3C SCXML 1.0 recogniser (RealityEngine_Machines#117). Do not hand-edit. -->
+<!-- sourcePath=machines/domains/agriculture/AGX053_yuma-vpd-hvac-service-planner.json sourceSha256=523e782a9e695b73495aa21782333d6806ec7e58df566ff2f8feeb0deddd8355 -->
+<scxml xmlns="http://www.w3.org/2005/07/scxml" version="1.0" datamodel="null" name="Agriculture Yuma VPD HVAC Service Planner" initial="machine">
+  <parallel id="machine">
+    <state id="seq_0_agx-053-urgent-maint" initial="s0_c0">
+      <state id="s0_c0"><!-- active=[agx-053-normal] -->
+        <transition event="step.none" target="s0_c0"/>
+        <transition event="match.agx-053-normal" target="s0_c1"/>
+      </state>
+      <state id="s0_c1"><!-- active=[agx-053-normal,agx-053-watch] -->
+        <transition event="step.none" target="s0_c0"/>
+        <transition event="match.agx-053-normal" target="s0_c1"/>
+        <transition event="match.agx-053-watch" target="s0_c2"/>
+        <transition event="match.agx-053-normal+agx-053-watch" target="s0_c3"/>
+      </state>
+      <state id="s0_c2"><!-- active=[agx-053-normal,agx-053-critical] -->
+        <transition event="step.none" target="s0_c0"/>
+        <transition event="match.agx-053-normal" target="s0_c1"/>
+        <transition event="match.agx-053-critical" target="s0_c0">
+          <send event="output.agx-053-urgent-maint.agx-053-critical.0"/>
+        </transition>
+        <transition event="match.agx-053-normal+agx-053-critical" target="s0_c1">
+          <send event="output.agx-053-urgent-maint.agx-053-critical.0"/>
+        </transition>
+      </state>
+      <state id="s0_c3"><!-- active=[agx-053-normal,agx-053-watch,agx-053-critical] -->
+        <transition event="step.none" target="s0_c0"/>
+        <transition event="match.agx-053-normal" target="s0_c1"/>
+        <transition event="match.agx-053-watch" target="s0_c2"/>
+        <transition event="match.agx-053-critical" target="s0_c0">
+          <send event="output.agx-053-urgent-maint.agx-053-critical.0"/>
+        </transition>
+        <transition event="match.agx-053-normal+agx-053-watch" target="s0_c3"/>
+        <transition event="match.agx-053-normal+agx-053-critical" target="s0_c1">
+          <send event="output.agx-053-urgent-maint.agx-053-critical.0"/>
+        </transition>
+        <transition event="match.agx-053-watch+agx-053-critical" target="s0_c2">
+          <send event="output.agx-053-urgent-maint.agx-053-critical.0"/>
+        </transition>
+        <transition event="match.agx-053-normal+agx-053-watch+agx-053-critical" target="s0_c3">
+          <send event="output.agx-053-urgent-maint.agx-053-critical.0"/>
+        </transition>
+      </state>
+    </state>
+    <state id="seq_1_agx-053-forecast-maint" initial="s1_c0">
+      <state id="s1_c0"><!-- active=[agx-053-forecast-maint-event] -->
+        <transition event="step.none" target="s1_c0"/>
+        <transition event="match.agx-053-forecast-maint-event" target="s1_c0">
+          <send event="output.agx-053-forecast-maint.agx-053-forecast-maint-event.0"/>
+        </transition>
+      </state>
+    </state>
+    <state id="seq_2_agx-053-calibrate" initial="s2_c0">
+      <state id="s2_c0"><!-- active=[agx-053-calibrate-event] -->
+        <transition event="step.none" target="s2_c0"/>
+        <transition event="match.agx-053-calibrate-event" target="s2_c0">
+          <send event="output.agx-053-calibrate.agx-053-calibrate-event.0"/>
+        </transition>
+      </state>
+    </state>
+    <state id="seq_3_agx-053-normal" initial="s3_c0">
+      <state id="s3_c0"><!-- active=[agx-053-normal-event] -->
+        <transition event="step.none" target="s3_c0"/>
+        <transition event="match.agx-053-normal-event" target="s3_c0">
+          <send event="output.agx-053-normal.agx-053-normal-event.0"/>
+        </transition>
+      </state>
+    </state>
+  </parallel>
+</scxml>

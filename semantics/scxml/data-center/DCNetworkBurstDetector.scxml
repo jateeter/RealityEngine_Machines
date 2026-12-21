@@ -1,0 +1,189 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Derived W3C SCXML 1.0 recogniser (RealityEngine_Machines#117). Do not hand-edit. -->
+<!-- sourcePath=machines/domains/data-center/DCNetworkBurstDetector.json sourceSha256=1a12424a9232b22adbd060812ac8262721ef3602612dc0f0df509c1486550c7f -->
+<scxml xmlns="http://www.w3.org/2005/07/scxml" version="1.0" datamodel="null" name="DC Network Burst Detector" initial="machine">
+  <parallel id="machine">
+    <state id="seq_0_dc-network-escalation" initial="s0_c0">
+      <state id="s0_c0"><!-- active=[dc-net-esc-baseline] -->
+        <transition event="step.none" target="s0_c0"/>
+        <transition event="match.dc-net-esc-baseline" target="s0_c1"/>
+      </state>
+      <state id="s0_c1"><!-- active=[dc-net-esc-baseline,dc-net-esc-elevated] -->
+        <transition event="step.none" target="s0_c0"/>
+        <transition event="match.dc-net-esc-baseline" target="s0_c1"/>
+        <transition event="match.dc-net-esc-elevated" target="s0_c2"/>
+        <transition event="match.dc-net-esc-baseline+dc-net-esc-elevated" target="s0_c2"/>
+      </state>
+      <state id="s0_c2"><!-- active=[dc-net-esc-baseline,dc-net-esc-elevated,dc-net-esc-burst] -->
+        <transition event="step.none" target="s0_c0"/>
+        <transition event="match.dc-net-esc-baseline" target="s0_c1"/>
+        <transition event="match.dc-net-esc-elevated" target="s0_c2"/>
+        <transition event="match.dc-net-esc-burst" target="s0_c3"/>
+        <transition event="match.dc-net-esc-baseline+dc-net-esc-elevated" target="s0_c2"/>
+        <transition event="match.dc-net-esc-baseline+dc-net-esc-burst" target="s0_c4"/>
+        <transition event="match.dc-net-esc-elevated+dc-net-esc-burst" target="s0_c5"/>
+        <transition event="match.dc-net-esc-baseline+dc-net-esc-elevated+dc-net-esc-burst" target="s0_c5"/>
+      </state>
+      <state id="s0_c3"><!-- active=[dc-net-esc-baseline,dc-net-esc-congestion] -->
+        <transition event="step.none" target="s0_c0"/>
+        <transition event="match.dc-net-esc-baseline" target="s0_c1"/>
+        <transition event="match.dc-net-esc-congestion" target="s0_c6"/>
+        <transition event="match.dc-net-esc-baseline+dc-net-esc-congestion" target="s0_c7"/>
+      </state>
+      <state id="s0_c4"><!-- active=[dc-net-esc-baseline,dc-net-esc-elevated,dc-net-esc-congestion] -->
+        <transition event="step.none" target="s0_c0"/>
+        <transition event="match.dc-net-esc-baseline" target="s0_c1"/>
+        <transition event="match.dc-net-esc-elevated" target="s0_c2"/>
+        <transition event="match.dc-net-esc-congestion" target="s0_c6"/>
+        <transition event="match.dc-net-esc-baseline+dc-net-esc-elevated" target="s0_c2"/>
+        <transition event="match.dc-net-esc-baseline+dc-net-esc-congestion" target="s0_c7"/>
+        <transition event="match.dc-net-esc-elevated+dc-net-esc-congestion" target="s0_c8"/>
+        <transition event="match.dc-net-esc-baseline+dc-net-esc-elevated+dc-net-esc-congestion" target="s0_c8"/>
+      </state>
+      <state id="s0_c5"><!-- active=[dc-net-esc-baseline,dc-net-esc-elevated,dc-net-esc-burst,dc-net-esc-congestion] -->
+        <transition event="step.none" target="s0_c0"/>
+        <transition event="match.dc-net-esc-baseline" target="s0_c1"/>
+        <transition event="match.dc-net-esc-elevated" target="s0_c2"/>
+        <transition event="match.dc-net-esc-burst" target="s0_c3"/>
+        <transition event="match.dc-net-esc-congestion" target="s0_c6"/>
+        <transition event="match.dc-net-esc-baseline+dc-net-esc-elevated" target="s0_c2"/>
+        <transition event="match.dc-net-esc-baseline+dc-net-esc-burst" target="s0_c4"/>
+        <transition event="match.dc-net-esc-baseline+dc-net-esc-congestion" target="s0_c7"/>
+        <transition event="match.dc-net-esc-elevated+dc-net-esc-burst" target="s0_c5"/>
+        <transition event="match.dc-net-esc-elevated+dc-net-esc-congestion" target="s0_c8"/>
+        <transition event="match.dc-net-esc-burst+dc-net-esc-congestion" target="s0_c6"/>
+        <transition event="match.dc-net-esc-baseline+dc-net-esc-elevated+dc-net-esc-burst" target="s0_c5"/>
+        <transition event="match.dc-net-esc-baseline+dc-net-esc-elevated+dc-net-esc-congestion" target="s0_c8"/>
+        <transition event="match.dc-net-esc-baseline+dc-net-esc-burst+dc-net-esc-congestion" target="s0_c7"/>
+        <transition event="match.dc-net-esc-elevated+dc-net-esc-burst+dc-net-esc-congestion" target="s0_c8"/>
+        <transition event="match.dc-net-esc-baseline+dc-net-esc-elevated+dc-net-esc-burst+dc-net-esc-congestion" target="s0_c8"/>
+      </state>
+      <state id="s0_c6"><!-- active=[dc-net-esc-baseline,dc-net-esc-congestion,dc-net-esc-overflow] -->
+        <transition event="step.none" target="s0_c0"/>
+        <transition event="match.dc-net-esc-baseline" target="s0_c1"/>
+        <transition event="match.dc-net-esc-congestion" target="s0_c6"/>
+        <transition event="match.dc-net-esc-overflow" target="s0_c0">
+          <send event="output.dc-network-escalation.dc-net-esc-overflow.0"/>
+        </transition>
+        <transition event="match.dc-net-esc-baseline+dc-net-esc-congestion" target="s0_c7"/>
+        <transition event="match.dc-net-esc-baseline+dc-net-esc-overflow" target="s0_c1">
+          <send event="output.dc-network-escalation.dc-net-esc-overflow.0"/>
+        </transition>
+        <transition event="match.dc-net-esc-congestion+dc-net-esc-overflow" target="s0_c6">
+          <send event="output.dc-network-escalation.dc-net-esc-overflow.0"/>
+        </transition>
+        <transition event="match.dc-net-esc-baseline+dc-net-esc-congestion+dc-net-esc-overflow" target="s0_c7">
+          <send event="output.dc-network-escalation.dc-net-esc-overflow.0"/>
+        </transition>
+      </state>
+      <state id="s0_c7"><!-- active=[dc-net-esc-baseline,dc-net-esc-elevated,dc-net-esc-congestion,dc-net-esc-overflow] -->
+        <transition event="step.none" target="s0_c0"/>
+        <transition event="match.dc-net-esc-baseline" target="s0_c1"/>
+        <transition event="match.dc-net-esc-elevated" target="s0_c2"/>
+        <transition event="match.dc-net-esc-congestion" target="s0_c6"/>
+        <transition event="match.dc-net-esc-overflow" target="s0_c0">
+          <send event="output.dc-network-escalation.dc-net-esc-overflow.0"/>
+        </transition>
+        <transition event="match.dc-net-esc-baseline+dc-net-esc-elevated" target="s0_c2"/>
+        <transition event="match.dc-net-esc-baseline+dc-net-esc-congestion" target="s0_c7"/>
+        <transition event="match.dc-net-esc-baseline+dc-net-esc-overflow" target="s0_c1">
+          <send event="output.dc-network-escalation.dc-net-esc-overflow.0"/>
+        </transition>
+        <transition event="match.dc-net-esc-elevated+dc-net-esc-congestion" target="s0_c8"/>
+        <transition event="match.dc-net-esc-elevated+dc-net-esc-overflow" target="s0_c2">
+          <send event="output.dc-network-escalation.dc-net-esc-overflow.0"/>
+        </transition>
+        <transition event="match.dc-net-esc-congestion+dc-net-esc-overflow" target="s0_c6">
+          <send event="output.dc-network-escalation.dc-net-esc-overflow.0"/>
+        </transition>
+        <transition event="match.dc-net-esc-baseline+dc-net-esc-elevated+dc-net-esc-congestion" target="s0_c8"/>
+        <transition event="match.dc-net-esc-baseline+dc-net-esc-elevated+dc-net-esc-overflow" target="s0_c2">
+          <send event="output.dc-network-escalation.dc-net-esc-overflow.0"/>
+        </transition>
+        <transition event="match.dc-net-esc-baseline+dc-net-esc-congestion+dc-net-esc-overflow" target="s0_c7">
+          <send event="output.dc-network-escalation.dc-net-esc-overflow.0"/>
+        </transition>
+        <transition event="match.dc-net-esc-elevated+dc-net-esc-congestion+dc-net-esc-overflow" target="s0_c8">
+          <send event="output.dc-network-escalation.dc-net-esc-overflow.0"/>
+        </transition>
+        <transition event="match.dc-net-esc-baseline+dc-net-esc-elevated+dc-net-esc-congestion+dc-net-esc-overflow" target="s0_c8">
+          <send event="output.dc-network-escalation.dc-net-esc-overflow.0"/>
+        </transition>
+      </state>
+      <state id="s0_c8"><!-- active=[dc-net-esc-baseline,dc-net-esc-elevated,dc-net-esc-burst,dc-net-esc-congestion,dc-net-esc-overflow] -->
+        <transition event="step.none" target="s0_c0"/>
+        <transition event="match.dc-net-esc-baseline" target="s0_c1"/>
+        <transition event="match.dc-net-esc-elevated" target="s0_c2"/>
+        <transition event="match.dc-net-esc-burst" target="s0_c3"/>
+        <transition event="match.dc-net-esc-congestion" target="s0_c6"/>
+        <transition event="match.dc-net-esc-overflow" target="s0_c0">
+          <send event="output.dc-network-escalation.dc-net-esc-overflow.0"/>
+        </transition>
+        <transition event="match.dc-net-esc-baseline+dc-net-esc-elevated" target="s0_c2"/>
+        <transition event="match.dc-net-esc-baseline+dc-net-esc-burst" target="s0_c4"/>
+        <transition event="match.dc-net-esc-baseline+dc-net-esc-congestion" target="s0_c7"/>
+        <transition event="match.dc-net-esc-baseline+dc-net-esc-overflow" target="s0_c1">
+          <send event="output.dc-network-escalation.dc-net-esc-overflow.0"/>
+        </transition>
+        <transition event="match.dc-net-esc-elevated+dc-net-esc-burst" target="s0_c5"/>
+        <transition event="match.dc-net-esc-elevated+dc-net-esc-congestion" target="s0_c8"/>
+        <transition event="match.dc-net-esc-elevated+dc-net-esc-overflow" target="s0_c2">
+          <send event="output.dc-network-escalation.dc-net-esc-overflow.0"/>
+        </transition>
+        <transition event="match.dc-net-esc-burst+dc-net-esc-congestion" target="s0_c6"/>
+        <transition event="match.dc-net-esc-burst+dc-net-esc-overflow" target="s0_c3">
+          <send event="output.dc-network-escalation.dc-net-esc-overflow.0"/>
+        </transition>
+        <transition event="match.dc-net-esc-congestion+dc-net-esc-overflow" target="s0_c6">
+          <send event="output.dc-network-escalation.dc-net-esc-overflow.0"/>
+        </transition>
+        <transition event="match.dc-net-esc-baseline+dc-net-esc-elevated+dc-net-esc-burst" target="s0_c5"/>
+        <transition event="match.dc-net-esc-baseline+dc-net-esc-elevated+dc-net-esc-congestion" target="s0_c8"/>
+        <transition event="match.dc-net-esc-baseline+dc-net-esc-elevated+dc-net-esc-overflow" target="s0_c2">
+          <send event="output.dc-network-escalation.dc-net-esc-overflow.0"/>
+        </transition>
+        <transition event="match.dc-net-esc-baseline+dc-net-esc-burst+dc-net-esc-congestion" target="s0_c7"/>
+        <transition event="match.dc-net-esc-baseline+dc-net-esc-burst+dc-net-esc-overflow" target="s0_c4">
+          <send event="output.dc-network-escalation.dc-net-esc-overflow.0"/>
+        </transition>
+        <transition event="match.dc-net-esc-baseline+dc-net-esc-congestion+dc-net-esc-overflow" target="s0_c7">
+          <send event="output.dc-network-escalation.dc-net-esc-overflow.0"/>
+        </transition>
+        <transition event="match.dc-net-esc-elevated+dc-net-esc-burst+dc-net-esc-congestion" target="s0_c8"/>
+        <transition event="match.dc-net-esc-elevated+dc-net-esc-burst+dc-net-esc-overflow" target="s0_c5">
+          <send event="output.dc-network-escalation.dc-net-esc-overflow.0"/>
+        </transition>
+        <transition event="match.dc-net-esc-elevated+dc-net-esc-congestion+dc-net-esc-overflow" target="s0_c8">
+          <send event="output.dc-network-escalation.dc-net-esc-overflow.0"/>
+        </transition>
+        <transition event="match.dc-net-esc-burst+dc-net-esc-congestion+dc-net-esc-overflow" target="s0_c6">
+          <send event="output.dc-network-escalation.dc-net-esc-overflow.0"/>
+        </transition>
+        <transition event="match.dc-net-esc-baseline+dc-net-esc-elevated+dc-net-esc-burst+dc-net-esc-congestion" target="s0_c8"/>
+        <transition event="match.dc-net-esc-baseline+dc-net-esc-elevated+dc-net-esc-burst+dc-net-esc-overflow" target="s0_c5">
+          <send event="output.dc-network-escalation.dc-net-esc-overflow.0"/>
+        </transition>
+        <transition event="match.dc-net-esc-baseline+dc-net-esc-elevated+dc-net-esc-congestion+dc-net-esc-overflow" target="s0_c8">
+          <send event="output.dc-network-escalation.dc-net-esc-overflow.0"/>
+        </transition>
+        <transition event="match.dc-net-esc-baseline+dc-net-esc-burst+dc-net-esc-congestion+dc-net-esc-overflow" target="s0_c7">
+          <send event="output.dc-network-escalation.dc-net-esc-overflow.0"/>
+        </transition>
+        <transition event="match.dc-net-esc-elevated+dc-net-esc-burst+dc-net-esc-congestion+dc-net-esc-overflow" target="s0_c8">
+          <send event="output.dc-network-escalation.dc-net-esc-overflow.0"/>
+        </transition>
+        <transition event="match.dc-net-esc-baseline+dc-net-esc-elevated+dc-net-esc-burst+dc-net-esc-congestion+dc-net-esc-overflow" target="s0_c8">
+          <send event="output.dc-network-escalation.dc-net-esc-overflow.0"/>
+        </transition>
+      </state>
+    </state>
+    <state id="seq_1_dc-network-normal-flow" initial="s1_c0">
+      <state id="s1_c0"><!-- active=[dc-net-normal-event] -->
+        <transition event="step.none" target="s1_c0"/>
+        <transition event="match.dc-net-normal-event" target="s1_c0">
+          <send event="output.dc-network-normal-flow.dc-net-normal-event.0"/>
+        </transition>
+      </state>
+    </state>
+  </parallel>
+</scxml>

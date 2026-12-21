@@ -59,6 +59,7 @@ python3 "$SCRIPT_DIR/backfill-lane-contracts.py" --check
 # without its ABox ever being gated, and the next one would have too.
 python3 "$SCRIPT_DIR/generate-owl.py" --all --check --strict-actions
 python3 "$SCRIPT_DIR/generate-owl.py" --manifest-check --strict-actions
+python3 "$SCRIPT_DIR/generate-scxml.py" --check
 bash "$SCRIPT_DIR/reason-owl.sh"
 # --check, not --write. A generator run in write mode inside a validation gate
 # cannot fail: it rewrites the artifact to match whatever the corpus now says

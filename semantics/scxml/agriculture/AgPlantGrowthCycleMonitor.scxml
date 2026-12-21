@@ -1,0 +1,127 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Derived W3C SCXML 1.0 recogniser (RealityEngine_Machines#117). Do not hand-edit. -->
+<!-- sourcePath=machines/domains/agriculture/AgPlantGrowthCycleMonitor.json sourceSha256=de5bd7539fbadba9a3b6f678b973d821c43309be794b6bce573a8de95d4c6ba4 -->
+<scxml xmlns="http://www.w3.org/2005/07/scxml" version="1.0" datamodel="null" name="Ag Plant Growth Cycle Monitor" initial="machine">
+  <parallel id="machine">
+    <state id="seq_0_ag-growth-optimal" initial="s0_c0">
+      <state id="s0_c0"><!-- active=[ag-gc-baseline] -->
+        <transition event="step.none" target="s0_c0"/>
+        <transition event="match.ag-gc-baseline" target="s0_c1"/>
+      </state>
+      <state id="s0_c1"><!-- active=[ag-gc-baseline,ag-gc-growing] -->
+        <transition event="step.none" target="s0_c0"/>
+        <transition event="match.ag-gc-baseline" target="s0_c1"/>
+        <transition event="match.ag-gc-growing" target="s0_c2"/>
+        <transition event="match.ag-gc-baseline+ag-gc-growing" target="s0_c3"/>
+      </state>
+      <state id="s0_c2"><!-- active=[ag-gc-baseline,ag-gc-vigorous] -->
+        <transition event="step.none" target="s0_c0"/>
+        <transition event="match.ag-gc-baseline" target="s0_c1"/>
+        <transition event="match.ag-gc-vigorous" target="s0_c0">
+          <send event="output.ag-growth-optimal.ag-gc-vigorous.0"/>
+        </transition>
+        <transition event="match.ag-gc-baseline+ag-gc-vigorous" target="s0_c1">
+          <send event="output.ag-growth-optimal.ag-gc-vigorous.0"/>
+        </transition>
+      </state>
+      <state id="s0_c3"><!-- active=[ag-gc-baseline,ag-gc-growing,ag-gc-vigorous] -->
+        <transition event="step.none" target="s0_c0"/>
+        <transition event="match.ag-gc-baseline" target="s0_c1"/>
+        <transition event="match.ag-gc-growing" target="s0_c2"/>
+        <transition event="match.ag-gc-vigorous" target="s0_c0">
+          <send event="output.ag-growth-optimal.ag-gc-vigorous.0"/>
+        </transition>
+        <transition event="match.ag-gc-baseline+ag-gc-growing" target="s0_c3"/>
+        <transition event="match.ag-gc-baseline+ag-gc-vigorous" target="s0_c1">
+          <send event="output.ag-growth-optimal.ag-gc-vigorous.0"/>
+        </transition>
+        <transition event="match.ag-gc-growing+ag-gc-vigorous" target="s0_c2">
+          <send event="output.ag-growth-optimal.ag-gc-vigorous.0"/>
+        </transition>
+        <transition event="match.ag-gc-baseline+ag-gc-growing+ag-gc-vigorous" target="s0_c3">
+          <send event="output.ag-growth-optimal.ag-gc-vigorous.0"/>
+        </transition>
+      </state>
+    </state>
+    <state id="seq_1_ag-growth-temp-stress" initial="s1_c0">
+      <state id="s1_c0"><!-- active=[ag-gc-temp-watch] -->
+        <transition event="step.none" target="s1_c0"/>
+        <transition event="match.ag-gc-temp-watch" target="s1_c1"/>
+      </state>
+      <state id="s1_c1"><!-- active=[ag-gc-temp-watch,ag-gc-temp-alert] -->
+        <transition event="step.none" target="s1_c0"/>
+        <transition event="match.ag-gc-temp-watch" target="s1_c1"/>
+        <transition event="match.ag-gc-temp-alert" target="s1_c2"/>
+        <transition event="match.ag-gc-temp-watch+ag-gc-temp-alert" target="s1_c3"/>
+      </state>
+      <state id="s1_c2"><!-- active=[ag-gc-temp-watch,ag-gc-growth-stall] -->
+        <transition event="step.none" target="s1_c0"/>
+        <transition event="match.ag-gc-temp-watch" target="s1_c1"/>
+        <transition event="match.ag-gc-growth-stall" target="s1_c0">
+          <send event="output.ag-growth-temp-stress.ag-gc-growth-stall.0"/>
+        </transition>
+        <transition event="match.ag-gc-temp-watch+ag-gc-growth-stall" target="s1_c1">
+          <send event="output.ag-growth-temp-stress.ag-gc-growth-stall.0"/>
+        </transition>
+      </state>
+      <state id="s1_c3"><!-- active=[ag-gc-temp-watch,ag-gc-temp-alert,ag-gc-growth-stall] -->
+        <transition event="step.none" target="s1_c0"/>
+        <transition event="match.ag-gc-temp-watch" target="s1_c1"/>
+        <transition event="match.ag-gc-temp-alert" target="s1_c2"/>
+        <transition event="match.ag-gc-growth-stall" target="s1_c0">
+          <send event="output.ag-growth-temp-stress.ag-gc-growth-stall.0"/>
+        </transition>
+        <transition event="match.ag-gc-temp-watch+ag-gc-temp-alert" target="s1_c3"/>
+        <transition event="match.ag-gc-temp-watch+ag-gc-growth-stall" target="s1_c1">
+          <send event="output.ag-growth-temp-stress.ag-gc-growth-stall.0"/>
+        </transition>
+        <transition event="match.ag-gc-temp-alert+ag-gc-growth-stall" target="s1_c2">
+          <send event="output.ag-growth-temp-stress.ag-gc-growth-stall.0"/>
+        </transition>
+        <transition event="match.ag-gc-temp-watch+ag-gc-temp-alert+ag-gc-growth-stall" target="s1_c3">
+          <send event="output.ag-growth-temp-stress.ag-gc-growth-stall.0"/>
+        </transition>
+      </state>
+    </state>
+    <state id="seq_2_ag-growth-water-stress" initial="s2_c0">
+      <state id="s2_c0"><!-- active=[ag-gc-water-watch] -->
+        <transition event="step.none" target="s2_c0"/>
+        <transition event="match.ag-gc-water-watch" target="s2_c1"/>
+      </state>
+      <state id="s2_c1"><!-- active=[ag-gc-water-watch,ag-gc-irrigation-active] -->
+        <transition event="step.none" target="s2_c0"/>
+        <transition event="match.ag-gc-water-watch" target="s2_c1"/>
+        <transition event="match.ag-gc-irrigation-active" target="s2_c2"/>
+        <transition event="match.ag-gc-water-watch+ag-gc-irrigation-active" target="s2_c3"/>
+      </state>
+      <state id="s2_c2"><!-- active=[ag-gc-water-watch,ag-gc-drought-stress] -->
+        <transition event="step.none" target="s2_c0"/>
+        <transition event="match.ag-gc-water-watch" target="s2_c1"/>
+        <transition event="match.ag-gc-drought-stress" target="s2_c0">
+          <send event="output.ag-growth-water-stress.ag-gc-drought-stress.0"/>
+        </transition>
+        <transition event="match.ag-gc-water-watch+ag-gc-drought-stress" target="s2_c1">
+          <send event="output.ag-growth-water-stress.ag-gc-drought-stress.0"/>
+        </transition>
+      </state>
+      <state id="s2_c3"><!-- active=[ag-gc-water-watch,ag-gc-irrigation-active,ag-gc-drought-stress] -->
+        <transition event="step.none" target="s2_c0"/>
+        <transition event="match.ag-gc-water-watch" target="s2_c1"/>
+        <transition event="match.ag-gc-irrigation-active" target="s2_c2"/>
+        <transition event="match.ag-gc-drought-stress" target="s2_c0">
+          <send event="output.ag-growth-water-stress.ag-gc-drought-stress.0"/>
+        </transition>
+        <transition event="match.ag-gc-water-watch+ag-gc-irrigation-active" target="s2_c3"/>
+        <transition event="match.ag-gc-water-watch+ag-gc-drought-stress" target="s2_c1">
+          <send event="output.ag-growth-water-stress.ag-gc-drought-stress.0"/>
+        </transition>
+        <transition event="match.ag-gc-irrigation-active+ag-gc-drought-stress" target="s2_c2">
+          <send event="output.ag-growth-water-stress.ag-gc-drought-stress.0"/>
+        </transition>
+        <transition event="match.ag-gc-water-watch+ag-gc-irrigation-active+ag-gc-drought-stress" target="s2_c3">
+          <send event="output.ag-growth-water-stress.ag-gc-drought-stress.0"/>
+        </transition>
+      </state>
+    </state>
+  </parallel>
+</scxml>
