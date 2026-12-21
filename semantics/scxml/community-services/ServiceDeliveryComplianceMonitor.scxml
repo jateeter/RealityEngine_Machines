@@ -1,0 +1,63 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Derived W3C SCXML 1.0 recogniser (RealityEngine_Machines#117). Do not hand-edit. -->
+<!-- sourcePath=machines/domains/community-services/ServiceDeliveryComplianceMonitor.json sourceSha256=60caa9a6d667d27008ea2b9b69dd49573e884df45faea263ebc74e8cf2a4f879 -->
+<scxml xmlns="http://www.w3.org/2005/07/scxml" version="1.0" datamodel="null" name="Service Delivery Compliance Monitor" initial="machine">
+  <parallel id="machine">
+    <state id="seq_0_compliance-violation-escalation" initial="s0_c0">
+      <state id="s0_c0"><!-- active=[dc-compliant] -->
+        <transition event="step.none" target="s0_c0"/>
+        <transition event="match.dc-compliant" target="s0_c1"/>
+      </state>
+      <state id="s0_c1"><!-- active=[dc-compliant,dc-at-risk] -->
+        <transition event="step.none" target="s0_c0"/>
+        <transition event="match.dc-compliant" target="s0_c1"/>
+        <transition event="match.dc-at-risk" target="s0_c2"/>
+        <transition event="match.dc-compliant+dc-at-risk" target="s0_c3"/>
+      </state>
+      <state id="s0_c2"><!-- active=[dc-compliant,dc-monitoring] -->
+        <transition event="step.none" target="s0_c0"/>
+        <transition event="match.dc-compliant" target="s0_c1"/>
+        <transition event="match.dc-monitoring" target="s0_c0">
+          <send event="output.compliance-violation-escalation.dc-monitoring.0"/>
+        </transition>
+        <transition event="match.dc-compliant+dc-monitoring" target="s0_c1">
+          <send event="output.compliance-violation-escalation.dc-monitoring.0"/>
+        </transition>
+      </state>
+      <state id="s0_c3"><!-- active=[dc-compliant,dc-at-risk,dc-monitoring] -->
+        <transition event="step.none" target="s0_c0"/>
+        <transition event="match.dc-compliant" target="s0_c1"/>
+        <transition event="match.dc-at-risk" target="s0_c2"/>
+        <transition event="match.dc-monitoring" target="s0_c0">
+          <send event="output.compliance-violation-escalation.dc-monitoring.0"/>
+        </transition>
+        <transition event="match.dc-compliant+dc-at-risk" target="s0_c3"/>
+        <transition event="match.dc-compliant+dc-monitoring" target="s0_c1">
+          <send event="output.compliance-violation-escalation.dc-monitoring.0"/>
+        </transition>
+        <transition event="match.dc-at-risk+dc-monitoring" target="s0_c2">
+          <send event="output.compliance-violation-escalation.dc-monitoring.0"/>
+        </transition>
+        <transition event="match.dc-compliant+dc-at-risk+dc-monitoring" target="s0_c3">
+          <send event="output.compliance-violation-escalation.dc-monitoring.0"/>
+        </transition>
+      </state>
+    </state>
+    <state id="seq_1_compliance-monitoring-required" initial="s1_c0">
+      <state id="s1_c0"><!-- active=[dc-borderline] -->
+        <transition event="step.none" target="s1_c0"/>
+        <transition event="match.dc-borderline" target="s1_c0">
+          <send event="output.compliance-monitoring-required.dc-borderline.0"/>
+        </transition>
+      </state>
+    </state>
+    <state id="seq_2_compliance-ok" initial="s2_c0">
+      <state id="s2_c0"><!-- active=[dc-in-compliance] -->
+        <transition event="step.none" target="s2_c0"/>
+        <transition event="match.dc-in-compliance" target="s2_c0">
+          <send event="output.compliance-ok.dc-in-compliance.0"/>
+        </transition>
+      </state>
+    </state>
+  </parallel>
+</scxml>

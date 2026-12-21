@@ -1,0 +1,278 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Derived W3C SCXML 1.0 recogniser (RealityEngine_Machines#117). Do not hand-edit. -->
+<!-- sourcePath=machines/domains/ai-services/AICapacityThrottler.json sourceSha256=aa609c6ef83da4be791055c76ce9926e28810358be741740445b919be10d945c -->
+<scxml xmlns="http://www.w3.org/2005/07/scxml" version="1.0" datamodel="null" name="AI Capacity Throttler" initial="machine">
+  <parallel id="machine">
+    <state id="seq_0_aict-capacity-escalation" initial="s0_c0">
+      <state id="s0_c0"><!-- active=[aict-available] -->
+        <transition event="step.none" target="s0_c0"/>
+        <transition event="match.aict-available" target="s0_c1">
+          <send event="output.aict-capacity-escalation.aict-available.0"/>
+        </transition>
+      </state>
+      <state id="s0_c1"><!-- active=[aict-available,aict-busy] -->
+        <transition event="step.none" target="s0_c0"/>
+        <transition event="match.aict-available" target="s0_c1">
+          <send event="output.aict-capacity-escalation.aict-available.0"/>
+        </transition>
+        <transition event="match.aict-busy" target="s0_c2">
+          <send event="output.aict-capacity-escalation.aict-busy.0"/>
+        </transition>
+        <transition event="match.aict-available+aict-busy" target="s0_c3">
+          <send event="output.aict-capacity-escalation.aict-available.0"/>
+          <send event="output.aict-capacity-escalation.aict-busy.0"/>
+        </transition>
+      </state>
+      <state id="s0_c2"><!-- active=[aict-available,aict-saturated] -->
+        <transition event="step.none" target="s0_c0"/>
+        <transition event="match.aict-available" target="s0_c1">
+          <send event="output.aict-capacity-escalation.aict-available.0"/>
+        </transition>
+        <transition event="match.aict-saturated" target="s0_c4">
+          <send event="output.aict-capacity-escalation.aict-saturated.0"/>
+          <send event="output.aict-capacity-escalation.aict-saturated.1"/>
+        </transition>
+        <transition event="match.aict-available+aict-saturated" target="s0_c5">
+          <send event="output.aict-capacity-escalation.aict-available.0"/>
+          <send event="output.aict-capacity-escalation.aict-saturated.0"/>
+          <send event="output.aict-capacity-escalation.aict-saturated.1"/>
+        </transition>
+      </state>
+      <state id="s0_c3"><!-- active=[aict-available,aict-busy,aict-saturated] -->
+        <transition event="step.none" target="s0_c0"/>
+        <transition event="match.aict-available" target="s0_c1">
+          <send event="output.aict-capacity-escalation.aict-available.0"/>
+        </transition>
+        <transition event="match.aict-busy" target="s0_c2">
+          <send event="output.aict-capacity-escalation.aict-busy.0"/>
+        </transition>
+        <transition event="match.aict-saturated" target="s0_c4">
+          <send event="output.aict-capacity-escalation.aict-saturated.0"/>
+          <send event="output.aict-capacity-escalation.aict-saturated.1"/>
+        </transition>
+        <transition event="match.aict-available+aict-busy" target="s0_c3">
+          <send event="output.aict-capacity-escalation.aict-available.0"/>
+          <send event="output.aict-capacity-escalation.aict-busy.0"/>
+        </transition>
+        <transition event="match.aict-available+aict-saturated" target="s0_c5">
+          <send event="output.aict-capacity-escalation.aict-available.0"/>
+          <send event="output.aict-capacity-escalation.aict-saturated.0"/>
+          <send event="output.aict-capacity-escalation.aict-saturated.1"/>
+        </transition>
+        <transition event="match.aict-busy+aict-saturated" target="s0_c6">
+          <send event="output.aict-capacity-escalation.aict-busy.0"/>
+          <send event="output.aict-capacity-escalation.aict-saturated.0"/>
+          <send event="output.aict-capacity-escalation.aict-saturated.1"/>
+        </transition>
+        <transition event="match.aict-available+aict-busy+aict-saturated" target="s0_c7">
+          <send event="output.aict-capacity-escalation.aict-available.0"/>
+          <send event="output.aict-capacity-escalation.aict-busy.0"/>
+          <send event="output.aict-capacity-escalation.aict-saturated.0"/>
+          <send event="output.aict-capacity-escalation.aict-saturated.1"/>
+        </transition>
+      </state>
+      <state id="s0_c4"><!-- active=[aict-available,aict-overloaded] -->
+        <transition event="step.none" target="s0_c0"/>
+        <transition event="match.aict-available" target="s0_c1">
+          <send event="output.aict-capacity-escalation.aict-available.0"/>
+        </transition>
+        <transition event="match.aict-overloaded" target="s0_c0">
+          <send event="output.aict-capacity-escalation.aict-overloaded.0"/>
+          <send event="output.aict-capacity-escalation.aict-overloaded.1"/>
+          <send event="output.aict-capacity-escalation.aict-overloaded.2"/>
+        </transition>
+        <transition event="match.aict-available+aict-overloaded" target="s0_c1">
+          <send event="output.aict-capacity-escalation.aict-available.0"/>
+          <send event="output.aict-capacity-escalation.aict-overloaded.0"/>
+          <send event="output.aict-capacity-escalation.aict-overloaded.1"/>
+          <send event="output.aict-capacity-escalation.aict-overloaded.2"/>
+        </transition>
+      </state>
+      <state id="s0_c5"><!-- active=[aict-available,aict-busy,aict-overloaded] -->
+        <transition event="step.none" target="s0_c0"/>
+        <transition event="match.aict-available" target="s0_c1">
+          <send event="output.aict-capacity-escalation.aict-available.0"/>
+        </transition>
+        <transition event="match.aict-busy" target="s0_c2">
+          <send event="output.aict-capacity-escalation.aict-busy.0"/>
+        </transition>
+        <transition event="match.aict-overloaded" target="s0_c0">
+          <send event="output.aict-capacity-escalation.aict-overloaded.0"/>
+          <send event="output.aict-capacity-escalation.aict-overloaded.1"/>
+          <send event="output.aict-capacity-escalation.aict-overloaded.2"/>
+        </transition>
+        <transition event="match.aict-available+aict-busy" target="s0_c3">
+          <send event="output.aict-capacity-escalation.aict-available.0"/>
+          <send event="output.aict-capacity-escalation.aict-busy.0"/>
+        </transition>
+        <transition event="match.aict-available+aict-overloaded" target="s0_c1">
+          <send event="output.aict-capacity-escalation.aict-available.0"/>
+          <send event="output.aict-capacity-escalation.aict-overloaded.0"/>
+          <send event="output.aict-capacity-escalation.aict-overloaded.1"/>
+          <send event="output.aict-capacity-escalation.aict-overloaded.2"/>
+        </transition>
+        <transition event="match.aict-busy+aict-overloaded" target="s0_c2">
+          <send event="output.aict-capacity-escalation.aict-busy.0"/>
+          <send event="output.aict-capacity-escalation.aict-overloaded.0"/>
+          <send event="output.aict-capacity-escalation.aict-overloaded.1"/>
+          <send event="output.aict-capacity-escalation.aict-overloaded.2"/>
+        </transition>
+        <transition event="match.aict-available+aict-busy+aict-overloaded" target="s0_c3">
+          <send event="output.aict-capacity-escalation.aict-available.0"/>
+          <send event="output.aict-capacity-escalation.aict-busy.0"/>
+          <send event="output.aict-capacity-escalation.aict-overloaded.0"/>
+          <send event="output.aict-capacity-escalation.aict-overloaded.1"/>
+          <send event="output.aict-capacity-escalation.aict-overloaded.2"/>
+        </transition>
+      </state>
+      <state id="s0_c6"><!-- active=[aict-available,aict-saturated,aict-overloaded] -->
+        <transition event="step.none" target="s0_c0"/>
+        <transition event="match.aict-available" target="s0_c1">
+          <send event="output.aict-capacity-escalation.aict-available.0"/>
+        </transition>
+        <transition event="match.aict-saturated" target="s0_c4">
+          <send event="output.aict-capacity-escalation.aict-saturated.0"/>
+          <send event="output.aict-capacity-escalation.aict-saturated.1"/>
+        </transition>
+        <transition event="match.aict-overloaded" target="s0_c0">
+          <send event="output.aict-capacity-escalation.aict-overloaded.0"/>
+          <send event="output.aict-capacity-escalation.aict-overloaded.1"/>
+          <send event="output.aict-capacity-escalation.aict-overloaded.2"/>
+        </transition>
+        <transition event="match.aict-available+aict-saturated" target="s0_c5">
+          <send event="output.aict-capacity-escalation.aict-available.0"/>
+          <send event="output.aict-capacity-escalation.aict-saturated.0"/>
+          <send event="output.aict-capacity-escalation.aict-saturated.1"/>
+        </transition>
+        <transition event="match.aict-available+aict-overloaded" target="s0_c1">
+          <send event="output.aict-capacity-escalation.aict-available.0"/>
+          <send event="output.aict-capacity-escalation.aict-overloaded.0"/>
+          <send event="output.aict-capacity-escalation.aict-overloaded.1"/>
+          <send event="output.aict-capacity-escalation.aict-overloaded.2"/>
+        </transition>
+        <transition event="match.aict-saturated+aict-overloaded" target="s0_c4">
+          <send event="output.aict-capacity-escalation.aict-saturated.0"/>
+          <send event="output.aict-capacity-escalation.aict-saturated.1"/>
+          <send event="output.aict-capacity-escalation.aict-overloaded.0"/>
+          <send event="output.aict-capacity-escalation.aict-overloaded.1"/>
+          <send event="output.aict-capacity-escalation.aict-overloaded.2"/>
+        </transition>
+        <transition event="match.aict-available+aict-saturated+aict-overloaded" target="s0_c5">
+          <send event="output.aict-capacity-escalation.aict-available.0"/>
+          <send event="output.aict-capacity-escalation.aict-saturated.0"/>
+          <send event="output.aict-capacity-escalation.aict-saturated.1"/>
+          <send event="output.aict-capacity-escalation.aict-overloaded.0"/>
+          <send event="output.aict-capacity-escalation.aict-overloaded.1"/>
+          <send event="output.aict-capacity-escalation.aict-overloaded.2"/>
+        </transition>
+      </state>
+      <state id="s0_c7"><!-- active=[aict-available,aict-busy,aict-saturated,aict-overloaded] -->
+        <transition event="step.none" target="s0_c0"/>
+        <transition event="match.aict-available" target="s0_c1">
+          <send event="output.aict-capacity-escalation.aict-available.0"/>
+        </transition>
+        <transition event="match.aict-busy" target="s0_c2">
+          <send event="output.aict-capacity-escalation.aict-busy.0"/>
+        </transition>
+        <transition event="match.aict-saturated" target="s0_c4">
+          <send event="output.aict-capacity-escalation.aict-saturated.0"/>
+          <send event="output.aict-capacity-escalation.aict-saturated.1"/>
+        </transition>
+        <transition event="match.aict-overloaded" target="s0_c0">
+          <send event="output.aict-capacity-escalation.aict-overloaded.0"/>
+          <send event="output.aict-capacity-escalation.aict-overloaded.1"/>
+          <send event="output.aict-capacity-escalation.aict-overloaded.2"/>
+        </transition>
+        <transition event="match.aict-available+aict-busy" target="s0_c3">
+          <send event="output.aict-capacity-escalation.aict-available.0"/>
+          <send event="output.aict-capacity-escalation.aict-busy.0"/>
+        </transition>
+        <transition event="match.aict-available+aict-saturated" target="s0_c5">
+          <send event="output.aict-capacity-escalation.aict-available.0"/>
+          <send event="output.aict-capacity-escalation.aict-saturated.0"/>
+          <send event="output.aict-capacity-escalation.aict-saturated.1"/>
+        </transition>
+        <transition event="match.aict-available+aict-overloaded" target="s0_c1">
+          <send event="output.aict-capacity-escalation.aict-available.0"/>
+          <send event="output.aict-capacity-escalation.aict-overloaded.0"/>
+          <send event="output.aict-capacity-escalation.aict-overloaded.1"/>
+          <send event="output.aict-capacity-escalation.aict-overloaded.2"/>
+        </transition>
+        <transition event="match.aict-busy+aict-saturated" target="s0_c6">
+          <send event="output.aict-capacity-escalation.aict-busy.0"/>
+          <send event="output.aict-capacity-escalation.aict-saturated.0"/>
+          <send event="output.aict-capacity-escalation.aict-saturated.1"/>
+        </transition>
+        <transition event="match.aict-busy+aict-overloaded" target="s0_c2">
+          <send event="output.aict-capacity-escalation.aict-busy.0"/>
+          <send event="output.aict-capacity-escalation.aict-overloaded.0"/>
+          <send event="output.aict-capacity-escalation.aict-overloaded.1"/>
+          <send event="output.aict-capacity-escalation.aict-overloaded.2"/>
+        </transition>
+        <transition event="match.aict-saturated+aict-overloaded" target="s0_c4">
+          <send event="output.aict-capacity-escalation.aict-saturated.0"/>
+          <send event="output.aict-capacity-escalation.aict-saturated.1"/>
+          <send event="output.aict-capacity-escalation.aict-overloaded.0"/>
+          <send event="output.aict-capacity-escalation.aict-overloaded.1"/>
+          <send event="output.aict-capacity-escalation.aict-overloaded.2"/>
+        </transition>
+        <transition event="match.aict-available+aict-busy+aict-saturated" target="s0_c7">
+          <send event="output.aict-capacity-escalation.aict-available.0"/>
+          <send event="output.aict-capacity-escalation.aict-busy.0"/>
+          <send event="output.aict-capacity-escalation.aict-saturated.0"/>
+          <send event="output.aict-capacity-escalation.aict-saturated.1"/>
+        </transition>
+        <transition event="match.aict-available+aict-busy+aict-overloaded" target="s0_c3">
+          <send event="output.aict-capacity-escalation.aict-available.0"/>
+          <send event="output.aict-capacity-escalation.aict-busy.0"/>
+          <send event="output.aict-capacity-escalation.aict-overloaded.0"/>
+          <send event="output.aict-capacity-escalation.aict-overloaded.1"/>
+          <send event="output.aict-capacity-escalation.aict-overloaded.2"/>
+        </transition>
+        <transition event="match.aict-available+aict-saturated+aict-overloaded" target="s0_c5">
+          <send event="output.aict-capacity-escalation.aict-available.0"/>
+          <send event="output.aict-capacity-escalation.aict-saturated.0"/>
+          <send event="output.aict-capacity-escalation.aict-saturated.1"/>
+          <send event="output.aict-capacity-escalation.aict-overloaded.0"/>
+          <send event="output.aict-capacity-escalation.aict-overloaded.1"/>
+          <send event="output.aict-capacity-escalation.aict-overloaded.2"/>
+        </transition>
+        <transition event="match.aict-busy+aict-saturated+aict-overloaded" target="s0_c6">
+          <send event="output.aict-capacity-escalation.aict-busy.0"/>
+          <send event="output.aict-capacity-escalation.aict-saturated.0"/>
+          <send event="output.aict-capacity-escalation.aict-saturated.1"/>
+          <send event="output.aict-capacity-escalation.aict-overloaded.0"/>
+          <send event="output.aict-capacity-escalation.aict-overloaded.1"/>
+          <send event="output.aict-capacity-escalation.aict-overloaded.2"/>
+        </transition>
+        <transition event="match.aict-available+aict-busy+aict-saturated+aict-overloaded" target="s0_c7">
+          <send event="output.aict-capacity-escalation.aict-available.0"/>
+          <send event="output.aict-capacity-escalation.aict-busy.0"/>
+          <send event="output.aict-capacity-escalation.aict-saturated.0"/>
+          <send event="output.aict-capacity-escalation.aict-saturated.1"/>
+          <send event="output.aict-capacity-escalation.aict-overloaded.0"/>
+          <send event="output.aict-capacity-escalation.aict-overloaded.1"/>
+          <send event="output.aict-capacity-escalation.aict-overloaded.2"/>
+        </transition>
+      </state>
+    </state>
+    <state id="seq_1_aict-memory-pressure" initial="s1_c0">
+      <state id="s1_c0"><!-- active=[aict-mem-normal] -->
+        <transition event="step.none" target="s1_c0"/>
+        <transition event="match.aict-mem-normal" target="s1_c1"/>
+      </state>
+      <state id="s1_c1"><!-- active=[aict-mem-normal,aict-mem-critical] -->
+        <transition event="step.none" target="s1_c0"/>
+        <transition event="match.aict-mem-normal" target="s1_c1"/>
+        <transition event="match.aict-mem-critical" target="s1_c0">
+          <send event="output.aict-memory-pressure.aict-mem-critical.0"/>
+          <send event="output.aict-memory-pressure.aict-mem-critical.1"/>
+        </transition>
+        <transition event="match.aict-mem-normal+aict-mem-critical" target="s1_c1">
+          <send event="output.aict-memory-pressure.aict-mem-critical.0"/>
+          <send event="output.aict-memory-pressure.aict-mem-critical.1"/>
+        </transition>
+      </state>
+    </state>
+  </parallel>
+</scxml>

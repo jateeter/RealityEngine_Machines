@@ -1,0 +1,71 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Derived W3C SCXML 1.0 recogniser (RealityEngine_Machines#117). Do not hand-edit. -->
+<!-- sourcePath=machines/domains/agriculture/AGX022_aquaculture-pond-turnover-prevention.json sourceSha256=c3b989f8b6ee2a83e9f9a274d583d31d3d03106f8cccc5d16cee4482ed26f5da -->
+<scxml xmlns="http://www.w3.org/2005/07/scxml" version="1.0" datamodel="null" name="Agriculture Aquaculture Pond Turnover Prevention" initial="machine">
+  <parallel id="machine">
+    <state id="seq_0_agx-022-urgent-stabilize" initial="s0_c0">
+      <state id="s0_c0"><!-- active=[agx-022-normal] -->
+        <transition event="step.none" target="s0_c0"/>
+        <transition event="match.agx-022-normal" target="s0_c1"/>
+      </state>
+      <state id="s0_c1"><!-- active=[agx-022-normal,agx-022-watch] -->
+        <transition event="step.none" target="s0_c0"/>
+        <transition event="match.agx-022-normal" target="s0_c1"/>
+        <transition event="match.agx-022-watch" target="s0_c2"/>
+        <transition event="match.agx-022-normal+agx-022-watch" target="s0_c3"/>
+      </state>
+      <state id="s0_c2"><!-- active=[agx-022-normal,agx-022-critical] -->
+        <transition event="step.none" target="s0_c0"/>
+        <transition event="match.agx-022-normal" target="s0_c1"/>
+        <transition event="match.agx-022-critical" target="s0_c0">
+          <send event="output.agx-022-urgent-stabilize.agx-022-critical.0"/>
+        </transition>
+        <transition event="match.agx-022-normal+agx-022-critical" target="s0_c1">
+          <send event="output.agx-022-urgent-stabilize.agx-022-critical.0"/>
+        </transition>
+      </state>
+      <state id="s0_c3"><!-- active=[agx-022-normal,agx-022-watch,agx-022-critical] -->
+        <transition event="step.none" target="s0_c0"/>
+        <transition event="match.agx-022-normal" target="s0_c1"/>
+        <transition event="match.agx-022-watch" target="s0_c2"/>
+        <transition event="match.agx-022-critical" target="s0_c0">
+          <send event="output.agx-022-urgent-stabilize.agx-022-critical.0"/>
+        </transition>
+        <transition event="match.agx-022-normal+agx-022-watch" target="s0_c3"/>
+        <transition event="match.agx-022-normal+agx-022-critical" target="s0_c1">
+          <send event="output.agx-022-urgent-stabilize.agx-022-critical.0"/>
+        </transition>
+        <transition event="match.agx-022-watch+agx-022-critical" target="s0_c2">
+          <send event="output.agx-022-urgent-stabilize.agx-022-critical.0"/>
+        </transition>
+        <transition event="match.agx-022-normal+agx-022-watch+agx-022-critical" target="s0_c3">
+          <send event="output.agx-022-urgent-stabilize.agx-022-critical.0"/>
+        </transition>
+      </state>
+    </state>
+    <state id="seq_1_agx-022-optimize-operation" initial="s1_c0">
+      <state id="s1_c0"><!-- active=[agx-022-optimize] -->
+        <transition event="step.none" target="s1_c0"/>
+        <transition event="match.agx-022-optimize" target="s1_c0">
+          <send event="output.agx-022-optimize-operation.agx-022-optimize.0"/>
+        </transition>
+      </state>
+    </state>
+    <state id="seq_2_agx-022-preventive-maintenance" initial="s2_c0">
+      <state id="s2_c0"><!-- active=[agx-022-service-due] -->
+        <transition event="step.none" target="s2_c0"/>
+        <transition event="match.agx-022-service-due" target="s2_c0">
+          <send event="output.agx-022-preventive-maintenance.agx-022-service-due.0"/>
+        </transition>
+      </state>
+    </state>
+    <state id="seq_3_agx-022-operating-window-ok" initial="s3_c0">
+      <state id="s3_c0"><!-- active=[agx-022-stable] -->
+        <transition event="step.none" target="s3_c0"/>
+        <transition event="match.agx-022-stable" target="s3_c0">
+          <send event="output.agx-022-operating-window-ok.agx-022-stable.0"/>
+        </transition>
+      </state>
+    </state>
+  </parallel>
+</scxml>

@@ -1,0 +1,231 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Derived W3C SCXML 1.0 recogniser (RealityEngine_Machines#117). Do not hand-edit. -->
+<!-- sourcePath=machines/domains/agriculture/AgIrrigationFlowController.json sourceSha256=e26b3ce24d3826f617b7035586ef60ebf41998518cf22320cdb437e49247a18f -->
+<scxml xmlns="http://www.w3.org/2005/07/scxml" version="1.0" datamodel="null" name="Ag Irrigation Flow Controller" initial="machine">
+  <parallel id="machine">
+    <state id="seq_0_ag-irrig-drydown" initial="s0_c0">
+      <state id="s0_c0"><!-- active=[ag-irr-moist] -->
+        <transition event="step.none" target="s0_c0"/>
+        <transition event="match.ag-irr-moist" target="s0_c1"/>
+      </state>
+      <state id="s0_c1"><!-- active=[ag-irr-moist,ag-irr-dry] -->
+        <transition event="step.none" target="s0_c0"/>
+        <transition event="match.ag-irr-moist" target="s0_c1"/>
+        <transition event="match.ag-irr-dry" target="s0_c2"/>
+        <transition event="match.ag-irr-moist+ag-irr-dry" target="s0_c3"/>
+      </state>
+      <state id="s0_c2"><!-- active=[ag-irr-moist,ag-irr-very-dry] -->
+        <transition event="step.none" target="s0_c0"/>
+        <transition event="match.ag-irr-moist" target="s0_c1"/>
+        <transition event="match.ag-irr-very-dry" target="s0_c4"/>
+        <transition event="match.ag-irr-moist+ag-irr-very-dry" target="s0_c5"/>
+      </state>
+      <state id="s0_c3"><!-- active=[ag-irr-moist,ag-irr-dry,ag-irr-very-dry] -->
+        <transition event="step.none" target="s0_c0"/>
+        <transition event="match.ag-irr-moist" target="s0_c1"/>
+        <transition event="match.ag-irr-dry" target="s0_c2"/>
+        <transition event="match.ag-irr-very-dry" target="s0_c4"/>
+        <transition event="match.ag-irr-moist+ag-irr-dry" target="s0_c3"/>
+        <transition event="match.ag-irr-moist+ag-irr-very-dry" target="s0_c5"/>
+        <transition event="match.ag-irr-dry+ag-irr-very-dry" target="s0_c6"/>
+        <transition event="match.ag-irr-moist+ag-irr-dry+ag-irr-very-dry" target="s0_c7"/>
+      </state>
+      <state id="s0_c4"><!-- active=[ag-irr-moist,ag-irr-deficit] -->
+        <transition event="step.none" target="s0_c0"/>
+        <transition event="match.ag-irr-moist" target="s0_c1"/>
+        <transition event="match.ag-irr-deficit" target="s0_c0">
+          <send event="output.ag-irrig-drydown.ag-irr-deficit.0"/>
+        </transition>
+        <transition event="match.ag-irr-moist+ag-irr-deficit" target="s0_c1">
+          <send event="output.ag-irrig-drydown.ag-irr-deficit.0"/>
+        </transition>
+      </state>
+      <state id="s0_c5"><!-- active=[ag-irr-moist,ag-irr-dry,ag-irr-deficit] -->
+        <transition event="step.none" target="s0_c0"/>
+        <transition event="match.ag-irr-moist" target="s0_c1"/>
+        <transition event="match.ag-irr-dry" target="s0_c2"/>
+        <transition event="match.ag-irr-deficit" target="s0_c0">
+          <send event="output.ag-irrig-drydown.ag-irr-deficit.0"/>
+        </transition>
+        <transition event="match.ag-irr-moist+ag-irr-dry" target="s0_c3"/>
+        <transition event="match.ag-irr-moist+ag-irr-deficit" target="s0_c1">
+          <send event="output.ag-irrig-drydown.ag-irr-deficit.0"/>
+        </transition>
+        <transition event="match.ag-irr-dry+ag-irr-deficit" target="s0_c2">
+          <send event="output.ag-irrig-drydown.ag-irr-deficit.0"/>
+        </transition>
+        <transition event="match.ag-irr-moist+ag-irr-dry+ag-irr-deficit" target="s0_c3">
+          <send event="output.ag-irrig-drydown.ag-irr-deficit.0"/>
+        </transition>
+      </state>
+      <state id="s0_c6"><!-- active=[ag-irr-moist,ag-irr-very-dry,ag-irr-deficit] -->
+        <transition event="step.none" target="s0_c0"/>
+        <transition event="match.ag-irr-moist" target="s0_c1"/>
+        <transition event="match.ag-irr-very-dry" target="s0_c4"/>
+        <transition event="match.ag-irr-deficit" target="s0_c0">
+          <send event="output.ag-irrig-drydown.ag-irr-deficit.0"/>
+        </transition>
+        <transition event="match.ag-irr-moist+ag-irr-very-dry" target="s0_c5"/>
+        <transition event="match.ag-irr-moist+ag-irr-deficit" target="s0_c1">
+          <send event="output.ag-irrig-drydown.ag-irr-deficit.0"/>
+        </transition>
+        <transition event="match.ag-irr-very-dry+ag-irr-deficit" target="s0_c4">
+          <send event="output.ag-irrig-drydown.ag-irr-deficit.0"/>
+        </transition>
+        <transition event="match.ag-irr-moist+ag-irr-very-dry+ag-irr-deficit" target="s0_c5">
+          <send event="output.ag-irrig-drydown.ag-irr-deficit.0"/>
+        </transition>
+      </state>
+      <state id="s0_c7"><!-- active=[ag-irr-moist,ag-irr-dry,ag-irr-very-dry,ag-irr-deficit] -->
+        <transition event="step.none" target="s0_c0"/>
+        <transition event="match.ag-irr-moist" target="s0_c1"/>
+        <transition event="match.ag-irr-dry" target="s0_c2"/>
+        <transition event="match.ag-irr-very-dry" target="s0_c4"/>
+        <transition event="match.ag-irr-deficit" target="s0_c0">
+          <send event="output.ag-irrig-drydown.ag-irr-deficit.0"/>
+        </transition>
+        <transition event="match.ag-irr-moist+ag-irr-dry" target="s0_c3"/>
+        <transition event="match.ag-irr-moist+ag-irr-very-dry" target="s0_c5"/>
+        <transition event="match.ag-irr-moist+ag-irr-deficit" target="s0_c1">
+          <send event="output.ag-irrig-drydown.ag-irr-deficit.0"/>
+        </transition>
+        <transition event="match.ag-irr-dry+ag-irr-very-dry" target="s0_c6"/>
+        <transition event="match.ag-irr-dry+ag-irr-deficit" target="s0_c2">
+          <send event="output.ag-irrig-drydown.ag-irr-deficit.0"/>
+        </transition>
+        <transition event="match.ag-irr-very-dry+ag-irr-deficit" target="s0_c4">
+          <send event="output.ag-irrig-drydown.ag-irr-deficit.0"/>
+        </transition>
+        <transition event="match.ag-irr-moist+ag-irr-dry+ag-irr-very-dry" target="s0_c7"/>
+        <transition event="match.ag-irr-moist+ag-irr-dry+ag-irr-deficit" target="s0_c3">
+          <send event="output.ag-irrig-drydown.ag-irr-deficit.0"/>
+        </transition>
+        <transition event="match.ag-irr-moist+ag-irr-very-dry+ag-irr-deficit" target="s0_c5">
+          <send event="output.ag-irrig-drydown.ag-irr-deficit.0"/>
+        </transition>
+        <transition event="match.ag-irr-dry+ag-irr-very-dry+ag-irr-deficit" target="s0_c6">
+          <send event="output.ag-irrig-drydown.ag-irr-deficit.0"/>
+        </transition>
+        <transition event="match.ag-irr-moist+ag-irr-dry+ag-irr-very-dry+ag-irr-deficit" target="s0_c7">
+          <send event="output.ag-irrig-drydown.ag-irr-deficit.0"/>
+        </transition>
+      </state>
+    </state>
+    <state id="seq_1_ag-irrig-waterlog" initial="s1_c0">
+      <state id="s1_c0"><!-- active=[ag-irr-wet-watch] -->
+        <transition event="step.none" target="s1_c0"/>
+        <transition event="match.ag-irr-wet-watch" target="s1_c1"/>
+      </state>
+      <state id="s1_c1"><!-- active=[ag-irr-wet-watch,ag-irr-wet] -->
+        <transition event="step.none" target="s1_c0"/>
+        <transition event="match.ag-irr-wet-watch" target="s1_c1"/>
+        <transition event="match.ag-irr-wet" target="s1_c2"/>
+        <transition event="match.ag-irr-wet-watch+ag-irr-wet" target="s1_c3"/>
+      </state>
+      <state id="s1_c2"><!-- active=[ag-irr-wet-watch,ag-irr-saturated] -->
+        <transition event="step.none" target="s1_c0"/>
+        <transition event="match.ag-irr-wet-watch" target="s1_c1"/>
+        <transition event="match.ag-irr-saturated" target="s1_c4"/>
+        <transition event="match.ag-irr-wet-watch+ag-irr-saturated" target="s1_c5"/>
+      </state>
+      <state id="s1_c3"><!-- active=[ag-irr-wet-watch,ag-irr-wet,ag-irr-saturated] -->
+        <transition event="step.none" target="s1_c0"/>
+        <transition event="match.ag-irr-wet-watch" target="s1_c1"/>
+        <transition event="match.ag-irr-wet" target="s1_c2"/>
+        <transition event="match.ag-irr-saturated" target="s1_c4"/>
+        <transition event="match.ag-irr-wet-watch+ag-irr-wet" target="s1_c3"/>
+        <transition event="match.ag-irr-wet-watch+ag-irr-saturated" target="s1_c5"/>
+        <transition event="match.ag-irr-wet+ag-irr-saturated" target="s1_c6"/>
+        <transition event="match.ag-irr-wet-watch+ag-irr-wet+ag-irr-saturated" target="s1_c7"/>
+      </state>
+      <state id="s1_c4"><!-- active=[ag-irr-wet-watch,ag-irr-waterlogged] -->
+        <transition event="step.none" target="s1_c0"/>
+        <transition event="match.ag-irr-wet-watch" target="s1_c1"/>
+        <transition event="match.ag-irr-waterlogged" target="s1_c0">
+          <send event="output.ag-irrig-waterlog.ag-irr-waterlogged.0"/>
+        </transition>
+        <transition event="match.ag-irr-wet-watch+ag-irr-waterlogged" target="s1_c1">
+          <send event="output.ag-irrig-waterlog.ag-irr-waterlogged.0"/>
+        </transition>
+      </state>
+      <state id="s1_c5"><!-- active=[ag-irr-wet-watch,ag-irr-wet,ag-irr-waterlogged] -->
+        <transition event="step.none" target="s1_c0"/>
+        <transition event="match.ag-irr-wet-watch" target="s1_c1"/>
+        <transition event="match.ag-irr-wet" target="s1_c2"/>
+        <transition event="match.ag-irr-waterlogged" target="s1_c0">
+          <send event="output.ag-irrig-waterlog.ag-irr-waterlogged.0"/>
+        </transition>
+        <transition event="match.ag-irr-wet-watch+ag-irr-wet" target="s1_c3"/>
+        <transition event="match.ag-irr-wet-watch+ag-irr-waterlogged" target="s1_c1">
+          <send event="output.ag-irrig-waterlog.ag-irr-waterlogged.0"/>
+        </transition>
+        <transition event="match.ag-irr-wet+ag-irr-waterlogged" target="s1_c2">
+          <send event="output.ag-irrig-waterlog.ag-irr-waterlogged.0"/>
+        </transition>
+        <transition event="match.ag-irr-wet-watch+ag-irr-wet+ag-irr-waterlogged" target="s1_c3">
+          <send event="output.ag-irrig-waterlog.ag-irr-waterlogged.0"/>
+        </transition>
+      </state>
+      <state id="s1_c6"><!-- active=[ag-irr-wet-watch,ag-irr-saturated,ag-irr-waterlogged] -->
+        <transition event="step.none" target="s1_c0"/>
+        <transition event="match.ag-irr-wet-watch" target="s1_c1"/>
+        <transition event="match.ag-irr-saturated" target="s1_c4"/>
+        <transition event="match.ag-irr-waterlogged" target="s1_c0">
+          <send event="output.ag-irrig-waterlog.ag-irr-waterlogged.0"/>
+        </transition>
+        <transition event="match.ag-irr-wet-watch+ag-irr-saturated" target="s1_c5"/>
+        <transition event="match.ag-irr-wet-watch+ag-irr-waterlogged" target="s1_c1">
+          <send event="output.ag-irrig-waterlog.ag-irr-waterlogged.0"/>
+        </transition>
+        <transition event="match.ag-irr-saturated+ag-irr-waterlogged" target="s1_c4">
+          <send event="output.ag-irrig-waterlog.ag-irr-waterlogged.0"/>
+        </transition>
+        <transition event="match.ag-irr-wet-watch+ag-irr-saturated+ag-irr-waterlogged" target="s1_c5">
+          <send event="output.ag-irrig-waterlog.ag-irr-waterlogged.0"/>
+        </transition>
+      </state>
+      <state id="s1_c7"><!-- active=[ag-irr-wet-watch,ag-irr-wet,ag-irr-saturated,ag-irr-waterlogged] -->
+        <transition event="step.none" target="s1_c0"/>
+        <transition event="match.ag-irr-wet-watch" target="s1_c1"/>
+        <transition event="match.ag-irr-wet" target="s1_c2"/>
+        <transition event="match.ag-irr-saturated" target="s1_c4"/>
+        <transition event="match.ag-irr-waterlogged" target="s1_c0">
+          <send event="output.ag-irrig-waterlog.ag-irr-waterlogged.0"/>
+        </transition>
+        <transition event="match.ag-irr-wet-watch+ag-irr-wet" target="s1_c3"/>
+        <transition event="match.ag-irr-wet-watch+ag-irr-saturated" target="s1_c5"/>
+        <transition event="match.ag-irr-wet-watch+ag-irr-waterlogged" target="s1_c1">
+          <send event="output.ag-irrig-waterlog.ag-irr-waterlogged.0"/>
+        </transition>
+        <transition event="match.ag-irr-wet+ag-irr-saturated" target="s1_c6"/>
+        <transition event="match.ag-irr-wet+ag-irr-waterlogged" target="s1_c2">
+          <send event="output.ag-irrig-waterlog.ag-irr-waterlogged.0"/>
+        </transition>
+        <transition event="match.ag-irr-saturated+ag-irr-waterlogged" target="s1_c4">
+          <send event="output.ag-irrig-waterlog.ag-irr-waterlogged.0"/>
+        </transition>
+        <transition event="match.ag-irr-wet-watch+ag-irr-wet+ag-irr-saturated" target="s1_c7"/>
+        <transition event="match.ag-irr-wet-watch+ag-irr-wet+ag-irr-waterlogged" target="s1_c3">
+          <send event="output.ag-irrig-waterlog.ag-irr-waterlogged.0"/>
+        </transition>
+        <transition event="match.ag-irr-wet-watch+ag-irr-saturated+ag-irr-waterlogged" target="s1_c5">
+          <send event="output.ag-irrig-waterlog.ag-irr-waterlogged.0"/>
+        </transition>
+        <transition event="match.ag-irr-wet+ag-irr-saturated+ag-irr-waterlogged" target="s1_c6">
+          <send event="output.ag-irrig-waterlog.ag-irr-waterlogged.0"/>
+        </transition>
+        <transition event="match.ag-irr-wet-watch+ag-irr-wet+ag-irr-saturated+ag-irr-waterlogged" target="s1_c7">
+          <send event="output.ag-irrig-waterlog.ag-irr-waterlogged.0"/>
+        </transition>
+      </state>
+    </state>
+    <state id="seq_2_ag-irrig-balanced" initial="s2_c0">
+      <state id="s2_c0"><!-- active=[ag-irr-balanced] -->
+        <transition event="step.none" target="s2_c0"/>
+        <transition event="match.ag-irr-balanced" target="s2_c0">
+          <send event="output.ag-irrig-balanced.ag-irr-balanced.0"/>
+        </transition>
+      </state>
+    </state>
+  </parallel>
+</scxml>

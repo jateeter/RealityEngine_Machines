@@ -1,0 +1,63 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Derived W3C SCXML 1.0 recogniser (RealityEngine_Machines#117). Do not hand-edit. -->
+<!-- sourcePath=machines/domains/community-services/BenefitsEligibilityScreener.json sourceSha256=0d04307bf28d648e8bfebd96b58811de368cf559aa9dc64482929fddcfd0b766 -->
+<scxml xmlns="http://www.w3.org/2005/07/scxml" version="1.0" datamodel="null" name="Benefits Eligibility Screener" initial="machine">
+  <parallel id="machine">
+    <state id="seq_0_benefits-eligibility-denial" initial="s0_c0">
+      <state id="s0_c0"><!-- active=[be-eligible] -->
+        <transition event="step.none" target="s0_c0"/>
+        <transition event="match.be-eligible" target="s0_c1"/>
+      </state>
+      <state id="s0_c1"><!-- active=[be-eligible,be-borderline] -->
+        <transition event="step.none" target="s0_c0"/>
+        <transition event="match.be-eligible" target="s0_c1"/>
+        <transition event="match.be-borderline" target="s0_c2"/>
+        <transition event="match.be-eligible+be-borderline" target="s0_c3"/>
+      </state>
+      <state id="s0_c2"><!-- active=[be-eligible,be-ineligible] -->
+        <transition event="step.none" target="s0_c0"/>
+        <transition event="match.be-eligible" target="s0_c1"/>
+        <transition event="match.be-ineligible" target="s0_c0">
+          <send event="output.benefits-eligibility-denial.be-ineligible.0"/>
+        </transition>
+        <transition event="match.be-eligible+be-ineligible" target="s0_c1">
+          <send event="output.benefits-eligibility-denial.be-ineligible.0"/>
+        </transition>
+      </state>
+      <state id="s0_c3"><!-- active=[be-eligible,be-borderline,be-ineligible] -->
+        <transition event="step.none" target="s0_c0"/>
+        <transition event="match.be-eligible" target="s0_c1"/>
+        <transition event="match.be-borderline" target="s0_c2"/>
+        <transition event="match.be-ineligible" target="s0_c0">
+          <send event="output.benefits-eligibility-denial.be-ineligible.0"/>
+        </transition>
+        <transition event="match.be-eligible+be-borderline" target="s0_c3"/>
+        <transition event="match.be-eligible+be-ineligible" target="s0_c1">
+          <send event="output.benefits-eligibility-denial.be-ineligible.0"/>
+        </transition>
+        <transition event="match.be-borderline+be-ineligible" target="s0_c2">
+          <send event="output.benefits-eligibility-denial.be-ineligible.0"/>
+        </transition>
+        <transition event="match.be-eligible+be-borderline+be-ineligible" target="s0_c3">
+          <send event="output.benefits-eligibility-denial.be-ineligible.0"/>
+        </transition>
+      </state>
+    </state>
+    <state id="seq_1_benefits-documentation-needed" initial="s1_c0">
+      <state id="s1_c0"><!-- active=[be-docs-pending] -->
+        <transition event="step.none" target="s1_c0"/>
+        <transition event="match.be-docs-pending" target="s1_c0">
+          <send event="output.benefits-documentation-needed.be-docs-pending.0"/>
+        </transition>
+      </state>
+    </state>
+    <state id="seq_2_benefits-confirmed" initial="s2_c0">
+      <state id="s2_c0"><!-- active=[be-confirmed] -->
+        <transition event="step.none" target="s2_c0"/>
+        <transition event="match.be-confirmed" target="s2_c0">
+          <send event="output.benefits-confirmed.be-confirmed.0"/>
+        </transition>
+      </state>
+    </state>
+  </parallel>
+</scxml>

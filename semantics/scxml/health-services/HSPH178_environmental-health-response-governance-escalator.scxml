@@ -1,0 +1,63 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Derived W3C SCXML 1.0 recogniser (RealityEngine_Machines#117). Do not hand-edit. -->
+<!-- sourcePath=machines/domains/health-services/HSPH178_environmental-health-response-governance-escalator.json sourceSha256=dde5342a5262166d58bb621043f33d18b33fdb46694297a9200e098585424887 -->
+<scxml xmlns="http://www.w3.org/2005/07/scxml" version="1.0" datamodel="null" name="Health Services Environmental Health Response Governance Escalator" initial="machine">
+  <parallel id="machine">
+    <state id="seq_0_hsph-178-urgent-dispatch" initial="s0_c0">
+      <state id="s0_c0"><!-- active=[hsph-178-ready] -->
+        <transition event="step.none" target="s0_c0"/>
+        <transition event="match.hsph-178-ready" target="s0_c1"/>
+      </state>
+      <state id="s0_c1"><!-- active=[hsph-178-ready,hsph-178-gap] -->
+        <transition event="step.none" target="s0_c0"/>
+        <transition event="match.hsph-178-ready" target="s0_c1"/>
+        <transition event="match.hsph-178-gap" target="s0_c2"/>
+        <transition event="match.hsph-178-ready+hsph-178-gap" target="s0_c3"/>
+      </state>
+      <state id="s0_c2"><!-- active=[hsph-178-ready,hsph-178-critical] -->
+        <transition event="step.none" target="s0_c0"/>
+        <transition event="match.hsph-178-ready" target="s0_c1"/>
+        <transition event="match.hsph-178-critical" target="s0_c0">
+          <send event="output.hsph-178-urgent-dispatch.hsph-178-critical.0"/>
+        </transition>
+        <transition event="match.hsph-178-ready+hsph-178-critical" target="s0_c1">
+          <send event="output.hsph-178-urgent-dispatch.hsph-178-critical.0"/>
+        </transition>
+      </state>
+      <state id="s0_c3"><!-- active=[hsph-178-ready,hsph-178-gap,hsph-178-critical] -->
+        <transition event="step.none" target="s0_c0"/>
+        <transition event="match.hsph-178-ready" target="s0_c1"/>
+        <transition event="match.hsph-178-gap" target="s0_c2"/>
+        <transition event="match.hsph-178-critical" target="s0_c0">
+          <send event="output.hsph-178-urgent-dispatch.hsph-178-critical.0"/>
+        </transition>
+        <transition event="match.hsph-178-ready+hsph-178-gap" target="s0_c3"/>
+        <transition event="match.hsph-178-ready+hsph-178-critical" target="s0_c1">
+          <send event="output.hsph-178-urgent-dispatch.hsph-178-critical.0"/>
+        </transition>
+        <transition event="match.hsph-178-gap+hsph-178-critical" target="s0_c2">
+          <send event="output.hsph-178-urgent-dispatch.hsph-178-critical.0"/>
+        </transition>
+        <transition event="match.hsph-178-ready+hsph-178-gap+hsph-178-critical" target="s0_c3">
+          <send event="output.hsph-178-urgent-dispatch.hsph-178-critical.0"/>
+        </transition>
+      </state>
+    </state>
+    <state id="seq_1_hsph-178-optimize-delivery" initial="s1_c0">
+      <state id="s1_c0"><!-- active=[hsph-178-optimize] -->
+        <transition event="step.none" target="s1_c0"/>
+        <transition event="match.hsph-178-optimize" target="s1_c0">
+          <send event="output.hsph-178-optimize-delivery.hsph-178-optimize.0"/>
+        </transition>
+      </state>
+    </state>
+    <state id="seq_2_hsph-178-stable-ideal-state" initial="s2_c0">
+      <state id="s2_c0"><!-- active=[hsph-178-stable] -->
+        <transition event="step.none" target="s2_c0"/>
+        <transition event="match.hsph-178-stable" target="s2_c0">
+          <send event="output.hsph-178-stable-ideal-state.hsph-178-stable.0"/>
+        </transition>
+      </state>
+    </state>
+  </parallel>
+</scxml>

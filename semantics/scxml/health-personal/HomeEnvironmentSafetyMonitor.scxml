@@ -1,0 +1,103 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Derived W3C SCXML 1.0 recogniser (RealityEngine_Machines#117). Do not hand-edit. -->
+<!-- sourcePath=machines/domains/health-personal/HomeEnvironmentSafetyMonitor.json sourceSha256=45306eb7a3ceab1a4c5a271d6d0c42c0285b97663ab4ea14e8d7e4977b7bdaf4 -->
+<scxml xmlns="http://www.w3.org/2005/07/scxml" version="1.0" datamodel="null" name="Home Environment Safety Monitor" initial="machine">
+  <parallel id="machine">
+    <state id="seq_0_home-env-hazard-escalation" initial="s0_c0">
+      <state id="s0_c0"><!-- active=[henv-sound] -->
+        <transition event="step.none" target="s0_c0"/>
+        <transition event="match.henv-sound" target="s0_c1"/>
+      </state>
+      <state id="s0_c1"><!-- active=[henv-sound,henv-deteriorating] -->
+        <transition event="step.none" target="s0_c0"/>
+        <transition event="match.henv-sound" target="s0_c1"/>
+        <transition event="match.henv-deteriorating" target="s0_c2"/>
+        <transition event="match.henv-sound+henv-deteriorating" target="s0_c3"/>
+      </state>
+      <state id="s0_c2"><!-- active=[henv-sound,henv-hazardous] -->
+        <transition event="step.none" target="s0_c0"/>
+        <transition event="match.henv-sound" target="s0_c1"/>
+        <transition event="match.henv-hazardous" target="s0_c0">
+          <send event="output.home-env-hazard-escalation.henv-hazardous.0"/>
+        </transition>
+        <transition event="match.henv-sound+henv-hazardous" target="s0_c1">
+          <send event="output.home-env-hazard-escalation.henv-hazardous.0"/>
+        </transition>
+      </state>
+      <state id="s0_c3"><!-- active=[henv-sound,henv-deteriorating,henv-hazardous] -->
+        <transition event="step.none" target="s0_c0"/>
+        <transition event="match.henv-sound" target="s0_c1"/>
+        <transition event="match.henv-deteriorating" target="s0_c2"/>
+        <transition event="match.henv-hazardous" target="s0_c0">
+          <send event="output.home-env-hazard-escalation.henv-hazardous.0"/>
+        </transition>
+        <transition event="match.henv-sound+henv-deteriorating" target="s0_c3"/>
+        <transition event="match.henv-sound+henv-hazardous" target="s0_c1">
+          <send event="output.home-env-hazard-escalation.henv-hazardous.0"/>
+        </transition>
+        <transition event="match.henv-deteriorating+henv-hazardous" target="s0_c2">
+          <send event="output.home-env-hazard-escalation.henv-hazardous.0"/>
+        </transition>
+        <transition event="match.henv-sound+henv-deteriorating+henv-hazardous" target="s0_c3">
+          <send event="output.home-env-hazard-escalation.henv-hazardous.0"/>
+        </transition>
+      </state>
+    </state>
+    <state id="seq_1_home-env-utility-failure" initial="s1_c0">
+      <state id="s1_c0"><!-- active=[henv-utility-current] -->
+        <transition event="step.none" target="s1_c0"/>
+        <transition event="match.henv-utility-current" target="s1_c1"/>
+      </state>
+      <state id="s1_c1"><!-- active=[henv-utility-current,henv-past-due] -->
+        <transition event="step.none" target="s1_c0"/>
+        <transition event="match.henv-utility-current" target="s1_c1"/>
+        <transition event="match.henv-past-due" target="s1_c2"/>
+        <transition event="match.henv-utility-current+henv-past-due" target="s1_c3"/>
+      </state>
+      <state id="s1_c2"><!-- active=[henv-utility-current,henv-shutoff-risk] -->
+        <transition event="step.none" target="s1_c0"/>
+        <transition event="match.henv-utility-current" target="s1_c1"/>
+        <transition event="match.henv-shutoff-risk" target="s1_c0">
+          <send event="output.home-env-utility-failure.henv-shutoff-risk.0"/>
+        </transition>
+        <transition event="match.henv-utility-current+henv-shutoff-risk" target="s1_c1">
+          <send event="output.home-env-utility-failure.henv-shutoff-risk.0"/>
+        </transition>
+      </state>
+      <state id="s1_c3"><!-- active=[henv-utility-current,henv-past-due,henv-shutoff-risk] -->
+        <transition event="step.none" target="s1_c0"/>
+        <transition event="match.henv-utility-current" target="s1_c1"/>
+        <transition event="match.henv-past-due" target="s1_c2"/>
+        <transition event="match.henv-shutoff-risk" target="s1_c0">
+          <send event="output.home-env-utility-failure.henv-shutoff-risk.0"/>
+        </transition>
+        <transition event="match.henv-utility-current+henv-past-due" target="s1_c3"/>
+        <transition event="match.henv-utility-current+henv-shutoff-risk" target="s1_c1">
+          <send event="output.home-env-utility-failure.henv-shutoff-risk.0"/>
+        </transition>
+        <transition event="match.henv-past-due+henv-shutoff-risk" target="s1_c2">
+          <send event="output.home-env-utility-failure.henv-shutoff-risk.0"/>
+        </transition>
+        <transition event="match.henv-utility-current+henv-past-due+henv-shutoff-risk" target="s1_c3">
+          <send event="output.home-env-utility-failure.henv-shutoff-risk.0"/>
+        </transition>
+      </state>
+    </state>
+    <state id="seq_2_home-env-health-hazard-risk" initial="s2_c0">
+      <state id="s2_c0"><!-- active=[henv-health-hazard-risk] -->
+        <transition event="step.none" target="s2_c0"/>
+        <transition event="match.henv-health-hazard-risk" target="s2_c0">
+          <send event="output.home-env-health-hazard-risk.henv-health-hazard-risk.0"/>
+        </transition>
+      </state>
+    </state>
+    <state id="seq_3_home-env-safe" initial="s3_c0">
+      <state id="s3_c0"><!-- active=[henv-safe] -->
+        <transition event="step.none" target="s3_c0"/>
+        <transition event="match.henv-safe" target="s3_c0">
+          <send event="output.home-env-safe.henv-safe.0"/>
+        </transition>
+      </state>
+    </state>
+  </parallel>
+</scxml>

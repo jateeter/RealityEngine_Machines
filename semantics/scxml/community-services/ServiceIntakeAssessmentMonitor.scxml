@@ -1,0 +1,63 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Derived W3C SCXML 1.0 recogniser (RealityEngine_Machines#117). Do not hand-edit. -->
+<!-- sourcePath=machines/domains/community-services/ServiceIntakeAssessmentMonitor.json sourceSha256=9aa5ba532db161d3287fbfddd37da6a0465a135585716f21dc3bf468d906d349 -->
+<scxml xmlns="http://www.w3.org/2005/07/scxml" version="1.0" datamodel="null" name="Service Intake Assessment Monitor" initial="machine">
+  <parallel id="machine">
+    <state id="seq_0_intake-priority-escalation" initial="s0_c0">
+      <state id="s0_c0"><!-- active=[ia-standard] -->
+        <transition event="step.none" target="s0_c0"/>
+        <transition event="match.ia-standard" target="s0_c1"/>
+      </state>
+      <state id="s0_c1"><!-- active=[ia-standard,ia-complex] -->
+        <transition event="step.none" target="s0_c0"/>
+        <transition event="match.ia-standard" target="s0_c1"/>
+        <transition event="match.ia-complex" target="s0_c2"/>
+        <transition event="match.ia-standard+ia-complex" target="s0_c3"/>
+      </state>
+      <state id="s0_c2"><!-- active=[ia-standard,ia-priority] -->
+        <transition event="step.none" target="s0_c0"/>
+        <transition event="match.ia-standard" target="s0_c1"/>
+        <transition event="match.ia-priority" target="s0_c0">
+          <send event="output.intake-priority-escalation.ia-priority.0"/>
+        </transition>
+        <transition event="match.ia-standard+ia-priority" target="s0_c1">
+          <send event="output.intake-priority-escalation.ia-priority.0"/>
+        </transition>
+      </state>
+      <state id="s0_c3"><!-- active=[ia-standard,ia-complex,ia-priority] -->
+        <transition event="step.none" target="s0_c0"/>
+        <transition event="match.ia-standard" target="s0_c1"/>
+        <transition event="match.ia-complex" target="s0_c2"/>
+        <transition event="match.ia-priority" target="s0_c0">
+          <send event="output.intake-priority-escalation.ia-priority.0"/>
+        </transition>
+        <transition event="match.ia-standard+ia-complex" target="s0_c3"/>
+        <transition event="match.ia-standard+ia-priority" target="s0_c1">
+          <send event="output.intake-priority-escalation.ia-priority.0"/>
+        </transition>
+        <transition event="match.ia-complex+ia-priority" target="s0_c2">
+          <send event="output.intake-priority-escalation.ia-priority.0"/>
+        </transition>
+        <transition event="match.ia-standard+ia-complex+ia-priority" target="s0_c3">
+          <send event="output.intake-priority-escalation.ia-priority.0"/>
+        </transition>
+      </state>
+    </state>
+    <state id="seq_1_intake-complex-routing" initial="s1_c0">
+      <state id="s1_c0"><!-- active=[ia-complex-stable] -->
+        <transition event="step.none" target="s1_c0"/>
+        <transition event="match.ia-complex-stable" target="s1_c0">
+          <send event="output.intake-complex-routing.ia-complex-stable.0"/>
+        </transition>
+      </state>
+    </state>
+    <state id="seq_2_intake-complete" initial="s2_c0">
+      <state id="s2_c0"><!-- active=[ia-resolved] -->
+        <transition event="step.none" target="s2_c0"/>
+        <transition event="match.ia-resolved" target="s2_c0">
+          <send event="output.intake-complete.ia-resolved.0"/>
+        </transition>
+      </state>
+    </state>
+  </parallel>
+</scxml>

@@ -1,0 +1,63 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Derived W3C SCXML 1.0 recogniser (RealityEngine_Machines#117). Do not hand-edit. -->
+<!-- sourcePath=machines/domains/health-personal/AdolescentMentalHealthMonitor.json sourceSha256=fd1a4d9ddff2b4d8bd7426e9be9d72180099f30d797a3848fca3c276ec591744 -->
+<scxml xmlns="http://www.w3.org/2005/07/scxml" version="1.0" datamodel="null" name="Adolescent Mental Health Monitor" initial="machine">
+  <parallel id="machine">
+    <state id="seq_0_adolescent-mh-crisis" initial="s0_c0">
+      <state id="s0_c0"><!-- active=[amh-stable] -->
+        <transition event="step.none" target="s0_c0"/>
+        <transition event="match.amh-stable" target="s0_c1"/>
+      </state>
+      <state id="s0_c1"><!-- active=[amh-stable,amh-stressed] -->
+        <transition event="step.none" target="s0_c0"/>
+        <transition event="match.amh-stable" target="s0_c1"/>
+        <transition event="match.amh-stressed" target="s0_c2"/>
+        <transition event="match.amh-stable+amh-stressed" target="s0_c3"/>
+      </state>
+      <state id="s0_c2"><!-- active=[amh-stable,amh-at-risk] -->
+        <transition event="step.none" target="s0_c0"/>
+        <transition event="match.amh-stable" target="s0_c1"/>
+        <transition event="match.amh-at-risk" target="s0_c0">
+          <send event="output.adolescent-mh-crisis.amh-at-risk.0"/>
+        </transition>
+        <transition event="match.amh-stable+amh-at-risk" target="s0_c1">
+          <send event="output.adolescent-mh-crisis.amh-at-risk.0"/>
+        </transition>
+      </state>
+      <state id="s0_c3"><!-- active=[amh-stable,amh-stressed,amh-at-risk] -->
+        <transition event="step.none" target="s0_c0"/>
+        <transition event="match.amh-stable" target="s0_c1"/>
+        <transition event="match.amh-stressed" target="s0_c2"/>
+        <transition event="match.amh-at-risk" target="s0_c0">
+          <send event="output.adolescent-mh-crisis.amh-at-risk.0"/>
+        </transition>
+        <transition event="match.amh-stable+amh-stressed" target="s0_c3"/>
+        <transition event="match.amh-stable+amh-at-risk" target="s0_c1">
+          <send event="output.adolescent-mh-crisis.amh-at-risk.0"/>
+        </transition>
+        <transition event="match.amh-stressed+amh-at-risk" target="s0_c2">
+          <send event="output.adolescent-mh-crisis.amh-at-risk.0"/>
+        </transition>
+        <transition event="match.amh-stable+amh-stressed+amh-at-risk" target="s0_c3">
+          <send event="output.adolescent-mh-crisis.amh-at-risk.0"/>
+        </transition>
+      </state>
+    </state>
+    <state id="seq_1_adolescent-mh-behavioral-concern" initial="s1_c0">
+      <state id="s1_c0"><!-- active=[amh-elevated] -->
+        <transition event="step.none" target="s1_c0"/>
+        <transition event="match.amh-elevated" target="s1_c0">
+          <send event="output.adolescent-mh-behavioral-concern.amh-elevated.0"/>
+        </transition>
+      </state>
+    </state>
+    <state id="seq_2_adolescent-mh-ok" initial="s2_c0">
+      <state id="s2_c0"><!-- active=[amh-thriving] -->
+        <transition event="step.none" target="s2_c0"/>
+        <transition event="match.amh-thriving" target="s2_c0">
+          <send event="output.adolescent-mh-ok.amh-thriving.0"/>
+        </transition>
+      </state>
+    </state>
+  </parallel>
+</scxml>

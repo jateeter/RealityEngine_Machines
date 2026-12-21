@@ -1,0 +1,63 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Derived W3C SCXML 1.0 recogniser (RealityEngine_Machines#117). Do not hand-edit. -->
+<!-- sourcePath=machines/domains/health-personal/HomeCaregiverBurdenMonitor.json sourceSha256=f42b48e37dd6554b05115390bb9633023c2bd08a5bb715035506ad1e23eff126 -->
+<scxml xmlns="http://www.w3.org/2005/07/scxml" version="1.0" datamodel="null" name="Home Caregiver Burden Monitor" initial="machine">
+  <parallel id="machine">
+    <state id="seq_0_caregiver-burnout-escalation" initial="s0_c0">
+      <state id="s0_c0"><!-- active=[cb-coping] -->
+        <transition event="step.none" target="s0_c0"/>
+        <transition event="match.cb-coping" target="s0_c1"/>
+      </state>
+      <state id="s0_c1"><!-- active=[cb-coping,cb-strained] -->
+        <transition event="step.none" target="s0_c0"/>
+        <transition event="match.cb-coping" target="s0_c1"/>
+        <transition event="match.cb-strained" target="s0_c2"/>
+        <transition event="match.cb-coping+cb-strained" target="s0_c3"/>
+      </state>
+      <state id="s0_c2"><!-- active=[cb-coping,cb-high-burden] -->
+        <transition event="step.none" target="s0_c0"/>
+        <transition event="match.cb-coping" target="s0_c1"/>
+        <transition event="match.cb-high-burden" target="s0_c0">
+          <send event="output.caregiver-burnout-escalation.cb-high-burden.0"/>
+        </transition>
+        <transition event="match.cb-coping+cb-high-burden" target="s0_c1">
+          <send event="output.caregiver-burnout-escalation.cb-high-burden.0"/>
+        </transition>
+      </state>
+      <state id="s0_c3"><!-- active=[cb-coping,cb-strained,cb-high-burden] -->
+        <transition event="step.none" target="s0_c0"/>
+        <transition event="match.cb-coping" target="s0_c1"/>
+        <transition event="match.cb-strained" target="s0_c2"/>
+        <transition event="match.cb-high-burden" target="s0_c0">
+          <send event="output.caregiver-burnout-escalation.cb-high-burden.0"/>
+        </transition>
+        <transition event="match.cb-coping+cb-strained" target="s0_c3"/>
+        <transition event="match.cb-coping+cb-high-burden" target="s0_c1">
+          <send event="output.caregiver-burnout-escalation.cb-high-burden.0"/>
+        </transition>
+        <transition event="match.cb-strained+cb-high-burden" target="s0_c2">
+          <send event="output.caregiver-burnout-escalation.cb-high-burden.0"/>
+        </transition>
+        <transition event="match.cb-coping+cb-strained+cb-high-burden" target="s0_c3">
+          <send event="output.caregiver-burnout-escalation.cb-high-burden.0"/>
+        </transition>
+      </state>
+    </state>
+    <state id="seq_1_caregiver-high-burden" initial="s1_c0">
+      <state id="s1_c0"><!-- active=[cb-burden] -->
+        <transition event="step.none" target="s1_c0"/>
+        <transition event="match.cb-burden" target="s1_c0">
+          <send event="output.caregiver-high-burden.cb-burden.0"/>
+        </transition>
+      </state>
+    </state>
+    <state id="seq_2_caregiver-coping-ok" initial="s2_c0">
+      <state id="s2_c0"><!-- active=[cb-managing] -->
+        <transition event="step.none" target="s2_c0"/>
+        <transition event="match.cb-managing" target="s2_c0">
+          <send event="output.caregiver-coping-ok.cb-managing.0"/>
+        </transition>
+      </state>
+    </state>
+  </parallel>
+</scxml>

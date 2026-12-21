@@ -1,0 +1,71 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Derived W3C SCXML 1.0 recogniser (RealityEngine_Machines#117). Do not hand-edit. -->
+<!-- sourcePath=machines/domains/agriculture/AGX020_aquaculture-animal-welfare-response.json sourceSha256=52018e21eae7c43ad88cb0ee0502469bb1df350c5aa90f583de24c372698ec69 -->
+<scxml xmlns="http://www.w3.org/2005/07/scxml" version="1.0" datamodel="null" name="Agriculture Aquaculture Animal Welfare Response" initial="machine">
+  <parallel id="machine">
+    <state id="seq_0_agx-020-urgent-stabilize" initial="s0_c0">
+      <state id="s0_c0"><!-- active=[agx-020-normal] -->
+        <transition event="step.none" target="s0_c0"/>
+        <transition event="match.agx-020-normal" target="s0_c1"/>
+      </state>
+      <state id="s0_c1"><!-- active=[agx-020-normal,agx-020-watch] -->
+        <transition event="step.none" target="s0_c0"/>
+        <transition event="match.agx-020-normal" target="s0_c1"/>
+        <transition event="match.agx-020-watch" target="s0_c2"/>
+        <transition event="match.agx-020-normal+agx-020-watch" target="s0_c3"/>
+      </state>
+      <state id="s0_c2"><!-- active=[agx-020-normal,agx-020-critical] -->
+        <transition event="step.none" target="s0_c0"/>
+        <transition event="match.agx-020-normal" target="s0_c1"/>
+        <transition event="match.agx-020-critical" target="s0_c0">
+          <send event="output.agx-020-urgent-stabilize.agx-020-critical.0"/>
+        </transition>
+        <transition event="match.agx-020-normal+agx-020-critical" target="s0_c1">
+          <send event="output.agx-020-urgent-stabilize.agx-020-critical.0"/>
+        </transition>
+      </state>
+      <state id="s0_c3"><!-- active=[agx-020-normal,agx-020-watch,agx-020-critical] -->
+        <transition event="step.none" target="s0_c0"/>
+        <transition event="match.agx-020-normal" target="s0_c1"/>
+        <transition event="match.agx-020-watch" target="s0_c2"/>
+        <transition event="match.agx-020-critical" target="s0_c0">
+          <send event="output.agx-020-urgent-stabilize.agx-020-critical.0"/>
+        </transition>
+        <transition event="match.agx-020-normal+agx-020-watch" target="s0_c3"/>
+        <transition event="match.agx-020-normal+agx-020-critical" target="s0_c1">
+          <send event="output.agx-020-urgent-stabilize.agx-020-critical.0"/>
+        </transition>
+        <transition event="match.agx-020-watch+agx-020-critical" target="s0_c2">
+          <send event="output.agx-020-urgent-stabilize.agx-020-critical.0"/>
+        </transition>
+        <transition event="match.agx-020-normal+agx-020-watch+agx-020-critical" target="s0_c3">
+          <send event="output.agx-020-urgent-stabilize.agx-020-critical.0"/>
+        </transition>
+      </state>
+    </state>
+    <state id="seq_1_agx-020-optimize-operation" initial="s1_c0">
+      <state id="s1_c0"><!-- active=[agx-020-optimize] -->
+        <transition event="step.none" target="s1_c0"/>
+        <transition event="match.agx-020-optimize" target="s1_c0">
+          <send event="output.agx-020-optimize-operation.agx-020-optimize.0"/>
+        </transition>
+      </state>
+    </state>
+    <state id="seq_2_agx-020-preventive-maintenance" initial="s2_c0">
+      <state id="s2_c0"><!-- active=[agx-020-service-due] -->
+        <transition event="step.none" target="s2_c0"/>
+        <transition event="match.agx-020-service-due" target="s2_c0">
+          <send event="output.agx-020-preventive-maintenance.agx-020-service-due.0"/>
+        </transition>
+      </state>
+    </state>
+    <state id="seq_3_agx-020-operating-window-ok" initial="s3_c0">
+      <state id="s3_c0"><!-- active=[agx-020-stable] -->
+        <transition event="step.none" target="s3_c0"/>
+        <transition event="match.agx-020-stable" target="s3_c0">
+          <send event="output.agx-020-operating-window-ok.agx-020-stable.0"/>
+        </transition>
+      </state>
+    </state>
+  </parallel>
+</scxml>

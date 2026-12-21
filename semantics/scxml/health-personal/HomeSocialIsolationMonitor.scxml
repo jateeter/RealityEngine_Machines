@@ -1,0 +1,63 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Derived W3C SCXML 1.0 recogniser (RealityEngine_Machines#117). Do not hand-edit. -->
+<!-- sourcePath=machines/domains/health-personal/HomeSocialIsolationMonitor.json sourceSha256=32d19786be1e4dac8c4f7f91bdb13053dfa7bbc0483c153dfc82c448e352aed6 -->
+<scxml xmlns="http://www.w3.org/2005/07/scxml" version="1.0" datamodel="null" name="Home Social Isolation Monitor" initial="machine">
+  <parallel id="machine">
+    <state id="seq_0_social-isolation-severe" initial="s0_c0">
+      <state id="s0_c0"><!-- active=[si-connected] -->
+        <transition event="step.none" target="s0_c0"/>
+        <transition event="match.si-connected" target="s0_c1"/>
+      </state>
+      <state id="s0_c1"><!-- active=[si-connected,si-withdrawing] -->
+        <transition event="step.none" target="s0_c0"/>
+        <transition event="match.si-connected" target="s0_c1"/>
+        <transition event="match.si-withdrawing" target="s0_c2"/>
+        <transition event="match.si-connected+si-withdrawing" target="s0_c3"/>
+      </state>
+      <state id="s0_c2"><!-- active=[si-connected,si-isolated] -->
+        <transition event="step.none" target="s0_c0"/>
+        <transition event="match.si-connected" target="s0_c1"/>
+        <transition event="match.si-isolated" target="s0_c0">
+          <send event="output.social-isolation-severe.si-isolated.0"/>
+        </transition>
+        <transition event="match.si-connected+si-isolated" target="s0_c1">
+          <send event="output.social-isolation-severe.si-isolated.0"/>
+        </transition>
+      </state>
+      <state id="s0_c3"><!-- active=[si-connected,si-withdrawing,si-isolated] -->
+        <transition event="step.none" target="s0_c0"/>
+        <transition event="match.si-connected" target="s0_c1"/>
+        <transition event="match.si-withdrawing" target="s0_c2"/>
+        <transition event="match.si-isolated" target="s0_c0">
+          <send event="output.social-isolation-severe.si-isolated.0"/>
+        </transition>
+        <transition event="match.si-connected+si-withdrawing" target="s0_c3"/>
+        <transition event="match.si-connected+si-isolated" target="s0_c1">
+          <send event="output.social-isolation-severe.si-isolated.0"/>
+        </transition>
+        <transition event="match.si-withdrawing+si-isolated" target="s0_c2">
+          <send event="output.social-isolation-severe.si-isolated.0"/>
+        </transition>
+        <transition event="match.si-connected+si-withdrawing+si-isolated" target="s0_c3">
+          <send event="output.social-isolation-severe.si-isolated.0"/>
+        </transition>
+      </state>
+    </state>
+    <state id="seq_1_social-isolation-risk" initial="s1_c0">
+      <state id="s1_c0"><!-- active=[si-barrier-risk] -->
+        <transition event="step.none" target="s1_c0"/>
+        <transition event="match.si-barrier-risk" target="s1_c0">
+          <send event="output.social-isolation-risk.si-barrier-risk.0"/>
+        </transition>
+      </state>
+    </state>
+    <state id="seq_2_social-connected-ok" initial="s2_c0">
+      <state id="s2_c0"><!-- active=[si-stable] -->
+        <transition event="step.none" target="s2_c0"/>
+        <transition event="match.si-stable" target="s2_c0">
+          <send event="output.social-connected-ok.si-stable.0"/>
+        </transition>
+      </state>
+    </state>
+  </parallel>
+</scxml>

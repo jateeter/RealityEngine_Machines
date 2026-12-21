@@ -1,0 +1,63 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Derived W3C SCXML 1.0 recogniser (RealityEngine_Machines#117). Do not hand-edit. -->
+<!-- sourcePath=machines/domains/community-services/QualificationVerificationMonitor.json sourceSha256=05d6b0ccd68eae20a7a093dceff5c3e5bce297df83b2124b56cd3de8bdcc3898 -->
+<scxml xmlns="http://www.w3.org/2005/07/scxml" version="1.0" datamodel="null" name="Qualification Verification Monitor" initial="machine">
+  <parallel id="machine">
+    <state id="seq_0_qualification-failure-escalation" initial="s0_c0">
+      <state id="s0_c0"><!-- active=[qv-qualified] -->
+        <transition event="step.none" target="s0_c0"/>
+        <transition event="match.qv-qualified" target="s0_c1"/>
+      </state>
+      <state id="s0_c1"><!-- active=[qv-qualified,qv-discrepancy] -->
+        <transition event="step.none" target="s0_c0"/>
+        <transition event="match.qv-qualified" target="s0_c1"/>
+        <transition event="match.qv-discrepancy" target="s0_c2"/>
+        <transition event="match.qv-qualified+qv-discrepancy" target="s0_c3"/>
+      </state>
+      <state id="s0_c2"><!-- active=[qv-qualified,qv-hold] -->
+        <transition event="step.none" target="s0_c0"/>
+        <transition event="match.qv-qualified" target="s0_c1"/>
+        <transition event="match.qv-hold" target="s0_c0">
+          <send event="output.qualification-failure-escalation.qv-hold.0"/>
+        </transition>
+        <transition event="match.qv-qualified+qv-hold" target="s0_c1">
+          <send event="output.qualification-failure-escalation.qv-hold.0"/>
+        </transition>
+      </state>
+      <state id="s0_c3"><!-- active=[qv-qualified,qv-discrepancy,qv-hold] -->
+        <transition event="step.none" target="s0_c0"/>
+        <transition event="match.qv-qualified" target="s0_c1"/>
+        <transition event="match.qv-discrepancy" target="s0_c2"/>
+        <transition event="match.qv-hold" target="s0_c0">
+          <send event="output.qualification-failure-escalation.qv-hold.0"/>
+        </transition>
+        <transition event="match.qv-qualified+qv-discrepancy" target="s0_c3"/>
+        <transition event="match.qv-qualified+qv-hold" target="s0_c1">
+          <send event="output.qualification-failure-escalation.qv-hold.0"/>
+        </transition>
+        <transition event="match.qv-discrepancy+qv-hold" target="s0_c2">
+          <send event="output.qualification-failure-escalation.qv-hold.0"/>
+        </transition>
+        <transition event="match.qv-qualified+qv-discrepancy+qv-hold" target="s0_c3">
+          <send event="output.qualification-failure-escalation.qv-hold.0"/>
+        </transition>
+      </state>
+    </state>
+    <state id="seq_1_qualification-reverification" initial="s1_c0">
+      <state id="s1_c0"><!-- active=[qv-lapsing] -->
+        <transition event="step.none" target="s1_c0"/>
+        <transition event="match.qv-lapsing" target="s1_c0">
+          <send event="output.qualification-reverification.qv-lapsing.0"/>
+        </transition>
+      </state>
+    </state>
+    <state id="seq_2_qualification-confirmed" initial="s2_c0">
+      <state id="s2_c0"><!-- active=[qv-verified] -->
+        <transition event="step.none" target="s2_c0"/>
+        <transition event="match.qv-verified" target="s2_c0">
+          <send event="output.qualification-confirmed.qv-verified.0"/>
+        </transition>
+      </state>
+    </state>
+  </parallel>
+</scxml>

@@ -1,0 +1,71 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Derived W3C SCXML 1.0 recogniser (RealityEngine_Machines#117). Do not hand-edit. -->
+<!-- sourcePath=machines/domains/agriculture/AGX050_indoor-grow-house-facility-alarm-triage.json sourceSha256=4f797c813f0a69df7258e558f7ba47764b514c23ed74336e58f00ce3b25cb58a -->
+<scxml xmlns="http://www.w3.org/2005/07/scxml" version="1.0" datamodel="null" name="Agriculture Indoor Grow House Facility Alarm Triage" initial="machine">
+  <parallel id="machine">
+    <state id="seq_0_agx-050-urgent-stabilize" initial="s0_c0">
+      <state id="s0_c0"><!-- active=[agx-050-normal] -->
+        <transition event="step.none" target="s0_c0"/>
+        <transition event="match.agx-050-normal" target="s0_c1"/>
+      </state>
+      <state id="s0_c1"><!-- active=[agx-050-normal,agx-050-watch] -->
+        <transition event="step.none" target="s0_c0"/>
+        <transition event="match.agx-050-normal" target="s0_c1"/>
+        <transition event="match.agx-050-watch" target="s0_c2"/>
+        <transition event="match.agx-050-normal+agx-050-watch" target="s0_c3"/>
+      </state>
+      <state id="s0_c2"><!-- active=[agx-050-normal,agx-050-critical] -->
+        <transition event="step.none" target="s0_c0"/>
+        <transition event="match.agx-050-normal" target="s0_c1"/>
+        <transition event="match.agx-050-critical" target="s0_c0">
+          <send event="output.agx-050-urgent-stabilize.agx-050-critical.0"/>
+        </transition>
+        <transition event="match.agx-050-normal+agx-050-critical" target="s0_c1">
+          <send event="output.agx-050-urgent-stabilize.agx-050-critical.0"/>
+        </transition>
+      </state>
+      <state id="s0_c3"><!-- active=[agx-050-normal,agx-050-watch,agx-050-critical] -->
+        <transition event="step.none" target="s0_c0"/>
+        <transition event="match.agx-050-normal" target="s0_c1"/>
+        <transition event="match.agx-050-watch" target="s0_c2"/>
+        <transition event="match.agx-050-critical" target="s0_c0">
+          <send event="output.agx-050-urgent-stabilize.agx-050-critical.0"/>
+        </transition>
+        <transition event="match.agx-050-normal+agx-050-watch" target="s0_c3"/>
+        <transition event="match.agx-050-normal+agx-050-critical" target="s0_c1">
+          <send event="output.agx-050-urgent-stabilize.agx-050-critical.0"/>
+        </transition>
+        <transition event="match.agx-050-watch+agx-050-critical" target="s0_c2">
+          <send event="output.agx-050-urgent-stabilize.agx-050-critical.0"/>
+        </transition>
+        <transition event="match.agx-050-normal+agx-050-watch+agx-050-critical" target="s0_c3">
+          <send event="output.agx-050-urgent-stabilize.agx-050-critical.0"/>
+        </transition>
+      </state>
+    </state>
+    <state id="seq_1_agx-050-optimize-operation" initial="s1_c0">
+      <state id="s1_c0"><!-- active=[agx-050-optimize] -->
+        <transition event="step.none" target="s1_c0"/>
+        <transition event="match.agx-050-optimize" target="s1_c0">
+          <send event="output.agx-050-optimize-operation.agx-050-optimize.0"/>
+        </transition>
+      </state>
+    </state>
+    <state id="seq_2_agx-050-preventive-maintenance" initial="s2_c0">
+      <state id="s2_c0"><!-- active=[agx-050-service-due] -->
+        <transition event="step.none" target="s2_c0"/>
+        <transition event="match.agx-050-service-due" target="s2_c0">
+          <send event="output.agx-050-preventive-maintenance.agx-050-service-due.0"/>
+        </transition>
+      </state>
+    </state>
+    <state id="seq_3_agx-050-operating-window-ok" initial="s3_c0">
+      <state id="s3_c0"><!-- active=[agx-050-stable] -->
+        <transition event="step.none" target="s3_c0"/>
+        <transition event="match.agx-050-stable" target="s3_c0">
+          <send event="output.agx-050-operating-window-ok.agx-050-stable.0"/>
+        </transition>
+      </state>
+    </state>
+  </parallel>
+</scxml>

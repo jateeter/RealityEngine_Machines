@@ -1,0 +1,95 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Derived W3C SCXML 1.0 recogniser (RealityEngine_Machines#117). Do not hand-edit. -->
+<!-- sourcePath=machines/domains/health-personal/PediatricNutritionMonitor.json sourceSha256=ca7f94f5bbe62c5aa891142ce6d3a6b7ef45bdd26645dc1dc041ad81c754be66 -->
+<scxml xmlns="http://www.w3.org/2005/07/scxml" version="1.0" datamodel="null" name="Pediatric Nutrition Monitor" initial="machine">
+  <parallel id="machine">
+    <state id="seq_0_ped-nut-growth-faltering" initial="s0_c0">
+      <state id="s0_c0"><!-- active=[pn-normal] -->
+        <transition event="step.none" target="s0_c0"/>
+        <transition event="match.pn-normal" target="s0_c1"/>
+      </state>
+      <state id="s0_c1"><!-- active=[pn-normal,pn-declining] -->
+        <transition event="step.none" target="s0_c0"/>
+        <transition event="match.pn-normal" target="s0_c1"/>
+        <transition event="match.pn-declining" target="s0_c2"/>
+        <transition event="match.pn-normal+pn-declining" target="s0_c3"/>
+      </state>
+      <state id="s0_c2"><!-- active=[pn-normal,pn-growth-concern] -->
+        <transition event="step.none" target="s0_c0"/>
+        <transition event="match.pn-normal" target="s0_c1"/>
+        <transition event="match.pn-growth-concern" target="s0_c0">
+          <send event="output.ped-nut-growth-faltering.pn-growth-concern.0"/>
+        </transition>
+        <transition event="match.pn-normal+pn-growth-concern" target="s0_c1">
+          <send event="output.ped-nut-growth-faltering.pn-growth-concern.0"/>
+        </transition>
+      </state>
+      <state id="s0_c3"><!-- active=[pn-normal,pn-declining,pn-growth-concern] -->
+        <transition event="step.none" target="s0_c0"/>
+        <transition event="match.pn-normal" target="s0_c1"/>
+        <transition event="match.pn-declining" target="s0_c2"/>
+        <transition event="match.pn-growth-concern" target="s0_c0">
+          <send event="output.ped-nut-growth-faltering.pn-growth-concern.0"/>
+        </transition>
+        <transition event="match.pn-normal+pn-declining" target="s0_c3"/>
+        <transition event="match.pn-normal+pn-growth-concern" target="s0_c1">
+          <send event="output.ped-nut-growth-faltering.pn-growth-concern.0"/>
+        </transition>
+        <transition event="match.pn-declining+pn-growth-concern" target="s0_c2">
+          <send event="output.ped-nut-growth-faltering.pn-growth-concern.0"/>
+        </transition>
+        <transition event="match.pn-normal+pn-declining+pn-growth-concern" target="s0_c3">
+          <send event="output.ped-nut-growth-faltering.pn-growth-concern.0"/>
+        </transition>
+      </state>
+    </state>
+    <state id="seq_1_ped-nut-micronutrient" initial="s1_c0">
+      <state id="s1_c0"><!-- active=[pn-sufficient] -->
+        <transition event="step.none" target="s1_c0"/>
+        <transition event="match.pn-sufficient" target="s1_c1"/>
+      </state>
+      <state id="s1_c1"><!-- active=[pn-sufficient,pn-borderline] -->
+        <transition event="step.none" target="s1_c0"/>
+        <transition event="match.pn-sufficient" target="s1_c1"/>
+        <transition event="match.pn-borderline" target="s1_c2"/>
+        <transition event="match.pn-sufficient+pn-borderline" target="s1_c3"/>
+      </state>
+      <state id="s1_c2"><!-- active=[pn-sufficient,pn-deficient] -->
+        <transition event="step.none" target="s1_c0"/>
+        <transition event="match.pn-sufficient" target="s1_c1"/>
+        <transition event="match.pn-deficient" target="s1_c0">
+          <send event="output.ped-nut-micronutrient.pn-deficient.0"/>
+        </transition>
+        <transition event="match.pn-sufficient+pn-deficient" target="s1_c1">
+          <send event="output.ped-nut-micronutrient.pn-deficient.0"/>
+        </transition>
+      </state>
+      <state id="s1_c3"><!-- active=[pn-sufficient,pn-borderline,pn-deficient] -->
+        <transition event="step.none" target="s1_c0"/>
+        <transition event="match.pn-sufficient" target="s1_c1"/>
+        <transition event="match.pn-borderline" target="s1_c2"/>
+        <transition event="match.pn-deficient" target="s1_c0">
+          <send event="output.ped-nut-micronutrient.pn-deficient.0"/>
+        </transition>
+        <transition event="match.pn-sufficient+pn-borderline" target="s1_c3"/>
+        <transition event="match.pn-sufficient+pn-deficient" target="s1_c1">
+          <send event="output.ped-nut-micronutrient.pn-deficient.0"/>
+        </transition>
+        <transition event="match.pn-borderline+pn-deficient" target="s1_c2">
+          <send event="output.ped-nut-micronutrient.pn-deficient.0"/>
+        </transition>
+        <transition event="match.pn-sufficient+pn-borderline+pn-deficient" target="s1_c3">
+          <send event="output.ped-nut-micronutrient.pn-deficient.0"/>
+        </transition>
+      </state>
+    </state>
+    <state id="seq_2_ped-nut-ok" initial="s2_c0">
+      <state id="s2_c0"><!-- active=[pn-thriving] -->
+        <transition event="step.none" target="s2_c0"/>
+        <transition event="match.pn-thriving" target="s2_c0">
+          <send event="output.ped-nut-ok.pn-thriving.0"/>
+        </transition>
+      </state>
+    </state>
+  </parallel>
+</scxml>

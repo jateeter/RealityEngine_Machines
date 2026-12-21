@@ -1,0 +1,71 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Derived W3C SCXML 1.0 recogniser (RealityEngine_Machines#117). Do not hand-edit. -->
+<!-- sourcePath=machines/domains/health-personal/HomeMentalHealthAccessMonitor.json sourceSha256=45ff16bd7c71730b73733bf486e14fa48a92ac73978ff1bbfc1c38131b927aa0 -->
+<scxml xmlns="http://www.w3.org/2005/07/scxml" version="1.0" datamodel="null" name="Home Mental Health Access Monitor" initial="machine">
+  <parallel id="machine">
+    <state id="seq_0_mh-access-crisis" initial="s0_c0">
+      <state id="s0_c0"><!-- active=[mh-stable] -->
+        <transition event="step.none" target="s0_c0"/>
+        <transition event="match.mh-stable" target="s0_c1"/>
+      </state>
+      <state id="s0_c1"><!-- active=[mh-stable,mh-distressed] -->
+        <transition event="step.none" target="s0_c0"/>
+        <transition event="match.mh-stable" target="s0_c1"/>
+        <transition event="match.mh-distressed" target="s0_c2"/>
+        <transition event="match.mh-stable+mh-distressed" target="s0_c3"/>
+      </state>
+      <state id="s0_c2"><!-- active=[mh-stable,mh-deteriorating] -->
+        <transition event="step.none" target="s0_c0"/>
+        <transition event="match.mh-stable" target="s0_c1"/>
+        <transition event="match.mh-deteriorating" target="s0_c0">
+          <send event="output.mh-access-crisis.mh-deteriorating.0"/>
+        </transition>
+        <transition event="match.mh-stable+mh-deteriorating" target="s0_c1">
+          <send event="output.mh-access-crisis.mh-deteriorating.0"/>
+        </transition>
+      </state>
+      <state id="s0_c3"><!-- active=[mh-stable,mh-distressed,mh-deteriorating] -->
+        <transition event="step.none" target="s0_c0"/>
+        <transition event="match.mh-stable" target="s0_c1"/>
+        <transition event="match.mh-distressed" target="s0_c2"/>
+        <transition event="match.mh-deteriorating" target="s0_c0">
+          <send event="output.mh-access-crisis.mh-deteriorating.0"/>
+        </transition>
+        <transition event="match.mh-stable+mh-distressed" target="s0_c3"/>
+        <transition event="match.mh-stable+mh-deteriorating" target="s0_c1">
+          <send event="output.mh-access-crisis.mh-deteriorating.0"/>
+        </transition>
+        <transition event="match.mh-distressed+mh-deteriorating" target="s0_c2">
+          <send event="output.mh-access-crisis.mh-deteriorating.0"/>
+        </transition>
+        <transition event="match.mh-stable+mh-distressed+mh-deteriorating" target="s0_c3">
+          <send event="output.mh-access-crisis.mh-deteriorating.0"/>
+        </transition>
+      </state>
+    </state>
+    <state id="seq_1_mh-referral-needed" initial="s1_c0">
+      <state id="s1_c0"><!-- active=[mh-comorbid] -->
+        <transition event="step.none" target="s1_c0"/>
+        <transition event="match.mh-comorbid" target="s1_c0">
+          <send event="output.mh-referral-needed.mh-comorbid.0"/>
+        </transition>
+      </state>
+    </state>
+    <state id="seq_2_mh-comorbidity-risk" initial="s2_c0">
+      <state id="s2_c0"><!-- active=[mh-comorbidity-risk-state] -->
+        <transition event="step.none" target="s2_c0"/>
+        <transition event="match.mh-comorbidity-risk-state" target="s2_c0">
+          <send event="output.mh-comorbidity-risk.mh-comorbidity-risk-state.0"/>
+        </transition>
+      </state>
+    </state>
+    <state id="seq_3_mh-access-adequate" initial="s3_c0">
+      <state id="s3_c0"><!-- active=[mh-supported] -->
+        <transition event="step.none" target="s3_c0"/>
+        <transition event="match.mh-supported" target="s3_c0">
+          <send event="output.mh-access-adequate.mh-supported.0"/>
+        </transition>
+      </state>
+    </state>
+  </parallel>
+</scxml>

@@ -1,0 +1,63 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Derived W3C SCXML 1.0 recogniser (RealityEngine_Machines#117). Do not hand-edit. -->
+<!-- sourcePath=machines/domains/health-personal/HomeTransportationBarrierMonitor.json sourceSha256=f95c739bd8ca989243e34847090ecbf8b5e13a24540323529db6d757b4127831 -->
+<scxml xmlns="http://www.w3.org/2005/07/scxml" version="1.0" datamodel="null" name="Home Transportation Barrier Monitor" initial="machine">
+  <parallel id="machine">
+    <state id="seq_0_transport-critical-failure" initial="s0_c0">
+      <state id="s0_c0"><!-- active=[tp-mobile] -->
+        <transition event="step.none" target="s0_c0"/>
+        <transition event="match.tp-mobile" target="s0_c1"/>
+      </state>
+      <state id="s0_c1"><!-- active=[tp-mobile,tp-strained] -->
+        <transition event="step.none" target="s0_c0"/>
+        <transition event="match.tp-mobile" target="s0_c1"/>
+        <transition event="match.tp-strained" target="s0_c2"/>
+        <transition event="match.tp-mobile+tp-strained" target="s0_c3"/>
+      </state>
+      <state id="s0_c2"><!-- active=[tp-mobile,tp-impaired] -->
+        <transition event="step.none" target="s0_c0"/>
+        <transition event="match.tp-mobile" target="s0_c1"/>
+        <transition event="match.tp-impaired" target="s0_c0">
+          <send event="output.transport-critical-failure.tp-impaired.0"/>
+        </transition>
+        <transition event="match.tp-mobile+tp-impaired" target="s0_c1">
+          <send event="output.transport-critical-failure.tp-impaired.0"/>
+        </transition>
+      </state>
+      <state id="s0_c3"><!-- active=[tp-mobile,tp-strained,tp-impaired] -->
+        <transition event="step.none" target="s0_c0"/>
+        <transition event="match.tp-mobile" target="s0_c1"/>
+        <transition event="match.tp-strained" target="s0_c2"/>
+        <transition event="match.tp-impaired" target="s0_c0">
+          <send event="output.transport-critical-failure.tp-impaired.0"/>
+        </transition>
+        <transition event="match.tp-mobile+tp-strained" target="s0_c3"/>
+        <transition event="match.tp-mobile+tp-impaired" target="s0_c1">
+          <send event="output.transport-critical-failure.tp-impaired.0"/>
+        </transition>
+        <transition event="match.tp-strained+tp-impaired" target="s0_c2">
+          <send event="output.transport-critical-failure.tp-impaired.0"/>
+        </transition>
+        <transition event="match.tp-mobile+tp-strained+tp-impaired" target="s0_c3">
+          <send event="output.transport-critical-failure.tp-impaired.0"/>
+        </transition>
+      </state>
+    </state>
+    <state id="seq_1_transport-transit-dependent-risk" initial="s1_c0">
+      <state id="s1_c0"><!-- active=[tp-transit-dependent] -->
+        <transition event="step.none" target="s1_c0"/>
+        <transition event="match.tp-transit-dependent" target="s1_c0">
+          <send event="output.transport-transit-dependent-risk.tp-transit-dependent.0"/>
+        </transition>
+      </state>
+    </state>
+    <state id="seq_2_transport-adequate" initial="s2_c0">
+      <state id="s2_c0"><!-- active=[tp-adequate] -->
+        <transition event="step.none" target="s2_c0"/>
+        <transition event="match.tp-adequate" target="s2_c0">
+          <send event="output.transport-adequate.tp-adequate.0"/>
+        </transition>
+      </state>
+    </state>
+  </parallel>
+</scxml>

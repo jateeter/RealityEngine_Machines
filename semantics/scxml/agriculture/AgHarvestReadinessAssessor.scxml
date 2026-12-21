@@ -1,0 +1,81 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Derived W3C SCXML 1.0 recogniser (RealityEngine_Machines#117). Do not hand-edit. -->
+<!-- sourcePath=machines/domains/agriculture/AgHarvestReadinessAssessor.json sourceSha256=ca782cab2f5d71667b03cff4b159d69092e9abd43ffbb7b6ddf53a562ce8b0bb -->
+<scxml xmlns="http://www.w3.org/2005/07/scxml" version="1.0" datamodel="null" name="Ag Harvest Readiness Assessor" initial="machine">
+  <parallel id="machine">
+    <state id="seq_0_ag-harvest-ready-sequence" initial="s0_c0">
+      <state id="s0_c0"><!-- active=[ag-hr-growth-nutrient-ok] -->
+        <transition event="step.none" target="s0_c0"/>
+        <transition event="match.ag-hr-growth-nutrient-ok" target="s0_c1"/>
+      </state>
+      <state id="s0_c1"><!-- active=[ag-hr-growth-nutrient-ok,ag-hr-approaching] -->
+        <transition event="step.none" target="s0_c0"/>
+        <transition event="match.ag-hr-growth-nutrient-ok" target="s0_c1"/>
+        <transition event="match.ag-hr-approaching" target="s0_c2">
+          <send event="output.ag-harvest-ready-sequence.ag-hr-approaching.0"/>
+        </transition>
+        <transition event="match.ag-hr-growth-nutrient-ok+ag-hr-approaching" target="s0_c3">
+          <send event="output.ag-harvest-ready-sequence.ag-hr-approaching.0"/>
+        </transition>
+      </state>
+      <state id="s0_c2"><!-- active=[ag-hr-growth-nutrient-ok,ag-hr-ready] -->
+        <transition event="step.none" target="s0_c0"/>
+        <transition event="match.ag-hr-growth-nutrient-ok" target="s0_c1"/>
+        <transition event="match.ag-hr-ready" target="s0_c0">
+          <send event="output.ag-harvest-ready-sequence.ag-hr-ready.0"/>
+        </transition>
+        <transition event="match.ag-hr-growth-nutrient-ok+ag-hr-ready" target="s0_c1">
+          <send event="output.ag-harvest-ready-sequence.ag-hr-ready.0"/>
+        </transition>
+      </state>
+      <state id="s0_c3"><!-- active=[ag-hr-growth-nutrient-ok,ag-hr-approaching,ag-hr-ready] -->
+        <transition event="step.none" target="s0_c0"/>
+        <transition event="match.ag-hr-growth-nutrient-ok" target="s0_c1"/>
+        <transition event="match.ag-hr-approaching" target="s0_c2">
+          <send event="output.ag-harvest-ready-sequence.ag-hr-approaching.0"/>
+        </transition>
+        <transition event="match.ag-hr-ready" target="s0_c0">
+          <send event="output.ag-harvest-ready-sequence.ag-hr-ready.0"/>
+        </transition>
+        <transition event="match.ag-hr-growth-nutrient-ok+ag-hr-approaching" target="s0_c3">
+          <send event="output.ag-harvest-ready-sequence.ag-hr-approaching.0"/>
+        </transition>
+        <transition event="match.ag-hr-growth-nutrient-ok+ag-hr-ready" target="s0_c1">
+          <send event="output.ag-harvest-ready-sequence.ag-hr-ready.0"/>
+        </transition>
+        <transition event="match.ag-hr-approaching+ag-hr-ready" target="s0_c2">
+          <send event="output.ag-harvest-ready-sequence.ag-hr-approaching.0"/>
+          <send event="output.ag-harvest-ready-sequence.ag-hr-ready.0"/>
+        </transition>
+        <transition event="match.ag-hr-growth-nutrient-ok+ag-hr-approaching+ag-hr-ready" target="s0_c3">
+          <send event="output.ag-harvest-ready-sequence.ag-hr-approaching.0"/>
+          <send event="output.ag-harvest-ready-sequence.ag-hr-ready.0"/>
+        </transition>
+      </state>
+    </state>
+    <state id="seq_1_ag-harvest-delayed" initial="s1_c0">
+      <state id="s1_c0"><!-- active=[ag-hr-stress-watch] -->
+        <transition event="step.none" target="s1_c0"/>
+        <transition event="match.ag-hr-stress-watch" target="s1_c1"/>
+      </state>
+      <state id="s1_c1"><!-- active=[ag-hr-stress-watch,ag-hr-stress-sustained] -->
+        <transition event="step.none" target="s1_c0"/>
+        <transition event="match.ag-hr-stress-watch" target="s1_c1"/>
+        <transition event="match.ag-hr-stress-sustained" target="s1_c0">
+          <send event="output.ag-harvest-delayed.ag-hr-stress-sustained.0"/>
+        </transition>
+        <transition event="match.ag-hr-stress-watch+ag-hr-stress-sustained" target="s1_c1">
+          <send event="output.ag-harvest-delayed.ag-hr-stress-sustained.0"/>
+        </transition>
+      </state>
+    </state>
+    <state id="seq_2_ag-harvest-stress-recovery" initial="s2_c0">
+      <state id="s2_c0"><!-- active=[ag-hr-recovering] -->
+        <transition event="step.none" target="s2_c0"/>
+        <transition event="match.ag-hr-recovering" target="s2_c0">
+          <send event="output.ag-harvest-stress-recovery.ag-hr-recovering.0"/>
+        </transition>
+      </state>
+    </state>
+  </parallel>
+</scxml>
