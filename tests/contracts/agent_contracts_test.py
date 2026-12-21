@@ -16,6 +16,15 @@ from typing import Any
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 MACHINES_ROOT = REPO_ROOT / "machines"
+
+
+def corpus_contract_counts() -> dict:
+    """The current versioned corpus contract's counts, validated against the corpus."""
+    import importlib.util
+    spec = importlib.util.spec_from_file_location("corpus_contract", REPO_ROOT / "scripts" / "corpus_contract.py")
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module.validate(REPO_ROOT)["counts"]
 SAMPLE_AGENT_MACHINE = next(MACHINES_ROOT.rglob("AGX001_aquaculture-water-quality-stability.json"))
 SAMPLE_OBSERVE_MACHINE = next(MACHINES_ROOT.rglob("AGX016_aquaculture-energy-backup-readiness.json"))
 
@@ -95,7 +104,9 @@ class AgentContractTests(unittest.TestCase):
 
         self.assertFalse(exceptions, "\n".join(exceptions))
         self.assertEqual(class_counts["agent-dispatcher"], agent_bound_counts["agent-dispatcher"])
-        self.assertGreaterEqual(agent_bound_counts["agent-dispatcher"], 1056)
+        # Every agent-bound machine is an agent-dispatcher (no exceptions above), so
+        # their number is the contract's agentBindings, never a literal (#584).
+        self.assertEqual(agent_bound_counts["agent-dispatcher"], corpus_contract_counts()["agentBindings"])
 
     def test_required_agent_dispatcher_domains_have_code_owned_bindings(self) -> None:
         missing: list[str] = []
@@ -152,7 +163,10 @@ class AgentContractTests(unittest.TestCase):
                 self.assertEqual(risk_controls.get("maxAutonomy"), mode)
                 self.assertEqual(risk_controls.get("blockedWhenRag"), expected_policy["blockedWhenRag"])
 
-        self.assertGreaterEqual(checked, 1056)
+        # The count is the corpus contract's, never a literal (owner, 2026-12-20;
+        # RealityEngine_CI#1101, Machines#584): `corpus_contract.validate` checks the
+        # versioned inventory against the corpus and carries its counts.
+        self.assertEqual(checked, corpus_contract_counts()["agentBindings"])
 
     def test_non_observe_writeback_is_pe_sensor_and_observe_has_none(self) -> None:
         observe_count = 0
