@@ -135,6 +135,25 @@ class CorpusTests(unittest.TestCase):
         self.assertEqual(len(ifrs), len(list((REPO_ROOT / "machines/domains/ifrs-accounting").glob("*.json"))),
                          "every IFRS machine is a handoff source and should qualify")
 
+    def test_generic_document_review_template_is_cloneable(self) -> None:
+        """RealityEngine_Machines#240: generic document-review template CES outside ifrs-accounting."""
+        template_path = REPO_ROOT / "machines" / "domains" / "ai-services" / "AIDocumentReviewWorkflow.json"
+        self.assertTrue(template_path.is_file(), "AIDocumentReviewWorkflow.json must exist in ai-services")
+        docs = cm.load_machines()
+        machines = {p: d["machine"] for p, (_, d) in docs.items()}
+        targets = cm.bus_targets(machines)
+        ok, reason = cm.assess(template_path, machines[template_path], targets, SPACE)
+        self.assertTrue(ok, f"generic document-review template must qualify as cloneable: {reason}")
+        self.assertEqual(reason, "n = 0 folded + 4 bus = 4")
+        stages = [
+            seq["events"][0]["outputEvents"][0]["metadata"]["stage"]
+            for seq in machines[template_path]["sequences"]
+        ]
+        self.assertEqual(stages, ["observe", "assess", "draft", "reconcile", "review", "maintain"])
+        # Template's own input region must have no writer so it never fires outside a clone block.
+        self.assertNotIn("agentBinding", machines[template_path].get("metadata", {}))
+
+
 
 if __name__ == "__main__":
     unittest.main()

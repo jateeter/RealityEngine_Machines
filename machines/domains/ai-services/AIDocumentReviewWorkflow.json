@@ -1,0 +1,435 @@
+{
+  "version": "1.0.0",
+  "machine": {
+    "id": "ai-document-review-workflow",
+    "name": "AI Document Review Workflow",
+    "description": "Generic cloneable document-review workflow template CES (RealityEngine_Machines#240, localAssetStorageStack#8) residing outside ifrs-accounting. Tracks the six canonical document_workflow lifecycle stages (observe, assess, draft, reconcile, review, maintain) when instantiated into a 64-cell engine clone block. The template's own input region has no writer so the template itself stays idle until cloned per dispatch envelope.",
+    "arbiterRule": "PASSTHROUGH",
+    "matchAlgorithm": "gte",
+    "latchedOutput": false,
+    "perceptualMapping": {
+      "input": {
+        "offset": 16510,
+        "length": 6
+      },
+      "output": {
+        "offset": 16516,
+        "length": 6
+      },
+      "bitsPerElement": 8
+    },
+    "metadata": {
+      "category": "ai-services",
+      "author": "Reality Engine",
+      "created": "2026-12-20T00:00:00Z",
+      "domain": "AI — Generic Document Review Workflow",
+      "machineClass": "signal-monitor",
+      "tags": [
+        "ai",
+        "ai-document-review-workflow",
+        "ai-services",
+        "ces-sequences",
+        "ces-sequences-6",
+        "cloneable-template",
+        "document-review",
+        "document-workflow",
+        "input-sequences",
+        "input-sequences-6",
+        "startup-loadable"
+      ],
+      "inputSemantics": [
+        "Document workflow observe stage ready",
+        "Document workflow assess stage ready",
+        "Document workflow draft stage ready",
+        "Document workflow reconcile stage ready",
+        "Document workflow independent review requested",
+        "Document workflow maintain stage ready"
+      ],
+      "inputDimensions": [
+        {
+          "index": 0,
+          "name": "stage_observe_ready",
+          "description": "1 when source bundle and scope fingerprint are available for observation"
+        },
+        {
+          "index": 1,
+          "name": "stage_assess_ready",
+          "description": "1 when observed evidence is ready for completeness and placeholder assessment"
+        },
+        {
+          "index": 2,
+          "name": "stage_draft_ready",
+          "description": "1 when assessed evidence is ready to produce a pinned draft revision"
+        },
+        {
+          "index": 3,
+          "name": "stage_reconcile_ready",
+          "description": "1 when draft revision is ready to reconcile against upstream revision hashes"
+        },
+        {
+          "index": 4,
+          "name": "stage_review_requested",
+          "description": "1 when reconciled draft requests independent reviewer continuation park"
+        },
+        {
+          "index": 5,
+          "name": "stage_maintain_ready",
+          "description": "1 when approved head requires maintenance or staleness monitoring"
+        }
+      ],
+      "outputDimensions": [
+        {
+          "index": 0,
+          "name": "STAGE_OBSERVE",
+          "description": "Observe source bundle and record scope fingerprint"
+        },
+        {
+          "index": 1,
+          "name": "STAGE_ASSESS",
+          "description": "Assess completeness and flag unresolved placeholders"
+        },
+        {
+          "index": 2,
+          "name": "STAGE_DRAFT",
+          "description": "Produce typed draft revision bound to evidence references"
+        },
+        {
+          "index": 3,
+          "name": "STAGE_RECONCILE",
+          "description": "Reconcile upstream revision references and input fingerprint"
+        },
+        {
+          "index": 4,
+          "name": "STAGE_REVIEW",
+          "description": "Park continuation for independent non-preparer human review"
+        },
+        {
+          "index": 5,
+          "name": "STAGE_MAINTAIN",
+          "description": "Maintain approved document head and invalidate on upstream drift"
+        }
+      ],
+      "interconnections": [
+        {
+          "id": "ai-services.document.AIDocumentReviewWorkflow.GENERIC-DOCUMENT-REVIEW",
+          "type": "document-workflow-handoff",
+          "sourceMachine": "AIDocumentReviewWorkflow",
+          "targetMachine": "AiServicesCoreInterconnect",
+          "assetTypeId": "GENERIC-DOCUMENT-REVIEW",
+          "compositionOwner": "document-workflow-dispatcher",
+          "purpose": "Hand off scoped generic document-review asset state to the lifecycle workflow dispatcher inside a clone block without writing to the template's own input region.",
+          "nativeVectorWrite": false
+        }
+      ],
+      "governance": {
+        "schemaVersion": "1.0.0",
+        "ownerTeam": "ml-platform-on-call",
+        "runbook": "https://runbooks.example.org/ai-services/aidocumentreviewworkflow",
+        "escalationPolicy": "pagerduty:ml-platform",
+        "contact": {
+          "primary": "ml-platform-on-call-primary@example.org",
+          "secondary": "ml-platform-on-call-secondary@example.org"
+        },
+        "sla": {
+          "ok": null,
+          "info": null,
+          "warning": 1800,
+          "error": 300
+        },
+        "notes": "Generic cloneable document-review workflow template CES owned by ai-services (RealityEngine_Machines#240)."
+      },
+      "triggerConfig": {
+        "processId": "AIDOCUMENTREVIEWWORKFLOW",
+        "processName": "AI Document Review Workflow",
+        "rules": [
+          {
+            "sequenceId": "aidrw-observe",
+            "outputMatches": [1, 0, 0, 0, 0, 0],
+            "ragStatusCode": "GREEN",
+            "processStatus": "info",
+            "description": "Document review clone entered observe stage: capture source bundle and scope fingerprint."
+          },
+          {
+            "sequenceId": "aidrw-assess",
+            "outputMatches": [0, 1, 0, 0, 0, 0],
+            "ragStatusCode": "GREEN",
+            "processStatus": "info",
+            "description": "Document review clone entered assess stage: evaluate completeness and unresolved placeholders."
+          },
+          {
+            "sequenceId": "aidrw-draft",
+            "outputMatches": [0, 0, 1, 0, 0, 0],
+            "ragStatusCode": "GREEN",
+            "processStatus": "info",
+            "description": "Document review clone entered draft stage: prepare evidence-backed revision."
+          },
+          {
+            "sequenceId": "aidrw-reconcile",
+            "outputMatches": [0, 0, 0, 1, 0, 0],
+            "ragStatusCode": "AMBER",
+            "processStatus": "warning",
+            "description": "Document review clone entered reconcile stage: verify upstream revision hashes and input fingerprint."
+          },
+          {
+            "sequenceId": "aidrw-review",
+            "outputMatches": [0, 0, 0, 0, 1, 0],
+            "ragStatusCode": "AMBER",
+            "processStatus": "warning",
+            "description": "Document review clone entered review stage: park continuation for independent human approval (approver != preparer)."
+          },
+          {
+            "sequenceId": "aidrw-maintain",
+            "outputMatches": [0, 0, 0, 0, 0, 1],
+            "ragStatusCode": "GREEN",
+            "processStatus": "info",
+            "description": "Document review clone entered maintain stage: monitor approved head for upstream staleness."
+          }
+        ]
+      }
+    },
+    "sequences": [
+      {
+        "id": "aidrw-observe",
+        "name": "Observe source bundle and scope",
+        "description": "Fires when observe_ready is high and all other stage inputs are low.",
+        "events": [
+          {
+            "id": "aidrw-in-observe",
+            "isInitial": true,
+            "elements": [
+              { "value": 0.8, "threshold": 0.5, "comparatorType": "gte" },
+              { "value": 0.2, "threshold": 0.5, "comparatorType": "lte" },
+              { "value": 0.2, "threshold": 0.5, "comparatorType": "lte" },
+              { "value": 0.2, "threshold": 0.5, "comparatorType": "lte" },
+              { "value": 0.2, "threshold": 0.5, "comparatorType": "lte" },
+              { "value": 0.2, "threshold": 0.5, "comparatorType": "lte" }
+            ],
+            "nextEventIds": [],
+            "outputEvents": [
+              {
+                "id": "aidrw-out-observe",
+                "vector": [1, 0, 0, 0, 0, 0],
+                "metadata": {
+                  "stage": "observe",
+                  "description": "Document workflow observe stage active"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "aidrw-assess",
+        "name": "Assess evidence completeness",
+        "description": "Fires when assess_ready is high and all other stage inputs are low.",
+        "events": [
+          {
+            "id": "aidrw-in-assess",
+            "isInitial": true,
+            "elements": [
+              { "value": 0.2, "threshold": 0.5, "comparatorType": "lte" },
+              { "value": 0.8, "threshold": 0.5, "comparatorType": "gte" },
+              { "value": 0.2, "threshold": 0.5, "comparatorType": "lte" },
+              { "value": 0.2, "threshold": 0.5, "comparatorType": "lte" },
+              { "value": 0.2, "threshold": 0.5, "comparatorType": "lte" },
+              { "value": 0.2, "threshold": 0.5, "comparatorType": "lte" }
+            ],
+            "nextEventIds": [],
+            "outputEvents": [
+              {
+                "id": "aidrw-out-assess",
+                "vector": [0, 1, 0, 0, 0, 0],
+                "metadata": {
+                  "stage": "assess",
+                  "description": "Document workflow assess stage active"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "aidrw-draft",
+        "name": "Draft evidence-backed revision",
+        "description": "Fires when draft_ready is high and all other stage inputs are low.",
+        "events": [
+          {
+            "id": "aidrw-in-draft",
+            "isInitial": true,
+            "elements": [
+              { "value": 0.2, "threshold": 0.5, "comparatorType": "lte" },
+              { "value": 0.2, "threshold": 0.5, "comparatorType": "lte" },
+              { "value": 0.8, "threshold": 0.5, "comparatorType": "gte" },
+              { "value": 0.2, "threshold": 0.5, "comparatorType": "lte" },
+              { "value": 0.2, "threshold": 0.5, "comparatorType": "lte" },
+              { "value": 0.2, "threshold": 0.5, "comparatorType": "lte" }
+            ],
+            "nextEventIds": [],
+            "outputEvents": [
+              {
+                "id": "aidrw-out-draft",
+                "vector": [0, 0, 1, 0, 0, 0],
+                "metadata": {
+                  "stage": "draft",
+                  "description": "Document workflow draft stage active"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "aidrw-reconcile",
+        "name": "Reconcile upstream references",
+        "description": "Fires when reconcile_ready is high and all other stage inputs are low.",
+        "events": [
+          {
+            "id": "aidrw-in-reconcile",
+            "isInitial": true,
+            "elements": [
+              { "value": 0.2, "threshold": 0.5, "comparatorType": "lte" },
+              { "value": 0.2, "threshold": 0.5, "comparatorType": "lte" },
+              { "value": 0.2, "threshold": 0.5, "comparatorType": "lte" },
+              { "value": 0.8, "threshold": 0.5, "comparatorType": "gte" },
+              { "value": 0.2, "threshold": 0.5, "comparatorType": "lte" },
+              { "value": 0.2, "threshold": 0.5, "comparatorType": "lte" }
+            ],
+            "nextEventIds": [],
+            "outputEvents": [
+              {
+                "id": "aidrw-out-reconcile",
+                "vector": [0, 0, 0, 1, 0, 0],
+                "metadata": {
+                  "stage": "reconcile",
+                  "description": "Document workflow reconcile stage active"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "aidrw-review",
+        "name": "Independent human review park",
+        "description": "Fires when review_requested is high and all other stage inputs are low.",
+        "events": [
+          {
+            "id": "aidrw-in-review",
+            "isInitial": true,
+            "elements": [
+              { "value": 0.2, "threshold": 0.5, "comparatorType": "lte" },
+              { "value": 0.2, "threshold": 0.5, "comparatorType": "lte" },
+              { "value": 0.2, "threshold": 0.5, "comparatorType": "lte" },
+              { "value": 0.2, "threshold": 0.5, "comparatorType": "lte" },
+              { "value": 0.8, "threshold": 0.5, "comparatorType": "gte" },
+              { "value": 0.2, "threshold": 0.5, "comparatorType": "lte" }
+            ],
+            "nextEventIds": [],
+            "outputEvents": [
+              {
+                "id": "aidrw-out-review",
+                "vector": [0, 0, 0, 0, 1, 0],
+                "metadata": {
+                  "stage": "review",
+                  "description": "Document workflow review stage active"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "aidrw-maintain",
+        "name": "Maintain approved document head",
+        "description": "Fires when maintain_ready is high and all other stage inputs are low.",
+        "events": [
+          {
+            "id": "aidrw-in-maintain",
+            "isInitial": true,
+            "elements": [
+              { "value": 0.2, "threshold": 0.5, "comparatorType": "lte" },
+              { "value": 0.2, "threshold": 0.5, "comparatorType": "lte" },
+              { "value": 0.2, "threshold": 0.5, "comparatorType": "lte" },
+              { "value": 0.2, "threshold": 0.5, "comparatorType": "lte" },
+              { "value": 0.2, "threshold": 0.5, "comparatorType": "lte" },
+              { "value": 0.8, "threshold": 0.5, "comparatorType": "gte" }
+            ],
+            "nextEventIds": [],
+            "outputEvents": [
+              {
+                "id": "aidrw-out-maintain",
+                "vector": [0, 0, 0, 0, 0, 1],
+                "metadata": {
+                  "stage": "maintain",
+                  "description": "Document workflow maintain stage active"
+                }
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "inputSequences": [
+      {
+        "name": "Observe stage activation",
+        "pattern": "observe_ready=1",
+        "description": "Triggers the observe stage when a source bundle arrives.",
+        "events": [[1, 0, 0, 0, 0, 0]],
+        "metadata": {
+          "expectedOutput": "[1, 0, 0, 0, 0, 0]",
+          "activeSequence": "aidrw-observe"
+        }
+      },
+      {
+        "name": "Assess stage activation",
+        "pattern": "assess_ready=1",
+        "description": "Triggers the assess stage to check evidence completeness.",
+        "events": [[0, 1, 0, 0, 0, 0]],
+        "metadata": {
+          "expectedOutput": "[0, 1, 0, 0, 0, 0]",
+          "activeSequence": "aidrw-assess"
+        }
+      },
+      {
+        "name": "Draft stage activation",
+        "pattern": "draft_ready=1",
+        "description": "Triggers the draft stage to produce a revision.",
+        "events": [[0, 0, 1, 0, 0, 0]],
+        "metadata": {
+          "expectedOutput": "[0, 0, 1, 0, 0, 0]",
+          "activeSequence": "aidrw-draft"
+        }
+      },
+      {
+        "name": "Reconcile stage activation",
+        "pattern": "reconcile_ready=1",
+        "description": "Triggers the reconcile stage to check upstream hashes.",
+        "events": [[0, 0, 0, 1, 0, 0]],
+        "metadata": {
+          "expectedOutput": "[0, 0, 0, 1, 0, 0]",
+          "activeSequence": "aidrw-reconcile"
+        }
+      },
+      {
+        "name": "Review stage activation",
+        "pattern": "review_requested=1",
+        "description": "Triggers the review stage to park continuation for human approval.",
+        "events": [[0, 0, 0, 0, 1, 0]],
+        "metadata": {
+          "expectedOutput": "[0, 0, 0, 0, 1, 0]",
+          "activeSequence": "aidrw-review"
+        }
+      },
+      {
+        "name": "Maintain stage activation",
+        "pattern": "maintain_ready=1",
+        "description": "Triggers the maintain stage for approved head monitoring.",
+        "events": [[0, 0, 0, 0, 0, 1]],
+        "metadata": {
+          "expectedOutput": "[0, 0, 0, 0, 0, 1]",
+          "activeSequence": "aidrw-maintain"
+        }
+      }
+    ]
+  }
+}
