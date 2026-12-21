@@ -103,6 +103,19 @@ if (existsSync(machineExamples)) {
   }
   console.log(`  ${refused === invalid.length ? "ok  " : "FAIL"} ${"machine examples, invalid (each refused)".padEnd(46)} ${refused} refused / ${invalid.length - refused} passed`);
 }
+// Machine-authored clone fanout rules: invalid examples must be refused.
+const fanoutExamples = join(SCHEMA_DIR, "examples", "fanout-normalization");
+if (existsSync(fanoutExamples)) {
+  validateSet("fanout normalization, valid", walk(join(fanoutExamples, "valid")), "fanout-normalization.schema.json");
+  const invalid = walk(join(fanoutExamples, "invalid"));
+  for (const f of invalid) {
+    total++;
+    if (V("fanout-normalization.schema.json")(JSON.parse(readFileSync(f, "utf8")))) {
+      failed++;
+      failures.push([f, "an invalid fanout normalization example passed its schema"]);
+    }
+  }
+}
 validateSet("domain-manifest", [join(REPO, "domains/domain-manifest.json")], "domain-manifest.schema.json");
 validateSet("factory-domain paths", [join(REPO, "domains/factory-domain-paths.json")], "factory-domain-paths.schema.json");
 validateSet("domain-registry", [join(REPO, "domains/domain-registry.json")], "domain-registry.schema.json");
