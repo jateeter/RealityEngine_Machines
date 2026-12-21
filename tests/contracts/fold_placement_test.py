@@ -235,7 +235,7 @@ class SharedOutputPositionTests(unittest.TestCase):
 
         binary = [path.name for path, machine in self.corpus
                   if output_alphabet(machine).issubset({0, 1})]
-        self.assertEqual(len(binary), 1354)
+        self.assertEqual(len(binary), 1355)
         for path, machine in self.corpus:
             if output_alphabet(machine).issubset({0, 1}):
                 for index, contributors in shared_positions(machine).items():
