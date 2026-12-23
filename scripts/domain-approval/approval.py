@@ -369,7 +369,7 @@ def submit(args):
     state['ciEvidenceCommit']=ci_commit;write(folder/'state.json',state)
     ci_pr=None
     if git(ci,'rev-list','--count','origin/main..HEAD')!='0':
-        body=folder/'ci-pr.md';body.write_text(f'Domain approval evidence for {label}.\n\nRun {state["runId"]}. CES scopes were re-recorded from canonical CI stimulus under 3-of-3 quorum. Review source and evidence together with the Machines approval PR. No clinical or agent-outcome claim follows from CES parity.\n')
+        body=folder/'ci-pr.md';body.write_text(f'Domain approval evidence for {label}.\n\nRun {state["runId"]}. CES scopes were re-recorded from canonical CI stimulus under 5-of-5 quorum. Review source and evidence together with the Machines approval PR. No clinical or agent-outcome claim follows from CES parity.\n')
         ci_pr=new_pr(ci,'Domain approval evidence: '+label,body)
     state['ciPR']=ci_pr;write(folder/'state.json',state)
     candidate_tag=f'domain-candidate/{slug_}/v{ver}/{state["runId"]}'
