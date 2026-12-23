@@ -1,0 +1,1008 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://realityengine.example.org/schemas/re-kline-v4.schema.json",
+  "title": "re-kline/4: a closed K-line, or a splice record",
+  "description": "re-kline/3 plus heldBefore on every K-line (not on a splice record): the output regions held before the K-line opened, in the shape of a re-snapshot/1 body's kline.heldAfter. RealityEngine_CI SURFACE_SPEC.md 'Record', re-kline/4; RealityEngine_CI#1134.",
+  "if": {
+    "properties": {
+      "kind": {
+        "const": "splice"
+      }
+    },
+    "required": [
+      "kind"
+    ]
+  },
+  "then": {
+    "$ref": "#/$defs/splice"
+  },
+  "else": {
+    "$ref": "#/$defs/kline"
+  },
+  "$defs": {
+    "pair": {
+      "type": "object",
+      "required": [
+        "stepNumber",
+        "isre",
+        "osre",
+        "contributions",
+        "repeat"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "stepNumber": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "isre": {
+          "$ref": "kline-defs.schema.json#/$defs/entry"
+        },
+        "osre": {
+          "$ref": "kline-defs.schema.json#/$defs/entry"
+        },
+        "contributions": {
+          "type": "array",
+          "items": {
+            "$ref": "kline-defs.schema.json#/$defs/contribution"
+          }
+        },
+        "repeat": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 65535
+        }
+      }
+    },
+    "kline": {
+      "type": "object",
+      "required": [
+        "format",
+        "id",
+        "corpus",
+        "focal",
+        "outcome",
+        "reason",
+        "open",
+        "close",
+        "path",
+        "difference",
+        "subsumedBy",
+        "sustain",
+        "scope",
+        "contributors",
+        "feedbackTruncated",
+        "sharedCells",
+        "activeBefore",
+        "heldBefore",
+        "activeAfter",
+        "pairs",
+        "outputs",
+        "kind",
+        "interest",
+        "window",
+        "continues",
+        "episodes"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "format": {
+          "const": "re-kline/4"
+        },
+        "id": {
+          "$ref": "kline-defs.schema.json#/$defs/klineId"
+        },
+        "corpus": {
+          "$ref": "kline-defs.schema.json#/$defs/corpus"
+        },
+        "focal": {
+          "type": "object",
+          "required": [
+            "machine",
+            "sequence"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "machine": {
+              "type": "string",
+              "minLength": 1
+            },
+            "sequence": {
+              "oneOf": [
+                {
+                  "type": "string",
+                  "minLength": 1
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "null for a flow K-line, which follows a machine rather than one sequence."
+            }
+          }
+        },
+        "outcome": {
+          "enum": [
+            "completed",
+            "abandoned",
+            "subsumed",
+            "interrupted",
+            "windowed",
+            "quiescent"
+          ]
+        },
+        "reason": {
+          "enum": [
+            null,
+            "reset",
+            "machine-removed",
+            "machine-redeployed",
+            "shutdown"
+          ]
+        },
+        "open": {
+          "description": "The open boundary's clock, and why the K-line opened.",
+          "type": "object",
+          "required": [
+            "instance",
+            "lamport",
+            "commit",
+            "step",
+            "reason"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "instance": {
+              "$ref": "kline-defs.schema.json#/$defs/uuid"
+            },
+            "lamport": {
+              "$ref": "kline-defs.schema.json#/$defs/lamport"
+            },
+            "commit": {
+              "$ref": "kline-defs.schema.json#/$defs/lamport"
+            },
+            "step": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "reason": {
+              "enum": [
+                "departure",
+                "entry",
+                "continuation"
+              ]
+            }
+          }
+        },
+        "close": {
+          "$ref": "kline-defs.schema.json#/$defs/clock"
+        },
+        "path": {
+          "type": "array",
+          "minItems": 0,
+          "items": {
+            "type": "object",
+            "required": [
+              "event",
+              "step",
+              "milestone",
+              "outputs",
+              "repeat"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "event": {
+                "type": "string",
+                "minLength": 1
+              },
+              "step": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "milestone": {
+                "type": "boolean"
+              },
+              "outputs": {
+                "type": "array"
+              },
+              "repeat": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 65535,
+                "description": "Further identical steps this entry stands for (a run): the entry covers step..step+repeat."
+              },
+              "sequence": {
+                "type": "string",
+                "minLength": 1,
+                "description": "A flow K-line's entry names its sequence (SURFACE_SPEC 'Readings for flow windows', 18); an episode's entries are its focal sequence's and omit it."
+              }
+            }
+          },
+          "description": "Empty only for a K-line that closed at its first step without a match (an entry, continuation or feedback K-line)."
+        },
+        "difference": {
+          "oneOf": [
+            {
+              "type": "null"
+            },
+            {
+              "type": "object",
+              "required": [
+                "expected",
+                "elementIndex",
+                "cell",
+                "value",
+                "comparator",
+                "threshold",
+                "cells"
+              ],
+              "additionalProperties": false,
+              "properties": {
+                "expected": {
+                  "type": "array",
+                  "minItems": 1,
+                  "items": {
+                    "type": "string",
+                    "minLength": 1
+                  }
+                },
+                "elementIndex": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "cell": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "value": {
+                  "type": "number"
+                },
+                "comparator": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "threshold": {
+                  "type": [
+                    "number",
+                    "null"
+                  ]
+                },
+                "cells": {
+                  "$ref": "kline-defs.schema.json#/$defs/cellRange"
+                }
+              }
+            }
+          ]
+        },
+        "subsumedBy": {
+          "oneOf": [
+            {
+              "type": "null"
+            },
+            {
+              "$ref": "kline-defs.schema.json#/$defs/klineId"
+            }
+          ]
+        },
+        "sustain": {
+          "type": "object",
+          "required": [
+            "through",
+            "ended"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "through": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "ended": {
+              "type": "boolean"
+            }
+          }
+        },
+        "scope": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "contributors": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "kline",
+              "machine",
+              "hops"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "kline": {
+                "$ref": "kline-defs.schema.json#/$defs/klineId"
+              },
+              "machine": {
+                "type": "string",
+                "minLength": 1
+              },
+              "hops": {
+                "type": "integer",
+                "minimum": 1
+              }
+            }
+          }
+        },
+        "feedbackTruncated": {
+          "type": "boolean"
+        },
+        "sharedCells": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "type": "integer",
+            "minimum": 0
+          }
+        },
+        "activeBefore": {
+          "type": "array",
+          "items": {
+            "$ref": "kline-defs.schema.json#/$defs/active"
+          }
+        },
+        "heldBefore": {
+          "description": "The output regions held before the K-line opened, of the machines in its scope, ordered by (machine as UTF-8 bytes, region offset) (RealityEngine_CI#1134).",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/held"
+          }
+        },
+        "activeAfter": {
+          "type": "array",
+          "items": {
+            "$ref": "kline-defs.schema.json#/$defs/active"
+          }
+        },
+        "pairs": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "#/$defs/pair"
+          }
+        },
+        "outputs": {
+          "type": "object",
+          "required": [
+            "outputVector",
+            "mergedOutputVector"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "outputVector": {},
+            "mergedOutputVector": {}
+          }
+        },
+        "kind": {
+          "enum": [
+            "episode",
+            "flow"
+          ]
+        },
+        "continues": {
+          "oneOf": [
+            {
+              "type": "null"
+            },
+            {
+              "$ref": "kline-defs.schema.json#/$defs/klineId"
+            }
+          ],
+          "description": "The K-line a continuation or feedback K-line carries on."
+        },
+        "episodes": {
+          "type": "array",
+          "items": {
+            "$ref": "kline-defs.schema.json#/$defs/klineId"
+          },
+          "description": "Flow K-lines only: the episode K-lines that opened inside the window."
+        },
+        "interest": {
+          "type": "object",
+          "required": [
+            "rest",
+            "isre",
+            "osre"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "rest": {
+              "oneOf": [
+                {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "isre": {
+              "type": "array",
+              "items": {
+                "type": "array",
+                "prefixItems": [
+                  {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  {
+                    "type": "integer",
+                    "minimum": 1
+                  }
+                ],
+                "minItems": 2,
+                "maxItems": 2,
+                "items": false
+              },
+              "description": "[deviation, steps] ascending by deviation, only the deviations that occur; steps sum to the window's step count."
+            },
+            "osre": {
+              "type": "array",
+              "items": {
+                "type": "array",
+                "prefixItems": [
+                  {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  {
+                    "type": "integer",
+                    "minimum": 1
+                  }
+                ],
+                "minItems": 2,
+                "maxItems": 2,
+                "items": false
+              },
+              "description": "[deviation, steps] ascending by deviation, only the deviations that occur; steps sum to the window's step count."
+            }
+          },
+          "description": "The histogram between the rest reference and the K-line's ISRE/OSRE trajectory, on the focal machine's input and output regions."
+        },
+        "window": {
+          "type": "object",
+          "required": [
+            "maxSpan",
+            "quietSteps"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "maxSpan": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 65536
+            },
+            "quietSteps": {
+              "oneOf": [
+                {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 1024
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          },
+          "description": "The window the K-line opened under; quietSteps for flow K-lines only."
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "outcome": {
+                "const": "abandoned"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "difference": {
+                "type": "object"
+              }
+            }
+          },
+          "else": {
+            "properties": {
+              "difference": {
+                "type": "null"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "outcome": {
+                "const": "subsumed"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "subsumedBy": {
+                "$ref": "kline-defs.schema.json#/$defs/klineId"
+              }
+            }
+          },
+          "else": {
+            "properties": {
+              "subsumedBy": {
+                "type": "null"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "outcome": {
+                "const": "interrupted"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "reason": {
+                "enum": [
+                  "reset",
+                  "machine-removed",
+                  "machine-redeployed",
+                  "shutdown"
+                ]
+              }
+            }
+          },
+          "else": {
+            "properties": {
+              "reason": {
+                "type": "null"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "kind": {
+                "const": "flow"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "focal": {
+                "properties": {
+                  "sequence": {
+                    "type": "null"
+                  }
+                }
+              },
+              "episodes": {
+                "type": "array"
+              },
+              "window": {
+                "properties": {
+                  "quietSteps": {
+                    "type": "integer"
+                  }
+                }
+              }
+            }
+          },
+          "else": {
+            "properties": {
+              "focal": {
+                "properties": {
+                  "sequence": {
+                    "type": "string"
+                  }
+                }
+              },
+              "episodes": {
+                "maxItems": 0
+              },
+              "window": {
+                "properties": {
+                  "quietSteps": {
+                    "type": "null"
+                  }
+                }
+              },
+              "outcome": {
+                "not": {
+                  "const": "quiescent"
+                }
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "open": {
+                "properties": {
+                  "reason": {
+                    "enum": [
+                      "continuation",
+                      "feedback"
+                    ]
+                  }
+                }
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "continues": {
+                "$ref": "kline-defs.schema.json#/$defs/klineId"
+              }
+            }
+          },
+          "else": {
+            "properties": {
+              "continues": {
+                "type": "null"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "kind": {
+                "const": "flow"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "open": {
+                "properties": {
+                  "reason": {
+                    "enum": [
+                      "departure",
+                      "continuation"
+                    ]
+                  }
+                }
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "kind": {
+                "const": "flow"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "path": {
+                "items": {
+                  "required": [
+                    "sequence"
+                  ]
+                }
+              }
+            }
+          },
+          "else": {
+            "properties": {
+              "path": {
+                "items": {
+                  "not": {
+                    "required": [
+                      "sequence"
+                    ]
+                  }
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    "splice": {
+      "type": "object",
+      "description": "A splice record (SURFACE_SPEC 'Splices', RealityEngine_CI#1103; owner, 2026-12-20): the new K-line threading K_i (from) into K_j (into). It mutates neither.",
+      "required": [
+        "format",
+        "id",
+        "kind",
+        "corpus",
+        "focal",
+        "outcome",
+        "open",
+        "close",
+        "splice",
+        "path"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "format": {
+          "const": "re-kline/4"
+        },
+        "id": {
+          "$ref": "kline-defs.schema.json#/$defs/klineId"
+        },
+        "kind": {
+          "const": "splice"
+        },
+        "corpus": {
+          "$ref": "kline-defs.schema.json#/$defs/corpus"
+        },
+        "focal": {
+          "type": "object",
+          "required": [
+            "machine",
+            "sequence"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "machine": {
+              "type": "string",
+              "minLength": 1
+            },
+            "sequence": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "description": "K_j's focal."
+        },
+        "outcome": {
+          "enum": [
+            "completed",
+            "abandoned",
+            "subsumed",
+            "interrupted",
+            "windowed"
+          ],
+          "description": "K_j's outcome."
+        },
+        "open": {
+          "description": "K_i's open stamp, with reason splice.",
+          "type": "object",
+          "required": [
+            "instance",
+            "lamport",
+            "commit",
+            "step",
+            "reason"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "instance": {
+              "$ref": "kline-defs.schema.json#/$defs/uuid"
+            },
+            "lamport": {
+              "$ref": "kline-defs.schema.json#/$defs/lamport"
+            },
+            "commit": {
+              "$ref": "kline-defs.schema.json#/$defs/lamport"
+            },
+            "step": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "reason": {
+              "const": "splice"
+            }
+          }
+        },
+        "close": {
+          "$ref": "kline-defs.schema.json#/$defs/clock"
+        },
+        "splice": {
+          "type": "object",
+          "required": [
+            "step",
+            "cells",
+            "change",
+            "from",
+            "into"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "step": {
+              "type": "integer",
+              "minimum": 0,
+              "description": "The first step the pair qualified."
+            },
+            "cells": {
+              "type": "array",
+              "minItems": 1,
+              "items": {
+                "type": "array",
+                "prefixItems": [
+                  {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  {
+                    "type": "number"
+                  }
+                ],
+                "minItems": 2,
+                "maxItems": 2
+              },
+              "description": "[cell, value] pairs K_i asserted at step - 1 that an Active event of K_j reads and the fold placed."
+            },
+            "change": {
+              "enum": [
+                "sequence",
+                "machine",
+                "domain"
+              ],
+              "description": "sequence: another CES of the same machine; machine: another machine of the same domain; domain: another domain."
+            },
+            "from": {
+              "type": "object",
+              "required": [
+                "kline",
+                "machine",
+                "sequence",
+                "domain"
+              ],
+              "additionalProperties": false,
+              "properties": {
+                "kline": {
+                  "$ref": "kline-defs.schema.json#/$defs/klineId"
+                },
+                "machine": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "sequence": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "domain": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "minLength": 1,
+                  "description": "The machine's metadata.domain; null when it declares none."
+                }
+              }
+            },
+            "into": {
+              "type": "object",
+              "required": [
+                "kline",
+                "machine",
+                "sequence",
+                "domain"
+              ],
+              "additionalProperties": false,
+              "properties": {
+                "kline": {
+                  "$ref": "kline-defs.schema.json#/$defs/klineId"
+                },
+                "machine": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "sequence": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "domain": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "minLength": 1,
+                  "description": "The machine's metadata.domain; null when it declares none."
+                }
+              }
+            }
+          }
+        },
+        "path": {
+          "type": "array",
+          "minItems": 1,
+          "description": "K_i's entries through step - 1, then K_j's from step, unfolded.",
+          "items": {
+            "type": "object",
+            "required": [
+              "event",
+              "step",
+              "milestone",
+              "outputs"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "event": {
+                "type": "string",
+                "minLength": 1
+              },
+              "step": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "milestone": {
+                "type": "boolean"
+              },
+              "outputs": {
+                "type": "array"
+              },
+              "sequence": {
+                "type": "string"
+              }
+            }
+          }
+        }
+      }
+    },
+    "held": {
+      "description": "One held output region (SURFACE_SPEC 1.6.3, 1.6.5): its machine, its region, and its latched cells as absolute [cell, value] pairs in ascending cell order; every other cell of the region holds -1.",
+      "type": "object",
+      "required": [
+        "machine",
+        "region",
+        "latched"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "machine": {
+          "type": "string",
+          "minLength": 1
+        },
+        "region": {
+          "type": "object",
+          "required": [
+            "offset",
+            "length"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "offset": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "length": {
+              "type": "integer",
+              "minimum": 1
+            }
+          }
+        },
+        "latched": {
+          "type": "array",
+          "items": {
+            "type": "array",
+            "prefixItems": [
+              {
+                "type": "integer",
+                "minimum": 0
+              },
+              {
+                "type": "number"
+              }
+            ],
+            "minItems": 2,
+            "maxItems": 2
+          }
+        }
+      }
+    }
+  }
+}
