@@ -1,3 +1,5 @@
+Current G0 evidence join: [EI01–EI24 / AC01–AC43 evidence-to-closure matrix](EVIDENCE_CLOSURE_MATRIX.md) separates recorded issue closure, scoped execution, component support, reviewer decisions and remaining work. [JSON rows](evidence-closure-matrix.json) retain source hashes, ownership/criteria and all selected failures. This is planning, not case acceptance or admission; V0.0.3 remains closed and new work remains V0.0.4.
+
 # Energy-infrastructure durable handoff
 
 **Current status:** [V0.0.3 reconciliation, complete coverage and V0.0.4 deferrals](CURRENT_STATUS.md) is authoritative for present status; [machine-readable coverage](current-status.json). Later dated supplements and frozen factory records remain evidence, not competing current-status summaries.
