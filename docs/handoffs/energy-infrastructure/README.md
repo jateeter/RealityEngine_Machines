@@ -1,3 +1,5 @@
+Current planning review: [26 December completion roadmap](COMPLETION_ROADMAP_2026_12.md) joins the later CI receiver amendment, live EI issue states and remaining native/certification/admission gates. It is additive planning, not a new acceptance or admission decision; the frozen status overlay below retains its historical evidence scope.
+
 # Energy-infrastructure durable handoff
 
 **Current status:** [V0.0.3 reconciliation, complete coverage and V0.0.4 deferrals](CURRENT_STATUS.md) is authoritative for present status; [machine-readable coverage](current-status.json). Later dated supplements and frozen factory records remain evidence, not competing current-status summaries.
