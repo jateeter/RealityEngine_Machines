@@ -1,0 +1,41 @@
+name: Energy evidence-to-closure matrix
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - '.github/workflows/energy-closure-matrix.yml'
+      - 'scripts/build-energy-closure-matrix.py'
+      - 'docs/handoffs/energy-infrastructure/**'
+      - 'machine_factory/domains/energyInfrastructure/acceptance/**'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  evidence-integrity:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.13'
+      - name: Read explicit CI evidence pin
+        id: pins
+        run: |
+          python3 - <<'PY' >> "$GITHUB_OUTPUT"
+          import json
+          from pathlib import Path
+          p=Path('docs/handoffs/energy-infrastructure/closure-matrix/forge-snapshot.json')
+          pin=json.loads(p.read_text())['ciSourceCommit']
+          assert len(pin)==40 and all(c in '0123456789abcdef' for c in pin)
+          print('ci_commit='+pin)
+          PY
+      - uses: actions/checkout@v7
+        with:
+          repository: jateeter/RealityEngine_CI
+          ref: ${{ steps.pins.outputs.ci_commit }}
+          path: ci-evidence
+      - name: Verify 24 workstreams, 43 cases and pinned evidence
+        run: python3 scripts/build-energy-closure-matrix.py --check --ci-repo ci-evidence
+      - name: Preserve the frozen release and acceptance overlay
+        run: python3 scripts/verify-energy-current-status.py

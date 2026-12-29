@@ -103,6 +103,36 @@ if (existsSync(machineExamples)) {
   }
   console.log(`  ${refused === invalid.length ? "ok  " : "FAIL"} ${"machine examples, invalid (each refused)".padEnd(46)} ${refused} refused / ${invalid.length - refused} passed`);
 }
+// Machine-authored clone fanout rules: invalid examples must be refused.
+const fanoutExamples = join(SCHEMA_DIR, "examples", "fanout-normalization");
+if (existsSync(fanoutExamples)) {
+  validateSet("fanout normalization, valid", walk(join(fanoutExamples, "valid")), "fanout-normalization.schema.json");
+  const invalid = walk(join(fanoutExamples, "invalid"));
+  for (const f of invalid) {
+    total++;
+    if (V("fanout-normalization.schema.json")(JSON.parse(readFileSync(f, "utf8")))) {
+      failed++;
+      failures.push([f, "an invalid fanout normalization example passed its schema"]);
+    }
+  }
+}
+// AAuth agentBinding contract (AAUTH-09, RealityEngine_Machines#597): valid
+// bindings (standard, depth-1 clone sub-agent, legacy without aauthAgent) must
+// pass; invalid agent identifiers and embedded credentials must be refused.
+const agentBindingExamples = join(SCHEMA_DIR, "examples", "agent-binding");
+if (existsSync(agentBindingExamples)) {
+  validateSet("agent-binding examples, valid", walk(join(agentBindingExamples, "valid")), "agent-binding.schema.json");
+  const invalidBindings = walk(join(agentBindingExamples, "invalid"));
+  let refusedBindings = 0;
+  for (const f of invalidBindings) {
+    total++;
+    if (V("agent-binding.schema.json")(JSON.parse(readFileSync(f, "utf8")))) {
+      failed++;
+      failures.push([f, "an invalid agent-binding example passed its schema"]);
+    } else refusedBindings++;
+  }
+  console.log(`  ${refusedBindings === invalidBindings.length ? "ok  " : "FAIL"} ${"agent-binding examples, invalid (each refused)".padEnd(46)} ${refusedBindings} refused / ${invalidBindings.length - refusedBindings} passed`);
+}
 validateSet("domain-manifest", [join(REPO, "domains/domain-manifest.json")], "domain-manifest.schema.json");
 validateSet("factory-domain paths", [join(REPO, "domains/factory-domain-paths.json")], "factory-domain-paths.schema.json");
 validateSet("domain-registry", [join(REPO, "domains/domain-registry.json")], "domain-registry.schema.json");

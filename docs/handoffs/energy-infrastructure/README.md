@@ -1,3 +1,5 @@
+Current G0 evidence join: [EI01–EI24 / AC01–AC43 evidence-to-closure matrix](EVIDENCE_CLOSURE_MATRIX.md) separates recorded issue closure, scoped execution, component support, reviewer decisions and remaining work. [JSON rows](evidence-closure-matrix.json) retain source hashes, ownership/criteria and all selected failures. This is planning, not case acceptance or admission; V0.0.3 remains closed and new work remains V0.0.4.
+
 Current planning review: [26 December completion roadmap](COMPLETION_ROADMAP_2026_12.md) joins the later CI receiver amendment, live EI issue states and remaining native/certification/admission gates. It is additive planning, not a new acceptance or admission decision; the frozen status overlay below retains its historical evidence scope.
 
 # Energy-infrastructure durable handoff

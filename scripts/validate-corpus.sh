@@ -121,6 +121,8 @@ python3 "$SCRIPT_DIR/ucum.py" --scan "$REPO_ROOT/domains/region-allocation.json"
 python3 "$SCRIPT_DIR/build-ces-contract-registry.py" --check
 
 python3 "$SCRIPT_DIR/check-generators.py" --check
+# Keep the dated evidence join reproducible; this check grants no acceptance.
+python3 "$SCRIPT_DIR/build-energy-closure-matrix.py" --check
 
 # The mirror image of the gate above: a command this repo tells someone to run
 # that no longer exists. check-generators catches a generator reachable from

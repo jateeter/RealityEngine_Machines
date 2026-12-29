@@ -18,6 +18,14 @@ This directory contains JSON schemas for machine and contract validation.
   `examples/machines/invalid/` (one defect each) must be refused;
   `scripts/validate-schemas.mjs` checks both. They sit outside `machines/`, so no
   engine loads them.
+- AAuth agent bindings (`AAUTH-09`, RealityEngine_Machines#597):
+  `agent-binding.schema.json` accepts optional `aauthAgent`
+  (`aauth:<local>@<domain>`, optional `+<discriminator>` for depth-1 clones per
+  AAuth draft 00 §5.2 / §11.1.1) and optional `agentDirectoryEntry` (explicit
+  key in `RE_A2A_DIRECTORY_PATH` for Agent Provider resolution via
+  `scripts/resolve_agent_provider.py`). `examples/agent-binding/valid/` must
+  pass and `examples/agent-binding/invalid/` (one defect each) must be refused;
+  `scripts/validate-schemas.mjs` checks both.
 
 ## Standing rules
 

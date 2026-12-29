@@ -1,0 +1,60 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://realityengine.example.org/schemas/fanout-normalization.schema.json",
+  "title": "Machine-authored clone fanout normalization",
+  "description": "One rule per producer targetInputElements entry, in declared order. outputElement is relative to the clone output region. Rules never write shared bus cells.",
+  "type": "array",
+  "maxItems": 16,
+  "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "outputElement",
+      "op"
+    ],
+    "properties": {
+      "outputElement": {
+        "type": "integer",
+        "minimum": 0,
+        "maximum": 15
+      },
+      "op": {
+        "enum": [
+          "copy",
+          "eq",
+          "ne",
+          "lt",
+          "lte",
+          "gt",
+          "gte"
+        ]
+      },
+      "value": {
+        "type": "number"
+      }
+    },
+    "allOf": [
+      {
+        "if": {
+          "properties": {
+            "op": {
+              "const": "copy"
+            }
+          }
+        },
+        "then": {
+          "not": {
+            "required": [
+              "value"
+            ]
+          }
+        },
+        "else": {
+          "required": [
+            "value"
+          ]
+        }
+      }
+    ]
+  }
+}
