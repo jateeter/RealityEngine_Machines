@@ -11,9 +11,16 @@ from __future__ import annotations
 
 import argparse
 import json
+import sys
 from collections import Counter, defaultdict
 from pathlib import Path
 from typing import Any
+
+SCRIPT_DIR = Path(__file__).resolve().parent
+if str(SCRIPT_DIR) not in sys.path:
+    sys.path.insert(0, str(SCRIPT_DIR))
+
+from resolve_agent_provider import is_valid_aauth_agent_id
 
 
 ALLOWED_BITS = {1, 2, 4, 8}
@@ -284,6 +291,15 @@ def validate_agent_binding(binding: Any, errors: list[str], warnings: list[str])
         return
     if not nonempty_string(binding.get("agent")):
         errors.append("metadata.agentBinding.agent must be a non-empty string")
+    if "aauthAgent" in binding:
+        if not is_valid_aauth_agent_id(binding.get("aauthAgent")):
+            errors.append(
+                "metadata.agentBinding.aauthAgent must be a valid AAuth agent identifier "
+                "(aauth:<local>@<domain>)"
+            )
+    if "agentDirectoryEntry" in binding:
+        if not nonempty_string(binding.get("agentDirectoryEntry")):
+            errors.append("metadata.agentBinding.agentDirectoryEntry must be a non-empty string when present")
     mode = binding.get("mode")
     if mode not in AUTONOMY_MODES:
         errors.append(f"metadata.agentBinding.mode must be one of {sorted(AUTONOMY_MODES)}")
