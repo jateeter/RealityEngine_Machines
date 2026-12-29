@@ -40,7 +40,6 @@ _FORBIDDEN_CREDENTIAL_KEYS = frozenset(
         "api_key",
         "accessToken",
         "access_token",
-        "d",
     }
 )
 
@@ -87,8 +86,9 @@ def is_valid_aauth_agent_id(value: Any) -> bool:
 def _reject_embedded_credentials(obj: Any, context: str) -> None:
     if not isinstance(obj, dict):
         return
+    is_jwk = "kty" in obj
     for key, val in obj.items():
-        if key in _FORBIDDEN_CREDENTIAL_KEYS and val not in (None, ""):
+        if (key in _FORBIDDEN_CREDENTIAL_KEYS or (is_jwk and key == "d")) and val not in (None, ""):
             raise AgentProviderResolutionError(
                 f"{context} must not embed static credential field {key!r}"
             )
@@ -304,10 +304,13 @@ def resolve_agent_provider(
             f"(domain {parsed['domain']!r})"
         )
 
+    # Per AAuth Protocol 1.0 draft 00, jwks_uri is discovered by fetching
+    # discoveryUrl (`/.well-known/aauth-agent.json`) and reading its `jwks_uri`
+    # member; do not synthesize a guessed well-known JWKS path when omitted.
     if isinstance(provider_spec, str):
         issuer = _validate_https_url(provider_spec, "agentProvider issuer")
         discovery_url = f"{issuer}/.well-known/aauth-agent.json"
-        jwks_uri = f"{issuer}/.well-known/aauth-jwks.json"
+        jwks_uri = None
     elif isinstance(provider_spec, dict):
         _reject_embedded_credentials(provider_spec, f"directory[{matched_key!r}].agentProvider")
         issuer_raw = provider_spec.get("issuer") or provider_spec.get("providerIssuer")
@@ -322,7 +325,7 @@ def resolve_agent_provider(
         jwks_uri = (
             _validate_https_url(raw_jwks, "agentProvider.jwksUri")
             if raw_jwks is not None
-            else f"{issuer}/.well-known/aauth-jwks.json"
+            else None
         )
     else:
         raise AgentProviderResolutionError("agentProvider entry must be a string URL or object")

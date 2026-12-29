@@ -165,7 +165,8 @@ class AgentProviderDirectoryResolutionTests(unittest.TestCase):
         self.assertFalse(resolved["isSubAgent"])
         self.assertEqual(resolved["agentProviderIssuer"], "https://lifecycle.local:8443")
         self.assertEqual(resolved["discoveryUrl"], "https://lifecycle.local:8443/.well-known/aauth-agent.json")
-        self.assertEqual(resolved["jwksUri"], "https://lifecycle.local:8443/.well-known/aauth-jwks.json")
+        # jwksUri is not synthesized when omitted; callers fetch discoveryUrl and read jwks_uri.
+        self.assertIsNone(resolved["jwksUri"])
         self.assertEqual(resolved["agentCardUrl"], "https://langchain.local:8510/.well-known/agent-card.json")
 
     def test_resolves_from_a2a_agents_array_and_subagent_clone(self) -> None:
@@ -189,6 +190,7 @@ class AgentProviderDirectoryResolutionTests(unittest.TestCase):
         self.assertEqual(resolved["directoryKey"], "ifrs-reviewer")
         self.assertTrue(resolved["isSubAgent"])
         self.assertEqual(resolved["agentProviderIssuer"], "https://lifecycle.local:8443")
+        self.assertEqual(resolved["jwksUri"], "https://lifecycle.local:8443/.well-known/aauth-jwks.json")
 
     def test_resolves_from_integrations_list_with_nested_a2a_block(self) -> None:
         binding = {
@@ -283,6 +285,43 @@ class AgentProviderDirectoryResolutionTests(unittest.TestCase):
                     }
                 },
             )
+
+        # JWK private key member `d` (with `kty`) is refused, while an unrelated `d` field is allowed.
+        with self.assertRaisesRegex(AgentProviderResolutionError, "static credential"):
+            resolve_agent_provider(
+                {
+                    "agent": "ag-1",
+                    "aauthAgent": "aauth:ag-1@agents.realityengine.local",
+                },
+                {
+                    "a2a": {
+                        "agents": {
+                            "ag-1": {
+                                "agentProvider": "https://lifecycle.local:8443",
+                                "jwk": {"kty": "OKP", "crv": "Ed25519", "d": "private-material"},
+                            }
+                        }
+                    }
+                },
+            )
+
+        ok_with_non_jwk_d = resolve_agent_provider(
+            {
+                "agent": "ag-1",
+                "aauthAgent": "aauth:ag-1@agents.realityengine.local",
+            },
+            {
+                "a2a": {
+                    "agents": {
+                        "ag-1": {
+                            "agentProvider": "https://lifecycle.local:8443",
+                            "meta": {"d": "non-jwk-metadata"},
+                        }
+                    }
+                }
+            },
+        )
+        self.assertEqual(ok_with_non_jwk_d["agentProviderIssuer"], "https://lifecycle.local:8443")
 
     def test_cli_resolves_machine_file(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
