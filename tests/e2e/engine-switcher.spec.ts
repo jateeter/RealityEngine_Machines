@@ -59,40 +59,38 @@ test.describe('EngineSwitcher UI', () => {
     }
   });
 
-  test('selecting an instance switches active engine and updates machine list', async ({ page, request }) => {
+  // Manager #494 (docs/PER_WINDOW_ENGINE_BINDING.md): switching binds THIS window
+  // to the instance (`?instance=<id>`, sent as X-RE-Instance on every
+  // engine-facing request) and never POSTs the legacy global selection. Before
+  // #494 this test asserted that /api/engines activeId moved, which is now the
+  // isolation property inverted.
+  test('selecting an instance binds this window to it and leaves the global selection alone', async ({ page, request }) => {
     const resp = await request.get(REGISTRY_URL);
     const body = await resp.json() as { instances?: EngineInstance[] };
     const instances = body.instances ?? [];
     test.skip(instances.length < 2, `Only ${instances.length} instance(s)`);
 
-    // Get initial machine list count from Manager
-    const beforeEnginesResp = await request.get(`${requireService((await deployed(request)).managerBackend, 'Manager backend')}/api/engines`, { ignoreHTTPSErrors: true });
-    const beforeEngines = await beforeEnginesResp.json() as { activeId: string | null };
+    const manager = requireService((await deployed(request)).managerBackend, 'Manager backend');
+    const beforeEngines = await (await request.get(`${manager}/api/engines`, { ignoreHTTPSErrors: true })).json() as { activeId: string | null };
     const firstActiveId = beforeEngines.activeId;
 
-    // Pick a different instance
-    const target = instances.find(i => i.id !== firstActiveId) ?? instances[1];
+    // Pick an instance other than the one this window shows now.
+    const shown = new URL(page.url()).searchParams.get('instance') ?? firstActiveId;
+    const target = instances.find(i => i.id !== shown) ?? instances[1];
 
-    // Open switcher and click target
+    // The bound window's next engine-facing request names the target.
+    const boundRequest = page.waitForRequest(r => r.headers()['x-re-instance'] === target.id, { timeout: 15_000 });
+
     const switcher = page.locator('[title="Switch active engine instance"]');
     await switcher.click();
     await page.getByText(target.id, { exact: true }).first().click();
 
-    // Wait for switcher to update (button label changes to target id)
     await expect(page.locator('[title="Switch active engine instance"]')).toContainText(target.id, { timeout: 8_000 });
+    await expect.poll(() => new URL(page.url()).searchParams.get('instance'), { timeout: 8_000 }).toBe(target.id);
+    await boundRequest;
 
-    // Verify Manager reports the new active ID
-    await page.waitForTimeout(500);
-    const afterEnginesResp = await request.get(`${requireService((await deployed(request)).managerBackend, 'Manager backend')}/api/engines`, { ignoreHTTPSErrors: true });
-    const afterEngines = await afterEnginesResp.json() as { activeId: string | null };
-    expect(afterEngines.activeId).toBe(target.id);
-
-    // Restore original active instance
-    if (firstActiveId) {
-      await request.post(`${requireService((await deployed(request)).managerBackend, 'Manager backend')}/api/engines/active`, {
-        data: { id: firstActiveId },
-        ignoreHTTPSErrors: true,
-      });
-    }
+    // The switch is window-local: the legacy global selection is unchanged.
+    const afterEngines = await (await request.get(`${manager}/api/engines`, { ignoreHTTPSErrors: true })).json() as { activeId: string | null };
+    expect(afterEngines.activeId).toBe(firstActiveId);
   });
 });
