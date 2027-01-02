@@ -90,6 +90,36 @@ Declared cross-domain couplings through **PE input compositions** (`publishedDom
 5. **EI naming:** the 187 EI clones carry the same machine names as `energy`. They can coexist at separate cells, but machine names must also be unique across what one engine loads, so EI's `ENI` renaming (EI19) has to land before a universe loads both.
 6. **A corpus defect to fix in the rewrite:** in `health-personal/PatientSafetyTransportInterconnect.json`, `inputSequences[].metadata.expectedOutputRegion` is 3827+4, but the machine's output is 7378+4. It's stale metadata, and the fix is to set it to the machine's own output before mapping.
 
+## The "before" recording (done 2027-01-02)
+
+- **Where and what:** the Mac Studio, all five voters, the full corpus loaded together under today's layout and the `0` seed.
+- **Pins:** Machines `6336971`; CI `715f88f`; the engines at their `main` of 2027-01-02.
+- **Shard:** `docs/static-reindex/corpus-full-before.json.gz`, sha256 `d16875dd…6031` uncompressed, recorded with `record-ces-contracts.py --corpus full`.
+
+**Result: 1,582 machines, 0 disagreements, 5-of-5, over 79 steps.** 1,560 agreed with output and 22 agreed silent.
+
+Each machine's stream was compared with its own domain shard, where the domain is recorded alone, over the steps both share. **135 machines commit something different when the whole corpus is loaded.** The list is in `docs/static-reindex/full-vs-domain-before.json`.
+
+| Domain | Changed | Domain | Changed |
+|---|---:|---|---:|
+| health-services | 46 | life-balance | 11 |
+| digital-logic | 29 | community-services | 10 |
+| transportation | 23 | ai-services | 8 |
+| agriculture | 4 | health-personal | 3 |
+| data-center | 1 | | |
+
+Every one is explained:
+- **86** read a shared cell.
+- **45** are downstream of one of those: their input is another changed machine's output.
+- **2** write a shared cell.
+- **2** (AI Hardware Resilience, AI Model Wellness) read cells 272–279, which localAIStack's own `ai_load_bridge` machine writes.
+
+So localAI's machines write into corpus cells too, and the shared-cell census has to count them as a cell owner. **`plan.py` does not do that yet.**
+
+Of the 115 machines that read a shared cell, 29 happen to commit the same stream either way.
+
+**What the re-index must produce (recording R1):** these 135 machines commit their **isolated-domain** stream when the whole corpus is loaded. The exceptions are the declared Yuma bus, if the owner keeps it, and the localAI bridge, whose writes are by design. This is the measured form of "the 21 verdict flips". The #557 review counted verdicts; this counts committed streams.
+
 ## Verification through cesgen (owner, 2027-01-01)
 
 The CES contract shards (`domains/ces-contract-registry.json`, with the shards in `RealityEngine_CI/config/ces-contracts/`) are the oracle for this re-index, and they need no mapping.
