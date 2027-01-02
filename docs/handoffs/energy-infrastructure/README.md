@@ -1,3 +1,11 @@
+[PR #613 non-author review, reproduced findings and corrections](../../../machine_factory/domains/energyInfrastructure/reports/CTS-PR613-non-author-review-corrections.md). Historical evidence is preserved; corrected-head review remains required.
+
+[CTS specialist contract and payload schemas — V0.0.4 revision 1](../../../machine_factory/domains/energyInfrastructure/reports/CTS-specialist-contract-v004.1-payload-schemas.md). Nine local interpretation choices are implemented; external peer agreement and conformance remain pending.
+
+[TN2387 operation/type crosswalk and prepared V0.0.4 baseline](../../../machine_factory/domains/energyInfrastructure/reports/TN2387-operation-crosswalk-and-runtime-baseline.md). Live readiness and source conflicts remain open.
+
+V0.0.4 planning: [TN2387 alignment and CTS conformance roadmap](../../../machine_factory/domains/energyInfrastructure/reports/NIST-TN2387-V004-conformance-roadmap.md). Proposed gates and existing EI anchors; no certification or acceptance granted. V0.0.3 stays closed and CI#1267 remains on hold.
+
 Current G0 evidence join: [EI01–EI24 / AC01–AC43 evidence-to-closure matrix](EVIDENCE_CLOSURE_MATRIX.md) separates recorded issue closure, scoped execution, component support, reviewer decisions and remaining work. [JSON rows](evidence-closure-matrix.json) retain source hashes, ownership/criteria and all selected failures. This is planning, not case acceptance or admission; V0.0.3 remains closed and new work remains V0.0.4.
 
 Current planning review: [26 December completion roadmap](COMPLETION_ROADMAP_2026_12.md) joins the later CI receiver amendment, live EI issue states and remaining native/certification/admission gates. It is additive planning, not a new acceptance or admission decision; the frozen status overlay below retains its historical evidence scope.

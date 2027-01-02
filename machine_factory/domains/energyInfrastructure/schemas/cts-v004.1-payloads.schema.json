@@ -1,0 +1,5116 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:realityengine:energy-infrastructure:cts-payload:v004:1",
+  "type": "object",
+  "title": "Versioned project CTS specialist payload binding; not a standardized OASIS binding",
+  "$ref": "#/$defs/Envelope",
+  "$defs": {
+    "UidType": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 128,
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]*(?![\\s\\S])"
+    },
+    "TenderIdType": {
+      "$ref": "#/$defs/UidType"
+    },
+    "MarketOrderIdType": {
+      "$ref": "#/$defs/UidType"
+    },
+    "RfqIdType": {
+      "$ref": "#/$defs/UidType"
+    },
+    "RefIdType": {
+      "$ref": "#/$defs/UidType"
+    },
+    "SubscriptionIdType": {
+      "$ref": "#/$defs/UidType"
+    },
+    "WarrantIdType": {
+      "$ref": "#/$defs/UidType"
+    },
+    "ActorIdType": {
+      "$ref": "#/$defs/UidType"
+    },
+    "MarketTransactionIdType": {
+      "$ref": "#/$defs/UidType"
+    },
+    "MarketIdType": {
+      "$ref": "#/$defs/UidType"
+    },
+    "MeasurementPointIdType": {
+      "$ref": "#/$defs/UidType"
+    },
+    "TransactionIdType": {
+      "$ref": "#/$defs/UidType"
+    },
+    "RecipientTransactionIdType": {
+      "$ref": "#/$defs/UidType"
+    },
+    "Text": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 1024
+    },
+    "Int64": {
+      "type": "string",
+      "maxLength": 20,
+      "pattern": "^(?:0|(?:[1-9][0-9]{0,17}|[1-8][0-9]{18}|9[0-1][0-9]{17}|92[0-1][0-9]{16}|922[0-2][0-9]{15}|9223[0-2][0-9]{14}|92233[0-6][0-9]{13}|922337[0-1][0-9]{12}|92233720[0-2][0-9]{10}|922337203[0-5][0-9]{9}|9223372036[0-7][0-9]{8}|92233720368[0-4][0-9]{7}|922337203685[0-3][0-9]{6}|9223372036854[0-6][0-9]{5}|92233720368547[0-6][0-9]{4}|922337203685477[0-4][0-9]{3}|9223372036854775[0-7][0-9]{2}|922337203685477580[0-6]|9223372036854775807)|-(?:[1-9][0-9]{0,17}|[1-8][0-9]{18}|9[0-1][0-9]{17}|92[0-1][0-9]{16}|922[0-2][0-9]{15}|9223[0-2][0-9]{14}|92233[0-6][0-9]{13}|922337[0-1][0-9]{12}|92233720[0-2][0-9]{10}|922337203[0-5][0-9]{9}|9223372036[0-7][0-9]{8}|92233720368[0-4][0-9]{7}|922337203685[0-3][0-9]{6}|9223372036854[0-6][0-9]{5}|92233720368547[0-6][0-9]{4}|922337203685477[0-4][0-9]{3}|9223372036854775[0-7][0-9]{2}|922337203685477580[0-7]|9223372036854775808))(?![\\s\\S])"
+    },
+    "NonnegativeInt64": {
+      "type": "string",
+      "maxLength": 19,
+      "pattern": "^(?:0|(?:[1-9][0-9]{0,17}|[1-8][0-9]{18}|9[0-1][0-9]{17}|92[0-1][0-9]{16}|922[0-2][0-9]{15}|9223[0-2][0-9]{14}|92233[0-6][0-9]{13}|922337[0-1][0-9]{12}|92233720[0-2][0-9]{10}|922337203[0-5][0-9]{9}|9223372036[0-7][0-9]{8}|92233720368[0-4][0-9]{7}|922337203685[0-3][0-9]{6}|9223372036854[0-6][0-9]{5}|92233720368547[0-6][0-9]{4}|922337203685477[0-4][0-9]{3}|9223372036854775[0-7][0-9]{2}|922337203685477580[0-6]|9223372036854775807))(?![\\s\\S])"
+    },
+    "PositiveInt64": {
+      "type": "string",
+      "maxLength": 19,
+      "pattern": "^(?:[1-9][0-9]{0,17}|[1-8][0-9]{18}|9[0-1][0-9]{17}|92[0-1][0-9]{16}|922[0-2][0-9]{15}|9223[0-2][0-9]{14}|92233[0-6][0-9]{13}|922337[0-1][0-9]{12}|92233720[0-2][0-9]{10}|922337203[0-5][0-9]{9}|9223372036[0-7][0-9]{8}|92233720368[0-4][0-9]{7}|922337203685[0-3][0-9]{6}|9223372036854[0-6][0-9]{5}|92233720368547[0-6][0-9]{4}|922337203685477[0-4][0-9]{3}|9223372036854775[0-7][0-9]{2}|922337203685477580[0-6]|9223372036854775807)(?![\\s\\S])"
+    },
+    "InstantType": {
+      "type": "string",
+      "format": "date-time",
+      "maxLength": 24,
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-5][0-9]\\.[0-9]{3}Z(?![\\s\\S])"
+    },
+    "DurationType": {
+      "type": "string",
+      "maxLength": 18,
+      "pattern": "^-?PT(?:0|[1-9][0-9]{0,8})(?:\\.[0-9]{1,3})?S(?![\\s\\S])"
+    },
+    "IntervalType": {
+      "type": "object",
+      "properties": {
+        "start": {
+          "$ref": "#/$defs/InstantType"
+        },
+        "duration": {
+          "$ref": "#/$defs/DurationType"
+        }
+      },
+      "required": [
+        "start",
+        "duration"
+      ],
+      "additionalProperties": false
+    },
+    "CurrencyCode": {
+      "type": "string",
+      "enum": [
+        "AED",
+        "AFN",
+        "ALL",
+        "AMD",
+        "AOA",
+        "ARS",
+        "AUD",
+        "AWG",
+        "AZN",
+        "BAM",
+        "BBD",
+        "BDT",
+        "BHD",
+        "BIF",
+        "BMD",
+        "BND",
+        "BOB",
+        "BOV",
+        "BRL",
+        "BSD",
+        "BTN",
+        "BWP",
+        "BYN",
+        "BZD",
+        "CAD",
+        "CDF",
+        "CHE",
+        "CHF",
+        "CHW",
+        "CLF",
+        "CLP",
+        "CNY",
+        "COP",
+        "COU",
+        "CRC",
+        "CUP",
+        "CVE",
+        "CZK",
+        "DJF",
+        "DKK",
+        "DOP",
+        "DZD",
+        "EGP",
+        "ERN",
+        "ETB",
+        "EUR",
+        "FJD",
+        "FKP",
+        "GBP",
+        "GEL",
+        "GHS",
+        "GIP",
+        "GMD",
+        "GNF",
+        "GTQ",
+        "GYD",
+        "HKD",
+        "HNL",
+        "HTG",
+        "HUF",
+        "IDR",
+        "ILS",
+        "INR",
+        "IQD",
+        "IRR",
+        "ISK",
+        "JMD",
+        "JOD",
+        "JPY",
+        "KES",
+        "KGS",
+        "KHR",
+        "KMF",
+        "KPW",
+        "KRW",
+        "KWD",
+        "KYD",
+        "KZT",
+        "LAK",
+        "LBP",
+        "LKR",
+        "LRD",
+        "LSL",
+        "LYD",
+        "MAD",
+        "MDL",
+        "MGA",
+        "MKD",
+        "MMK",
+        "MNT",
+        "MOP",
+        "MRU",
+        "MUR",
+        "MVR",
+        "MWK",
+        "MXN",
+        "MXV",
+        "MYR",
+        "MZN",
+        "NAD",
+        "NGN",
+        "NIO",
+        "NOK",
+        "NPR",
+        "NZD",
+        "OMR",
+        "PAB",
+        "PEN",
+        "PGK",
+        "PHP",
+        "PKR",
+        "PLN",
+        "PYG",
+        "QAR",
+        "RON",
+        "RSD",
+        "RUB",
+        "RWF",
+        "SAR",
+        "SBD",
+        "SCR",
+        "SDG",
+        "SEK",
+        "SGD",
+        "SHP",
+        "SLE",
+        "SOS",
+        "SRD",
+        "SSP",
+        "STN",
+        "SVC",
+        "SYP",
+        "SZL",
+        "THB",
+        "TJS",
+        "TMT",
+        "TND",
+        "TOP",
+        "TRY",
+        "TTD",
+        "TWD",
+        "TZS",
+        "UAH",
+        "UGX",
+        "USD",
+        "USN",
+        "UYI",
+        "UYU",
+        "UYW",
+        "UZS",
+        "VED",
+        "VES",
+        "VND",
+        "VUV",
+        "WST",
+        "XAD",
+        "XAF",
+        "XAG",
+        "XAU",
+        "XBA",
+        "XBB",
+        "XBC",
+        "XBD",
+        "XCD",
+        "XCG",
+        "XDR",
+        "XOF",
+        "XPD",
+        "XPF",
+        "XPT",
+        "XSU",
+        "XTS",
+        "XUA",
+        "XXX",
+        "YER",
+        "ZAR",
+        "ZMW",
+        "ZWG"
+      ]
+    },
+    "CountryCode": {
+      "type": "string",
+      "enum": [
+        "AD",
+        "AE",
+        "AF",
+        "AG",
+        "AI",
+        "AL",
+        "AM",
+        "AO",
+        "AQ",
+        "AR",
+        "AS",
+        "AT",
+        "AU",
+        "AW",
+        "AX",
+        "AZ",
+        "BA",
+        "BB",
+        "BD",
+        "BE",
+        "BF",
+        "BG",
+        "BH",
+        "BI",
+        "BJ",
+        "BL",
+        "BM",
+        "BN",
+        "BO",
+        "BQ",
+        "BR",
+        "BS",
+        "BT",
+        "BV",
+        "BW",
+        "BY",
+        "BZ",
+        "CA",
+        "CC",
+        "CD",
+        "CF",
+        "CG",
+        "CH",
+        "CI",
+        "CK",
+        "CL",
+        "CM",
+        "CN",
+        "CO",
+        "CR",
+        "CU",
+        "CV",
+        "CW",
+        "CX",
+        "CY",
+        "CZ",
+        "DE",
+        "DJ",
+        "DK",
+        "DM",
+        "DO",
+        "DZ",
+        "EC",
+        "EE",
+        "EG",
+        "EH",
+        "ER",
+        "ES",
+        "ET",
+        "FI",
+        "FJ",
+        "FK",
+        "FM",
+        "FO",
+        "FR",
+        "GA",
+        "GB",
+        "GD",
+        "GE",
+        "GF",
+        "GG",
+        "GH",
+        "GI",
+        "GL",
+        "GM",
+        "GN",
+        "GP",
+        "GQ",
+        "GR",
+        "GS",
+        "GT",
+        "GU",
+        "GW",
+        "GY",
+        "HK",
+        "HM",
+        "HN",
+        "HR",
+        "HT",
+        "HU",
+        "ID",
+        "IE",
+        "IL",
+        "IM",
+        "IN",
+        "IO",
+        "IQ",
+        "IR",
+        "IS",
+        "IT",
+        "JE",
+        "JM",
+        "JO",
+        "JP",
+        "KE",
+        "KG",
+        "KH",
+        "KI",
+        "KM",
+        "KN",
+        "KP",
+        "KR",
+        "KW",
+        "KY",
+        "KZ",
+        "LA",
+        "LB",
+        "LC",
+        "LI",
+        "LK",
+        "LR",
+        "LS",
+        "LT",
+        "LU",
+        "LV",
+        "LY",
+        "MA",
+        "MC",
+        "MD",
+        "ME",
+        "MF",
+        "MG",
+        "MH",
+        "MK",
+        "ML",
+        "MM",
+        "MN",
+        "MO",
+        "MP",
+        "MQ",
+        "MR",
+        "MS",
+        "MT",
+        "MU",
+        "MV",
+        "MW",
+        "MX",
+        "MY",
+        "MZ",
+        "NA",
+        "NC",
+        "NE",
+        "NF",
+        "NG",
+        "NI",
+        "NL",
+        "NO",
+        "NP",
+        "NR",
+        "NU",
+        "NZ",
+        "OM",
+        "PA",
+        "PE",
+        "PF",
+        "PG",
+        "PH",
+        "PK",
+        "PL",
+        "PM",
+        "PN",
+        "PR",
+        "PS",
+        "PT",
+        "PW",
+        "PY",
+        "QA",
+        "RE",
+        "RO",
+        "RS",
+        "RU",
+        "RW",
+        "SA",
+        "SB",
+        "SC",
+        "SD",
+        "SE",
+        "SG",
+        "SH",
+        "SI",
+        "SJ",
+        "SK",
+        "SL",
+        "SM",
+        "SN",
+        "SO",
+        "SR",
+        "SS",
+        "ST",
+        "SV",
+        "SX",
+        "SY",
+        "SZ",
+        "TC",
+        "TD",
+        "TF",
+        "TG",
+        "TH",
+        "TJ",
+        "TK",
+        "TL",
+        "TM",
+        "TN",
+        "TO",
+        "TR",
+        "TT",
+        "TV",
+        "TZ",
+        "UA",
+        "UG",
+        "UM",
+        "US",
+        "UY",
+        "UZ",
+        "VA",
+        "VC",
+        "VE",
+        "VG",
+        "VI",
+        "VN",
+        "VU",
+        "WF",
+        "WS",
+        "YE",
+        "YT",
+        "ZA",
+        "ZM",
+        "ZW"
+      ]
+    },
+    "ResourceDesignatorType": {
+      "enum": [
+        "POWER",
+        "ENERGY"
+      ]
+    },
+    "SideType": {
+      "enum": [
+        "BUY",
+        "SELL"
+      ]
+    },
+    "ResponseDetailType": {
+      "enum": [
+        "RESP_Duplicate",
+        "RESP_ForceMajeure",
+        "RESP_InvalidArtifact",
+        "RESP_InvalidInstrument",
+        "RESP_InvalidMarket",
+        "RESP_InvalidReference",
+        "RESP_InvalidSegment",
+        "RESP_NotAuthorized",
+        "RESP_PartyRestricted",
+        "RESP_RulesViolation",
+        "RESP_Success",
+        "RESP_TradingClosed",
+        "RESP_Unspecified"
+      ]
+    },
+    "SubscriptionActionType": {
+      "enum": [
+        "SNAPSHOT",
+        "SNAPSHOT_AND_UPDATES",
+        "CANCEL"
+      ]
+    },
+    "CancelReasonType": {
+      "enum": [
+        "REQUESTED",
+        "SUPERVISORY"
+      ]
+    },
+    "TickerType": {
+      "enum": [
+        "QUOTES",
+        "TENDERS",
+        "TRANSACTIONS"
+      ]
+    },
+    "InstrumentSummaryEnum": {
+      "enum": [
+        "SESSION",
+        "BOOK"
+      ]
+    },
+    "UpdateType": {
+      "enum": [
+        "FULL",
+        "INCREMENTAL"
+      ]
+    },
+    "SegmentStatusType": {
+      "enum": [
+        "ACTIVE",
+        "INACTIVE",
+        "PUBLISHED"
+      ]
+    },
+    "StreamTradingType": {
+      "enum": [
+        "ST_PROHIBITED",
+        "ST_PERMITTED",
+        "ST_REQUIRED"
+      ]
+    },
+    "NegotiationType": {
+      "enum": [
+        "AS_REQUESTED",
+        "PRIVATE_ONLY",
+        "PUBLIC_ONLY"
+      ]
+    },
+    "SessionStatusType": {
+      "enum": [
+        "UNKNOWN",
+        "HALTED",
+        "OPEN",
+        "CLOSED",
+        "PREOPEN",
+        "PRECLOSE"
+      ]
+    },
+    "TradingModeType": {
+      "enum": [
+        "TM_UndefinedAuction",
+        "TM_ScheduledOpeningAuction",
+        "TM_ScheduledClosingAuction",
+        "TM_ScheduledIntradayAuction",
+        "TM_UnscheduledAuction",
+        "TM_OnDemandAuction",
+        "TM_ContinuousTrading",
+        "TM_AtMarketCloseTrading",
+        "TM_OutOfMainSessionTrading"
+      ]
+    },
+    "MarketMechanismType": {
+      "enum": [
+        "MMT_AUCTION",
+        "MMT_QUOTE_DRIVEN",
+        "MMT_OFF_BOOK"
+      ]
+    },
+    "ExecutionInstructions": {
+      "enum": [
+        "Q",
+        "KQ"
+      ]
+    },
+    "NoWarrants": {
+      "type": "array",
+      "maxItems": 0
+    },
+    "EiResponseType": {
+      "type": "object",
+      "properties": {
+        "createdDateTime": {
+          "$ref": "#/$defs/InstantType"
+        },
+        "inResponseTo": {
+          "$ref": "#/$defs/RefIdType"
+        },
+        "responseCode": {
+          "type": "string",
+          "pattern": "^[1-5][0-9]{2}(?![\\s\\S])"
+        },
+        "responseDescription": {
+          "$ref": "#/$defs/Text"
+        },
+        "responseDetail": {
+          "$ref": "#/$defs/ResponseDetailType"
+        }
+      },
+      "required": [
+        "createdDateTime",
+        "inResponseTo",
+        "responseCode",
+        "responseDescription",
+        "responseDetail"
+      ],
+      "additionalProperties": false
+    },
+    "ResourceType": {
+      "type": "object",
+      "properties": {
+        "resourceAttributes": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Text"
+          },
+          "minItems": 0,
+          "maxItems": 64
+        },
+        "resourceDescription": {
+          "$ref": "#/$defs/Text"
+        },
+        "resourceDesignator": {
+          "$ref": "#/$defs/ResourceDesignatorType"
+        },
+        "resourceUnit": {
+          "enum": [
+            "W",
+            "Wh"
+          ]
+        }
+      },
+      "required": [
+        "resourceDescription",
+        "resourceDesignator",
+        "resourceUnit"
+      ],
+      "additionalProperties": false
+    },
+    "ProductType": {
+      "type": "object",
+      "properties": {
+        "resourceAttributes": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Text"
+          },
+          "minItems": 0,
+          "maxItems": 64
+        },
+        "resourceDescription": {
+          "$ref": "#/$defs/Text"
+        },
+        "resourceDesignator": {
+          "$ref": "#/$defs/ResourceDesignatorType"
+        },
+        "resourceUnit": {
+          "enum": [
+            "W",
+            "Wh"
+          ]
+        },
+        "duration": {
+          "$ref": "#/$defs/DurationType"
+        },
+        "quantityScale": {
+          "$ref": "#/$defs/PositiveInt64"
+        },
+        "warrants": {
+          "$ref": "#/$defs/NoWarrants"
+        }
+      },
+      "required": [
+        "resourceDescription",
+        "resourceDesignator",
+        "resourceUnit",
+        "duration",
+        "quantityScale"
+      ],
+      "additionalProperties": false
+    },
+    "InstrumentType": {
+      "type": "object",
+      "properties": {
+        "resourceAttributes": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Text"
+          },
+          "minItems": 0,
+          "maxItems": 64
+        },
+        "resourceDescription": {
+          "$ref": "#/$defs/Text"
+        },
+        "resourceDesignator": {
+          "$ref": "#/$defs/ResourceDesignatorType"
+        },
+        "resourceUnit": {
+          "enum": [
+            "W",
+            "Wh"
+          ]
+        },
+        "duration": {
+          "$ref": "#/$defs/DurationType"
+        },
+        "quantityScale": {
+          "$ref": "#/$defs/PositiveInt64"
+        },
+        "warrants": {
+          "$ref": "#/$defs/NoWarrants"
+        },
+        "instrumentStart": {
+          "$ref": "#/$defs/InstantType"
+        }
+      },
+      "required": [
+        "resourceDescription",
+        "resourceDesignator",
+        "resourceUnit",
+        "duration",
+        "quantityScale",
+        "instrumentStart"
+      ],
+      "additionalProperties": false
+    },
+    "CtsStreamIntervalType": {
+      "type": "object",
+      "properties": {
+        "streamIntervalPrice": {
+          "$ref": "#/$defs/Int64"
+        },
+        "streamIntervalQuantity": {
+          "$ref": "#/$defs/Int64"
+        },
+        "streamUid": {
+          "$ref": "#/$defs/NonnegativeInt64"
+        }
+      },
+      "required": [
+        "streamUid"
+      ],
+      "additionalProperties": false,
+      "anyOf": [
+        {
+          "properties": {
+            "streamIntervalPrice": {
+              "$ref": "#/$defs/Int64"
+            }
+          },
+          "required": [
+            "streamIntervalPrice"
+          ]
+        },
+        {
+          "properties": {
+            "streamIntervalQuantity": {
+              "$ref": "#/$defs/Int64"
+            }
+          },
+          "required": [
+            "streamIntervalQuantity"
+          ]
+        }
+      ]
+    },
+    "CtsStreamType": {
+      "type": "object",
+      "properties": {
+        "streamIntervalDuration": {
+          "$ref": "#/$defs/DurationType"
+        },
+        "streamStart": {
+          "$ref": "#/$defs/InstantType"
+        },
+        "streamIntervals": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/CtsStreamIntervalType"
+          },
+          "minItems": 1,
+          "maxItems": 64
+        }
+      },
+      "required": [
+        "streamIntervalDuration",
+        "streamStart",
+        "streamIntervals"
+      ],
+      "additionalProperties": false
+    },
+    "TenderIntervalDetail": {
+      "type": "object",
+      "properties": {
+        "interval": {
+          "$ref": "#/$defs/IntervalType"
+        },
+        "price": {
+          "$ref": "#/$defs/Int64"
+        },
+        "quantity": {
+          "$ref": "#/$defs/NonnegativeInt64"
+        }
+      },
+      "required": [
+        "interval",
+        "price",
+        "quantity"
+      ],
+      "additionalProperties": false
+    },
+    "TenderStreamDetail": false,
+    "TenderBase": {
+      "type": "object",
+      "properties": {
+        "allOrNone": {
+          "type": "boolean"
+        },
+        "atMostOne": {
+          "type": "boolean"
+        },
+        "executionInstructions": {
+          "$ref": "#/$defs/ExecutionInstructions"
+        },
+        "expirationTime": {
+          "$ref": "#/$defs/InstantType"
+        },
+        "marketId": {
+          "$ref": "#/$defs/MarketIdType"
+        },
+        "priceScale": {
+          "$ref": "#/$defs/PositiveInt64"
+        },
+        "quantityScale": {
+          "$ref": "#/$defs/PositiveInt64"
+        },
+        "resourceDesignator": {
+          "$ref": "#/$defs/ResourceDesignatorType"
+        },
+        "segmentId": {
+          "$ref": "#/$defs/NonnegativeInt64"
+        },
+        "side": {
+          "$ref": "#/$defs/SideType"
+        },
+        "tenderDetail": {
+          "$ref": "#/$defs/TenderIntervalDetail"
+        },
+        "warrants": {
+          "$ref": "#/$defs/NoWarrants"
+        }
+      },
+      "required": [
+        "allOrNone",
+        "atMostOne",
+        "executionInstructions",
+        "expirationTime",
+        "marketId",
+        "priceScale",
+        "quantityScale",
+        "resourceDesignator",
+        "segmentId",
+        "side",
+        "tenderDetail"
+      ],
+      "additionalProperties": false
+    },
+    "TenderSubmissionType": {
+      "type": "object",
+      "properties": {
+        "allOrNone": {
+          "type": "boolean"
+        },
+        "atMostOne": {
+          "type": "boolean"
+        },
+        "executionInstructions": {
+          "$ref": "#/$defs/ExecutionInstructions"
+        },
+        "expirationTime": {
+          "$ref": "#/$defs/InstantType"
+        },
+        "marketId": {
+          "$ref": "#/$defs/MarketIdType"
+        },
+        "priceScale": {
+          "$ref": "#/$defs/PositiveInt64"
+        },
+        "quantityScale": {
+          "$ref": "#/$defs/PositiveInt64"
+        },
+        "resourceDesignator": {
+          "$ref": "#/$defs/ResourceDesignatorType"
+        },
+        "segmentId": {
+          "$ref": "#/$defs/NonnegativeInt64"
+        },
+        "side": {
+          "$ref": "#/$defs/SideType"
+        },
+        "tenderDetail": {
+          "$ref": "#/$defs/TenderIntervalDetail"
+        },
+        "warrants": {
+          "$ref": "#/$defs/NoWarrants"
+        },
+        "tenderId": {
+          "$ref": "#/$defs/TenderIdType"
+        },
+        "referencedQuoteId": {
+          "$ref": "#/$defs/MarketOrderIdType"
+        }
+      },
+      "required": [
+        "allOrNone",
+        "atMostOne",
+        "executionInstructions",
+        "expirationTime",
+        "marketId",
+        "priceScale",
+        "quantityScale",
+        "resourceDesignator",
+        "segmentId",
+        "side",
+        "tenderDetail",
+        "tenderId"
+      ],
+      "additionalProperties": false
+    },
+    "EiTenderType": {
+      "type": "object",
+      "properties": {
+        "allOrNone": {
+          "type": "boolean"
+        },
+        "atMostOne": {
+          "type": "boolean"
+        },
+        "executionInstructions": {
+          "$ref": "#/$defs/ExecutionInstructions"
+        },
+        "expirationTime": {
+          "$ref": "#/$defs/InstantType"
+        },
+        "marketId": {
+          "$ref": "#/$defs/MarketIdType"
+        },
+        "priceScale": {
+          "$ref": "#/$defs/PositiveInt64"
+        },
+        "quantityScale": {
+          "$ref": "#/$defs/PositiveInt64"
+        },
+        "resourceDesignator": {
+          "$ref": "#/$defs/ResourceDesignatorType"
+        },
+        "segmentId": {
+          "$ref": "#/$defs/NonnegativeInt64"
+        },
+        "side": {
+          "$ref": "#/$defs/SideType"
+        },
+        "tenderDetail": {
+          "$ref": "#/$defs/TenderIntervalDetail"
+        },
+        "warrants": {
+          "$ref": "#/$defs/NoWarrants"
+        },
+        "tenderId": {
+          "$ref": "#/$defs/TenderIdType"
+        },
+        "referencedQuoteId": {
+          "$ref": "#/$defs/MarketOrderIdType"
+        },
+        "marketOrderId": {
+          "$ref": "#/$defs/MarketOrderIdType"
+        }
+      },
+      "required": [
+        "allOrNone",
+        "atMostOne",
+        "executionInstructions",
+        "expirationTime",
+        "marketId",
+        "priceScale",
+        "quantityScale",
+        "resourceDesignator",
+        "segmentId",
+        "side",
+        "tenderDetail",
+        "tenderId",
+        "marketOrderId"
+      ],
+      "additionalProperties": false
+    },
+    "QuoteSubmissionType": {
+      "type": "object",
+      "properties": {
+        "allOrNone": {
+          "type": "boolean"
+        },
+        "atMostOne": {
+          "type": "boolean"
+        },
+        "executionInstructions": {
+          "$ref": "#/$defs/ExecutionInstructions"
+        },
+        "expirationTime": {
+          "$ref": "#/$defs/InstantType"
+        },
+        "marketId": {
+          "$ref": "#/$defs/MarketIdType"
+        },
+        "priceScale": {
+          "$ref": "#/$defs/PositiveInt64"
+        },
+        "quantityScale": {
+          "$ref": "#/$defs/PositiveInt64"
+        },
+        "resourceDesignator": {
+          "$ref": "#/$defs/ResourceDesignatorType"
+        },
+        "segmentId": {
+          "$ref": "#/$defs/NonnegativeInt64"
+        },
+        "side": {
+          "$ref": "#/$defs/SideType"
+        },
+        "tenderDetail": {
+          "$ref": "#/$defs/TenderIntervalDetail"
+        },
+        "warrants": {
+          "$ref": "#/$defs/NoWarrants"
+        },
+        "privateQuote": {
+          "type": "boolean"
+        },
+        "quoteId": {
+          "$ref": "#/$defs/TenderIdType"
+        },
+        "tradeable": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "allOrNone",
+        "atMostOne",
+        "executionInstructions",
+        "expirationTime",
+        "marketId",
+        "priceScale",
+        "quantityScale",
+        "resourceDesignator",
+        "segmentId",
+        "side",
+        "tenderDetail",
+        "privateQuote",
+        "quoteId",
+        "tradeable"
+      ],
+      "additionalProperties": false
+    },
+    "EiQuoteType": {
+      "type": "object",
+      "properties": {
+        "allOrNone": {
+          "type": "boolean"
+        },
+        "atMostOne": {
+          "type": "boolean"
+        },
+        "executionInstructions": {
+          "$ref": "#/$defs/ExecutionInstructions"
+        },
+        "expirationTime": {
+          "$ref": "#/$defs/InstantType"
+        },
+        "marketId": {
+          "$ref": "#/$defs/MarketIdType"
+        },
+        "priceScale": {
+          "$ref": "#/$defs/PositiveInt64"
+        },
+        "quantityScale": {
+          "$ref": "#/$defs/PositiveInt64"
+        },
+        "resourceDesignator": {
+          "$ref": "#/$defs/ResourceDesignatorType"
+        },
+        "segmentId": {
+          "$ref": "#/$defs/NonnegativeInt64"
+        },
+        "side": {
+          "$ref": "#/$defs/SideType"
+        },
+        "tenderDetail": {
+          "$ref": "#/$defs/TenderIntervalDetail"
+        },
+        "warrants": {
+          "$ref": "#/$defs/NoWarrants"
+        },
+        "privateQuote": {
+          "type": "boolean"
+        },
+        "quoteId": {
+          "$ref": "#/$defs/TenderIdType"
+        },
+        "tradeable": {
+          "type": "boolean"
+        },
+        "marketQuoteId": {
+          "$ref": "#/$defs/MarketOrderIdType"
+        }
+      },
+      "required": [
+        "allOrNone",
+        "atMostOne",
+        "executionInstructions",
+        "expirationTime",
+        "marketId",
+        "priceScale",
+        "quantityScale",
+        "resourceDesignator",
+        "segmentId",
+        "side",
+        "tenderDetail",
+        "privateQuote",
+        "quoteId",
+        "tradeable",
+        "marketQuoteId"
+      ],
+      "additionalProperties": false
+    },
+    "IndicativeQuoteType": {
+      "type": "object",
+      "properties": {
+        "allOrNone": {
+          "type": "boolean"
+        },
+        "atMostOne": {
+          "type": "boolean"
+        },
+        "executionInstructions": {
+          "$ref": "#/$defs/ExecutionInstructions"
+        },
+        "expirationTime": {
+          "$ref": "#/$defs/InstantType"
+        },
+        "marketId": {
+          "$ref": "#/$defs/MarketIdType"
+        },
+        "priceScale": {
+          "$ref": "#/$defs/PositiveInt64"
+        },
+        "quantityScale": {
+          "$ref": "#/$defs/PositiveInt64"
+        },
+        "resourceDesignator": {
+          "$ref": "#/$defs/ResourceDesignatorType"
+        },
+        "segmentId": {
+          "$ref": "#/$defs/NonnegativeInt64"
+        },
+        "side": {
+          "$ref": "#/$defs/SideType"
+        },
+        "tenderDetail": {
+          "$ref": "#/$defs/TenderIntervalDetail"
+        },
+        "warrants": {
+          "$ref": "#/$defs/NoWarrants"
+        },
+        "privateQuote": {
+          "type": "boolean"
+        },
+        "quoteId": {
+          "$ref": "#/$defs/TenderIdType"
+        },
+        "tradeable": {
+          "const": false
+        },
+        "marketQuoteId": {
+          "$ref": "#/$defs/MarketOrderIdType"
+        }
+      },
+      "required": [
+        "allOrNone",
+        "atMostOne",
+        "executionInstructions",
+        "expirationTime",
+        "marketId",
+        "priceScale",
+        "quantityScale",
+        "resourceDesignator",
+        "segmentId",
+        "side",
+        "tenderDetail",
+        "privateQuote",
+        "quoteId",
+        "tradeable",
+        "marketQuoteId"
+      ],
+      "additionalProperties": false
+    },
+    "EiTransactionType": {
+      "type": "object",
+      "properties": {
+        "marketTransactionId": {
+          "$ref": "#/$defs/MarketTransactionIdType"
+        },
+        "tender": {
+          "$ref": "#/$defs/EiTenderType"
+        }
+      },
+      "required": [
+        "marketTransactionId",
+        "tender"
+      ],
+      "additionalProperties": false
+    },
+    "EiCreateTenderPayload": {
+      "type": "object",
+      "properties": {
+        "counterPartyId": {
+          "$ref": "#/$defs/ActorIdType"
+        },
+        "partyId": {
+          "$ref": "#/$defs/ActorIdType"
+        },
+        "requestPrivate": {
+          "type": "boolean"
+        },
+        "requestPublication": {
+          "type": "boolean"
+        },
+        "atMostOne": {
+          "type": "boolean"
+        },
+        "executionInstructions": {
+          "$ref": "#/$defs/ExecutionInstructions"
+        },
+        "marketId": {
+          "$ref": "#/$defs/MarketIdType"
+        },
+        "multiLeg": {
+          "const": false
+        },
+        "requestId": {
+          "$ref": "#/$defs/RefIdType"
+        },
+        "segmentId": {
+          "$ref": "#/$defs/NonnegativeInt64"
+        },
+        "tender": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/TenderSubmissionType"
+          },
+          "minItems": 1,
+          "maxItems": 64
+        }
+      },
+      "required": [
+        "counterPartyId",
+        "partyId",
+        "requestPrivate",
+        "requestPublication",
+        "atMostOne",
+        "executionInstructions",
+        "marketId",
+        "multiLeg",
+        "requestId",
+        "segmentId",
+        "tender"
+      ],
+      "additionalProperties": false
+    },
+    "EiCreatedTenderPayload": {
+      "type": "object",
+      "properties": {
+        "counterPartyId": {
+          "$ref": "#/$defs/ActorIdType"
+        },
+        "inResponseTo": {
+          "$ref": "#/$defs/RefIdType"
+        },
+        "marketOrderId": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/MarketOrderIdType"
+          },
+          "minItems": 0,
+          "maxItems": 64
+        },
+        "partyId": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/ActorIdType"
+          },
+          "minItems": 1,
+          "maxItems": 64
+        },
+        "response": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/EiResponseType"
+          },
+          "minItems": 1,
+          "maxItems": 64
+        },
+        "tenderId": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/TenderIdType"
+          },
+          "minItems": 1,
+          "maxItems": 64
+        }
+      },
+      "required": [
+        "counterPartyId",
+        "inResponseTo",
+        "partyId",
+        "response",
+        "tenderId"
+      ],
+      "additionalProperties": false
+    },
+    "EiCancelTenderPayload": {
+      "type": "object",
+      "properties": {
+        "counterPartyId": {
+          "$ref": "#/$defs/ActorIdType"
+        },
+        "partyId": {
+          "$ref": "#/$defs/ActorIdType"
+        },
+        "marketOrderIds": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/MarketOrderIdType"
+          },
+          "minItems": 1,
+          "maxItems": 64
+        },
+        "requestId": {
+          "$ref": "#/$defs/RefIdType"
+        }
+      },
+      "required": [
+        "counterPartyId",
+        "partyId",
+        "marketOrderIds",
+        "requestId"
+      ],
+      "additionalProperties": false
+    },
+    "EiCanceledResponseType": {
+      "type": "object",
+      "properties": {
+        "cancelReason": {
+          "$ref": "#/$defs/CancelReasonType"
+        },
+        "marketOrderId": {
+          "$ref": "#/$defs/MarketOrderIdType"
+        },
+        "remainingQuantity": {
+          "$ref": "#/$defs/NonnegativeInt64"
+        },
+        "success": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "cancelReason",
+        "marketOrderId",
+        "remainingQuantity",
+        "success"
+      ],
+      "additionalProperties": false
+    },
+    "EiCanceledTenderPayload": {
+      "type": "object",
+      "properties": {
+        "counterPartyId": {
+          "$ref": "#/$defs/ActorIdType"
+        },
+        "partyId": {
+          "$ref": "#/$defs/ActorIdType"
+        },
+        "eiCanceledResponse": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/EiCanceledResponseType"
+          },
+          "minItems": 1,
+          "maxItems": 64
+        },
+        "inResponseTo": {
+          "$ref": "#/$defs/RefIdType"
+        },
+        "response": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/EiResponseType"
+          },
+          "minItems": 1,
+          "maxItems": 64
+        }
+      },
+      "required": [
+        "counterPartyId",
+        "partyId",
+        "eiCanceledResponse",
+        "inResponseTo",
+        "response"
+      ],
+      "additionalProperties": false
+    },
+    "EiCreateTransactionPayload": {
+      "type": "object",
+      "properties": {
+        "counterPartyId": {
+          "$ref": "#/$defs/ActorIdType"
+        },
+        "partyId": {
+          "$ref": "#/$defs/ActorIdType"
+        },
+        "requestPrivate": {
+          "type": "boolean"
+        },
+        "requestPublication": {
+          "type": "boolean"
+        },
+        "marketTransactionId": {
+          "$ref": "#/$defs/MarketTransactionIdType"
+        },
+        "requestId": {
+          "$ref": "#/$defs/RefIdType"
+        },
+        "transaction": {
+          "$ref": "#/$defs/EiTransactionType"
+        }
+      },
+      "required": [
+        "counterPartyId",
+        "partyId",
+        "requestPrivate",
+        "requestPublication",
+        "marketTransactionId",
+        "requestId",
+        "transaction"
+      ],
+      "additionalProperties": false
+    },
+    "EiCreatedTransactionPayload": {
+      "type": "object",
+      "properties": {
+        "counterPartyId": {
+          "$ref": "#/$defs/ActorIdType"
+        },
+        "partyId": {
+          "$ref": "#/$defs/ActorIdType"
+        },
+        "marketTransactionId": {
+          "$ref": "#/$defs/MarketTransactionIdType"
+        },
+        "recipientTransactionId": {
+          "$ref": "#/$defs/RefIdType"
+        },
+        "response": {
+          "$ref": "#/$defs/EiResponseType"
+        }
+      },
+      "required": [
+        "counterPartyId",
+        "partyId",
+        "marketTransactionId",
+        "recipientTransactionId",
+        "response"
+      ],
+      "additionalProperties": false
+    },
+    "EiRequestPositionPayload": {
+      "type": "object",
+      "properties": {
+        "boundingInterval": {
+          "$ref": "#/$defs/IntervalType"
+        },
+        "marketId": {
+          "$ref": "#/$defs/MarketIdType"
+        },
+        "positionParty": {
+          "$ref": "#/$defs/ActorIdType"
+        },
+        "requestor": {
+          "$ref": "#/$defs/ActorIdType"
+        },
+        "resourceDesignator": {
+          "$ref": "#/$defs/ResourceDesignatorType"
+        },
+        "requestId": {
+          "$ref": "#/$defs/RefIdType"
+        }
+      },
+      "required": [
+        "boundingInterval",
+        "marketId",
+        "positionParty",
+        "requestor",
+        "resourceDesignator",
+        "requestId"
+      ],
+      "additionalProperties": false
+    },
+    "EiReplyPositionPayload": {
+      "type": "object",
+      "properties": {
+        "boundingInterval": {
+          "$ref": "#/$defs/IntervalType"
+        },
+        "marketId": {
+          "$ref": "#/$defs/MarketIdType"
+        },
+        "positionParty": {
+          "$ref": "#/$defs/ActorIdType"
+        },
+        "requestor": {
+          "$ref": "#/$defs/ActorIdType"
+        },
+        "resourceDesignator": {
+          "$ref": "#/$defs/ResourceDesignatorType"
+        },
+        "positions": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/CtsStreamType"
+          },
+          "minItems": 0,
+          "maxItems": 64
+        },
+        "response": {
+          "$ref": "#/$defs/EiResponseType"
+        }
+      },
+      "required": [
+        "boundingInterval",
+        "marketId",
+        "positionParty",
+        "requestor",
+        "resourceDesignator",
+        "response"
+      ],
+      "additionalProperties": false
+    },
+    "EiRequestDeliveryPayload": {
+      "type": "object",
+      "properties": {
+        "boundingInterval": {
+          "$ref": "#/$defs/IntervalType"
+        },
+        "measurementPoint": {
+          "$ref": "#/$defs/MeasurementPointIdType"
+        },
+        "requestor": {
+          "$ref": "#/$defs/ActorIdType"
+        },
+        "resourceDesignator": {
+          "$ref": "#/$defs/ResourceDesignatorType"
+        },
+        "requestedDeliveryGranularity": {
+          "$ref": "#/$defs/DurationType"
+        },
+        "requestId": {
+          "$ref": "#/$defs/RefIdType"
+        }
+      },
+      "required": [
+        "boundingInterval",
+        "measurementPoint",
+        "requestor",
+        "resourceDesignator",
+        "requestedDeliveryGranularity",
+        "requestId"
+      ],
+      "additionalProperties": false
+    },
+    "EiReplyDeliveryPayload": {
+      "type": "object",
+      "properties": {
+        "boundingInterval": {
+          "$ref": "#/$defs/IntervalType"
+        },
+        "measurementPoint": {
+          "$ref": "#/$defs/MeasurementPointIdType"
+        },
+        "requestor": {
+          "$ref": "#/$defs/ActorIdType"
+        },
+        "resourceDesignator": {
+          "$ref": "#/$defs/ResourceDesignatorType"
+        },
+        "delivered": {
+          "$ref": "#/$defs/CtsStreamType"
+        },
+        "response": {
+          "$ref": "#/$defs/EiResponseType"
+        }
+      },
+      "required": [
+        "boundingInterval",
+        "measurementPoint",
+        "requestor",
+        "resourceDesignator",
+        "response"
+      ],
+      "additionalProperties": false
+    },
+    "EiCreateQuotePayload": {
+      "type": "object",
+      "properties": {
+        "counterPartyId": {
+          "$ref": "#/$defs/ActorIdType"
+        },
+        "partyId": {
+          "$ref": "#/$defs/ActorIdType"
+        },
+        "requestPrivate": {
+          "type": "boolean"
+        },
+        "requestPublication": {
+          "type": "boolean"
+        },
+        "atMostOne": {
+          "type": "boolean"
+        },
+        "executionInstructions": {
+          "$ref": "#/$defs/ExecutionInstructions"
+        },
+        "marketId": {
+          "$ref": "#/$defs/MarketIdType"
+        },
+        "multiLeg": {
+          "const": false
+        },
+        "requestId": {
+          "$ref": "#/$defs/RefIdType"
+        },
+        "segmentId": {
+          "$ref": "#/$defs/NonnegativeInt64"
+        },
+        "quote": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/QuoteSubmissionType"
+          },
+          "minItems": 1,
+          "maxItems": 1
+        },
+        "resourceDesignator": {
+          "$ref": "#/$defs/ResourceDesignatorType"
+        }
+      },
+      "required": [
+        "counterPartyId",
+        "partyId",
+        "requestPrivate",
+        "requestPublication",
+        "atMostOne",
+        "executionInstructions",
+        "marketId",
+        "multiLeg",
+        "requestId",
+        "segmentId",
+        "quote",
+        "resourceDesignator"
+      ],
+      "additionalProperties": false
+    },
+    "EiCreatedQuotePayload": {
+      "type": "object",
+      "properties": {
+        "counterPartyId": {
+          "$ref": "#/$defs/ActorIdType"
+        },
+        "inResponseTo": {
+          "$ref": "#/$defs/RefIdType"
+        },
+        "marketQuoteId": {
+          "$ref": "#/$defs/MarketOrderIdType"
+        },
+        "partyId": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/ActorIdType"
+          },
+          "minItems": 1,
+          "maxItems": 1
+        },
+        "quoteId": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/TenderIdType"
+          },
+          "minItems": 0,
+          "maxItems": 1
+        },
+        "response": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/EiResponseType"
+          },
+          "minItems": 1,
+          "maxItems": 1
+        }
+      },
+      "required": [
+        "counterPartyId",
+        "inResponseTo",
+        "partyId",
+        "response"
+      ],
+      "additionalProperties": false
+    },
+    "EiCancelQuotePayload": {
+      "type": "object",
+      "properties": {
+        "counterPartyId": {
+          "$ref": "#/$defs/ActorIdType"
+        },
+        "partyId": {
+          "$ref": "#/$defs/ActorIdType"
+        },
+        "marketQuoteIds": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/MarketOrderIdType"
+          },
+          "minItems": 1,
+          "maxItems": 64
+        },
+        "requestId": {
+          "$ref": "#/$defs/RefIdType"
+        }
+      },
+      "required": [
+        "counterPartyId",
+        "partyId",
+        "marketQuoteIds",
+        "requestId"
+      ],
+      "additionalProperties": false
+    },
+    "EiCanceledQuotePayload": {
+      "type": "object",
+      "properties": {
+        "counterPartyId": {
+          "$ref": "#/$defs/ActorIdType"
+        },
+        "partyId": {
+          "$ref": "#/$defs/ActorIdType"
+        },
+        "eiCanceledResponse": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/EiCanceledResponseType"
+          },
+          "minItems": 0,
+          "maxItems": 64
+        },
+        "inResponseTo": {
+          "$ref": "#/$defs/RefIdType"
+        },
+        "response": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/EiResponseType"
+          },
+          "minItems": 1,
+          "maxItems": 64
+        }
+      },
+      "required": [
+        "counterPartyId",
+        "partyId",
+        "inResponseTo",
+        "response"
+      ],
+      "additionalProperties": false
+    },
+    "EiAcceptQuotePayload": {
+      "type": "object",
+      "properties": {
+        "counterPartyId": {
+          "$ref": "#/$defs/ActorIdType"
+        },
+        "partyId": {
+          "$ref": "#/$defs/ActorIdType"
+        },
+        "requestPrivate": {
+          "type": "boolean"
+        },
+        "requestPublication": {
+          "type": "boolean"
+        },
+        "marketTransactionId": {
+          "$ref": "#/$defs/MarketTransactionIdType"
+        },
+        "requestId": {
+          "$ref": "#/$defs/RefIdType"
+        },
+        "transaction": {
+          "$ref": "#/$defs/EiTransactionType"
+        },
+        "referencedQuoteId": {
+          "$ref": "#/$defs/MarketOrderIdType"
+        }
+      },
+      "required": [
+        "counterPartyId",
+        "partyId",
+        "requestPrivate",
+        "requestPublication",
+        "marketTransactionId",
+        "requestId",
+        "transaction",
+        "referencedQuoteId"
+      ],
+      "additionalProperties": false
+    },
+    "EiAcceptedQuotePayload": {
+      "type": "object",
+      "properties": {
+        "counterPartyId": {
+          "$ref": "#/$defs/ActorIdType"
+        },
+        "partyId": {
+          "$ref": "#/$defs/ActorIdType"
+        },
+        "marketTransactionId": {
+          "$ref": "#/$defs/MarketTransactionIdType"
+        },
+        "recipientTransactionId": {
+          "$ref": "#/$defs/RefIdType"
+        },
+        "response": {
+          "$ref": "#/$defs/EiResponseType"
+        },
+        "inResponseTo": {
+          "$ref": "#/$defs/RefIdType"
+        }
+      },
+      "required": [
+        "counterPartyId",
+        "partyId",
+        "marketTransactionId",
+        "recipientTransactionId",
+        "response",
+        "inResponseTo"
+      ],
+      "additionalProperties": false
+    },
+    "EiRejectQuotePayload": {
+      "type": "object",
+      "properties": {
+        "referencedQuoteId": {
+          "$ref": "#/$defs/MarketOrderIdType"
+        },
+        "requestId": {
+          "$ref": "#/$defs/RefIdType"
+        }
+      },
+      "required": [
+        "referencedQuoteId",
+        "requestId"
+      ],
+      "additionalProperties": false
+    },
+    "EiRejectedQuotePayload": {
+      "type": "object",
+      "properties": {
+        "inResponseTo": {
+          "$ref": "#/$defs/RefIdType"
+        },
+        "response": {
+          "$ref": "#/$defs/EiResponseType"
+        }
+      },
+      "required": [
+        "inResponseTo",
+        "response"
+      ],
+      "additionalProperties": false
+    },
+    "EiSubscriptionRequestType": {
+      "type": "object",
+      "properties": {
+        "marketId": {
+          "$ref": "#/$defs/MarketIdType"
+        },
+        "segmentId": {
+          "$ref": "#/$defs/NonnegativeInt64"
+        },
+        "subscriptionActionRequested": {
+          "$ref": "#/$defs/SubscriptionActionType"
+        },
+        "subscriptionRequestId": {
+          "$ref": "#/$defs/RefIdType"
+        }
+      },
+      "required": [
+        "marketId",
+        "segmentId",
+        "subscriptionActionRequested",
+        "subscriptionRequestId"
+      ],
+      "additionalProperties": false
+    },
+    "EiSubscriptionResponseType": {
+      "type": "object",
+      "properties": {
+        "multicastListenReference": {
+          "const": ""
+        },
+        "response": {
+          "$ref": "#/$defs/EiResponseType"
+        },
+        "subscriptionActionTaken": {
+          "$ref": "#/$defs/SubscriptionActionType"
+        },
+        "subscriptionRequestId": {
+          "$ref": "#/$defs/RefIdType"
+        }
+      },
+      "required": [
+        "multicastListenReference",
+        "response",
+        "subscriptionActionTaken",
+        "subscriptionRequestId"
+      ],
+      "additionalProperties": false
+    },
+    "EiManageTickerSubscriptionPayload": {
+      "type": "object",
+      "properties": {
+        "marketId": {
+          "$ref": "#/$defs/MarketIdType"
+        },
+        "segmentId": {
+          "$ref": "#/$defs/NonnegativeInt64"
+        },
+        "subscriptionActionRequested": {
+          "$ref": "#/$defs/SubscriptionActionType"
+        },
+        "subscriptionRequestId": {
+          "$ref": "#/$defs/RefIdType"
+        },
+        "tickerType": {
+          "$ref": "#/$defs/TickerType"
+        }
+      },
+      "required": [
+        "marketId",
+        "segmentId",
+        "subscriptionActionRequested",
+        "subscriptionRequestId",
+        "tickerType"
+      ],
+      "additionalProperties": false
+    },
+    "EiManagedTickerSubscriptionPayload": {
+      "type": "object",
+      "properties": {
+        "multicastListenReference": {
+          "const": ""
+        },
+        "response": {
+          "$ref": "#/$defs/EiResponseType"
+        },
+        "subscriptionActionTaken": {
+          "$ref": "#/$defs/SubscriptionActionType"
+        },
+        "subscriptionRequestId": {
+          "$ref": "#/$defs/RefIdType"
+        },
+        "tickerType": {
+          "$ref": "#/$defs/TickerType"
+        }
+      },
+      "required": [
+        "multicastListenReference",
+        "response",
+        "subscriptionActionTaken",
+        "subscriptionRequestId",
+        "tickerType"
+      ],
+      "additionalProperties": false
+    },
+    "EiManageInstrumentDataPayload": {
+      "type": "object",
+      "properties": {
+        "marketId": {
+          "$ref": "#/$defs/MarketIdType"
+        },
+        "segmentId": {
+          "$ref": "#/$defs/NonnegativeInt64"
+        },
+        "subscriptionActionRequested": {
+          "$ref": "#/$defs/SubscriptionActionType"
+        },
+        "subscriptionRequestId": {
+          "$ref": "#/$defs/RefIdType"
+        },
+        "boundingInterval": {
+          "$ref": "#/$defs/IntervalType"
+        },
+        "instrumentSummaryRequested": {
+          "$ref": "#/$defs/InstrumentSummaryEnum"
+        },
+        "marketDepth": {
+          "$ref": "#/$defs/NonnegativeInt64"
+        },
+        "updateType": {
+          "$ref": "#/$defs/UpdateType"
+        }
+      },
+      "required": [
+        "marketId",
+        "segmentId",
+        "subscriptionActionRequested",
+        "subscriptionRequestId",
+        "boundingInterval",
+        "instrumentSummaryRequested",
+        "marketDepth",
+        "updateType"
+      ],
+      "additionalProperties": false
+    },
+    "EiManagedInstrumentDataPayload": {
+      "type": "object",
+      "properties": {
+        "multicastListenReference": {
+          "const": ""
+        },
+        "response": {
+          "$ref": "#/$defs/EiResponseType"
+        },
+        "subscriptionActionTaken": {
+          "$ref": "#/$defs/SubscriptionActionType"
+        },
+        "subscriptionRequestId": {
+          "$ref": "#/$defs/RefIdType"
+        }
+      },
+      "required": [
+        "multicastListenReference",
+        "response",
+        "subscriptionActionTaken",
+        "subscriptionRequestId"
+      ],
+      "additionalProperties": false
+    },
+    "EiManageMarketReferenceDataPayload": {
+      "type": "object",
+      "properties": {
+        "marketId": {
+          "$ref": "#/$defs/MarketIdType"
+        },
+        "segmentId": {
+          "$ref": "#/$defs/NonnegativeInt64"
+        },
+        "subscriptionActionRequested": {
+          "$ref": "#/$defs/SubscriptionActionType"
+        },
+        "subscriptionRequestId": {
+          "$ref": "#/$defs/RefIdType"
+        }
+      },
+      "required": [
+        "marketId",
+        "segmentId",
+        "subscriptionActionRequested",
+        "subscriptionRequestId"
+      ],
+      "additionalProperties": false
+    },
+    "EiManagedMarketReferenceDataPayload": {
+      "type": "object",
+      "properties": {
+        "multicastListenReference": {
+          "const": ""
+        },
+        "response": {
+          "$ref": "#/$defs/EiResponseType"
+        },
+        "subscriptionActionTaken": {
+          "$ref": "#/$defs/SubscriptionActionType"
+        },
+        "subscriptionRequestId": {
+          "$ref": "#/$defs/RefIdType"
+        }
+      },
+      "required": [
+        "multicastListenReference",
+        "response",
+        "subscriptionActionTaken",
+        "subscriptionRequestId"
+      ],
+      "additionalProperties": false
+    },
+    "EiManageSegmentReferenceDataPayload": {
+      "type": "object",
+      "properties": {
+        "marketId": {
+          "$ref": "#/$defs/MarketIdType"
+        },
+        "segmentId": {
+          "$ref": "#/$defs/NonnegativeInt64"
+        },
+        "subscriptionActionRequested": {
+          "$ref": "#/$defs/SubscriptionActionType"
+        },
+        "subscriptionRequestId": {
+          "$ref": "#/$defs/RefIdType"
+        }
+      },
+      "required": [
+        "marketId",
+        "segmentId",
+        "subscriptionActionRequested",
+        "subscriptionRequestId"
+      ],
+      "additionalProperties": false
+    },
+    "EiManagedSegmentReferenceDataPayload": {
+      "type": "object",
+      "properties": {
+        "multicastListenReference": {
+          "const": ""
+        },
+        "response": {
+          "$ref": "#/$defs/EiResponseType"
+        },
+        "subscriptionActionTaken": {
+          "$ref": "#/$defs/SubscriptionActionType"
+        },
+        "subscriptionRequestId": {
+          "$ref": "#/$defs/RefIdType"
+        }
+      },
+      "required": [
+        "multicastListenReference",
+        "response",
+        "subscriptionActionTaken",
+        "subscriptionRequestId"
+      ],
+      "additionalProperties": false
+    },
+    "EiManageSessionDataPayload": {
+      "type": "object",
+      "properties": {
+        "marketId": {
+          "$ref": "#/$defs/MarketIdType"
+        },
+        "segmentId": {
+          "$ref": "#/$defs/NonnegativeInt64"
+        },
+        "subscriptionActionRequested": {
+          "$ref": "#/$defs/SubscriptionActionType"
+        },
+        "subscriptionRequestId": {
+          "$ref": "#/$defs/RefIdType"
+        }
+      },
+      "required": [
+        "marketId",
+        "segmentId",
+        "subscriptionActionRequested",
+        "subscriptionRequestId"
+      ],
+      "additionalProperties": false
+    },
+    "EiManagedSessionDataPayload": {
+      "type": "object",
+      "properties": {
+        "multicastListenReference": {
+          "const": ""
+        },
+        "response": {
+          "$ref": "#/$defs/EiResponseType"
+        },
+        "subscriptionActionTaken": {
+          "$ref": "#/$defs/SubscriptionActionType"
+        },
+        "subscriptionRequestId": {
+          "$ref": "#/$defs/RefIdType"
+        }
+      },
+      "required": [
+        "multicastListenReference",
+        "response",
+        "subscriptionActionTaken",
+        "subscriptionRequestId"
+      ],
+      "additionalProperties": false
+    },
+    "QuoteTickerType": {
+      "type": "object",
+      "properties": {
+        "counterParty": {
+          "$ref": "#/$defs/ActorIdType"
+        },
+        "createdTime": {
+          "$ref": "#/$defs/InstantType"
+        },
+        "party": {
+          "$ref": "#/$defs/ActorIdType"
+        },
+        "side": {
+          "$ref": "#/$defs/SideType"
+        },
+        "subscriptionId": {
+          "$ref": "#/$defs/RefIdType"
+        },
+        "tickerType": {
+          "const": "QUOTES"
+        },
+        "quote": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/IndicativeQuoteType"
+          },
+          "minItems": 1,
+          "maxItems": 64
+        }
+      },
+      "required": [
+        "createdTime",
+        "party",
+        "side",
+        "tickerType",
+        "quote"
+      ],
+      "additionalProperties": false
+    },
+    "TenderTickerType": {
+      "type": "object",
+      "properties": {
+        "counterParty": {
+          "$ref": "#/$defs/ActorIdType"
+        },
+        "createdTime": {
+          "$ref": "#/$defs/InstantType"
+        },
+        "party": {
+          "$ref": "#/$defs/ActorIdType"
+        },
+        "side": {
+          "$ref": "#/$defs/SideType"
+        },
+        "subscriptionId": {
+          "$ref": "#/$defs/RefIdType"
+        },
+        "tickerType": {
+          "const": "TENDERS"
+        },
+        "tender": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/EiTenderType"
+          },
+          "minItems": 1,
+          "maxItems": 64
+        }
+      },
+      "required": [
+        "createdTime",
+        "party",
+        "side",
+        "tickerType",
+        "tender"
+      ],
+      "additionalProperties": false
+    },
+    "TransactionTickerType": {
+      "type": "object",
+      "properties": {
+        "counterParty": {
+          "$ref": "#/$defs/ActorIdType"
+        },
+        "createdTime": {
+          "$ref": "#/$defs/InstantType"
+        },
+        "party": {
+          "$ref": "#/$defs/ActorIdType"
+        },
+        "side": {
+          "$ref": "#/$defs/SideType"
+        },
+        "subscriptionId": {
+          "$ref": "#/$defs/RefIdType"
+        },
+        "tickerType": {
+          "const": "TRANSACTIONS"
+        },
+        "transaction": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/EiTransactionType"
+          },
+          "minItems": 1,
+          "maxItems": 64
+        }
+      },
+      "required": [
+        "createdTime",
+        "party",
+        "side",
+        "tickerType",
+        "transaction"
+      ],
+      "additionalProperties": false
+    },
+    "EiCreateRfqPayload": false,
+    "EiCreatedRfqPayload": false,
+    "EiCancelRfqPayload": false,
+    "EiCanceledRfqPayload": false,
+    "RfqTickerType": false,
+    "InstrumentSessionSummaryType": {
+      "type": "object",
+      "properties": {
+        "instrumentStart": {
+          "$ref": "#/$defs/InstantType"
+        },
+        "instrumentSummary": {
+          "const": "SESSION"
+        },
+        "firstPrice": {
+          "$ref": "#/$defs/Int64"
+        },
+        "highPrice": {
+          "$ref": "#/$defs/Int64"
+        },
+        "lastPrice": {
+          "$ref": "#/$defs/Int64"
+        },
+        "lowPrice": {
+          "$ref": "#/$defs/Int64"
+        },
+        "volume": {
+          "$ref": "#/$defs/NonnegativeInt64"
+        }
+      },
+      "required": [
+        "instrumentStart",
+        "instrumentSummary",
+        "firstPrice",
+        "highPrice",
+        "lastPrice",
+        "lowPrice",
+        "volume"
+      ],
+      "additionalProperties": false
+    },
+    "BookEntryType": {
+      "type": "object",
+      "properties": {
+        "counterParty": {
+          "$ref": "#/$defs/ActorIdType"
+        },
+        "party": {
+          "$ref": "#/$defs/ActorIdType"
+        },
+        "price": {
+          "$ref": "#/$defs/Int64"
+        },
+        "quantity": {
+          "$ref": "#/$defs/NonnegativeInt64"
+        },
+        "side": {
+          "$ref": "#/$defs/SideType"
+        }
+      },
+      "required": [
+        "counterParty",
+        "party",
+        "price",
+        "quantity",
+        "side"
+      ],
+      "additionalProperties": false
+    },
+    "InstrumentBookSummaryType": {
+      "type": "object",
+      "properties": {
+        "instrumentStart": {
+          "$ref": "#/$defs/InstantType"
+        },
+        "instrumentSummary": {
+          "const": "BOOK"
+        },
+        "bookEntries": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/BookEntryType"
+          },
+          "minItems": 0,
+          "maxItems": 64
+        }
+      },
+      "required": [
+        "instrumentStart",
+        "instrumentSummary",
+        "bookEntries"
+      ],
+      "additionalProperties": false
+    },
+    "InstrumentSummaryType": {
+      "oneOf": [
+        {
+          "$ref": "#/$defs/InstrumentSessionSummaryType"
+        },
+        {
+          "$ref": "#/$defs/InstrumentBookSummaryType"
+        }
+      ]
+    },
+    "InstrumentSessionReportType": {
+      "type": "object",
+      "properties": {
+        "instrumentSummary": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/InstrumentSummaryType"
+          },
+          "minItems": 0,
+          "maxItems": 64
+        },
+        "marketId": {
+          "$ref": "#/$defs/MarketIdType"
+        },
+        "priceScale": {
+          "$ref": "#/$defs/PositiveInt64"
+        },
+        "quantityScale": {
+          "$ref": "#/$defs/PositiveInt64"
+        },
+        "resourceDesignator": {
+          "$ref": "#/$defs/ResourceDesignatorType"
+        },
+        "segmentId": {
+          "$ref": "#/$defs/NonnegativeInt64"
+        },
+        "segmentStatus": {
+          "$ref": "#/$defs/SegmentStatusType"
+        }
+      },
+      "required": [
+        "instrumentSummary",
+        "marketId",
+        "priceScale",
+        "quantityScale",
+        "resourceDesignator",
+        "segmentId",
+        "segmentStatus"
+      ],
+      "additionalProperties": false
+    },
+    "SecureEndpoint": {
+      "type": "string",
+      "minLength": 9,
+      "maxLength": 1024,
+      "pattern": "^https://[^\\s]+(?![\\s\\S])"
+    },
+    "SegmentReferenceDataType": {
+      "type": "object",
+      "properties": {
+        "auctionAtClose": {
+          "type": "boolean"
+        },
+        "auctionAtOpen": {
+          "type": "boolean"
+        },
+        "marketInstrumentSummaryAvailable": {
+          "type": "boolean"
+        },
+        "negotiationsPermitted": {
+          "type": "boolean"
+        },
+        "privateNegotiationViaMarket": {
+          "type": "boolean"
+        },
+        "tickerQuotes": {
+          "type": "boolean"
+        },
+        "tickerTenders": {
+          "type": "boolean"
+        },
+        "tickerTransactions": {
+          "type": "boolean"
+        },
+        "tickerRfqs": {
+          "const": false
+        },
+        "executionInstructionsAccepted": {
+          "$ref": "#/$defs/ExecutionInstructions"
+        },
+        "marketDepth": {
+          "$ref": "#/$defs/NonnegativeInt64"
+        },
+        "maxSummaryInstruments": {
+          "$ref": "#/$defs/NonnegativeInt64"
+        },
+        "maxTenderQuantity": {
+          "$ref": "#/$defs/NonnegativeInt64"
+        },
+        "minTenderQuantity": {
+          "$ref": "#/$defs/NonnegativeInt64"
+        },
+        "segmentId": {
+          "$ref": "#/$defs/NonnegativeInt64"
+        },
+        "priceScale": {
+          "$ref": "#/$defs/PositiveInt64"
+        },
+        "quantityScale": {
+          "$ref": "#/$defs/PositiveInt64"
+        },
+        "roundLot": {
+          "$ref": "#/$defs/PositiveInt64"
+        },
+        "marketId": {
+          "$ref": "#/$defs/MarketIdType"
+        },
+        "marketMechanism": {
+          "$ref": "#/$defs/MarketMechanismType"
+        },
+        "modifiedTime": {
+          "$ref": "#/$defs/InstantType"
+        },
+        "negotiationsType": {
+          "$ref": "#/$defs/NegotiationType"
+        },
+        "product": {
+          "$ref": "#/$defs/ProductType"
+        },
+        "scheduledSessionCloseTime": {
+          "$ref": "#/$defs/InstantType"
+        },
+        "scheduledSessionOpenTime": {
+          "$ref": "#/$defs/InstantType"
+        },
+        "scheduledSessionStartTime": {
+          "$ref": "#/$defs/InstantType"
+        },
+        "segmentDesc": {
+          "$ref": "#/$defs/Text"
+        },
+        "segmentStatus": {
+          "$ref": "#/$defs/SegmentStatusType"
+        },
+        "streamTradingOk": {
+          "const": "ST_PROHIBITED"
+        },
+        "subscriptionEndpoint": {
+          "$ref": "#/$defs/SecureEndpoint"
+        },
+        "tradeableInstrumentRange": {
+          "$ref": "#/$defs/IntervalType"
+        },
+        "tradeEndpoint": {
+          "$ref": "#/$defs/SecureEndpoint"
+        },
+        "warrants": {
+          "$ref": "#/$defs/NoWarrants"
+        }
+      },
+      "required": [
+        "auctionAtClose",
+        "auctionAtOpen",
+        "marketInstrumentSummaryAvailable",
+        "negotiationsPermitted",
+        "privateNegotiationViaMarket",
+        "tickerQuotes",
+        "tickerTenders",
+        "tickerTransactions",
+        "tickerRfqs",
+        "executionInstructionsAccepted",
+        "marketDepth",
+        "maxSummaryInstruments",
+        "maxTenderQuantity",
+        "minTenderQuantity",
+        "segmentId",
+        "priceScale",
+        "quantityScale",
+        "roundLot",
+        "marketId",
+        "marketMechanism",
+        "modifiedTime",
+        "negotiationsType",
+        "product",
+        "segmentDesc",
+        "segmentStatus",
+        "streamTradingOk",
+        "subscriptionEndpoint",
+        "tradeableInstrumentRange",
+        "tradeEndpoint"
+      ],
+      "additionalProperties": false
+    },
+    "MarketReferenceDataType": {
+      "type": "object",
+      "properties": {
+        "currency": {
+          "$ref": "#/$defs/CurrencyCode"
+        },
+        "currencyCodeSource": {
+          "const": "ISO_4217"
+        },
+        "deliveryReconciliation": {
+          "type": "boolean"
+        },
+        "marketId": {
+          "$ref": "#/$defs/MarketIdType"
+        },
+        "marketName": {
+          "$ref": "#/$defs/Text"
+        },
+        "marketPartyId": {
+          "$ref": "#/$defs/ActorIdType"
+        },
+        "maximumResourceAmount": {
+          "$ref": "#/$defs/NonnegativeInt64"
+        },
+        "maximumResourceDuration": {
+          "$ref": "#/$defs/DurationType"
+        },
+        "maximumResourceUnit": {
+          "$ref": "#/$defs/PositiveInt64"
+        },
+        "maximumTrade": {
+          "$ref": "#/$defs/NonnegativeInt64"
+        },
+        "modifiedTime": {
+          "$ref": "#/$defs/InstantType"
+        },
+        "priceScale": {
+          "$ref": "#/$defs/PositiveInt64"
+        },
+        "resourceDesignator": {
+          "$ref": "#/$defs/ResourceDesignatorType"
+        },
+        "segments": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/SegmentReferenceDataType"
+          },
+          "minItems": 1,
+          "maxItems": 64
+        },
+        "tickSize": {
+          "$ref": "#/$defs/PositiveInt64"
+        },
+        "timeOffset": {
+          "$ref": "#/$defs/DurationType"
+        },
+        "warrants": {
+          "$ref": "#/$defs/NoWarrants"
+        }
+      },
+      "required": [
+        "currency",
+        "currencyCodeSource",
+        "deliveryReconciliation",
+        "marketId",
+        "marketName",
+        "marketPartyId",
+        "maximumResourceAmount",
+        "maximumResourceDuration",
+        "maximumResourceUnit",
+        "maximumTrade",
+        "modifiedTime",
+        "priceScale",
+        "resourceDesignator",
+        "segments",
+        "tickSize",
+        "timeOffset"
+      ],
+      "additionalProperties": false
+    },
+    "SessionDataType": {
+      "type": "object",
+      "properties": {
+        "currentTradingMode": {
+          "$ref": "#/$defs/TradingModeType"
+        },
+        "marketId": {
+          "$ref": "#/$defs/MarketIdType"
+        },
+        "modifiedTime": {
+          "$ref": "#/$defs/InstantType"
+        },
+        "segmentId": {
+          "$ref": "#/$defs/NonnegativeInt64"
+        },
+        "sessionClose": {
+          "$ref": "#/$defs/InstantType"
+        },
+        "sessionOpen": {
+          "$ref": "#/$defs/InstantType"
+        },
+        "sessionPreClose": {
+          "$ref": "#/$defs/InstantType"
+        },
+        "sessionStart": {
+          "$ref": "#/$defs/InstantType"
+        },
+        "sessionStatus": {
+          "$ref": "#/$defs/SessionStatusType"
+        },
+        "tradeableInstrumentRange": {
+          "$ref": "#/$defs/IntervalType"
+        }
+      },
+      "required": [
+        "currentTradingMode",
+        "marketId",
+        "modifiedTime",
+        "segmentId",
+        "sessionClose",
+        "sessionOpen",
+        "sessionPreClose",
+        "sessionStart",
+        "sessionStatus",
+        "tradeableInstrumentRange"
+      ],
+      "additionalProperties": false
+    },
+    "Envelope": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "contractId": {
+              "const": "urn:realityengine:energy-infrastructure:cts-specialist:v004:1"
+            },
+            "profileId": {
+              "const": "ENI_CTS_CS01_V004_1"
+            },
+            "sourceEdition": {
+              "const": "CS01"
+            },
+            "messageId": {
+              "$ref": "#/$defs/RefIdType"
+            },
+            "issuedAt": {
+              "$ref": "#/$defs/InstantType"
+            },
+            "expiresAt": {
+              "$ref": "#/$defs/InstantType"
+            },
+            "operation": {
+              "const": "energy.cts.tender.create"
+            },
+            "direction": {
+              "const": "REQUEST"
+            },
+            "payloadType": {
+              "const": "EiCreateTenderPayload"
+            },
+            "context": {
+              "type": "object",
+              "properties": {
+                "marketId": {
+                  "$ref": "#/$defs/MarketIdType"
+                },
+                "countryCode": {
+                  "$ref": "#/$defs/CountryCode"
+                }
+              },
+              "required": [
+                "marketId"
+              ],
+              "additionalProperties": false
+            },
+            "payload": {
+              "$ref": "#/$defs/EiCreateTenderPayload"
+            }
+          },
+          "required": [
+            "contractId",
+            "profileId",
+            "sourceEdition",
+            "messageId",
+            "issuedAt",
+            "expiresAt",
+            "operation",
+            "direction",
+            "payloadType",
+            "context",
+            "payload"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "contractId": {
+              "const": "urn:realityengine:energy-infrastructure:cts-specialist:v004:1"
+            },
+            "profileId": {
+              "const": "ENI_CTS_CS01_V004_1"
+            },
+            "sourceEdition": {
+              "const": "CS01"
+            },
+            "messageId": {
+              "$ref": "#/$defs/RefIdType"
+            },
+            "issuedAt": {
+              "$ref": "#/$defs/InstantType"
+            },
+            "expiresAt": {
+              "$ref": "#/$defs/InstantType"
+            },
+            "operation": {
+              "const": "energy.cts.tender.create"
+            },
+            "direction": {
+              "const": "RESPONSE"
+            },
+            "payloadType": {
+              "const": "EiCreatedTenderPayload"
+            },
+            "context": {
+              "type": "object",
+              "properties": {
+                "marketId": {
+                  "$ref": "#/$defs/MarketIdType"
+                },
+                "countryCode": {
+                  "$ref": "#/$defs/CountryCode"
+                }
+              },
+              "required": [
+                "marketId"
+              ],
+              "additionalProperties": false
+            },
+            "payload": {
+              "$ref": "#/$defs/EiCreatedTenderPayload"
+            },
+            "inReplyTo": {
+              "$ref": "#/$defs/RefIdType"
+            }
+          },
+          "required": [
+            "contractId",
+            "profileId",
+            "sourceEdition",
+            "messageId",
+            "issuedAt",
+            "expiresAt",
+            "operation",
+            "direction",
+            "payloadType",
+            "context",
+            "payload",
+            "inReplyTo"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "contractId": {
+              "const": "urn:realityengine:energy-infrastructure:cts-specialist:v004:1"
+            },
+            "profileId": {
+              "const": "ENI_CTS_CS01_V004_1"
+            },
+            "sourceEdition": {
+              "const": "CS01"
+            },
+            "messageId": {
+              "$ref": "#/$defs/RefIdType"
+            },
+            "issuedAt": {
+              "$ref": "#/$defs/InstantType"
+            },
+            "expiresAt": {
+              "$ref": "#/$defs/InstantType"
+            },
+            "operation": {
+              "const": "energy.cts.tender.cancel"
+            },
+            "direction": {
+              "const": "REQUEST"
+            },
+            "payloadType": {
+              "const": "EiCancelTenderPayload"
+            },
+            "context": {
+              "type": "object",
+              "properties": {
+                "marketId": {
+                  "$ref": "#/$defs/MarketIdType"
+                },
+                "countryCode": {
+                  "$ref": "#/$defs/CountryCode"
+                }
+              },
+              "required": [
+                "marketId"
+              ],
+              "additionalProperties": false
+            },
+            "payload": {
+              "$ref": "#/$defs/EiCancelTenderPayload"
+            }
+          },
+          "required": [
+            "contractId",
+            "profileId",
+            "sourceEdition",
+            "messageId",
+            "issuedAt",
+            "expiresAt",
+            "operation",
+            "direction",
+            "payloadType",
+            "context",
+            "payload"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "contractId": {
+              "const": "urn:realityengine:energy-infrastructure:cts-specialist:v004:1"
+            },
+            "profileId": {
+              "const": "ENI_CTS_CS01_V004_1"
+            },
+            "sourceEdition": {
+              "const": "CS01"
+            },
+            "messageId": {
+              "$ref": "#/$defs/RefIdType"
+            },
+            "issuedAt": {
+              "$ref": "#/$defs/InstantType"
+            },
+            "expiresAt": {
+              "$ref": "#/$defs/InstantType"
+            },
+            "operation": {
+              "const": "energy.cts.tender.cancel"
+            },
+            "direction": {
+              "const": "RESPONSE"
+            },
+            "payloadType": {
+              "const": "EiCanceledTenderPayload"
+            },
+            "context": {
+              "type": "object",
+              "properties": {
+                "marketId": {
+                  "$ref": "#/$defs/MarketIdType"
+                },
+                "countryCode": {
+                  "$ref": "#/$defs/CountryCode"
+                }
+              },
+              "required": [
+                "marketId"
+              ],
+              "additionalProperties": false
+            },
+            "payload": {
+              "$ref": "#/$defs/EiCanceledTenderPayload"
+            },
+            "inReplyTo": {
+              "$ref": "#/$defs/RefIdType"
+            }
+          },
+          "required": [
+            "contractId",
+            "profileId",
+            "sourceEdition",
+            "messageId",
+            "issuedAt",
+            "expiresAt",
+            "operation",
+            "direction",
+            "payloadType",
+            "context",
+            "payload",
+            "inReplyTo"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "contractId": {
+              "const": "urn:realityengine:energy-infrastructure:cts-specialist:v004:1"
+            },
+            "profileId": {
+              "const": "ENI_CTS_CS01_V004_1"
+            },
+            "sourceEdition": {
+              "const": "CS01"
+            },
+            "messageId": {
+              "$ref": "#/$defs/RefIdType"
+            },
+            "issuedAt": {
+              "$ref": "#/$defs/InstantType"
+            },
+            "expiresAt": {
+              "$ref": "#/$defs/InstantType"
+            },
+            "operation": {
+              "const": "energy.cts.transaction.create"
+            },
+            "direction": {
+              "const": "REQUEST"
+            },
+            "payloadType": {
+              "const": "EiCreateTransactionPayload"
+            },
+            "context": {
+              "type": "object",
+              "properties": {
+                "marketId": {
+                  "$ref": "#/$defs/MarketIdType"
+                },
+                "countryCode": {
+                  "$ref": "#/$defs/CountryCode"
+                }
+              },
+              "required": [
+                "marketId"
+              ],
+              "additionalProperties": false
+            },
+            "payload": {
+              "$ref": "#/$defs/EiCreateTransactionPayload"
+            }
+          },
+          "required": [
+            "contractId",
+            "profileId",
+            "sourceEdition",
+            "messageId",
+            "issuedAt",
+            "expiresAt",
+            "operation",
+            "direction",
+            "payloadType",
+            "context",
+            "payload"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "contractId": {
+              "const": "urn:realityengine:energy-infrastructure:cts-specialist:v004:1"
+            },
+            "profileId": {
+              "const": "ENI_CTS_CS01_V004_1"
+            },
+            "sourceEdition": {
+              "const": "CS01"
+            },
+            "messageId": {
+              "$ref": "#/$defs/RefIdType"
+            },
+            "issuedAt": {
+              "$ref": "#/$defs/InstantType"
+            },
+            "expiresAt": {
+              "$ref": "#/$defs/InstantType"
+            },
+            "operation": {
+              "const": "energy.cts.transaction.create"
+            },
+            "direction": {
+              "const": "RESPONSE"
+            },
+            "payloadType": {
+              "const": "EiCreatedTransactionPayload"
+            },
+            "context": {
+              "type": "object",
+              "properties": {
+                "marketId": {
+                  "$ref": "#/$defs/MarketIdType"
+                },
+                "countryCode": {
+                  "$ref": "#/$defs/CountryCode"
+                }
+              },
+              "required": [
+                "marketId"
+              ],
+              "additionalProperties": false
+            },
+            "payload": {
+              "$ref": "#/$defs/EiCreatedTransactionPayload"
+            },
+            "inReplyTo": {
+              "$ref": "#/$defs/RefIdType"
+            }
+          },
+          "required": [
+            "contractId",
+            "profileId",
+            "sourceEdition",
+            "messageId",
+            "issuedAt",
+            "expiresAt",
+            "operation",
+            "direction",
+            "payloadType",
+            "context",
+            "payload",
+            "inReplyTo"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "contractId": {
+              "const": "urn:realityengine:energy-infrastructure:cts-specialist:v004:1"
+            },
+            "profileId": {
+              "const": "ENI_CTS_CS01_V004_1"
+            },
+            "sourceEdition": {
+              "const": "CS01"
+            },
+            "messageId": {
+              "$ref": "#/$defs/RefIdType"
+            },
+            "issuedAt": {
+              "$ref": "#/$defs/InstantType"
+            },
+            "expiresAt": {
+              "$ref": "#/$defs/InstantType"
+            },
+            "operation": {
+              "const": "energy.cts.position.request"
+            },
+            "direction": {
+              "const": "REQUEST"
+            },
+            "payloadType": {
+              "const": "EiRequestPositionPayload"
+            },
+            "context": {
+              "type": "object",
+              "properties": {
+                "marketId": {
+                  "$ref": "#/$defs/MarketIdType"
+                },
+                "countryCode": {
+                  "$ref": "#/$defs/CountryCode"
+                }
+              },
+              "required": [
+                "marketId"
+              ],
+              "additionalProperties": false
+            },
+            "payload": {
+              "$ref": "#/$defs/EiRequestPositionPayload"
+            }
+          },
+          "required": [
+            "contractId",
+            "profileId",
+            "sourceEdition",
+            "messageId",
+            "issuedAt",
+            "expiresAt",
+            "operation",
+            "direction",
+            "payloadType",
+            "context",
+            "payload"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "contractId": {
+              "const": "urn:realityengine:energy-infrastructure:cts-specialist:v004:1"
+            },
+            "profileId": {
+              "const": "ENI_CTS_CS01_V004_1"
+            },
+            "sourceEdition": {
+              "const": "CS01"
+            },
+            "messageId": {
+              "$ref": "#/$defs/RefIdType"
+            },
+            "issuedAt": {
+              "$ref": "#/$defs/InstantType"
+            },
+            "expiresAt": {
+              "$ref": "#/$defs/InstantType"
+            },
+            "operation": {
+              "const": "energy.cts.position.request"
+            },
+            "direction": {
+              "const": "RESPONSE"
+            },
+            "payloadType": {
+              "const": "EiReplyPositionPayload"
+            },
+            "context": {
+              "type": "object",
+              "properties": {
+                "marketId": {
+                  "$ref": "#/$defs/MarketIdType"
+                },
+                "countryCode": {
+                  "$ref": "#/$defs/CountryCode"
+                }
+              },
+              "required": [
+                "marketId"
+              ],
+              "additionalProperties": false
+            },
+            "payload": {
+              "$ref": "#/$defs/EiReplyPositionPayload"
+            },
+            "inReplyTo": {
+              "$ref": "#/$defs/RefIdType"
+            }
+          },
+          "required": [
+            "contractId",
+            "profileId",
+            "sourceEdition",
+            "messageId",
+            "issuedAt",
+            "expiresAt",
+            "operation",
+            "direction",
+            "payloadType",
+            "context",
+            "payload",
+            "inReplyTo"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "contractId": {
+              "const": "urn:realityengine:energy-infrastructure:cts-specialist:v004:1"
+            },
+            "profileId": {
+              "const": "ENI_CTS_CS01_V004_1"
+            },
+            "sourceEdition": {
+              "const": "CS01"
+            },
+            "messageId": {
+              "$ref": "#/$defs/RefIdType"
+            },
+            "issuedAt": {
+              "$ref": "#/$defs/InstantType"
+            },
+            "expiresAt": {
+              "$ref": "#/$defs/InstantType"
+            },
+            "operation": {
+              "const": "energy.cts.delivery.request"
+            },
+            "direction": {
+              "const": "REQUEST"
+            },
+            "payloadType": {
+              "const": "EiRequestDeliveryPayload"
+            },
+            "context": {
+              "type": "object",
+              "properties": {
+                "marketId": {
+                  "$ref": "#/$defs/MarketIdType"
+                },
+                "countryCode": {
+                  "$ref": "#/$defs/CountryCode"
+                }
+              },
+              "required": [
+                "marketId"
+              ],
+              "additionalProperties": false
+            },
+            "payload": {
+              "$ref": "#/$defs/EiRequestDeliveryPayload"
+            }
+          },
+          "required": [
+            "contractId",
+            "profileId",
+            "sourceEdition",
+            "messageId",
+            "issuedAt",
+            "expiresAt",
+            "operation",
+            "direction",
+            "payloadType",
+            "context",
+            "payload"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "contractId": {
+              "const": "urn:realityengine:energy-infrastructure:cts-specialist:v004:1"
+            },
+            "profileId": {
+              "const": "ENI_CTS_CS01_V004_1"
+            },
+            "sourceEdition": {
+              "const": "CS01"
+            },
+            "messageId": {
+              "$ref": "#/$defs/RefIdType"
+            },
+            "issuedAt": {
+              "$ref": "#/$defs/InstantType"
+            },
+            "expiresAt": {
+              "$ref": "#/$defs/InstantType"
+            },
+            "operation": {
+              "const": "energy.cts.delivery.request"
+            },
+            "direction": {
+              "const": "RESPONSE"
+            },
+            "payloadType": {
+              "const": "EiReplyDeliveryPayload"
+            },
+            "context": {
+              "type": "object",
+              "properties": {
+                "marketId": {
+                  "$ref": "#/$defs/MarketIdType"
+                },
+                "countryCode": {
+                  "$ref": "#/$defs/CountryCode"
+                }
+              },
+              "required": [
+                "marketId"
+              ],
+              "additionalProperties": false
+            },
+            "payload": {
+              "$ref": "#/$defs/EiReplyDeliveryPayload"
+            },
+            "inReplyTo": {
+              "$ref": "#/$defs/RefIdType"
+            }
+          },
+          "required": [
+            "contractId",
+            "profileId",
+            "sourceEdition",
+            "messageId",
+            "issuedAt",
+            "expiresAt",
+            "operation",
+            "direction",
+            "payloadType",
+            "context",
+            "payload",
+            "inReplyTo"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "contractId": {
+              "const": "urn:realityengine:energy-infrastructure:cts-specialist:v004:1"
+            },
+            "profileId": {
+              "const": "ENI_CTS_CS01_V004_1"
+            },
+            "sourceEdition": {
+              "const": "CS01"
+            },
+            "messageId": {
+              "$ref": "#/$defs/RefIdType"
+            },
+            "issuedAt": {
+              "$ref": "#/$defs/InstantType"
+            },
+            "expiresAt": {
+              "$ref": "#/$defs/InstantType"
+            },
+            "operation": {
+              "const": "energy.cts.quote.create"
+            },
+            "direction": {
+              "const": "REQUEST"
+            },
+            "payloadType": {
+              "const": "EiCreateQuotePayload"
+            },
+            "context": {
+              "type": "object",
+              "properties": {
+                "marketId": {
+                  "$ref": "#/$defs/MarketIdType"
+                },
+                "countryCode": {
+                  "$ref": "#/$defs/CountryCode"
+                }
+              },
+              "required": [
+                "marketId"
+              ],
+              "additionalProperties": false
+            },
+            "payload": {
+              "$ref": "#/$defs/EiCreateQuotePayload"
+            }
+          },
+          "required": [
+            "contractId",
+            "profileId",
+            "sourceEdition",
+            "messageId",
+            "issuedAt",
+            "expiresAt",
+            "operation",
+            "direction",
+            "payloadType",
+            "context",
+            "payload"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "contractId": {
+              "const": "urn:realityengine:energy-infrastructure:cts-specialist:v004:1"
+            },
+            "profileId": {
+              "const": "ENI_CTS_CS01_V004_1"
+            },
+            "sourceEdition": {
+              "const": "CS01"
+            },
+            "messageId": {
+              "$ref": "#/$defs/RefIdType"
+            },
+            "issuedAt": {
+              "$ref": "#/$defs/InstantType"
+            },
+            "expiresAt": {
+              "$ref": "#/$defs/InstantType"
+            },
+            "operation": {
+              "const": "energy.cts.quote.create"
+            },
+            "direction": {
+              "const": "RESPONSE"
+            },
+            "payloadType": {
+              "const": "EiCreatedQuotePayload"
+            },
+            "context": {
+              "type": "object",
+              "properties": {
+                "marketId": {
+                  "$ref": "#/$defs/MarketIdType"
+                },
+                "countryCode": {
+                  "$ref": "#/$defs/CountryCode"
+                }
+              },
+              "required": [
+                "marketId"
+              ],
+              "additionalProperties": false
+            },
+            "payload": {
+              "$ref": "#/$defs/EiCreatedQuotePayload"
+            },
+            "inReplyTo": {
+              "$ref": "#/$defs/RefIdType"
+            }
+          },
+          "required": [
+            "contractId",
+            "profileId",
+            "sourceEdition",
+            "messageId",
+            "issuedAt",
+            "expiresAt",
+            "operation",
+            "direction",
+            "payloadType",
+            "context",
+            "payload",
+            "inReplyTo"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "contractId": {
+              "const": "urn:realityengine:energy-infrastructure:cts-specialist:v004:1"
+            },
+            "profileId": {
+              "const": "ENI_CTS_CS01_V004_1"
+            },
+            "sourceEdition": {
+              "const": "CS01"
+            },
+            "messageId": {
+              "$ref": "#/$defs/RefIdType"
+            },
+            "issuedAt": {
+              "$ref": "#/$defs/InstantType"
+            },
+            "expiresAt": {
+              "$ref": "#/$defs/InstantType"
+            },
+            "operation": {
+              "const": "energy.cts.quote.accept"
+            },
+            "direction": {
+              "const": "REQUEST"
+            },
+            "payloadType": {
+              "const": "EiAcceptQuotePayload"
+            },
+            "context": {
+              "type": "object",
+              "properties": {
+                "marketId": {
+                  "$ref": "#/$defs/MarketIdType"
+                },
+                "countryCode": {
+                  "$ref": "#/$defs/CountryCode"
+                }
+              },
+              "required": [
+                "marketId"
+              ],
+              "additionalProperties": false
+            },
+            "payload": {
+              "$ref": "#/$defs/EiAcceptQuotePayload"
+            }
+          },
+          "required": [
+            "contractId",
+            "profileId",
+            "sourceEdition",
+            "messageId",
+            "issuedAt",
+            "expiresAt",
+            "operation",
+            "direction",
+            "payloadType",
+            "context",
+            "payload"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "contractId": {
+              "const": "urn:realityengine:energy-infrastructure:cts-specialist:v004:1"
+            },
+            "profileId": {
+              "const": "ENI_CTS_CS01_V004_1"
+            },
+            "sourceEdition": {
+              "const": "CS01"
+            },
+            "messageId": {
+              "$ref": "#/$defs/RefIdType"
+            },
+            "issuedAt": {
+              "$ref": "#/$defs/InstantType"
+            },
+            "expiresAt": {
+              "$ref": "#/$defs/InstantType"
+            },
+            "operation": {
+              "const": "energy.cts.quote.accept"
+            },
+            "direction": {
+              "const": "RESPONSE"
+            },
+            "payloadType": {
+              "const": "EiAcceptedQuotePayload"
+            },
+            "context": {
+              "type": "object",
+              "properties": {
+                "marketId": {
+                  "$ref": "#/$defs/MarketIdType"
+                },
+                "countryCode": {
+                  "$ref": "#/$defs/CountryCode"
+                }
+              },
+              "required": [
+                "marketId"
+              ],
+              "additionalProperties": false
+            },
+            "payload": {
+              "$ref": "#/$defs/EiAcceptedQuotePayload"
+            },
+            "inReplyTo": {
+              "$ref": "#/$defs/RefIdType"
+            }
+          },
+          "required": [
+            "contractId",
+            "profileId",
+            "sourceEdition",
+            "messageId",
+            "issuedAt",
+            "expiresAt",
+            "operation",
+            "direction",
+            "payloadType",
+            "context",
+            "payload",
+            "inReplyTo"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "contractId": {
+              "const": "urn:realityengine:energy-infrastructure:cts-specialist:v004:1"
+            },
+            "profileId": {
+              "const": "ENI_CTS_CS01_V004_1"
+            },
+            "sourceEdition": {
+              "const": "CS01"
+            },
+            "messageId": {
+              "$ref": "#/$defs/RefIdType"
+            },
+            "issuedAt": {
+              "$ref": "#/$defs/InstantType"
+            },
+            "expiresAt": {
+              "$ref": "#/$defs/InstantType"
+            },
+            "operation": {
+              "const": "energy.cts.quote.cancel"
+            },
+            "direction": {
+              "const": "REQUEST"
+            },
+            "payloadType": {
+              "const": "EiCancelQuotePayload"
+            },
+            "context": {
+              "type": "object",
+              "properties": {
+                "marketId": {
+                  "$ref": "#/$defs/MarketIdType"
+                },
+                "countryCode": {
+                  "$ref": "#/$defs/CountryCode"
+                }
+              },
+              "required": [
+                "marketId"
+              ],
+              "additionalProperties": false
+            },
+            "payload": {
+              "$ref": "#/$defs/EiCancelQuotePayload"
+            }
+          },
+          "required": [
+            "contractId",
+            "profileId",
+            "sourceEdition",
+            "messageId",
+            "issuedAt",
+            "expiresAt",
+            "operation",
+            "direction",
+            "payloadType",
+            "context",
+            "payload"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "contractId": {
+              "const": "urn:realityengine:energy-infrastructure:cts-specialist:v004:1"
+            },
+            "profileId": {
+              "const": "ENI_CTS_CS01_V004_1"
+            },
+            "sourceEdition": {
+              "const": "CS01"
+            },
+            "messageId": {
+              "$ref": "#/$defs/RefIdType"
+            },
+            "issuedAt": {
+              "$ref": "#/$defs/InstantType"
+            },
+            "expiresAt": {
+              "$ref": "#/$defs/InstantType"
+            },
+            "operation": {
+              "const": "energy.cts.quote.cancel"
+            },
+            "direction": {
+              "const": "RESPONSE"
+            },
+            "payloadType": {
+              "const": "EiCanceledQuotePayload"
+            },
+            "context": {
+              "type": "object",
+              "properties": {
+                "marketId": {
+                  "$ref": "#/$defs/MarketIdType"
+                },
+                "countryCode": {
+                  "$ref": "#/$defs/CountryCode"
+                }
+              },
+              "required": [
+                "marketId"
+              ],
+              "additionalProperties": false
+            },
+            "payload": {
+              "$ref": "#/$defs/EiCanceledQuotePayload"
+            },
+            "inReplyTo": {
+              "$ref": "#/$defs/RefIdType"
+            }
+          },
+          "required": [
+            "contractId",
+            "profileId",
+            "sourceEdition",
+            "messageId",
+            "issuedAt",
+            "expiresAt",
+            "operation",
+            "direction",
+            "payloadType",
+            "context",
+            "payload",
+            "inReplyTo"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "contractId": {
+              "const": "urn:realityengine:energy-infrastructure:cts-specialist:v004:1"
+            },
+            "profileId": {
+              "const": "ENI_CTS_CS01_V004_1"
+            },
+            "sourceEdition": {
+              "const": "CS01"
+            },
+            "messageId": {
+              "$ref": "#/$defs/RefIdType"
+            },
+            "issuedAt": {
+              "$ref": "#/$defs/InstantType"
+            },
+            "expiresAt": {
+              "$ref": "#/$defs/InstantType"
+            },
+            "operation": {
+              "const": "energy.cts.quote.reject"
+            },
+            "direction": {
+              "const": "REQUEST"
+            },
+            "payloadType": {
+              "const": "EiRejectQuotePayload"
+            },
+            "context": {
+              "type": "object",
+              "properties": {
+                "marketId": {
+                  "$ref": "#/$defs/MarketIdType"
+                },
+                "countryCode": {
+                  "$ref": "#/$defs/CountryCode"
+                }
+              },
+              "required": [
+                "marketId"
+              ],
+              "additionalProperties": false
+            },
+            "payload": {
+              "$ref": "#/$defs/EiRejectQuotePayload"
+            }
+          },
+          "required": [
+            "contractId",
+            "profileId",
+            "sourceEdition",
+            "messageId",
+            "issuedAt",
+            "expiresAt",
+            "operation",
+            "direction",
+            "payloadType",
+            "context",
+            "payload"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "contractId": {
+              "const": "urn:realityengine:energy-infrastructure:cts-specialist:v004:1"
+            },
+            "profileId": {
+              "const": "ENI_CTS_CS01_V004_1"
+            },
+            "sourceEdition": {
+              "const": "CS01"
+            },
+            "messageId": {
+              "$ref": "#/$defs/RefIdType"
+            },
+            "issuedAt": {
+              "$ref": "#/$defs/InstantType"
+            },
+            "expiresAt": {
+              "$ref": "#/$defs/InstantType"
+            },
+            "operation": {
+              "const": "energy.cts.quote.reject"
+            },
+            "direction": {
+              "const": "RESPONSE"
+            },
+            "payloadType": {
+              "const": "EiRejectedQuotePayload"
+            },
+            "context": {
+              "type": "object",
+              "properties": {
+                "marketId": {
+                  "$ref": "#/$defs/MarketIdType"
+                },
+                "countryCode": {
+                  "$ref": "#/$defs/CountryCode"
+                }
+              },
+              "required": [
+                "marketId"
+              ],
+              "additionalProperties": false
+            },
+            "payload": {
+              "$ref": "#/$defs/EiRejectedQuotePayload"
+            },
+            "inReplyTo": {
+              "$ref": "#/$defs/RefIdType"
+            }
+          },
+          "required": [
+            "contractId",
+            "profileId",
+            "sourceEdition",
+            "messageId",
+            "issuedAt",
+            "expiresAt",
+            "operation",
+            "direction",
+            "payloadType",
+            "context",
+            "payload",
+            "inReplyTo"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "contractId": {
+              "const": "urn:realityengine:energy-infrastructure:cts-specialist:v004:1"
+            },
+            "profileId": {
+              "const": "ENI_CTS_CS01_V004_1"
+            },
+            "sourceEdition": {
+              "const": "CS01"
+            },
+            "messageId": {
+              "$ref": "#/$defs/RefIdType"
+            },
+            "issuedAt": {
+              "$ref": "#/$defs/InstantType"
+            },
+            "expiresAt": {
+              "$ref": "#/$defs/InstantType"
+            },
+            "operation": {
+              "const": "energy.cts.ticker.manage"
+            },
+            "direction": {
+              "const": "REQUEST"
+            },
+            "payloadType": {
+              "const": "EiManageTickerSubscriptionPayload"
+            },
+            "context": {
+              "type": "object",
+              "properties": {
+                "marketId": {
+                  "$ref": "#/$defs/MarketIdType"
+                },
+                "countryCode": {
+                  "$ref": "#/$defs/CountryCode"
+                }
+              },
+              "required": [
+                "marketId"
+              ],
+              "additionalProperties": false
+            },
+            "payload": {
+              "$ref": "#/$defs/EiManageTickerSubscriptionPayload"
+            }
+          },
+          "required": [
+            "contractId",
+            "profileId",
+            "sourceEdition",
+            "messageId",
+            "issuedAt",
+            "expiresAt",
+            "operation",
+            "direction",
+            "payloadType",
+            "context",
+            "payload"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "contractId": {
+              "const": "urn:realityengine:energy-infrastructure:cts-specialist:v004:1"
+            },
+            "profileId": {
+              "const": "ENI_CTS_CS01_V004_1"
+            },
+            "sourceEdition": {
+              "const": "CS01"
+            },
+            "messageId": {
+              "$ref": "#/$defs/RefIdType"
+            },
+            "issuedAt": {
+              "$ref": "#/$defs/InstantType"
+            },
+            "expiresAt": {
+              "$ref": "#/$defs/InstantType"
+            },
+            "operation": {
+              "const": "energy.cts.ticker.manage"
+            },
+            "direction": {
+              "const": "RESPONSE"
+            },
+            "payloadType": {
+              "const": "EiManagedTickerSubscriptionPayload"
+            },
+            "context": {
+              "type": "object",
+              "properties": {
+                "marketId": {
+                  "$ref": "#/$defs/MarketIdType"
+                },
+                "countryCode": {
+                  "$ref": "#/$defs/CountryCode"
+                }
+              },
+              "required": [
+                "marketId"
+              ],
+              "additionalProperties": false
+            },
+            "payload": {
+              "$ref": "#/$defs/EiManagedTickerSubscriptionPayload"
+            },
+            "inReplyTo": {
+              "$ref": "#/$defs/RefIdType"
+            }
+          },
+          "required": [
+            "contractId",
+            "profileId",
+            "sourceEdition",
+            "messageId",
+            "issuedAt",
+            "expiresAt",
+            "operation",
+            "direction",
+            "payloadType",
+            "context",
+            "payload",
+            "inReplyTo"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "contractId": {
+              "const": "urn:realityengine:energy-infrastructure:cts-specialist:v004:1"
+            },
+            "profileId": {
+              "const": "ENI_CTS_CS01_V004_1"
+            },
+            "sourceEdition": {
+              "const": "CS01"
+            },
+            "messageId": {
+              "$ref": "#/$defs/RefIdType"
+            },
+            "issuedAt": {
+              "$ref": "#/$defs/InstantType"
+            },
+            "expiresAt": {
+              "$ref": "#/$defs/InstantType"
+            },
+            "operation": {
+              "const": "energy.cts.instrument-data.manage"
+            },
+            "direction": {
+              "const": "REQUEST"
+            },
+            "payloadType": {
+              "const": "EiManageInstrumentDataPayload"
+            },
+            "context": {
+              "type": "object",
+              "properties": {
+                "marketId": {
+                  "$ref": "#/$defs/MarketIdType"
+                },
+                "countryCode": {
+                  "$ref": "#/$defs/CountryCode"
+                }
+              },
+              "required": [
+                "marketId"
+              ],
+              "additionalProperties": false
+            },
+            "payload": {
+              "$ref": "#/$defs/EiManageInstrumentDataPayload"
+            }
+          },
+          "required": [
+            "contractId",
+            "profileId",
+            "sourceEdition",
+            "messageId",
+            "issuedAt",
+            "expiresAt",
+            "operation",
+            "direction",
+            "payloadType",
+            "context",
+            "payload"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "contractId": {
+              "const": "urn:realityengine:energy-infrastructure:cts-specialist:v004:1"
+            },
+            "profileId": {
+              "const": "ENI_CTS_CS01_V004_1"
+            },
+            "sourceEdition": {
+              "const": "CS01"
+            },
+            "messageId": {
+              "$ref": "#/$defs/RefIdType"
+            },
+            "issuedAt": {
+              "$ref": "#/$defs/InstantType"
+            },
+            "expiresAt": {
+              "$ref": "#/$defs/InstantType"
+            },
+            "operation": {
+              "const": "energy.cts.instrument-data.manage"
+            },
+            "direction": {
+              "const": "RESPONSE"
+            },
+            "payloadType": {
+              "const": "EiManagedInstrumentDataPayload"
+            },
+            "context": {
+              "type": "object",
+              "properties": {
+                "marketId": {
+                  "$ref": "#/$defs/MarketIdType"
+                },
+                "countryCode": {
+                  "$ref": "#/$defs/CountryCode"
+                }
+              },
+              "required": [
+                "marketId"
+              ],
+              "additionalProperties": false
+            },
+            "payload": {
+              "$ref": "#/$defs/EiManagedInstrumentDataPayload"
+            },
+            "inReplyTo": {
+              "$ref": "#/$defs/RefIdType"
+            }
+          },
+          "required": [
+            "contractId",
+            "profileId",
+            "sourceEdition",
+            "messageId",
+            "issuedAt",
+            "expiresAt",
+            "operation",
+            "direction",
+            "payloadType",
+            "context",
+            "payload",
+            "inReplyTo"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "contractId": {
+              "const": "urn:realityengine:energy-infrastructure:cts-specialist:v004:1"
+            },
+            "profileId": {
+              "const": "ENI_CTS_CS01_V004_1"
+            },
+            "sourceEdition": {
+              "const": "CS01"
+            },
+            "messageId": {
+              "$ref": "#/$defs/RefIdType"
+            },
+            "issuedAt": {
+              "$ref": "#/$defs/InstantType"
+            },
+            "expiresAt": {
+              "$ref": "#/$defs/InstantType"
+            },
+            "operation": {
+              "const": "energy.cts.market-data.manage"
+            },
+            "direction": {
+              "const": "REQUEST"
+            },
+            "payloadType": {
+              "const": "EiManageMarketReferenceDataPayload"
+            },
+            "context": {
+              "type": "object",
+              "properties": {
+                "marketId": {
+                  "$ref": "#/$defs/MarketIdType"
+                },
+                "countryCode": {
+                  "$ref": "#/$defs/CountryCode"
+                }
+              },
+              "required": [
+                "marketId"
+              ],
+              "additionalProperties": false
+            },
+            "payload": {
+              "$ref": "#/$defs/EiManageMarketReferenceDataPayload"
+            }
+          },
+          "required": [
+            "contractId",
+            "profileId",
+            "sourceEdition",
+            "messageId",
+            "issuedAt",
+            "expiresAt",
+            "operation",
+            "direction",
+            "payloadType",
+            "context",
+            "payload"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "contractId": {
+              "const": "urn:realityengine:energy-infrastructure:cts-specialist:v004:1"
+            },
+            "profileId": {
+              "const": "ENI_CTS_CS01_V004_1"
+            },
+            "sourceEdition": {
+              "const": "CS01"
+            },
+            "messageId": {
+              "$ref": "#/$defs/RefIdType"
+            },
+            "issuedAt": {
+              "$ref": "#/$defs/InstantType"
+            },
+            "expiresAt": {
+              "$ref": "#/$defs/InstantType"
+            },
+            "operation": {
+              "const": "energy.cts.market-data.manage"
+            },
+            "direction": {
+              "const": "RESPONSE"
+            },
+            "payloadType": {
+              "const": "EiManagedMarketReferenceDataPayload"
+            },
+            "context": {
+              "type": "object",
+              "properties": {
+                "marketId": {
+                  "$ref": "#/$defs/MarketIdType"
+                },
+                "countryCode": {
+                  "$ref": "#/$defs/CountryCode"
+                }
+              },
+              "required": [
+                "marketId"
+              ],
+              "additionalProperties": false
+            },
+            "payload": {
+              "$ref": "#/$defs/EiManagedMarketReferenceDataPayload"
+            },
+            "inReplyTo": {
+              "$ref": "#/$defs/RefIdType"
+            }
+          },
+          "required": [
+            "contractId",
+            "profileId",
+            "sourceEdition",
+            "messageId",
+            "issuedAt",
+            "expiresAt",
+            "operation",
+            "direction",
+            "payloadType",
+            "context",
+            "payload",
+            "inReplyTo"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "contractId": {
+              "const": "urn:realityengine:energy-infrastructure:cts-specialist:v004:1"
+            },
+            "profileId": {
+              "const": "ENI_CTS_CS01_V004_1"
+            },
+            "sourceEdition": {
+              "const": "CS01"
+            },
+            "messageId": {
+              "$ref": "#/$defs/RefIdType"
+            },
+            "issuedAt": {
+              "$ref": "#/$defs/InstantType"
+            },
+            "expiresAt": {
+              "$ref": "#/$defs/InstantType"
+            },
+            "operation": {
+              "const": "energy.cts.segment-data.manage"
+            },
+            "direction": {
+              "const": "REQUEST"
+            },
+            "payloadType": {
+              "const": "EiManageSegmentReferenceDataPayload"
+            },
+            "context": {
+              "type": "object",
+              "properties": {
+                "marketId": {
+                  "$ref": "#/$defs/MarketIdType"
+                },
+                "countryCode": {
+                  "$ref": "#/$defs/CountryCode"
+                }
+              },
+              "required": [
+                "marketId"
+              ],
+              "additionalProperties": false
+            },
+            "payload": {
+              "$ref": "#/$defs/EiManageSegmentReferenceDataPayload"
+            }
+          },
+          "required": [
+            "contractId",
+            "profileId",
+            "sourceEdition",
+            "messageId",
+            "issuedAt",
+            "expiresAt",
+            "operation",
+            "direction",
+            "payloadType",
+            "context",
+            "payload"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "contractId": {
+              "const": "urn:realityengine:energy-infrastructure:cts-specialist:v004:1"
+            },
+            "profileId": {
+              "const": "ENI_CTS_CS01_V004_1"
+            },
+            "sourceEdition": {
+              "const": "CS01"
+            },
+            "messageId": {
+              "$ref": "#/$defs/RefIdType"
+            },
+            "issuedAt": {
+              "$ref": "#/$defs/InstantType"
+            },
+            "expiresAt": {
+              "$ref": "#/$defs/InstantType"
+            },
+            "operation": {
+              "const": "energy.cts.segment-data.manage"
+            },
+            "direction": {
+              "const": "RESPONSE"
+            },
+            "payloadType": {
+              "const": "EiManagedSegmentReferenceDataPayload"
+            },
+            "context": {
+              "type": "object",
+              "properties": {
+                "marketId": {
+                  "$ref": "#/$defs/MarketIdType"
+                },
+                "countryCode": {
+                  "$ref": "#/$defs/CountryCode"
+                }
+              },
+              "required": [
+                "marketId"
+              ],
+              "additionalProperties": false
+            },
+            "payload": {
+              "$ref": "#/$defs/EiManagedSegmentReferenceDataPayload"
+            },
+            "inReplyTo": {
+              "$ref": "#/$defs/RefIdType"
+            }
+          },
+          "required": [
+            "contractId",
+            "profileId",
+            "sourceEdition",
+            "messageId",
+            "issuedAt",
+            "expiresAt",
+            "operation",
+            "direction",
+            "payloadType",
+            "context",
+            "payload",
+            "inReplyTo"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "contractId": {
+              "const": "urn:realityengine:energy-infrastructure:cts-specialist:v004:1"
+            },
+            "profileId": {
+              "const": "ENI_CTS_CS01_V004_1"
+            },
+            "sourceEdition": {
+              "const": "CS01"
+            },
+            "messageId": {
+              "$ref": "#/$defs/RefIdType"
+            },
+            "issuedAt": {
+              "$ref": "#/$defs/InstantType"
+            },
+            "expiresAt": {
+              "$ref": "#/$defs/InstantType"
+            },
+            "operation": {
+              "const": "energy.cts.session-data.manage"
+            },
+            "direction": {
+              "const": "REQUEST"
+            },
+            "payloadType": {
+              "const": "EiManageSessionDataPayload"
+            },
+            "context": {
+              "type": "object",
+              "properties": {
+                "marketId": {
+                  "$ref": "#/$defs/MarketIdType"
+                },
+                "countryCode": {
+                  "$ref": "#/$defs/CountryCode"
+                }
+              },
+              "required": [
+                "marketId"
+              ],
+              "additionalProperties": false
+            },
+            "payload": {
+              "$ref": "#/$defs/EiManageSessionDataPayload"
+            }
+          },
+          "required": [
+            "contractId",
+            "profileId",
+            "sourceEdition",
+            "messageId",
+            "issuedAt",
+            "expiresAt",
+            "operation",
+            "direction",
+            "payloadType",
+            "context",
+            "payload"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "contractId": {
+              "const": "urn:realityengine:energy-infrastructure:cts-specialist:v004:1"
+            },
+            "profileId": {
+              "const": "ENI_CTS_CS01_V004_1"
+            },
+            "sourceEdition": {
+              "const": "CS01"
+            },
+            "messageId": {
+              "$ref": "#/$defs/RefIdType"
+            },
+            "issuedAt": {
+              "$ref": "#/$defs/InstantType"
+            },
+            "expiresAt": {
+              "$ref": "#/$defs/InstantType"
+            },
+            "operation": {
+              "const": "energy.cts.session-data.manage"
+            },
+            "direction": {
+              "const": "RESPONSE"
+            },
+            "payloadType": {
+              "const": "EiManagedSessionDataPayload"
+            },
+            "context": {
+              "type": "object",
+              "properties": {
+                "marketId": {
+                  "$ref": "#/$defs/MarketIdType"
+                },
+                "countryCode": {
+                  "$ref": "#/$defs/CountryCode"
+                }
+              },
+              "required": [
+                "marketId"
+              ],
+              "additionalProperties": false
+            },
+            "payload": {
+              "$ref": "#/$defs/EiManagedSessionDataPayload"
+            },
+            "inReplyTo": {
+              "$ref": "#/$defs/RefIdType"
+            }
+          },
+          "required": [
+            "contractId",
+            "profileId",
+            "sourceEdition",
+            "messageId",
+            "issuedAt",
+            "expiresAt",
+            "operation",
+            "direction",
+            "payloadType",
+            "context",
+            "payload",
+            "inReplyTo"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "contractId": {
+              "const": "urn:realityengine:energy-infrastructure:cts-specialist:v004:1"
+            },
+            "profileId": {
+              "const": "ENI_CTS_CS01_V004_1"
+            },
+            "sourceEdition": {
+              "const": "CS01"
+            },
+            "messageId": {
+              "$ref": "#/$defs/RefIdType"
+            },
+            "issuedAt": {
+              "$ref": "#/$defs/InstantType"
+            },
+            "expiresAt": {
+              "$ref": "#/$defs/InstantType"
+            },
+            "operation": {
+              "const": "energy.cts.notify.quote-ticker"
+            },
+            "direction": {
+              "const": "NOTIFICATION"
+            },
+            "payloadType": {
+              "const": "QuoteTickerType"
+            },
+            "context": {
+              "type": "object",
+              "properties": {
+                "marketId": {
+                  "$ref": "#/$defs/MarketIdType"
+                },
+                "countryCode": {
+                  "$ref": "#/$defs/CountryCode"
+                }
+              },
+              "required": [
+                "marketId"
+              ],
+              "additionalProperties": false
+            },
+            "payload": {
+              "$ref": "#/$defs/QuoteTickerType"
+            }
+          },
+          "required": [
+            "contractId",
+            "profileId",
+            "sourceEdition",
+            "messageId",
+            "issuedAt",
+            "expiresAt",
+            "operation",
+            "direction",
+            "payloadType",
+            "context",
+            "payload"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "contractId": {
+              "const": "urn:realityengine:energy-infrastructure:cts-specialist:v004:1"
+            },
+            "profileId": {
+              "const": "ENI_CTS_CS01_V004_1"
+            },
+            "sourceEdition": {
+              "const": "CS01"
+            },
+            "messageId": {
+              "$ref": "#/$defs/RefIdType"
+            },
+            "issuedAt": {
+              "$ref": "#/$defs/InstantType"
+            },
+            "expiresAt": {
+              "$ref": "#/$defs/InstantType"
+            },
+            "operation": {
+              "const": "energy.cts.notify.tender-ticker"
+            },
+            "direction": {
+              "const": "NOTIFICATION"
+            },
+            "payloadType": {
+              "const": "TenderTickerType"
+            },
+            "context": {
+              "type": "object",
+              "properties": {
+                "marketId": {
+                  "$ref": "#/$defs/MarketIdType"
+                },
+                "countryCode": {
+                  "$ref": "#/$defs/CountryCode"
+                }
+              },
+              "required": [
+                "marketId"
+              ],
+              "additionalProperties": false
+            },
+            "payload": {
+              "$ref": "#/$defs/TenderTickerType"
+            }
+          },
+          "required": [
+            "contractId",
+            "profileId",
+            "sourceEdition",
+            "messageId",
+            "issuedAt",
+            "expiresAt",
+            "operation",
+            "direction",
+            "payloadType",
+            "context",
+            "payload"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "contractId": {
+              "const": "urn:realityengine:energy-infrastructure:cts-specialist:v004:1"
+            },
+            "profileId": {
+              "const": "ENI_CTS_CS01_V004_1"
+            },
+            "sourceEdition": {
+              "const": "CS01"
+            },
+            "messageId": {
+              "$ref": "#/$defs/RefIdType"
+            },
+            "issuedAt": {
+              "$ref": "#/$defs/InstantType"
+            },
+            "expiresAt": {
+              "$ref": "#/$defs/InstantType"
+            },
+            "operation": {
+              "const": "energy.cts.notify.transaction-ticker"
+            },
+            "direction": {
+              "const": "NOTIFICATION"
+            },
+            "payloadType": {
+              "const": "TransactionTickerType"
+            },
+            "context": {
+              "type": "object",
+              "properties": {
+                "marketId": {
+                  "$ref": "#/$defs/MarketIdType"
+                },
+                "countryCode": {
+                  "$ref": "#/$defs/CountryCode"
+                }
+              },
+              "required": [
+                "marketId"
+              ],
+              "additionalProperties": false
+            },
+            "payload": {
+              "$ref": "#/$defs/TransactionTickerType"
+            }
+          },
+          "required": [
+            "contractId",
+            "profileId",
+            "sourceEdition",
+            "messageId",
+            "issuedAt",
+            "expiresAt",
+            "operation",
+            "direction",
+            "payloadType",
+            "context",
+            "payload"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "contractId": {
+              "const": "urn:realityengine:energy-infrastructure:cts-specialist:v004:1"
+            },
+            "profileId": {
+              "const": "ENI_CTS_CS01_V004_1"
+            },
+            "sourceEdition": {
+              "const": "CS01"
+            },
+            "messageId": {
+              "$ref": "#/$defs/RefIdType"
+            },
+            "issuedAt": {
+              "$ref": "#/$defs/InstantType"
+            },
+            "expiresAt": {
+              "$ref": "#/$defs/InstantType"
+            },
+            "operation": {
+              "const": "energy.cts.notify.instrument-report"
+            },
+            "direction": {
+              "const": "NOTIFICATION"
+            },
+            "payloadType": {
+              "const": "InstrumentSessionReportType"
+            },
+            "context": {
+              "type": "object",
+              "properties": {
+                "marketId": {
+                  "$ref": "#/$defs/MarketIdType"
+                },
+                "countryCode": {
+                  "$ref": "#/$defs/CountryCode"
+                }
+              },
+              "required": [
+                "marketId"
+              ],
+              "additionalProperties": false
+            },
+            "payload": {
+              "$ref": "#/$defs/InstrumentSessionReportType"
+            }
+          },
+          "required": [
+            "contractId",
+            "profileId",
+            "sourceEdition",
+            "messageId",
+            "issuedAt",
+            "expiresAt",
+            "operation",
+            "direction",
+            "payloadType",
+            "context",
+            "payload"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "contractId": {
+              "const": "urn:realityengine:energy-infrastructure:cts-specialist:v004:1"
+            },
+            "profileId": {
+              "const": "ENI_CTS_CS01_V004_1"
+            },
+            "sourceEdition": {
+              "const": "CS01"
+            },
+            "messageId": {
+              "$ref": "#/$defs/RefIdType"
+            },
+            "issuedAt": {
+              "$ref": "#/$defs/InstantType"
+            },
+            "expiresAt": {
+              "$ref": "#/$defs/InstantType"
+            },
+            "operation": {
+              "const": "energy.cts.notify.market-reference"
+            },
+            "direction": {
+              "const": "NOTIFICATION"
+            },
+            "payloadType": {
+              "const": "MarketReferenceDataType"
+            },
+            "context": {
+              "type": "object",
+              "properties": {
+                "marketId": {
+                  "$ref": "#/$defs/MarketIdType"
+                },
+                "countryCode": {
+                  "$ref": "#/$defs/CountryCode"
+                }
+              },
+              "required": [
+                "marketId"
+              ],
+              "additionalProperties": false
+            },
+            "payload": {
+              "$ref": "#/$defs/MarketReferenceDataType"
+            }
+          },
+          "required": [
+            "contractId",
+            "profileId",
+            "sourceEdition",
+            "messageId",
+            "issuedAt",
+            "expiresAt",
+            "operation",
+            "direction",
+            "payloadType",
+            "context",
+            "payload"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "contractId": {
+              "const": "urn:realityengine:energy-infrastructure:cts-specialist:v004:1"
+            },
+            "profileId": {
+              "const": "ENI_CTS_CS01_V004_1"
+            },
+            "sourceEdition": {
+              "const": "CS01"
+            },
+            "messageId": {
+              "$ref": "#/$defs/RefIdType"
+            },
+            "issuedAt": {
+              "$ref": "#/$defs/InstantType"
+            },
+            "expiresAt": {
+              "$ref": "#/$defs/InstantType"
+            },
+            "operation": {
+              "const": "energy.cts.notify.segment-reference"
+            },
+            "direction": {
+              "const": "NOTIFICATION"
+            },
+            "payloadType": {
+              "const": "SegmentReferenceDataType"
+            },
+            "context": {
+              "type": "object",
+              "properties": {
+                "marketId": {
+                  "$ref": "#/$defs/MarketIdType"
+                },
+                "countryCode": {
+                  "$ref": "#/$defs/CountryCode"
+                }
+              },
+              "required": [
+                "marketId"
+              ],
+              "additionalProperties": false
+            },
+            "payload": {
+              "$ref": "#/$defs/SegmentReferenceDataType"
+            }
+          },
+          "required": [
+            "contractId",
+            "profileId",
+            "sourceEdition",
+            "messageId",
+            "issuedAt",
+            "expiresAt",
+            "operation",
+            "direction",
+            "payloadType",
+            "context",
+            "payload"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "contractId": {
+              "const": "urn:realityengine:energy-infrastructure:cts-specialist:v004:1"
+            },
+            "profileId": {
+              "const": "ENI_CTS_CS01_V004_1"
+            },
+            "sourceEdition": {
+              "const": "CS01"
+            },
+            "messageId": {
+              "$ref": "#/$defs/RefIdType"
+            },
+            "issuedAt": {
+              "$ref": "#/$defs/InstantType"
+            },
+            "expiresAt": {
+              "$ref": "#/$defs/InstantType"
+            },
+            "operation": {
+              "const": "energy.cts.notify.session-data"
+            },
+            "direction": {
+              "const": "NOTIFICATION"
+            },
+            "payloadType": {
+              "const": "SessionDataType"
+            },
+            "context": {
+              "type": "object",
+              "properties": {
+                "marketId": {
+                  "$ref": "#/$defs/MarketIdType"
+                },
+                "countryCode": {
+                  "$ref": "#/$defs/CountryCode"
+                }
+              },
+              "required": [
+                "marketId"
+              ],
+              "additionalProperties": false
+            },
+            "payload": {
+              "$ref": "#/$defs/SessionDataType"
+            }
+          },
+          "required": [
+            "contractId",
+            "profileId",
+            "sourceEdition",
+            "messageId",
+            "issuedAt",
+            "expiresAt",
+            "operation",
+            "direction",
+            "payloadType",
+            "context",
+            "payload"
+          ],
+          "additionalProperties": false
+        }
+      ]
+    }
+  }
+}

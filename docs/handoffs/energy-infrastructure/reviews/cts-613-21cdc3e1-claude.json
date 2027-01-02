@@ -1,0 +1,74 @@
+{
+  "exactHead": "21cdc3e1af9b3c15be4ef04cfe82c3bd8c973a73",
+  "reviewer": "Claude (claude-opus-5-5), automated non-author code reviewer for RealityEngine_Machines PR #613, read-only and no-tools invocation. Not a human approver, not a standards or certification body, and no organizational independence is asserted.",
+  "disposition": "NO_BLOCKING_FINDINGS",
+  "priorFindings": [
+    {
+      "id": "CTS-REV-01",
+      "status": "RESOLVED",
+      "publicBasis": "A single isSuccess predicate (200 <= code < 300, validate_cts_payload.mjs:14) now drives every responseCode interpretation: detail/code consistency (:127), the Position/Delivery evidence guard (:148), cancellation status (:179), create homogeneity (:197) and the subscription-action join (:291). A 1xx reply must carry a non-RESP_Success detail (:128), and any populated positions/delivered stream then fails at :148. The regression at test_cts_payload.mjs:174-180 covers 100, 102 and 199 for both evidence payloads."
+    },
+    {
+      "id": "CTS-REV-02",
+      "status": "RESOLVED",
+      "publicBasis": "The shared InstantType pattern now limits seconds to [0-5][0-9] (builder :58, schema :74). Every nested InstantType use therefore excludes :60, independent of ajv-formats leap-second handling, and validateTypeSchemaOnly inherits the exclusion. Regressions cover the type itself and the nested fields tenderDetail.interval.start, createdDateTime, sessionStart and modifiedTime (test :181-188)."
+    },
+    {
+      "id": "CTS-REV-03",
+      "status": "RESOLVED",
+      "publicBasis": "Correlated cancellation (validate_cts_payload.mjs:285-290) enforces equal length, distinct returned IDs and returned \u2286 requested. The request's own IDs are distinct because checkSemantics(request) applies the duplicate check at :150-151, so the returned set is a bijection with the requested set. Length equality with a minItems-1 request rejects the empty EiCanceledQuote outcome list. Positional response/status agreement remains enforced at :176-181. Tests at :235-242 cover both the omitted ID and the empty list."
+    },
+    {
+      "id": "CTS-REV-04",
+      "status": "RESOLVED",
+      "publicBasis": "EiCreatedQuotePayload partyId, quoteId and response now have maxItems 1 (builder :150-151, schema :1768-1791). Correlation also joins response.length and partyId.length to the submitted item count regardless of echoed IDs (:278-280). See nonBlockingNotes on which layer the regression actually exercises."
+    },
+    {
+      "id": "CTS-REV-05",
+      "status": "RESOLVED",
+      "publicBasis": "The correlation join now rejects envelope.messageId === request.messageId and reply issuedAt earlier than request issuedAt (validate_cts_payload.mjs:260-261). The zero-skew policy is declared in bindingDecisions.clockCausality. Both cases are tested at test :250-256."
+    },
+    {
+      "id": "CTS-REV-06",
+      "status": "RESOLVED",
+      "publicBasis": "verify_cts_payload_evidence.check, invoked from verify_cts_specialist_contract.py:71, hash-binds the index entries to their receipts. It also checks:\n- the current receipt covers exactly REQUIRED_CURRENT_INPUTS, including the evidence gate and its own test;\n- each working-tree input matches the recorded hash, with no links, duplicates or unsafe paths;\n- the recorded bytes equal the Git blobs at an ancestor sourceCommit;\n- the historical receipt is byte-identical to its original committed form at an ancestor receiptCommit, carries the explicit superseded classification and keeps all claims false.\nThe original 110-test receipt is preserved rather than rewritten. The current receipt's stated counts (116 payload tests, 31 Python regression tests) agree with a static count of the supplied test files."
+    }
+  ],
+  "findings": [
+    {
+      "id": "CTS-REV2-01",
+      "severity": "P3",
+      "file": "machine_factory/domains/energyInfrastructure/tools/verify_cts_payload_evidence.py",
+      "line": 80,
+      "title": "Qualification index claims can pass vacuously, and the index kind is unchecked",
+      "publicRationale": "The receipt-level guard requires the exact CLAIMS key set with every value False (:33-35, :112). That hardening was added specifically so missing claims cannot vacuously pass (test_tn2387_cts_evidence.py:45-47). The index-level guard uses only any(index['claims'].values()), so an empty claims object, or one that drops a key, passes. index['kind'] is also never compared to CTS_QUALIFICATION_CURRENT_AND_HISTORICAL_EVIDENCE_INDEX. The index is the root selector for which receipt is current, so it should not have a weaker non-promotion check than the receipts it selects.",
+      "minimalReproduction": "In an isolated copy of the checkout, set acceptance/tn2387-v004/cts-qualification-index.json claims to {} (or delete interoperabilityQualified), leave everything else unchanged, and run check(root). Expected: an index-promotion or index-shape error. Actual by code reading: no error is appended for the index claims, and the gate result depends only on the receipt checks.",
+      "requestedCorrection": "Require index['kind'] to equal the expected constant. Require set(index['claims']) to equal the declared index claim set with every value `is False`, mirroring current_input_errors. Add a unit test for empty and missing index claims. Non-blocking; may be addressed in a follow-up."
+    },
+    {
+      "id": "CTS-REV2-02",
+      "severity": "P3",
+      "file": "machine_factory/domains/energyInfrastructure/tools/verify_cts_payload_evidence.py",
+      "line": 9,
+      "title": "Current qualification is not bound to the JS schema-engine dependency set it depends on",
+      "publicRationale": "The current receipt records ajvVersion 8.20.0 and dependencyPolicy EXISTING_LOCAL_DEPENDENCIES_MATCH_REPOSITORY_LOCK_NO_INSTALL. Validator results depend directly on Ajv 2020 strict compilation and on ajv-formats full-mode date-time behaviour (validate_cts_payload.mjs:9-10, :232-235). Neither the lock file nor any resolved package version is in REQUIRED_CURRENT_INPUTS, the schema pin manifest, or any other gate. ajv-formats is not recorded at all. A dependency change that alters validation outcomes therefore leaves the receipt classified as current. This is the same stale-evidence class that CTS-REV-06 addressed for source files.",
+      "minimalReproduction": "Change the repository lock entry for ajv or ajv-formats to a different version without touching any file listed in REQUIRED_CURRENT_INPUTS. Then run verify_cts_specialist_contract.py. Expected: current qualification no longer matches its tested environment. Actual by code reading: the evidence gate reports no error.",
+      "requestedCorrection": "Add the lock file that governs this tool to the current tested-input set. Alternatively, record resolved ajv and ajv-formats versions in the receipt and have the gate compare them with the installed package.json versions. Otherwise, explicitly declare that the dependency environment is unbound. Non-blocking; may be addressed in a follow-up."
+    }
+  ],
+  "nonBlockingNotes": [
+    "The CTS-REV-04 regression (test_cts_payload.mjs:243-249) is rejected by the new schema maxItems 1 cap before correlation runs. The new correlation count join (validate_cts_payload.mjs:278-280) is effectively redundant defense-in-depth. For Quote, schema min/max 1 already forces equality. For Tender, required tenderId plus :200 and the positional identity join already force it. Removing :278-280 would not fail any test. This is acceptable, but the test name overstates what it isolates.",
+    "The check() path is not unit-tested beyond current_input_errors. That includes index/receipt hash binding, git ancestry, historical byte identity, classification and source aliases. It is exercised only indirectly by the lineage verifier. The gate also requires full history for the referenced commits, so shallow CI checkouts will fail closed.",
+    "timeOffset is DurationType but is never passed through durationMs. It therefore accepts '-PT0S' and '-PT0.000S', which are rejected as 'Negative zero duration' wherever durations are parsed, and its magnitude is semantically unbounded beyond the lexical cap. This is low impact because timeOffset is signed by declaration; a one-line parse would make lexical canonicality consistent.",
+    "Within one Position reply, multiple streams may overlap in time. EiResponseType.createdDateTime is not related to envelope issuedAt; the fixtures carry createdDateTime 00:00:01 under an envelope issued at 00:00:00. Neither relationship is claimed by the contract, and both are listed only for future market-semantic qualification.",
+    "Exceptions other than the caught set (for example AttributeError from a non-object sourceInputs entry) propagate out of check_payload_evidence. verify_cts_specialist_contract.py:71 is outside its try block, so the verifier crashes rather than emitting a structured FAIL. This is fail-closed, but the output shape differs.",
+    "No reviewed path sets any receipt authority, execution, peer-identity, interoperability or admission claim to anything other than false. correlationVerified remains a data join only, consistent with the declared limitations."
+  ],
+  "limitations": [
+    "No tools were available. No file, test, schema compiler, Git command or runtime was executed or modified. All reproductions are derived from reading the supplied source and state expected, not observed, behaviour.",
+    "Recorded SHA-256 values, the pinned Git blobs at 5412f35e, a15638fc and 9341cc8e, and the preserved .txt aliases could not be recomputed or compared. I relied on the requester's statement that the public source files were byte-matched at this head.",
+    "Files referenced but not supplied were not reviewed: services.owl, the crosswalk, the UML type review, the ISO catalog/context assets, the source-resolution and source-review records, the lock file, the hosted workflow, and the preserved historical source aliases.",
+    "Scope is the local CTS project contract, payload schemas, parser, semantic/correlation joins and the current/historical evidence gate. Live market execution, authenticated peer binding, host authorization and certification are expressly unimplemented and unclaimed, and are not treated as defects.",
+    "This is an automated code review. It is not a human approval, an organizational certification, an OASIS/standards conformance determination or a domain admission decision."
+  ]
+}

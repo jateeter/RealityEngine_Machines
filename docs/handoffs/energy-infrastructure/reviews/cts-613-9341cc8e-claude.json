@@ -1,0 +1,85 @@
+{
+  "exactHead": "9341cc8e5a7f67974f78b57c6ecebc242ab8fd2d",
+  "reviewer": "Claude (claude-opus-5-5), independent non-author code reviewer for RealityEngine_Machines PR #613; not a human approver, not a standards or certification body",
+  "disposition": "REQUEST_CHANGES",
+  "findings": [
+    {
+      "id": "CTS-REV-01",
+      "severity": "P2",
+      "file": "machine_factory/domains/energyInfrastructure/tools/validate_cts_payload.mjs",
+      "line": 147,
+      "title": "Non-2xx (1xx) Position/Delivery reply can still carry metering/Position evidence",
+      "publicRationale": "Most checks define success as 200\u2013299 (lines 126, 177, 195). Line 147 instead rejects evidence only when responseCode >= 300. The schema allows codes 100\u2013199 (responseCode pattern ^[1-5][0-9]{2}, schema line 666). Line 126 requires a 1xx code to carry a non-RESP_Success detail, yet line 147 still accepts positions or delivered streams with it. This contradicts the declared rule that a failed response never supplies metering/Position evidence. The same split appears in the correlation path at line 283, where < 300 treats a 1xx subscription reply as successful. The result is three different meanings of success for one responseCode field.",
+      "minimalReproduction": "Take fixture EiRequestPosition.RESPONSE (or EiRequestDelivery.RESPONSE). Set payload.response.responseCode = '102' and payload.response.responseDetail = 'RESP_Unspecified', and keep payload.positions (or payload.delivered) populated. Call validateMessage(JSON.stringify(msg), {nowMs: 1798848030000}). Expected by contract: rejection. Actual by code reading: accepted, with streams returned in envelope.payload. The existing test at test_cts_payload.mjs:169-173 only exercises code 403.",
+      "requestedCorrection": "Use one success predicate for every responseCode interpretation, including the evidence guard and the subscription-action join. Either reject non-2xx/non-error codes in the project binding or treat them as non-success everywhere. Add a regression test for a 1xx code."
+    },
+    {
+      "id": "CTS-REV-02",
+      "severity": "P2",
+      "file": "machine_factory/domains/energyInfrastructure/tools/validate_cts_payload.mjs",
+      "line": 105,
+      "title": "Canonical-instant check covers only a few fields; other InstantType fields accept unrepresentable leap-second values",
+      "publicRationale": "InstantType (schema lines 70-75) is a digit pattern plus ajv-formats full-mode date-time. ajv-formats accepts a :60 leap second at 23:59 UTC, but Date.parse returns NaN for it. The canonical round-trip in instant() (lines 105-108) runs only on issuedAt, expiresAt, boundingInterval.start, stream.streamStart and create-request expirationTime. Every other InstantType field therefore passes with a value the binding itself cannot represent as a canonical UTC millisecond instant. Those fields include tenderDetail.interval.start, instrumentStart, createdDateTime, modifiedTime, the session* times, tradeableInstrumentRange.start, ticker createdTime and ticker/transaction expirationTime. The report (line 31) and bindingDecisions.instant describe instants as canonical. Downstream consumers that parse these fields would receive NaN or inconsistent times from a message the receipt marks as validated.",
+      "minimalReproduction": "Take fixture EiCreateTender.REQUEST and set payload.tender[0].tenderDetail.interval.start = '2027-01-02T23:59:60.000Z'. Alternatively set payload.response[0].createdDateTime to the same value in EiCreateTender.RESPONSE. Validate with nowMs 1798848030000. Expected: rejection as non-canonical. Actual by code reading: the schema accepts it (ajv-formats leap-second allowance) and no semantic check parses the field. validateTypeSchemaOnly('InstantType', '\"2027-01-02T23:59:60.000Z\"') likewise returns schemaValid: true.",
+      "requestedCorrection": "Apply the canonical instant round-trip to every InstantType-typed value, not only the envelope and bounding fields, or exclude leap seconds at schema level. Add a regression test for a leap-second value in a nested instant field."
+    },
+    {
+      "id": "CTS-REV-03",
+      "severity": "P3",
+      "file": "machine_factory/domains/energyInfrastructure/tools/validate_cts_payload.mjs",
+      "line": 279,
+      "title": "Correlated cancellation reply can omit requested artifacts and still report correlationVerified: true",
+      "publicRationale": "With a trusted request, lines 279-282 only check that each returned eiCanceledResponse.marketOrderId was requested. Nothing requires every requested ID to be accounted for. EiCanceledQuotePayload allows eiCanceledResponse to be empty (minItems 0, schema line 1844), and lines 172-180 skip all joins when the array is empty. A reply can therefore drop requested orders or quotes, or carry no per-artifact outcome at all, and still be marked correlated. The contract's responseJoins text says cancellation outcome and requested artifact IDs must agree.",
+      "minimalReproduction": "Use an EiCancelTender.REQUEST with payload.marketOrderIds = ['order.fixture.1', 'order.fixture.2']. Pair it with the EiCancelTender.RESPONSE fixture, which has one eiCanceledResponse for 'order.fixture.1' and one 200 response. Validate the response with trustedRequest set to that request. Actual by code reading: receipt.correlationVerified === true, and order.fixture.2 is unaccounted for. For quotes, set EiCancelQuote.RESPONSE payload.eiCanceledResponse = [] with a 200 response; correlation also passes.",
+      "requestedCorrection": "Define and enforce a coverage rule for correlated cancellation replies, or explicitly declare partial coverage as a limitation. One option: require each requested ID to appear exactly once; another: require an explicit failure entry. Add a test for omitted requested IDs."
+    },
+    {
+      "id": "CTS-REV-04",
+      "severity": "P3",
+      "file": "machine_factory/domains/energyInfrastructure/tools/validate_cts_payload.mjs",
+      "line": 274,
+      "title": "Failed Quote-create acknowledgement count is not joined to the submitted Quote count",
+      "publicRationale": "The submitted-artifact join (lines 274-278) runs only when the reply carries a non-empty quoteId array. A failed Quote-create reply may omit quoteId (line 199, bindingDecisions.errorAcknowledgements). In that case nothing ties response.length and partyId.length to the single submitted Quote (quote maxItems 1). The contract's batchReceipts rule asks for positional arrays with matching lengths. A correlated reply can therefore contain more failure acknowledgements than there were submissions.",
+      "minimalReproduction": "Use fixture EiCreateQuote.REQUEST, which has one quote. Start from EiCreateQuote.RESPONSE and delete quoteId and marketQuoteId. Set response to three copies of a 400/RESP_InvalidArtifact EiResponseType and partyId to ['owner.fixture', 'owner.fixture', 'owner.fixture']. Validate with trustedRequest set to the request. Actual by code reading: correlationVerified === true.",
+      "requestedCorrection": "When correlating a create reply, require response.length and partyId.length to equal the submitted item count, whether or not the reply echoes submission IDs. Add a regression test."
+    },
+    {
+      "id": "CTS-REV-05",
+      "severity": "P3",
+      "file": "machine_factory/domains/energyInfrastructure/tools/validate_cts_payload.mjs",
+      "line": 252,
+      "title": "Correlation does not check reply causality or distinct message identity",
+      "publicRationale": "The trusted-request join checks inReplyTo === request.messageId and both lifetimes against nowMs. It does not require response.issuedAt >= request.issuedAt. It also does not require response.messageId !== request.messageId. A reply stamped before the request it answers, or reusing the request's own messageId, is reported as correlated. Local checks cannot prove timing, but these are cheap deterministic data joins consistent with the contract's 'exact prior request' wording.",
+      "minimalReproduction": "Set EiCreateTransaction.REQUEST issuedAt = '2027-01-02T00:00:30.000Z' and expiresAt = '2027-01-02T00:01:30.000Z'. Leave EiCreateTransaction.RESPONSE issuedAt at '2027-01-02T00:00:00.000Z', and set its messageId = 'msg.2.REQUEST'. Validate the response at nowMs 1798848030000 with trustedRequest set to the request. Actual by code reading: correlationVerified === true.",
+      "requestedCorrection": "Add reply-not-before-request and distinct-messageId conditions to the correlation join, or declare their absence in the limitations. Add tests for both."
+    },
+    {
+      "id": "CTS-REV-06",
+      "severity": "P3",
+      "file": "machine_factory/domains/energyInfrastructure/tools/verify_cts_specialist_contract.py",
+      "line": 53,
+      "title": "Local qualification receipt's pinned hashes are not checked by any gate",
+      "publicRationale": "acceptance/tn2387-v004/cts-payload-qualification-v004.1.json records SHA-256 values for the contract, profile, pin manifest, schema, fixtures, OWL-S file and all four tools. Its sourceIdentityStatus is EXACT_TESTED_BYTES_MATCH_COMMITTED_GIT_BLOBS. The lineage verifier checks schema pins and contract lineage but never reads this receipt. The tests do not check it either. If any listed file changes later, the receipt keeps claiming exact tested-byte identity with no failing gate. That lets local evidence be read as describing code it did not test.",
+      "minimalReproduction": "Change any byte in tools/validate_cts_payload.mjs, or add a fixture case to examples/cts-v004.1-payload-fixtures.json. Then run verify_cts_specialist_contract.py and the node tests. Expected: a failure saying the qualification receipt no longer matches its inputs. Actual by code reading: no check covers the receipt, so it keeps asserting 110/110 over different bytes.",
+      "requestedCorrection": "Add a gate that recomputes the receipt's sourceInputs hashes. On mismatch, either fail or explicitly mark the receipt historical/superseded."
+    }
+  ],
+  "nonBlockingNotes": [
+    "DurationType accepts several lexical forms of the same value (e.g. 'PT3600S', 'PT3600.0S', 'PT3600.000S'). The correlation joins on boundingInterval.duration and requestedDeliveryGranularity compare raw strings (validate_cts_payload.mjs:269-273), so equivalent durations are rejected. This fails closed, but either a canonical duration form or numeric comparison would avoid false rejections.",
+    "Stream containment (validate_cts_payload.mjs:141-146) computes stream end from the interval count and ignores streamUid gaps. If streamUid is meant as an interval index, gapped UIDs (e.g. 0, 5) can place data outside the bounding interval while passing. The intended streamUid semantics could be stated in the contract.",
+    "The endpoint credential check (validate_cts_payload.mjs:163-164) tests URL.search and URL.hash, which are empty for a bare trailing '?' or '#'. An empty userinfo such as 'https://:@host/' also passes. None of these carry credentials, but 'no query/fragment' is not enforced literally.",
+    "The CurrencyCode enum includes XXX (no currency), XTS (testing) and precious-metal codes (XAU, XAG, XPD, XPT), because the generator takes every current-list alphabetic code. Whether these are acceptable market currencies is a profile decision worth stating.",
+    "The successor profile's CTS-14.2-11 text says 'UTC instants with explicit offset', while the binding accepts only 'Z'-suffixed millisecond UTC. The wording could be aligned with bindingDecisions.instant.",
+    "Correlating a create reply reruns checkSemantics on the request, which again requires each offer's expirationTime > nowMs. A valid reply that arrives after a short-lived offer expired, but before the request expired, is rejected. This fails closed; noted for host integration.",
+    "The pin manifest path is not itself symlink-checked, and the default validator (used by the tests and by the CLI without --pins-sha256) trusts whatever manifest is on disk. The report declares this; a host that does not bind the manifest SHA-256 gets only self-consistency, not tamper detection.",
+    "Session/summary ordering (sessionStart <= sessionOpen <= sessionPreClose <= sessionClose; lowPrice <= firstPrice/lastPrice <= highPrice) is not checked. The contract does not claim these checks, so this is listed only for completeness.",
+    "Nothing found in the reviewed code sets any receipt claim (authorizationGranted, operationExecuted, peerIdentityVerified, interoperabilityQualified, domainAdmission) to anything other than false. No reviewed path treats schema or correlation success as authentication, authorization, execution or CTS conformance. The correlationVerified name may still be worth documenting as a data join at integration boundaries."
+  ],
+  "limitations": [
+    "No tools were available: no file, test, schema compiler or runtime was executed or modified. Every reproduction is derived from reading the supplied source and states expected, not observed, behaviour.",
+    "CTS-REV-02 relies on the documented behaviour of ajv-formats full-mode date-time, which admits a :60 leap second at 23:59 UTC, and of V8 Date.parse, which rejects it. The exact ajv-formats version was not inspected.",
+    "Files referenced but not supplied were not reviewed: services.owl, cts-operation-type-crosswalk.json, the ISO catalog/context assets, the hosted workflow definition and the prior profile/baseline. The pinned SHA-256 values could not be recomputed against the committed bytes.",
+    "Review scope is the local contract, schema, parser, semantic/correlation joins and evidence claims only. Live CTS interoperability, market execution, authentication and host authorization were out of scope by instruction and are not treated as defects.",
+    "This is an automated code review. It is not a human approval, an independent engineering or organizational certification, an OASIS/standards conformance determination or a domain admission decision."
+  ]
+}

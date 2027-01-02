@@ -1,0 +1,65 @@
+{
+  "schemaVersion": 1,
+  "targetRelease": "V0.0.4",
+  "status": "NOT_READY_NO_FRESH_RUN",
+  "scope": "Simulated selected CTS profile; no hardware or financial execution",
+  "requiredEnvironment": {
+    "RE_FREE_PORTS": "true",
+    "runtimeWindow": "EXCLUSIVE_COORDINATED_WINDOW_REQUIRED"
+  },
+  "requiredPins": [
+    "sourceCommits",
+    "corpusHash",
+    "imageDigests",
+    "configurationHash",
+    "addressLayoutHash",
+    "sourceCohortHash",
+    "testHarnessHash",
+    "memoryBudgetBytes",
+    "retentionLimits"
+  ],
+  "runtimeChecks": [
+    "instance identities and selected RE/PE endpoints",
+    "corpus count and machine identities",
+    "PE and RE capacity cover required vector span (slack allowed)",
+    "Source/action/owner joins with epoch and freshness",
+    "clocks and paired-step continuity",
+    "no unexplained restart or replay",
+    "complete non-skipped case observations"
+  ],
+  "gates": {
+    "frozenInputs": false,
+    "exclusiveWindow": false,
+    "sizingAndIdentity": false,
+    "restartBehaviorBounded": false,
+    "freshRunComplete": false,
+    "independentEvidenceChecked": false
+  },
+  "knownBlockers": [
+    {
+      "id": "RUNTIME-01",
+      "finding": "Earlier Go and Rust observations are partial; reset/read-failure causes unresolved",
+      "disposition": "OPEN_NOT_A_PASS"
+    },
+    {
+      "id": "RUNTIME-02",
+      "finding": "Prior collector required exact PE/RE equality; valid capacity slack must be accepted without permitting undersizing",
+      "disposition": "NEW_PREFLIGHT_ACCEPTS_SLACK_LEGACY_COLLECTOR_AND_LIVE_EVIDENCE_STILL_OPEN"
+    },
+    {
+      "id": "RUNTIME-03",
+      "finding": "Static re-index work is active separately; pin tested layout and requalify changes",
+      "disposition": "OPEN_COORDINATION_DEPENDENCY"
+    }
+  ],
+  "historicalEvidencePolicy": "Preserve raw evidence; do not replace failures or infer success from health checks",
+  "runPermission": "NO_NEW_LIVE_WINDOW_CLAIMED_BY_THIS_RECORD",
+  "preparation": {
+    "status": "OFFLINE_SOURCE_BASELINE_PREPARED_EXECUTION_GATES_OPEN",
+    "recipe": "assets/tn2387-runtime-profile-v004.json",
+    "baseline": "acceptance/tn2387-v004/prepared-runtime-baseline.json",
+    "observation": "acceptance/tn2387-v004/runtime-observation-summary.json",
+    "newPreflightRegressionTests": 14,
+    "authenticatesOrAuthorizesExecution": false
+  }
+}
