@@ -14,6 +14,8 @@ REQUIRED_CURRENT_INPUTS = {
     'tools/validate_cts_payload.mjs', 'tools/test_cts_payload.mjs', 'tools/verify_cts_specialist_contract.py',
     'tools/verify_cts_payload_evidence.py', 'tools/test_tn2387_cts_evidence.py',
 }
+REQUIRED_REPOSITORY_INPUTS = {'package.json', 'package-lock.json'}
+INDEX_CLAIMS = {'peerAgreementVerified', 'interoperabilityQualified', 'independentCertification', 'domainAdmission'}
 CLAIMS = {'peerAgreementVerified', 'liveCTSInteropQualified', 'nativeExecutionPerformed',
           'independentCertification', 'domainAdmission', 'authorizationGranted'}
 
@@ -25,19 +27,14 @@ def safe_relative(path):
             not any(p in ('..', '.git') for p in PurePosixPath(path).parts))
 
 
-def current_input_errors(root, receipt):
+def input_errors(root, inputs):
     errors, seen = [], set()
-    if receipt.get('kind') != 'LOCAL_SYNTHETIC_CTS_PAYLOAD_SCHEMA_QUALIFICATION_NOT_CONFORMANCE':
-        errors.append('Wrong CTS qualification evidence kind')
-    claims = receipt.get('claims', {})
-    if (receipt.get('targetRelease') != 'V0.0.4' or set(claims) != CLAIMS or
-            any(value is not False for value in claims.values())):
-        errors.append('CTS qualification evidence promotes scope or authority')
-    inputs = receipt.get('sourceInputs')
     if not isinstance(inputs, list) or not inputs:
-        return errors + ['CTS qualification source inputs missing']
+        return ['CTS qualification source inputs missing']
     root = Path(root).resolve()
     for entry in inputs:
+        if not isinstance(entry, dict):
+            errors.append('CTS tested-source entry must be an object'); continue
         path, expected = entry.get('path'), entry.get('sha256')
         if not safe_relative(path) or path in seen:
             errors.append('Unsafe or duplicate CTS tested-source path'); continue
@@ -54,6 +51,38 @@ def current_input_errors(root, receipt):
     return errors
 
 
+def index_errors(index):
+    errors = []
+    if index.get('kind') != 'CTS_QUALIFICATION_CURRENT_AND_HISTORICAL_EVIDENCE_INDEX':
+        errors.append('Wrong CTS qualification index kind')
+    claims = index.get('claims')
+    if (index.get('targetRelease') != 'V0.0.4' or not isinstance(claims, dict) or
+            set(claims) != INDEX_CLAIMS or any(value is not False for value in claims.values())):
+        errors.append('CTS qualification index promotes authority or omits required claims')
+    return errors
+
+
+def current_input_errors(root, receipt, repository_root=None):
+    errors = []
+    if receipt.get('kind') != 'LOCAL_SYNTHETIC_CTS_PAYLOAD_SCHEMA_QUALIFICATION_NOT_CONFORMANCE':
+        errors.append('Wrong CTS qualification evidence kind')
+    claims = receipt.get('claims')
+    if (receipt.get('targetRelease') != 'V0.0.4' or not isinstance(claims, dict) or
+            set(claims) != CLAIMS or any(value is not False for value in claims.values())):
+        errors.append('CTS qualification evidence promotes scope or authority')
+    errors.extend(input_errors(root, receipt.get('sourceInputs')))
+    repo_inputs = receipt.get('repositoryInputs')
+    if (not isinstance(repo_inputs, list) or
+            any(not isinstance(entry, dict) for entry in repo_inputs) or
+            {entry.get('path') for entry in repo_inputs} != REQUIRED_REPOSITORY_INPUTS):
+        errors.append('Current CTS qualification must bind package.json and package-lock.json')
+    if repository_root is None:
+        errors.append('Repository root required for CTS dependency evidence')
+    else:
+        errors.extend(input_errors(repository_root, repo_inputs))
+    return errors
+
+
 def recorded_input_errors(root, receipt):
     errors = []
     commit = receipt.get('sourceCommit')
@@ -63,11 +92,12 @@ def recorded_input_errors(root, receipt):
                                        'rev-parse', '--show-toplevel'], text=True).strip())
     subprocess.run(['git', '-c', 'core.fsmonitor=false', 'merge-base', '--is-ancestor', commit, 'HEAD'],
                    cwd=repo, check=True, capture_output=True)
-    for entry in receipt['sourceInputs']:
+    for entry, prefix in ([(r, PREFIX) for r in receipt['sourceInputs']] +
+                          [(r, '') for r in receipt.get('repositoryInputs', [])]):
         if not safe_relative(entry['path']):
             errors.append('Unsafe recorded CTS source path'); continue
         raw = subprocess.check_output(['git', '-c', 'core.fsmonitor=false', 'show',
-                                       commit + ':' + PREFIX + entry['path']], cwd=repo)
+                                       commit + ':' + prefix + entry['path']], cwd=repo)
         if hashlib.sha256(raw).hexdigest() != entry['sha256']:
             errors.append('Recorded CTS source differs: ' + entry['path'])
     return errors
@@ -77,8 +107,7 @@ def check(root):
     root, errors = Path(root), []
     try:
         index = json.loads((root / 'acceptance/tn2387-v004/cts-qualification-index.json').read_text())
-        if index['targetRelease'] != 'V0.0.4' or any(index['claims'].values()):
-            errors.append('CTS qualification index promotes authority')
+        errors.extend(index_errors(index))
         entries = [(index['current'], True)] + [(r, False) for r in index['historical']]
         for entry, current in entries:
             if not safe_relative(entry['path']):
@@ -91,7 +120,9 @@ def check(root):
             if current:
                 if {r['path'] for r in receipt['sourceInputs']} != REQUIRED_CURRENT_INPUTS:
                     errors.append('Current CTS qualification must cover the complete validator/schema/test input set')
-                errors.extend(current_input_errors(root, receipt))
+                repo = Path(subprocess.check_output(['git', '-c', 'core.fsmonitor=false', '-C', str(root),
+                                                     'rev-parse', '--show-toplevel'], text=True).strip())
+                errors.extend(current_input_errors(root, receipt, repo))
             else:
                 if entry['classification'] != 'HISTORICAL_SUPERSEDED_BY_PR613_REVIEW_CORRECTIONS_NOT_CURRENT_CODE_QUALIFICATION':
                     errors.append('Historical CTS evidence is not clearly superseded')
@@ -106,7 +137,7 @@ def check(root):
                 subprocess.run(['git', '-c', 'core.fsmonitor=false', 'merge-base', '--is-ancestor', receipt_commit, 'HEAD'],
                                cwd=repo, check=True, capture_output=True)
                 original = subprocess.check_output(['git', '-c', 'core.fsmonitor=false', 'show',
-                                                     receipt_commit + ':' + PREFIX + entry['path']], cwd=repo)
+                                                     receipt_commit + ':' + prefix + entry['path']], cwd=repo)
                 if original != raw:
                     errors.append('Historical CTS receipt differs from its original committed bytes')
                 if (set(receipt['claims']) != CLAIMS or any(value is not False for value in receipt['claims'].values())):
@@ -117,6 +148,6 @@ def check(root):
                     data = (repo / alias['preservedAlias']).read_bytes()
                     if hashlib.sha256(data).hexdigest() != alias['sha256'] or alias['sha256'] != by_path[alias['sourcePath']]:
                         errors.append('Historical CTS source alias changed')
-    except (OSError, ValueError, KeyError, TypeError, subprocess.SubprocessError) as error:
+    except (OSError, ValueError, KeyError, TypeError, AttributeError, subprocess.SubprocessError) as error:
         errors.append(str(error))
     return errors

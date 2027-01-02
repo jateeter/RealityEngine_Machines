@@ -21,7 +21,7 @@ The [verbatim public review](../../../../docs/handoffs/energy-infrastructure/rev
 
 The original 110-test receipt remains unchanged and is explicitly HISTORICAL/SUPERSEDED in the [qualification index](../acceptance/tn2387-v004/cts-qualification-index.json). Its original receipt commit and source commit are checked independently. The four original executed source tools are preserved as non-executable `.txt` aliases under `docs/handoffs/energy-infrastructure/executed-source/cts-a15638fc/`, with original SHA-256 values. The other recorded inputs remain available through their immutable public Git source commit.
 
-The [current correction receipt](../acceptance/tn2387-v004/cts-payload-qualification-v004.1-review1.json) binds the new tests and exact current source. The new gate checks every current validator/schema/test input, refuses changed/missing/linked/duplicate paths, checks source-commit ancestry and byte identity, and preserves all no-authority claims. It does not rewrite old results to make them appear to test new code.
+The [current correction receipt](../acceptance/tn2387-v004/cts-payload-qualification-v004.1-review2.json) binds the new tests and exact current source. The new gate checks every current validator/schema/test input, refuses changed/missing/linked/duplicate paths, checks source-commit ancestry and byte identity, and preserves all no-authority claims. It does not rewrite old results to make them appear to test new code.
 
 All original nine CTS source findings and the prior 1,782-input prepared baseline remain intact. Six code-review findings are separate from those nine local source interpretation decisions. Corrected-head non-author review is required; the original REQUEST_CHANGES report is not automatically converted into approval by author fixes.
 
@@ -46,3 +46,14 @@ python3 machine_factory/domains/energyInfrastructure/tools/verify_cts_specialist
 ```
 
 No installation, runtime startup/step, broker change, grant, trade, Source write or actuator call occurred. External CTS peer agreement and independent organizational certification remain separate pending gates.
+
+## Corrected-head review and two further evidence fixes
+
+Claude reviewed exact head `21cdc3e1af9b3c15be4ef04cfe82c3bd8c973a73` with the same read-only/no-tools protocol. The [verbatim second review](../../../../docs/handoffs/energy-infrastructure/reviews/cts-613-21cdc3e1-claude.json) resolved all six original findings and returned NO_BLOCKING_FINDINGS, with two non-blocking findings. Both were [reproduced against that immutable gate](../../../../docs/handoffs/energy-infrastructure/reviews/cts-613-21cdc3e1-reproductions.json) and corrected rather than waived:
+
+- CTS-REV2-01: require the exact qualification-index kind and complete false-valued claim set. Empty/missing/extra/non-boolean claims are rejected.
+- CTS-REV2-02: bind repository `package.json` and `package-lock.json` bytes in the current receipt, check them against the working tree and recorded Git commit, and invalidate qualification on dependency-lock changes. The test receipt records both resolved Ajv and ajv-formats versions and compares them with the lock before emission. This is dependency provenance for the local tests, not a runtime package-integrity attestation.
+
+The original 110-test receipt and the first correction's 116-test/31-regression receipt both remain unchanged and explicitly superseded. The two changed evidence tools from checkpoint `5412f35e` are preserved as `.txt` source aliases. The current successor records 116 payload tests and 36 TN2387 Python regressions. Index-shape and lock-change tests exercise the two additional fixes.
+
+Other non-blocking observations remain disclosed: the create-count regression principally exercises the schema cap; full Git-history lineage is required and shallow checkouts fail closed; signed timeOffset negative-zero canonicality, cross-stream chronology and response-created-time relationships are not additional qualified market semantics. The new gate converts non-object source-input entries into errors; it does not claim a complete malformed-JSON fuzz campaign. No standard, peer or authorization claim is promoted. A further exact-head non-author review remains required after these fixes.
