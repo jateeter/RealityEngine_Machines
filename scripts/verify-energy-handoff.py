@@ -979,7 +979,8 @@ def main():
     for review_id in ['R02','R03','R04','R05','R06','R07','R08']:checks+=parent_workflow_disposition(tracked,review_id)
     prepared=runpy.run_path(str(ROOT/'scripts/verify-ac01-prepared-contract.py'))
     assert prepared['PACKET'].relative_to(ROOT).as_posix() in tracked,'Prepared execution contract must be tracked'
-    checks+=prepared['verify'](json.loads(prepared['PACKET'].read_text()))['checks']
+    assert prepared['ARCHIVED_SOURCE'].relative_to(ROOT).as_posix() in tracked,'Archived source binding must be tracked'
+    checks+=prepared['verify'](json.loads(prepared['PACKET'].read_text()),archived=True)['checks']
     rotation=runpy.run_path(str(ROOT/'scripts/verify-ac01-key-rotation.py'))
     assert rotation['PACKET'].relative_to(ROOT).as_posix() in tracked,'Rotation proof must be tracked'
     checks+=rotation['verify'](json.loads(rotation['PACKET'].read_text()))['checks']

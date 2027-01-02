@@ -66,9 +66,11 @@ The preflight must report NOT_READY: selected CTS payload/span, runtime image di
 
 Check out the `sourceCommits.RealityEngine_Machines` commit in the prepared baseline to reproduce its exact source checkpoint. Use a fresh output path; neither generator overwrites an existing record. Obtain exact CS01/CSD06/CSD03 HTML URLs listed in the source pins and verify their hashes. The crosswalk generator rejects substituted sources. The UML sidecar is a separately authored source-review record, not generated from prose.
 
+Save the final packet’s `preparedAt` value as `ei_prepared_at` before checking out its source checkpoint.
+
 ```bash
 python3 machine_factory/domains/energyInfrastructure/tools/build_tn2387_crosswalk.py --sources /path/to/authorized-source-cache --out /tmp/cts-crosswalk-reproduced.json
-python3 machine_factory/domains/energyInfrastructure/tools/prepare_tn2387_baseline.py --as-of <preparedAt-from-baseline> --out /tmp/tn2387-baseline-reproduced.json
+python3 machine_factory/domains/energyInfrastructure/tools/prepare_tn2387_baseline.py --as-of "$ei_prepared_at" --out /tmp/tn2387-baseline-reproduced.json
 python3 machine_factory/domains/energyInfrastructure/tools/verify_tn2387_crosswalk.py
 python3 -m unittest discover -s machine_factory/domains/energyInfrastructure/tools -p 'test_tn2387_*.py'
 python3 machine_factory/domains/energyInfrastructure/tools/tn2387_runtime_preflight.py machine_factory/domains/energyInfrastructure/acceptance/tn2387-v004/prepared-runtime-baseline.json --root .
@@ -77,3 +79,7 @@ python3 machine_factory/domains/energyInfrastructure/tools/tn2387_runtime_prefli
 The final command intentionally exits 1 for this NOT_READY preparation record. A structurally valid capture still requires authenticated independent review: no preflight output grants authority. Regression tests use isolated synthetic fixtures and do not prove live CTS or MQTT behavior. New tests and the crosswalk integrity verifier are included in the hosted corpus workflow.
 
 Next: resolve the nine source interpretations with the selected specialist contract, finish executable payload schemas/negative vectors, approve the exact identity/layout cohort, bind real image/configuration/Source evidence, then coordinate a fresh execution window. Keep all prior runs and scoped acceptance dispositions intact.
+
+## Historical preparation verification
+
+Refreshing the current V0.0.4 asset inventory exposed a historical verifier assumption: the sealed preparation contract expected its old package to remain the current package. The sealed contract is unchanged. An additive archived-source receipt binds it to recorded commit `949adc026de21e6035590e0ea1b4d1ca36c3752d`; archived mode checks the exact packet, manifest, file set, every original asset hash/size and ancestor relationship. The handoff integrity check explicitly selects that mode. The default signing/execution verifier remains strict against the current package and refuses the old package after these changes; archived verification grants no current authority.
