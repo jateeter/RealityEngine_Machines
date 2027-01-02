@@ -143,7 +143,7 @@
     "maxQuoteCreateItems": 1
   },
   "bindingDecisions": {
-    "instant": "Canonical UTC with millisecond precision; offset conversion only by a declared external adapter, never implicit",
+    "instant": "Canonical UTC Z-suffixed millisecond Instant strings, excluding leap seconds not representable by the selected Date runtime; no implicit offset conversion",
     "duration": "Fixed seconds including millisecond fractions; signed duration only where permitted (for example timeOffset); positive interval/product/granularity durations",
     "integer": "Canonical exact signed 64-bit decimal strings; nonnegative quantities except signed stream/net quantities",
     "ids": "Opaque typed strings; identifiers do not authenticate or authorize",
@@ -159,7 +159,14 @@
     "country": "Pinned available ISO 3166 alpha2 context only; no inference from currency",
     "errorAcknowledgements": "A failed Quote create may omit marketQuoteId and quoteId; successful acknowledgements require assigned/echoed IDs. Tender IDs remain echoed on failure.",
     "scope": "Payload data validation only; no specialist endpoint activated or new clearing mechanism implemented.",
-    "responseJoins": "Exact prior request message/operation/market/country/Party/counterparty/artifact identity, bounding interval and requested Delivery granularity; successful subscription action matches request. Cancellation outcome/status and requested artifact IDs must agree."
+    "responseJoins": "Exact prior request message/operation/market/country/Party/counterparty/artifact identity, bounding interval and requested Delivery granularity; successful subscription action matches request. Cancellation outcome/status and requested artifact IDs must agree. Every requested cancellation requires exactly one explicit success or failure outcome; all create acknowledgement counts equal submitted item counts even when IDs are omitted; reply IDs are distinct from request IDs and reply issuedAt cannot predate request issuedAt.",
+    "responseSuccess": "Only 200 through 299 are success everywhere. Informational/redirect/error responses cannot provide Position/Delivery evidence.",
+    "durationEquality": "Correlated intervals/granularity require the exact submitted lexical duration form; numerically equivalent alternate forms fail closed without normalization.",
+    "streamUID": "Strictly increasing sortable identifiers, not temporal indexes. Consecutive array positions determine elapsed time even when UID numeric values have gaps.",
+    "currencyEligibility": "Pinned ISO identities only, including XXX/XTS/metal codes. Identity validity does not establish monetary eligibility; live settlement remains deferred and host policy is separate.",
+    "lateCreateReplies": "Offer validity is rechecked at correlation time; late acknowledgements after offer expiry fail closed and require accountable reconciliation, not automatic retry.",
+    "clockCausality": "Data-level reply chronology uses zero permitted skew; this does not qualify physical clock synchronization. Any skew tolerance needs a reviewed successor profile.",
+    "evidenceScope": "The qualification index selects one current source-bound receipt and explicitly superseded historical receipts; every current tested input hash is gated. Independent peer/certification claims remain false."
   },
   "extensions": [
     "Versioned project message envelope and payloadType discriminator",

@@ -55,7 +55,7 @@ def build(root=ROOT):
     d['PositiveInt64'] = {'type': 'string', 'maxLength': 19,
                           'pattern': '^' + bounded_positive(2**63 - 1) + '$'}
     d['InstantType'] = {'type': 'string', 'format': 'date-time', 'maxLength': 24,
-                        'pattern': r'^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}\.[0-9]{3}Z$'}
+                        'pattern': r'^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-5][0-9]\.[0-9]{3}Z$'}
     d['DurationType'] = {'type': 'string', 'maxLength': 18,
                          'pattern': r'^-?PT(?:0|[1-9][0-9]{0,8})(?:\.[0-9]{1,3})?S$'}
     d['IntervalType'] = obj({'start': ref('InstantType'), 'duration': ref('DurationType')})
@@ -147,6 +147,8 @@ def build(root=ROOT):
     d['EiCreatedQuotePayload'] = obj({'counterPartyId': ref('ActorIdType'), 'inResponseTo': ref('RefIdType'),
         'marketQuoteId': ref('MarketOrderIdType'), 'partyId': array('ActorIdType'),
         'quoteId': array('TenderIdType', 0), 'response': array('EiResponseType')}, ['quoteId', 'marketQuoteId'])
+    for name in ('partyId', 'quoteId', 'response'):
+        d['EiCreatedQuotePayload']['properties'][name]['maxItems'] = 1
     d['EiCancelQuotePayload'] = obj({**addresses, 'marketQuoteIds': array('MarketOrderIdType'), 'requestId': ref('RefIdType')})
     d['EiCanceledQuotePayload'] = obj({**addresses, 'eiCanceledResponse': array('EiCanceledResponseType', 0),
         'inResponseTo': ref('RefIdType'), 'response': array('EiResponseType')}, ['eiCanceledResponse'])

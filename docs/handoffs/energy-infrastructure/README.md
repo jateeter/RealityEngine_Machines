@@ -1,3 +1,5 @@
+[PR #613 non-author review, reproduced findings and corrections](../../../machine_factory/domains/energyInfrastructure/reports/CTS-PR613-non-author-review-corrections.md). Historical evidence is preserved; corrected-head review remains required.
+
 [CTS specialist contract and payload schemas — V0.0.4 revision 1](../../../machine_factory/domains/energyInfrastructure/reports/CTS-specialist-contract-v004.1-payload-schemas.md). Nine local interpretation choices are implemented; external peer agreement and conformance remain pending.
 
 [TN2387 operation/type crosswalk and prepared V0.0.4 baseline](../../../machine_factory/domains/energyInfrastructure/reports/TN2387-operation-crosswalk-and-runtime-baseline.md). Live readiness and source conflicts remain open.

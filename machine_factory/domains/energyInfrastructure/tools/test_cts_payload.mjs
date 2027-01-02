@@ -171,6 +171,21 @@ test('failed response never supplies metering/Position evidence', () => {
     m.payload.response.responseCode = '403'; m.payload.response.responseDetail = 'RESP_NotAuthorized';
   });
 });
+test('CTS-REV-01 every non-2xx response is non-success for returned evidence', () => {
+  for (const code of ['100', '102', '199', '300', '403', '500']) {
+    for (const id of ['EiRequestPosition.RESPONSE', 'EiRequestDelivery.RESPONSE']) reject(id, m => {
+      m.payload.response.responseCode = code; m.payload.response.responseDetail = 'RESP_Unspecified';
+    });
+  }
+});
+test('CTS-REV-02 all InstantType values exclude unrepresentable leap seconds', () => {
+  const leap = '2027-01-02T23:59:60.000Z';
+  assert.throws(() => type('InstantType', leap));
+  reject('EiCreateTender.REQUEST', m => m.payload.tender[0].tenderDetail.interval.start = leap);
+  reject('EiCreateTender.RESPONSE', m => m.payload.response[0].createdDateTime = leap);
+  reject('SessionDataType', m => m.payload.sessionStart = leap);
+  reject('MarketReferenceDataType', m => m.payload.modifiedTime = leap);
+});
 test('missing metering/Position stays absent and cannot become an ACK', () => {
   const delivery = fresh('EiRequestDelivery.RESPONSE'); delete delivery.payload.delivered;
   const result = run(delivery); assert.equal('delivered' in result.envelope.payload, false);
@@ -217,10 +232,39 @@ test('cancellation joins reject contradictory status and an unrequested artifact
   response.payload.eiCanceledResponse[0].marketOrderId = 'unrequested.order';
   assert.throws(() => run(response, {trustedRequest: JSON.stringify(request)}));
 });
+test('CTS-REV-03 every requested cancellation has exactly one explicit outcome', () => {
+  const request = fresh('EiCancelTender.REQUEST'); request.payload.marketOrderIds.push('order.fixture.2');
+  const response = fresh('EiCancelTender.RESPONSE');
+  assert.throws(() => run(response, {trustedRequest: JSON.stringify(request)}));
+  const quoteRequest = fresh('EiCancelQuote.REQUEST'), quoteResponse = fresh('EiCancelQuote.RESPONSE');
+  quoteResponse.payload.eiCanceledResponse = [];
+  assert.throws(() => run(quoteResponse, {trustedRequest: JSON.stringify(quoteRequest)}));
+});
+test('CTS-REV-04 failed Quote acknowledgements cannot outnumber submissions', () => {
+  const request = fresh('EiCreateQuote.REQUEST'), response = fresh('EiCreateQuote.RESPONSE');
+  delete response.payload.quoteId; delete response.payload.marketQuoteId;
+  response.payload.response = Array.from({length: 3}, () => ({...response.payload.response[0], responseCode: '400', responseDetail: 'RESP_InvalidArtifact'}));
+  response.payload.partyId = Array(3).fill('owner.fixture');
+  assert.throws(() => run(response, {trustedRequest: JSON.stringify(request)}));
+});
+test('CTS-REV-05 reply cannot predate request or reuse its message identity', () => {
+  const request = fresh('EiCreateTransaction.REQUEST'), response = fresh('EiCreateTransaction.RESPONSE');
+  response.messageId = request.messageId;
+  assert.throws(() => run(response, {trustedRequest: JSON.stringify(request)}));
+  response.messageId = 'different.reply'; request.issuedAt = '2027-01-02T00:00:30.000Z';
+  assert.throws(() => run(response, {trustedRequest: JSON.stringify(request)}));
+});
+test('gapped sortable UIDs identify consecutive array intervals, not elapsed-time indexes', () => {
+  const message = fresh('EiRequestDelivery.RESPONSE');
+  message.payload.delivered.streamIntervalDuration = 'PT1800S';
+  message.payload.delivered.streamIntervals = [{streamIntervalQuantity: '50', streamUid: '0'}, {streamIntervalQuantity: '50', streamUid: '5'}];
+  run(message);
+});
 test('Quote acceptance must join the accepted Quote reference', () => reject('EiAcceptQuote.REQUEST', m => m.payload.transaction.tender.referencedQuoteId = 'another'));
 test('endpoint metadata cannot hide credentials or request plaintext transport', () => {
   const insecure = 'http://cts.fixture.invalid/trade'; // insecure-transport: negative-test
-  for (const endpoint of [insecure, 'https://user:secret@cts.fixture.invalid/trade', 'https://cts.fixture.invalid/trade?token=secret']) {
+  for (const endpoint of [insecure, 'https://user:secret@cts.fixture.invalid/trade', 'https://cts.fixture.invalid/trade?token=secret',
+      'https://cts.fixture.invalid/trade?', 'https://cts.fixture.invalid/trade#', 'https://:@cts.fixture.invalid/trade']) {
     reject('SegmentReferenceDataType', m => m.payload.tradeEndpoint = endpoint);
   }
 });

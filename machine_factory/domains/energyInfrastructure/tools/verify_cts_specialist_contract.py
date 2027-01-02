@@ -5,6 +5,7 @@ import json
 from pathlib import Path
 import xml.etree.ElementTree as ET
 from build_cts_payload_schemas import build
+from verify_cts_payload_evidence import check as check_payload_evidence
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -67,6 +68,7 @@ def check(root=ROOT):
         require(all(r['verification'] == 'PENDING' for r in successor['conformanceDeclarations']), 'Local tests cannot close CTS declarations')
     except (OSError, ValueError, KeyError, TypeError, ET.ParseError) as error:
         errors.append(str(error))
+    errors.extend(check_payload_evidence(root))
     return errors
 
 

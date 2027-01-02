@@ -11,6 +11,7 @@ const addFormats = require('ajv-formats');
 const ROOT = fileURLToPath(new URL('../', import.meta.url));
 const sha = raw => createHash('sha256').update(raw).digest('hex');
 const fail = message => {throw new Error(message);};
+const isSuccess = code => Number(code) >= 200 && Number(code) < 300;
 
 /** Small bounded JSON reader, preserving duplicate-key detection before decoding. */
 export function parseCtsJson(raw) {
@@ -123,7 +124,7 @@ function checkSemantics(envelope, nowMs) {
       if (key in node && durationMs(node[key]) <= 0n) fail('Positive duration required');
     }
     if ('responseCode' in node) {
-      const success = Number(node.responseCode) >= 200 && Number(node.responseCode) < 300;
+      const success = isSuccess(node.responseCode);
       if (success !== (node.responseDetail === 'RESP_Success')) fail('Response detail/code mismatch');
     }
     if ('streamIntervals' in node) {
@@ -144,7 +145,7 @@ function checkSemantics(envelope, nowMs) {
         if (streamStart < start || streamEnd > end) fail('Stream outside bounding interval');
         if (stream.streamIntervals.some(item => !('streamIntervalQuantity' in item))) fail('Position/Delivery quantity required for each returned interval');
       }
-      if (node.response && Number(node.response.responseCode) >= 300 && streams.length) fail('Failed response cannot carry delivery/position evidence');
+      if (node.response && !isSuccess(node.response.responseCode) && streams.length) fail('Non-success response cannot carry delivery/position evidence');
     }
     for (const name of ['marketOrderIds', 'marketQuoteIds', 'marketOrderId', 'quoteId', 'tenderId']) {
       if (Array.isArray(node[name]) && new Set(node[name]).size !== node[name].length) fail('Duplicate identifier in acknowledgement or request');
@@ -161,7 +162,8 @@ function checkSemantics(envelope, nowMs) {
       if (BigInt(node.minTenderQuantity) > BigInt(node.maxTenderQuantity)) fail('Infeasible tender quantity bounds');
       for (const name of ['tradeEndpoint', 'subscriptionEndpoint']) {
         const url = new URL(node[name]);
-        if (url.protocol !== 'https:' || !url.hostname || url.username || url.password || url.search || url.hash) fail('Explicit credential-free HTTPS endpoint required');
+        if (url.protocol !== 'https:' || !url.hostname || url.username || url.password ||
+            /[?#]/.test(node[name]) || /^https:\/\/[^/]*@/.test(node[name])) fail('Explicit credential-free HTTPS endpoint required');
       }
     }
     for (const child of Object.values(node)) walk(child);
@@ -174,7 +176,7 @@ function checkSemantics(envelope, nowMs) {
     if (details.length && (details.length !== p.response.length ||
         new Set(details.map(item => item.marketOrderId)).size !== details.length)) fail('Cancellation acknowledgement joins differ');
     for (let i = 0; i < details.length; i++) {
-      const successful = Number(p.response[i].responseCode) >= 200 && Number(p.response[i].responseCode) < 300;
+      const successful = isSuccess(p.response[i].responseCode);
       if (details[i].success !== successful) fail('Cancellation success/status differs');
     }
   }
@@ -192,7 +194,7 @@ function checkSemantics(envelope, nowMs) {
       }
     } else {
       const ids = p.tenderId ?? p.quoteId ?? [];
-      const successful = p.response.map(r => Number(r.responseCode) >= 200 && Number(r.responseCode) < 300);
+      const successful = p.response.map(r => isSuccess(r.responseCode));
       if (successful.some(Boolean) && !successful.every(Boolean)) fail('Mixed create acknowledgement unsupported');
       const n = p.response.length;
       if (p.partyId.length !== n || (p.tenderId ? ids.length !== n :
@@ -206,6 +208,7 @@ function checkSemantics(envelope, nowMs) {
 export function createCtsValidator(root = ROOT, {expectedPinsSHA256 = null} = {}) {
   root = realpathSync(root);
   const pinPath = resolve(root, 'assets/cts-payload-schema-pins-v004.1.json');
+  if (lstatSync(resolve(root, 'assets')).isSymbolicLink() || lstatSync(pinPath).isSymbolicLink()) fail('Linked CTS schema pin manifest');
   const pinBytes = readFileSync(pinPath);
   if (expectedPinsSHA256 !== null && sha(pinBytes) !== expectedPinsSHA256) fail('Trusted CTS schema pin manifest differs');
   const pins = JSON.parse(pinBytes);
@@ -254,7 +257,8 @@ export function createCtsValidator(root = ROOT, {expectedPinsSHA256 = null} = {}
             envelope.operation !== request.operation || envelope.context.marketId !== request.context.marketId ||
             envelope.context.countryCode !== request.context.countryCode ||
             envelope.inReplyTo !== request.messageId || nowMs >= Date.parse(request.expiresAt) ||
-            nowMs < Date.parse(request.issuedAt)) fail('Response/request correlation differs');
+            nowMs < Date.parse(request.issuedAt) || envelope.messageId === request.messageId ||
+            Date.parse(envelope.issuedAt) < Date.parse(request.issuedAt)) fail('Response/request correlation differs');
         checkSemantics(request, nowMs);
         const expected = request.payload.requestId ?? request.payload.subscriptionRequestId;
         const before = request.payload, after = envelope.payload;
@@ -272,15 +276,19 @@ export function createCtsValidator(root = ROOT, {expectedPinsSHA256 = null} = {}
         if (before.requestedDeliveryGranularity && after.delivered &&
             before.requestedDeliveryGranularity !== after.delivered.streamIntervalDuration) fail('Requested Delivery granularity differs');
         for (const [submitted, returned, key] of [['tender', 'tenderId', 'tenderId'], ['quote', 'quoteId', 'quoteId']]) {
+          if (before[submitted] && (after.response.length !== before[submitted].length ||
+              after.partyId.length !== before[submitted].length)) fail('Create acknowledgement count differs from submitted count');
           if (before[submitted] && after[returned]?.length &&
               (before[submitted].length !== after[returned].length ||
                before[submitted].some((item, i) => item[key] !== after[returned][i]))) fail('Submitted artifact identity join differs');
         }
-        if (after.eiCanceledResponse) {
+        if (before.marketOrderIds || before.marketQuoteIds) {
           const ids = before.marketOrderIds ?? before.marketQuoteIds;
-          if (ids && after.eiCanceledResponse.some(item => !ids.includes(item.marketOrderId))) fail('Cancelled artifact was not requested');
+          const returned = (after.eiCanceledResponse ?? []).map(item => item.marketOrderId);
+          if (returned.length !== ids.length || new Set(returned).size !== returned.length ||
+              returned.some(id => !ids.includes(id))) fail('Every requested cancellation requires one explicit outcome');
         }
-        if (before.subscriptionActionRequested && after.response && Number(after.response.responseCode) < 300 &&
+        if (before.subscriptionActionRequested && after.response && isSuccess(after.response.responseCode) &&
             before.subscriptionActionRequested !== after.subscriptionActionTaken) fail('Subscription action join differs');
         const replies = [];
         const collect = node => {
@@ -296,6 +304,7 @@ export function createCtsValidator(root = ROOT, {expectedPinsSHA256 = null} = {}
       }
       return {envelope, receipt: {kind: 'CTS_PAYLOAD_VALIDATION_RECEIPT_NOT_AUTHORIZATION',
         contractId: contract.contractId, contractSHA256, schemaSHA256, inputSHA256: sha(raw),
+        pinManifestSHA256: sha(pinBytes), expectedPinManifestMatched: expectedPinsSHA256 !== null,
         operation: envelope.operation, payloadType: envelope.payloadType, correlationVerified,
         peerIdentityVerified: false, operationExecuted: false, authorizationGranted: false,
         interoperabilityQualified: false, domainAdmission: false}};
