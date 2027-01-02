@@ -1,3 +1,5 @@
+[CTS specialist contract and payload schemas — V0.0.4 revision 1](../../../machine_factory/domains/energyInfrastructure/reports/CTS-specialist-contract-v004.1-payload-schemas.md). Nine local interpretation choices are implemented; external peer agreement and conformance remain pending.
+
 [TN2387 operation/type crosswalk and prepared V0.0.4 baseline](../../../machine_factory/domains/energyInfrastructure/reports/TN2387-operation-crosswalk-and-runtime-baseline.md). Live readiness and source conflicts remain open.
 
 V0.0.4 planning: [TN2387 alignment and CTS conformance roadmap](../../../machine_factory/domains/energyInfrastructure/reports/NIST-TN2387-V004-conformance-roadmap.md). Proposed gates and existing EI anchors; no certification or acceptance granted. V0.0.3 stays closed and CI#1267 remains on hold.
