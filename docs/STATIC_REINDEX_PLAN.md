@@ -90,6 +90,22 @@ Declared cross-domain couplings through **PE input compositions** (`publishedDom
 5. **EI naming:** the 187 EI clones carry the same machine names as `energy`. They can coexist at separate cells, but machine names must also be unique across what one engine loads, so EI's `ENI` renaming (EI19) has to land before a universe loads both.
 6. **A corpus defect to fix in the rewrite:** in `health-personal/PatientSafetyTransportInterconnect.json`, `inputSequences[].metadata.expectedOutputRegion` is 3827+4, but the machine's output is 7378+4. It's stale metadata, and the fix is to set it to the machine's own output before mapping.
 
+## Verification through cesgen (owner, 2027-01-01)
+
+The CES contract shards (`domains/ces-contract-registry.json`, with the shards in `RealityEngine_CI/config/ces-contracts/`) are the oracle for this re-index, and they need no mapping.
+- A shard records, per machine name, what the machine committed at each step, projected onto its own output region. None of the 24 shards holds an absolute offset.
+- Every scope is recorded alone (`isolated: true`).
+- The recorder reads each output region from the corpus on disk, so it follows the new offsets unchanged.
+
+1. **The "before" for the full corpus, recorded before the rewrite.** No scope loads the whole corpus together, which is exactly where the cross-domain collisions and the 21 flips happen. So a full-corpus scope is recorded under today's layout, on the Mac Studio, by 01-07, at a pinned Machines commit.
+
+   It is kept as evidence and **not** added to `config/*-corpus.txt` on CI `main` yet. A new manifest stales this registry, and regression runs stop in `validate-machines` (scripts/CLAUDE.md, CI#877). The manifest and its shard land with the rewrite, with the registry regenerated in the same change.
+2. **Recording R1: the re-index alone, under the `0` seed.**
+   - The 15 domain shards and the 3 factory shards (energy-infrastructure, ai-governance-regime, threat-dynamics) must be **byte-identical in every machine's `committed` stream**. Each scope runs alone, so no cross-domain split can reach it, and any difference is a re-index defect.
+   - In the cross-domain scopes (`corpus:*`, and the new full-corpus scope), the only allowed differences are machines that read a split cell. Each is named with its cells.
+3. **Recording R2: the `-1` seed (RealityEngine_CI#1289), on top of R1.** Every difference from R1 is named with the unasserted cell that causes it. Keeping R1 and R2 apart keeps the re-index proof exact, and recording the domain scopes alone is cheap.
+4. **Back-to-back merge.** The fingerprint hashes each machine file, and the rewrite touches nearly all of them, so every registered shard goes stale at once. `tests/contracts/ces_contract_registry_test.py` fails on a stale shard. The Machines rewrite PR (with the regenerated registry) and the CI PR with the re-recorded shards therefore merge back to back, so neither `main` fails in between.
+
 ## Next phases
 
 | Dates | Phase |
@@ -98,5 +114,6 @@ Declared cross-domain couplings through **PE input compositions** (`publishedDom
 | 01-08 | Freeze |
 | 01-08 to 01-14 | Rewrite the corpus from the frozen record (a generator, never by hand). Regenerate `region-allocation.json`, `semantic-bus-registry.json`, the OWL ABox regions and the corpus index. EI goes through its holder |
 | 01-12 to 01-18 | Migrate the consumers through the record |
-| 01-15 to 01-21 | Derived artifacts and a 5-of-5 re-record, together with the `-1` seed (RealityEngine_CI#1289) |
+| 01-02 to 01-07 | The full-corpus "before" recording on the Mac Studio (see Verification) |
+| 01-15 to 01-21 | Derived artifacts; recording R1 (re-index alone, `0` seed), then recording R2 (the `-1` seed, RealityEngine_CI#1289) |
 | by 01-24 | The before/after report. After mapping through the record, every trajectory equals Codex's 2027-01-01 baseline, except the named split and seed changes |
