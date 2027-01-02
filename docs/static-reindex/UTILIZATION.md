@@ -66,6 +66,7 @@ Together, the interconnects and IFRS hold **4,015 of the 4,584 unused cells (88%
    - **125 machines** have input cells that must be exactly 0 in every event, **2,355 cells** in all. Most are the (30, 4) interconnects: health-services 20, energy 16, built-space 15, transportation 15, and others.
    - **323 machines** have at least one input cell that some event requires to be 0.
    - Under the -1 seed, a cell nothing asserts presents -1, which fails `{"value": 0}`. An interconnect then stops matching whenever one of its source slots is silent, unless the PE composition writes an explicit 0 for that slot.
+   - **Owner ruling, 2027-01-02:** the seed is -1, with an overriding assertion from the machine itself. The interconnects assert 0 for every cell they compose (declared in `inputComposition`), so a silent slot presents 0, and their CESs stay as they are. Detail and the open spec points are on RealityEngine_CI#1289.
    - This is the first item for the seed impact analysis. **The engines can't fix it.** The fix is either:
      - the PE composition asserts 0 for every slot it composes; or
      - those elements become don't-care, which is a corpus change.
