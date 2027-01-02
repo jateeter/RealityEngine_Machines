@@ -137,7 +137,7 @@ def check(root):
                 subprocess.run(['git', '-c', 'core.fsmonitor=false', 'merge-base', '--is-ancestor', receipt_commit, 'HEAD'],
                                cwd=repo, check=True, capture_output=True)
                 original = subprocess.check_output(['git', '-c', 'core.fsmonitor=false', 'show',
-                                                     receipt_commit + ':' + prefix + entry['path']], cwd=repo)
+                                                     receipt_commit + ':' + PREFIX + entry['path']], cwd=repo)
                 if original != raw:
                     errors.append('Historical CTS receipt differs from its original committed bytes')
                 if (set(receipt['claims']) != CLAIMS or any(value is not False for value in receipt['claims'].values())):
